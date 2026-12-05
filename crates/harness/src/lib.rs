@@ -31,6 +31,8 @@ pub struct Input {
 pub struct Witness {
     pub action: String,
     pub inputs: Vec<Input>,
+    /// An input the model disables after the last step, which the replay also tries there.
+    pub probe: Option<Input>,
 }
 
 /// What the checker gave: a witness per reachable action, and the actions no behavior takes.
@@ -78,6 +80,7 @@ pub fn cover(spec: &Path, model: &str) -> Result<Cover, String> {
                     })
                 })
                 .collect(),
+            probe: None,
         })
         .collect();
     let unreachable = coverage["unreachable"]
@@ -123,7 +126,51 @@ pub fn seek(spec: &Path, model: &str) -> Result<Witness, String> {
                 })
             })
             .collect(),
+        probe: None,
     })
+}
+
+/// Runs `spock check --cover requires --json`: for each guard of an action `next` calls, a
+/// behavior to a state where that guard alone is false, and the input it then disables.
+/// Guards no call of `next` can make false alone are left out.
+pub fn guards(spec: &Path, model: &str) -> Result<Vec<Witness>, String> {
+    let out = Command::new(spock())
+        .args(["check", "--cover", "requires", "--json", "--model", model])
+        .arg(spec)
+        .output()
+        .map_err(|e| format!("running {}: {e}", spock().display()))?;
+    let report: Value = serde_json::from_slice(&out.stdout).map_err(|e| {
+        format!(
+            "spock check printed no JSON ({e}): {}",
+            String::from_utf8_lossy(&out.stderr)
+        )
+    })?;
+    let input = |step: &Value| {
+        Some(Input {
+            action: step["action"].as_str()?.to_string(),
+            args: step["args"].clone(),
+        })
+    };
+    Ok(report["coverage"]["requires"]
+        .as_array()
+        .ok_or_else(|| format!("no coverage.requires in {report}"))?
+        .iter()
+        .filter(|g| g["unreachable"] != Value::Bool(true))
+        .map(|g| Witness {
+            action: format!(
+                "{}#{}",
+                g["action"].as_str().unwrap_or_default(),
+                g["require"]
+            ),
+            inputs: g["trace"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(input)
+                .collect(),
+            probe: input(&g["probe"]),
+        })
+        .collect())
 }
 
 /// A run's observations: the initial one, then one after each step.
@@ -192,7 +239,7 @@ pub fn replay<T: Target>(
     seen: &mut std::collections::HashSet<String>,
 ) -> Result<Verdict, String> {
     let mut run = Run::new(&target.observe());
-    let mut probe = |target: &T, run: &Run| -> Result<Option<Verdict>, String> {
+    let mut probe = |target: &T, run: &Run, probes: &[Input]| -> Result<Option<Verdict>, String> {
         for input in probes {
             let key = format!("{}|{}|{}", target.observe(), input.action, input.args);
             if !seen.insert(key) {
@@ -238,7 +285,7 @@ pub fn replay<T: Target>(
         }
         Ok(None)
     };
-    if let Some(fail) = probe(&target, &run)? {
+    if let Some(fail) = probe(&target, &run, probes)? {
         return Ok(fail);
     }
     for input in &witness.inputs {
@@ -249,9 +296,12 @@ pub fn replay<T: Target>(
             )));
         }
         run.step(input, &target.observe());
-        if let Some(fail) = probe(&target, &run)? {
+        if let Some(fail) = probe(&target, &run, probes)? {
             return Ok(fail);
         }
+    }
+    if let Some(fail) = probe(&target, &run, witness.probe.as_slice())? {
+        return Ok(fail);
     }
     check(spec, model, &run)
 }

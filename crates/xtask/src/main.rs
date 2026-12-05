@@ -105,6 +105,12 @@ const TIERS: &[(&str, &str)] = &[
         "every_coverage_goal_conforms_under_probes",
     ),
     ("+ strict", "every_coverage_goal_conforms_strictly"),
+    ("generated guards", "every_guard_witness_conforms"),
+    ("+ strict", "every_guard_witness_conforms_strictly"),
+    (
+        "+ all probes",
+        "every_guard_witness_conforms_strictly_under_probes",
+    ),
 ];
 
 /// Runs one replay test; true when it passes, so the mutant survives, and the witnesses

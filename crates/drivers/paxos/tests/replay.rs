@@ -117,6 +117,41 @@ fn every_coverage_goal_conforms_strictly() {
     assert!(failed.is_empty(), "failed: {failed:?}");
 }
 
+/// Witnesses `spock check --cover requires` generates: one per action, and one per guard
+/// of each action `next` calls, ending where that guard alone is false. Each guard's
+/// witness then tries the input its guard disables, and nothing else.
+fn guard_witnesses() -> (State, Vec<Witness>) {
+    let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
+    let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
+    let mut witnesses = cover.witnesses;
+    witnesses.extend(harness::guards(&spec(), MODEL).expect("spock check --cover requires"));
+    (init, witnesses)
+}
+
+#[test]
+fn every_guard_witness_conforms() {
+    let (init, witnesses) = guard_witnesses();
+    let failed = run(&witnesses, &init, &[], false);
+    assert!(failed.is_empty(), "failed: {failed:?}");
+}
+
+/// The generated guard tier, where a refusal of an input the model enables also fails.
+#[test]
+fn every_guard_witness_conforms_strictly() {
+    let (init, witnesses) = guard_witnesses();
+    let failed = run(&witnesses, &init, &[], true);
+    assert!(failed.is_empty(), "failed: {failed:?}");
+}
+
+/// The generated guard tier with every input probed after every step, as the hand-written
+/// goals are.
+#[test]
+fn every_guard_witness_conforms_strictly_under_probes() {
+    let (init, witnesses) = guard_witnesses();
+    let failed = run(&witnesses, &init, &probes(), true);
+    assert!(failed.is_empty(), "failed: {failed:?}");
+}
+
 #[test]
 fn generated_code_is_current() {
     let out = std::process::Command::new(harness::spock())
