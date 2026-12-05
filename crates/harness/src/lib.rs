@@ -179,7 +179,7 @@ pub trait Target: Clone {
 
 /// Replays `witness` against `target`. With `probes`, also tries every probe input in each
 /// state the run reaches: one the implementation refuses is fine (the model refuses it, or
-/// the implementation is merely incomplete), and one it takes must be a step the model takes,
+/// the implementation is merely incomplete) as long as it changes nothing, and one it takes must be a step the model takes,
 /// with that action and arguments. `seen` skips probes already checked from the same
 /// observed state.
 pub fn replay<T: Target>(
@@ -199,6 +199,15 @@ pub fn replay<T: Target>(
             }
             let mut t = target.clone();
             if t.apply(input).is_err() {
+                // A refusal must have no effect, as Jepsen asks of a failed operation.
+                if t.observe() != target.observe() {
+                    return Ok(Some(Verdict::Fail(format!(
+                        "refused {} {} after step {} but changed its state",
+                        input.action,
+                        input.args,
+                        run.lines.len() - 1
+                    ))));
+                }
                 continue;
             }
             let mut probed = run.clone();

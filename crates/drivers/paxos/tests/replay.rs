@@ -17,6 +17,8 @@ const MODEL: &str = "three_acceptors";
 const SEEK: &[&str] = &[
     "seek_promise_blocked",
     "seek_vote_blocked",
+    "seek_propose_twice",
+    "seek_propose_without_quorum",
     "seek_propose_after_vote",
 ];
 

@@ -208,27 +208,54 @@ impl State {
             }
     }
 
-    // Coverage goals for tests (trap properties: each is false in the states a test wants
-    // to reach, so a seek model's counterexample is a shortest behavior reaching one). Each
-    // is mechanical from an action's guards: a state where one `require` blocks an input
-    // whose earlier requires hold, or where a disjunct of a guard holds.
+    // Coverage goals for tests: trap properties, each false in the states a test wants to
+    // reach, so a seek model's counterexample is a shortest behavior reaching one. Each is
+    // mechanical from an action's guards, in unique-cause MC/DC form: one `require` the
+    // system decides is false while every other require of the action holds, or, for a
+    // disjunction `a || b`, `!a && b`. Requires the environment decides (a message was
+    // sent) get no goal: a probe that breaks one is not a valid test.
 
-    // phase1b's `b > self.max_bal[a]` blocks a delivered 1a message.
+    // phase1b: `b > self.max_bal[a]` (the acceptor's) false, `b in self.phase1a` (the
+    // network's) true.
     fn trap_promise_blocked(self) -> Bool {
         !any a: Acceptor { any b in self.phase1a { b <= self.max_bal[a] } }
     }
 
-    // phase2b's `m.bal >= self.max_bal[a]` blocks a delivered 2a message.
+    // phase2b: `m.bal >= self.max_bal[a]` (the acceptor's) false, `m in self.phase2a` true.
     fn trap_vote_blocked(self) -> Bool {
         !any a: Acceptor { any m in self.phase2a { m.bal < self.max_bal[a] } }
     }
 
-    // phase2a's second disjunct: a quorum's promises in b carry a vote, with no 2a in b yet.
+    // A quorum of promises in b, from the 1b messages.
+    fn promised(self, q: Set<Acceptor>, b: Int) -> Bool {
+        all a in q { any m in self.phase1b { m.acc == a && m.bal == b } }
+    }
+
+    // phase2a: "no 2a in b yet" false, while a quorum promised in b.
+    fn trap_propose_twice(self) -> Bool {
+        !any b: Ballot {
+            any m in self.phase2a { m.bal == b } && any q in QUORUMS { self.promised(q, b) }
+        }
+    }
+
+    // phase2a: "a quorum promised in b" false, with no 2a in b and some promise in b (the
+    // value condition then holds for every value, as no quorum's promises carry a vote).
+    fn trap_propose_without_quorum(self) -> Bool {
+        !any b: Ballot {
+            !any m in self.phase2a { m.bal == b }
+                && any m in self.phase1b { m.bal == b }
+                && !any q in QUORUMS { self.promised(q, b) }
+        }
+    }
+
+    // phase2a's value condition, `!a && b`: a quorum promised in b with a vote among its
+    // promises, no 2a in b yet. Some value is the highest vote's, so `b` holds for it;
+    // probing the other value checks the condition's other side.
     fn trap_propose_after_vote(self) -> Bool {
         !any b: Ballot {
             !any m in self.phase2a { m.bal == b }
                 && any q in QUORUMS {
-                    all a in q { any m in self.phase1b { m.acc == a && m.bal == b } }
+                    self.promised(q, b)
                         && any m in self.phase1b { m.acc in q && m.bal == b && m.mbal >= 0 }
                 }
         }
@@ -295,4 +322,18 @@ model seek_propose_after_vote {
     invariants = [State::trap_propose_after_vote];
     refines = [];
     expect = invariant(State::trap_propose_after_vote);
+}
+
+model seek_propose_twice {
+    ..three_acceptors;
+    invariants = [State::trap_propose_twice];
+    refines = [];
+    expect = invariant(State::trap_propose_twice);
+}
+
+model seek_propose_without_quorum {
+    ..three_acceptors;
+    invariants = [State::trap_propose_without_quorum];
+    refines = [];
+    expect = invariant(State::trap_propose_without_quorum);
 }

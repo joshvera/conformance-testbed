@@ -17,13 +17,16 @@ The loop for Paxos (`specs/paxos/paxos.spock`, model `three_acceptors`):
 Two tiers of generated behaviors:
 
 - **actions**: the shortest behavior ending in each action (`--cover actions`).
-- **goals + probes**: also the seek models' coverage goals in the spec (trap properties
-  derived from the actions' guards: a state where a `require` blocks an input, or where a
-  guard's second disjunct holds), and at every state reached, every input is probed. An
-  input the implementation takes must be a step the model takes, with that action and
-  arguments, which catches an implementation that allows more than the model.
+- **goals + probes**: also the seek models' coverage goals in the spec, and at every state
+  reached, every input is probed. Goals are trap properties derived from the actions'
+  guards in unique-cause MC/DC form: one `require` the system decides is false while every
+  other require holds, or `!a && b` for a guard `a || b`. Requires the environment decides
+  (a message was sent) get no goal, since breaking one is not a valid test (Lamport assigns
+  blame per conjunct, Specifying Systems §10.7). An input the implementation takes must be
+  a step the model takes, with that action and arguments; an input it refuses must change
+  nothing.
 
-`cargo xtask mutants` seeds five known Paxos bugs and reports which tier catches them:
+`cargo xtask mutants` seeds known Paxos bugs and reports which tier catches them:
 
 | mutant | bug | actions | goals + probes |
 |---|---|---|---|
@@ -32,9 +35,16 @@ Two tiers of generated behaviors:
 | promise-omits-vote | a 1b message leaves out the acceptor's last vote | missed | caught |
 | ignore-highest-vote | a leader proposes any value after a quorum member voted | missed | caught |
 | vote-keeps-old-ballot | a vote doesn't update max_vbal | caught | caught |
+| propose-twice | a leader proposes a second value in its ballot | missed | caught |
+| propose-without-quorum | a leader proposes once any quorum member promised | missed | caught |
+| refusal-with-effect | a refused stale 2a still overwrites the last vote | missed | caught |
+| refuse-skipped-ballot | an acceptor refuses a prepare the model allows | missed | missed |
 
-The goals tier runs 7 behaviors (at most 8 steps) and its probes in about 3 s, nearly all of
-it in `spock trace` subprocesses.
+The last one is a refusal of an input the model enables. Catching it needs a strict mode
+that knows which requires the system decides; it is the open case for the RFD.
+
+The goals tier runs 9 behaviors (at most 8 steps) and its probes in about 3 s, nearly all
+of it in `spock trace` subprocesses.
 
 `crates/drivers/paxos/src/generated.rs` is `spock types --lang rust` output, checked in;
 a test fails when it is stale.

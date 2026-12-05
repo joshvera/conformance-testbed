@@ -51,6 +51,34 @@ const MUTANTS: &[Mutant] = &[
         from: "self.max_vbal = accept.bal;",
         to: "let _ = accept.bal;",
     },
+    Mutant {
+        name: "propose-twice",
+        bug: "a ballot's leader proposes a second value in the same ballot",
+        file: PAXOS,
+        from: "if self.proposed.contains(&bal) {",
+        to: "if false && self.proposed.contains(&bal) {",
+    },
+    Mutant {
+        name: "propose-without-quorum",
+        bug: "a leader proposes once any acceptor of a quorum promised",
+        file: PAXOS,
+        from: "if !q.iter().all(|a|",
+        to: "if !q.iter().any(|a|",
+    },
+    Mutant {
+        name: "refusal-with-effect",
+        bug: "an acceptor refuses a stale 2a but records its ballot as its last vote",
+        file: PAXOS,
+        from: "if accept.bal < self.max_bal {",
+        to: "if accept.bal < self.max_bal {\n            self.max_vbal = accept.bal;",
+    },
+    Mutant {
+        name: "refuse-skipped-ballot",
+        bug: "an acceptor refuses a prepare that skips a ballot (a refusal the model forbids)",
+        file: PAXOS,
+        from: "if bal <= self.max_bal {",
+        to: "if bal <= self.max_bal || bal > self.max_bal + 1 {",
+    },
 ];
 
 /// Puts a file back when dropped.
