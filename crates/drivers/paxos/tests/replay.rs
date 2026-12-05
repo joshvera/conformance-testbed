@@ -1,33 +1,78 @@
-//! Replays the checker's shortest behavior for each action against the implementation and
-//! checks what it observed with `spock trace`. Needs `spock` on the PATH or `$SPOCK_BIN`.
+//! Replays behaviors the checker generates against the implementation and checks what it
+//! observed with `spock trace`. Needs `spock` on the PATH or `$SPOCK_BIN`.
+//!
+//! Two tiers: a shortest behavior ending in each action (`--cover actions`), and the
+//! coverage goals of the seek models in the spec, where every input is also probed.
 
+use std::collections::HashSet;
 use std::path::PathBuf;
 
-use harness::{Run, Verdict};
+use harness::{Input, Target, Verdict, Witness};
 use paxos_driver::Paxos;
 use paxos_driver::generated::{Action, Driver, State, dispatch};
+use serde_json::{Value, json};
 
 const MODEL: &str = "three_acceptors";
+
+const SEEK: &[&str] = &[
+    "seek_promise_blocked",
+    "seek_vote_blocked",
+    "seek_propose_after_vote",
+];
 
 fn spec() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../specs/paxos/paxos.spock")
 }
 
-/// Drives one witness: a refused step fails it, and so does a run the model can't match.
-fn replay(init: &State, witness: &harness::Witness) -> Verdict {
-    let mut driver = match Paxos::init(init) {
-        Ok(d) => d,
-        Err(e) => return Verdict::Fail(e),
-    };
-    let mut run = Run::new(&driver.observe());
-    for input in &witness.inputs {
-        let action = Action::from_step(&input.action, &input.args).expect("a step of the model");
-        if let Err(e) = dispatch(&mut driver, &action) {
-            return Verdict::Fail(format!("{} {}: {e}", input.action, input.args));
-        }
-        run.step(input, &driver.observe());
+#[derive(Clone)]
+struct Impl(Paxos);
+
+impl Target for Impl {
+    fn apply(&mut self, input: &Input) -> Result<(), String> {
+        let action = Action::from_step(&input.action, &input.args)?;
+        dispatch(&mut self.0, &action)
     }
-    harness::check(&spec(), MODEL, &run).expect("spock trace")
+
+    fn observe(&self) -> Value {
+        serde_json::to_value(self.0.observe()).unwrap()
+    }
+}
+
+/// Every input of `three_acceptors`: each action with each argument its types allow.
+fn probes() -> Vec<Input> {
+    let (acceptors, values, ballots) = (["a1", "a2", "a3"], ["v1", "v2"], [0, 1]);
+    let input = |action: &str, args: Value| Input {
+        action: format!("State::{action}"),
+        args,
+    };
+    let mut all = vec![];
+    for b in ballots {
+        all.push(input("phase1a", json!([b])));
+        for a in acceptors {
+            all.push(input("phase1b", json!([a, b])));
+        }
+        for v in values {
+            all.push(input("phase2a", json!([b, v])));
+            for a in acceptors {
+                all.push(input("phase2b", json!([a, {"bal": b, "val": v}])));
+            }
+        }
+    }
+    all
+}
+
+fn run(witnesses: &[Witness], init: &State, probes: &[Input]) -> Vec<String> {
+    let mut seen = HashSet::new();
+    let mut failed = vec![];
+    for w in witnesses {
+        let target = Impl(Paxos::init(init).expect("start the implementation"));
+        let verdict = harness::replay(&spec(), MODEL, target, w, probes, &mut seen).expect("spock");
+        eprintln!("{:<26} {} steps  {verdict}", w.action, w.inputs.len());
+        if verdict != Verdict::Pass {
+            failed.push(w.action.clone());
+        }
+    }
+    failed
 }
 
 #[test]
@@ -40,14 +85,19 @@ fn every_action_witness_conforms() {
     );
     assert_eq!(cover.witnesses.len(), 4);
     let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
-    let mut failed = vec![];
-    for w in &cover.witnesses {
-        let verdict = replay(&init, w);
-        eprintln!("{:<16} {} steps  {verdict}", w.action, w.inputs.len());
-        if verdict != Verdict::Pass {
-            failed.push(w.action.clone());
-        }
+    let failed = run(&cover.witnesses, &init, &[]);
+    assert!(failed.is_empty(), "failed: {failed:?}");
+}
+
+#[test]
+fn every_coverage_goal_conforms_under_probes() {
+    let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
+    let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
+    let mut witnesses = cover.witnesses;
+    for model in SEEK {
+        witnesses.push(harness::seek(&spec(), model).expect("a seek model's counterexample"));
     }
+    let failed = run(&witnesses, &init, &probes());
     assert!(failed.is_empty(), "failed: {failed:?}");
 }
 

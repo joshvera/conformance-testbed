@@ -207,6 +207,32 @@ impl State {
                 (self.voted_for(a1, b, v1) && self.voted_for(a2, b, v2)) ==> v1 == v2
             }
     }
+
+    // Coverage goals for tests (trap properties: each is false in the states a test wants
+    // to reach, so a seek model's counterexample is a shortest behavior reaching one). Each
+    // is mechanical from an action's guards: a state where one `require` blocks an input
+    // whose earlier requires hold, or where a disjunct of a guard holds.
+
+    // phase1b's `b > self.max_bal[a]` blocks a delivered 1a message.
+    fn trap_promise_blocked(self) -> Bool {
+        !any a: Acceptor { any b in self.phase1a { b <= self.max_bal[a] } }
+    }
+
+    // phase2b's `m.bal >= self.max_bal[a]` blocks a delivered 2a message.
+    fn trap_vote_blocked(self) -> Bool {
+        !any a: Acceptor { any m in self.phase2a { m.bal < self.max_bal[a] } }
+    }
+
+    // phase2a's second disjunct: a quorum's promises in b carry a vote, with no 2a in b yet.
+    fn trap_propose_after_vote(self) -> Bool {
+        !any b: Ballot {
+            !any m in self.phase2a { m.bal == b }
+                && any q in QUORUMS {
+                    all a in q { any m in self.phase1b { m.acc == a && m.bal == b } }
+                        && any m in self.phase1b { m.acc in q && m.bal == b && m.mbal >= 0 }
+                }
+        }
+    }
 }
 
 model one_acceptor {
@@ -246,4 +272,27 @@ model three_ballots {
     assumptions = [quorum_assumption];
     invariants = [State::inv1, State::inv2, State::inv3, State::inv5];
     refines = [voting::main via State::as_voting];
+}
+
+// Seek models: each checks one coverage goal as an invariant, so its counterexample is the
+// shortest behavior reaching that goal. Tests replay it and probe every input there.
+model seek_promise_blocked {
+    ..three_acceptors;
+    invariants = [State::trap_promise_blocked];
+    refines = [];
+    expect = invariant(State::trap_promise_blocked);
+}
+
+model seek_vote_blocked {
+    ..three_acceptors;
+    invariants = [State::trap_vote_blocked];
+    refines = [];
+    expect = invariant(State::trap_vote_blocked);
+}
+
+model seek_propose_after_vote {
+    ..three_acceptors;
+    invariants = [State::trap_propose_after_vote];
+    refines = [];
+    expect = invariant(State::trap_propose_after_vote);
 }

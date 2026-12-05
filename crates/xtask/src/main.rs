@@ -1,0 +1,153 @@
+//! `cargo xtask mutants`: seeds each known Paxos bug into `crates/consensus`, runs the replay
+//! test, and prints which bugs the model-generated tests catch. Each file is restored after
+//! its run, also when the run fails.
+
+use std::path::{Path, PathBuf};
+use std::process::{Command, ExitCode};
+
+struct Mutant {
+    name: &'static str,
+    bug: &'static str,
+    file: &'static str,
+    from: &'static str,
+    to: &'static str,
+}
+
+const PAXOS: &str = "crates/consensus/src/paxos.rs";
+
+const MUTANTS: &[Mutant] = &[
+    Mutant {
+        name: "accept-below-promise",
+        bug: "an acceptor votes in a ballot lower than one it promised",
+        file: PAXOS,
+        from: "if accept.bal < self.max_bal {",
+        to: "if accept.bal + 1 < self.max_bal {",
+    },
+    Mutant {
+        name: "promise-on-equal",
+        bug: "an acceptor promises again in the ballot it already joined (>= instead of >)",
+        file: PAXOS,
+        from: "if bal <= self.max_bal {",
+        to: "if bal < self.max_bal {",
+    },
+    Mutant {
+        name: "promise-omits-vote",
+        bug: "a 1b message leaves out the acceptor's last vote",
+        file: PAXOS,
+        from: "mbal: self.max_vbal,\n            mval: self.max_val.clone(),",
+        to: "mbal: NONE,\n            mval: None,",
+    },
+    Mutant {
+        name: "ignore-highest-vote",
+        bug: "a leader proposes any value even when a quorum member already voted",
+        file: PAXOS,
+        from: "None => true,",
+        to: "_ => true,",
+    },
+    Mutant {
+        name: "vote-keeps-old-ballot",
+        bug: "an acceptor's vote doesn't update max_vbal",
+        file: PAXOS,
+        from: "self.max_vbal = accept.bal;",
+        to: "let _ = accept.bal;",
+    },
+];
+
+/// Puts a file back when dropped.
+struct Restore {
+    path: PathBuf,
+    original: String,
+}
+
+impl Drop for Restore {
+    fn drop(&mut self) {
+        std::fs::write(&self.path, &self.original).expect("restore the mutated file");
+    }
+}
+
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// The replay tests, one per tier of generated behaviors.
+const TIERS: &[(&str, &str)] = &[
+    ("actions", "every_action_witness_conforms"),
+    (
+        "goals + probes",
+        "every_coverage_goal_conforms_under_probes",
+    ),
+];
+
+/// Runs one replay test; true when it passes, so the mutant survives, and the witnesses
+/// that failed.
+fn replay(test: &str) -> (bool, String) {
+    let out = Command::new(env!("CARGO"))
+        .args(["test", "--quiet", "-p", "paxos-driver", "--test", "replay"])
+        .args(["--", "--exact", "--nocapture", test])
+        .current_dir(root())
+        .output()
+        .expect("run cargo test");
+    let log = String::from_utf8_lossy(&out.stderr);
+    let caught_by: Vec<&str> = log
+        .lines()
+        .filter(|l| l.contains("FAIL"))
+        .filter_map(|l| l.split_whitespace().next())
+        .collect();
+    assert!(
+        out.status.success() || log.contains(" steps "),
+        "the replay test didn't run:\n{log}"
+    );
+    (out.status.success(), caught_by.join(", "))
+}
+
+fn main() -> ExitCode {
+    match std::env::args().nth(1).as_deref() {
+        Some("mutants") => {}
+        _ => {
+            eprintln!("usage: cargo xtask mutants");
+            return ExitCode::from(2);
+        }
+    }
+    for (_, test) in TIERS {
+        if !replay(test).0 {
+            eprintln!("{test} fails without mutants; fix that first");
+            return ExitCode::FAILURE;
+        }
+    }
+    let names: Vec<&str> = TIERS.iter().map(|(name, _)| *name).collect();
+    println!("| mutant | bug | {} |", names.join(" | "));
+    println!("|---|---|{}", "---|".repeat(TIERS.len()));
+    let mut caught = vec![0; TIERS.len()];
+    for m in MUTANTS {
+        let path = root().join(m.file);
+        let original = std::fs::read_to_string(&path).expect("read the file to mutate");
+        assert_eq!(
+            original.matches(m.from).count(),
+            1,
+            "{}: `{}` must occur once",
+            m.name,
+            m.from
+        );
+        let _restore = Restore {
+            path: path.clone(),
+            original: original.clone(),
+        };
+        std::fs::write(&path, original.replace(m.from, m.to)).expect("write the mutant");
+        let mut cells = vec![];
+        for (i, (_, test)) in TIERS.iter().enumerate() {
+            let (survived, by) = replay(test);
+            caught[i] += usize::from(!survived);
+            cells.push(if survived {
+                "missed".to_string()
+            } else {
+                format!("caught by {by}")
+            });
+        }
+        println!("| {} | {} | {} |", m.name, m.bug, cells.join(" | "));
+    }
+    println!();
+    for ((name, _), n) in TIERS.iter().zip(caught) {
+        println!("{name}: {n} of {} mutants caught", MUTANTS.len());
+    }
+    ExitCode::SUCCESS
+}

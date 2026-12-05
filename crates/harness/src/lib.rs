@@ -94,6 +94,38 @@ pub fn cover(spec: &Path, model: &str) -> Result<Cover, String> {
     })
 }
 
+/// Runs a seek model (one whose invariant is a trap, a coverage goal) and keeps the inputs
+/// of its counterexample: a shortest behavior reaching the goal.
+pub fn seek(spec: &Path, model: &str) -> Result<Witness, String> {
+    let out = Command::new(spock())
+        .args(["check", "--json", "--model", model])
+        .arg(spec)
+        .output()
+        .map_err(|e| format!("running {}: {e}", spock().display()))?;
+    let report: Value = serde_json::from_slice(&out.stdout).map_err(|e| {
+        format!(
+            "spock check printed no JSON ({e}): {}",
+            String::from_utf8_lossy(&out.stderr)
+        )
+    })?;
+    let trace = report["trace"]
+        .as_array()
+        .ok_or_else(|| format!("{model} reached no goal: {}", report["outcome"]))?;
+    Ok(Witness {
+        action: model.to_string(),
+        inputs: trace
+            .iter()
+            .filter_map(|step| {
+                let action = step["action"].as_str()?.to_string();
+                Some(Input {
+                    action,
+                    args: step["args"].clone(),
+                })
+            })
+            .collect(),
+    })
+}
+
 /// A run's observations: the initial one, then one after each step.
 #[derive(Clone, Debug, Default)]
 pub struct Run {
@@ -136,6 +168,67 @@ impl fmt::Display for Verdict {
             Verdict::Fail(why) => write!(f, "FAIL: {why}"),
         }
     }
+}
+
+/// How a test drives an implementation: start it, apply one input (an error is a refusal),
+/// and observe its state as the trace's JSON.
+pub trait Target: Clone {
+    fn apply(&mut self, input: &Input) -> Result<(), String>;
+    fn observe(&self) -> Value;
+}
+
+/// Replays `witness` against `target`. With `probes`, also tries every probe input in each
+/// state the run reaches: one the implementation refuses is fine (the model refuses it, or
+/// the implementation is merely incomplete), and one it takes must be a step the model takes,
+/// with that action and arguments. `seen` skips probes already checked from the same
+/// observed state.
+pub fn replay<T: Target>(
+    spec: &Path,
+    model: &str,
+    mut target: T,
+    witness: &Witness,
+    probes: &[Input],
+    seen: &mut std::collections::HashSet<String>,
+) -> Result<Verdict, String> {
+    let mut run = Run::new(&target.observe());
+    let mut probe = |target: &T, run: &Run| -> Result<Option<Verdict>, String> {
+        for input in probes {
+            let key = format!("{}|{}|{}", target.observe(), input.action, input.args);
+            if !seen.insert(key) {
+                continue;
+            }
+            let mut t = target.clone();
+            if t.apply(input).is_err() {
+                continue;
+            }
+            let mut probed = run.clone();
+            probed.step(input, &t.observe());
+            if let Verdict::Fail(why) = check(spec, model, &probed)? {
+                let at = run.lines.len() - 1;
+                return Ok(Some(Verdict::Fail(format!(
+                    "took {} {} after step {at}, which the model refuses: {why}",
+                    input.action, input.args
+                ))));
+            }
+        }
+        Ok(None)
+    };
+    if let Some(fail) = probe(&target, &run)? {
+        return Ok(fail);
+    }
+    for input in &witness.inputs {
+        if let Err(e) = target.apply(input) {
+            return Ok(Verdict::Fail(format!(
+                "refused {} {}: {e}",
+                input.action, input.args
+            )));
+        }
+        run.step(input, &target.observe());
+        if let Some(fail) = probe(&target, &run)? {
+            return Ok(fail);
+        }
+    }
+    check(spec, model, &run)
 }
 
 /// Runs `spock trace --require-all-fields` on `run`.

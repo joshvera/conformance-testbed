@@ -13,6 +13,7 @@ use std::collections::BTreeSet;
 use consensus::paxos::{self, Accept, Promise};
 use generated::{Acceptor, Map, Observation, Phase1b, Phase2a, Phase2b, State, Value};
 
+#[derive(Clone)]
 pub struct Paxos {
     acceptors: Vec<paxos::Acceptor<Acceptor, Value>>,
     proposer: paxos::Proposer<Acceptor>,
