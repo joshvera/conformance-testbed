@@ -181,13 +181,14 @@ pub trait Target: Clone {
 /// state the run reaches: one the implementation refuses is fine (the model refuses it, or
 /// the implementation is merely incomplete) as long as it changes nothing, and one it takes must be a step the model takes,
 /// with that action and arguments. `seen` skips probes already checked from the same
-/// observed state.
+/// observed state. With `strict`, a refused probe fails when the model enables it there.
 pub fn replay<T: Target>(
     spec: &Path,
     model: &str,
     mut target: T,
     witness: &Witness,
     probes: &[Input],
+    strict: bool,
     seen: &mut std::collections::HashSet<String>,
 ) -> Result<Verdict, String> {
     let mut run = Run::new(&target.observe());
@@ -207,6 +208,21 @@ pub fn replay<T: Target>(
                         input.args,
                         run.lines.len() - 1
                     ))));
+                }
+                // Strict: the model must not enable what the implementation refused. A line
+                // with the action and arguments and no state asks just that, as `spock trace`
+                // reads a field left out as unknown.
+                if strict {
+                    let mut asked = run.clone();
+                    asked.step(input, &serde_json::json!({}));
+                    if check(spec, model, &asked)? == Verdict::Pass {
+                        return Ok(Some(Verdict::Fail(format!(
+                            "refused {} {} after step {}, which the model enables",
+                            input.action,
+                            input.args,
+                            run.lines.len() - 1
+                        ))));
+                    }
                 }
                 continue;
             }

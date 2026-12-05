@@ -63,12 +63,13 @@ fn probes() -> Vec<Input> {
     all
 }
 
-fn run(witnesses: &[Witness], init: &State, probes: &[Input]) -> Vec<String> {
+fn run(witnesses: &[Witness], init: &State, probes: &[Input], strict: bool) -> Vec<String> {
     let mut seen = HashSet::new();
     let mut failed = vec![];
     for w in witnesses {
         let target = Impl(Paxos::init(init).expect("start the implementation"));
-        let verdict = harness::replay(&spec(), MODEL, target, w, probes, &mut seen).expect("spock");
+        let verdict =
+            harness::replay(&spec(), MODEL, target, w, probes, strict, &mut seen).expect("spock");
         eprintln!("{:<26} {} steps  {verdict}", w.action, w.inputs.len());
         if verdict != Verdict::Pass {
             failed.push(w.action.clone());
@@ -87,7 +88,7 @@ fn every_action_witness_conforms() {
     );
     assert_eq!(cover.witnesses.len(), 4);
     let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
-    let failed = run(&cover.witnesses, &init, &[]);
+    let failed = run(&cover.witnesses, &init, &[], false);
     assert!(failed.is_empty(), "failed: {failed:?}");
 }
 
@@ -99,7 +100,20 @@ fn every_coverage_goal_conforms_under_probes() {
     for model in SEEK {
         witnesses.push(harness::seek(&spec(), model).expect("a seek model's counterexample"));
     }
-    let failed = run(&witnesses, &init, &probes());
+    let failed = run(&witnesses, &init, &probes(), false);
+    assert!(failed.is_empty(), "failed: {failed:?}");
+}
+
+/// The goals tier, where a refusal of an input the model enables also fails.
+#[test]
+fn every_coverage_goal_conforms_strictly() {
+    let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
+    let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
+    let mut witnesses = cover.witnesses;
+    for model in SEEK {
+        witnesses.push(harness::seek(&spec(), model).expect("a seek model's counterexample"));
+    }
+    let failed = run(&witnesses, &init, &probes(), true);
     assert!(failed.is_empty(), "failed: {failed:?}");
 }
 

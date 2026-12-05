@@ -28,22 +28,28 @@ Two tiers of generated behaviors:
 
 `cargo xtask mutants` seeds known Paxos bugs and reports which tier catches them:
 
-| mutant | bug | actions | goals + probes |
-|---|---|---|---|
-| accept-below-promise | an acceptor votes in a ballot lower than one it promised | missed | caught |
-| promise-on-equal | an acceptor promises again in the ballot it joined (>= for >) | missed | caught |
-| promise-omits-vote | a 1b message leaves out the acceptor's last vote | missed | caught |
-| ignore-highest-vote | a leader proposes any value after a quorum member voted | missed | caught |
-| vote-keeps-old-ballot | a vote doesn't update max_vbal | caught | caught |
-| propose-twice | a leader proposes a second value in its ballot | missed | caught |
-| propose-without-quorum | a leader proposes once any quorum member promised | missed | caught |
-| refusal-with-effect | a refused stale 2a still overwrites the last vote | missed | caught |
-| refuse-skipped-ballot | an acceptor refuses a prepare the model allows | missed | missed |
+| mutant | bug | actions | goals + probes | + strict |
+|---|---|---|---|---|
+| accept-below-promise | an acceptor votes in a ballot lower than one it promised | missed | caught | caught |
+| promise-on-equal | an acceptor promises again in the ballot it joined (>= for >) | missed | caught | caught |
+| promise-omits-vote | a 1b message leaves out the acceptor's last vote | missed | caught | caught |
+| ignore-highest-vote | a leader proposes any value after a quorum member voted | missed | caught | caught |
+| vote-keeps-old-ballot | a vote doesn't update max_vbal | caught | caught | caught |
+| propose-twice | a leader proposes a second value in its ballot | missed | caught | caught |
+| propose-without-quorum | a leader proposes once any quorum member promised | missed | caught | caught |
+| refusal-with-effect | a refused stale 2a still overwrites the last vote | missed | caught | caught |
+| refuse-skipped-ballot | an acceptor refuses a prepare the model allows | missed | missed | caught |
 
-The last one is a refusal of an input the model enables. Catching it needs a strict mode
-that knows which requires the system decides; it is the open case for the RFD.
+The last one is a refusal of an input the model enables. **+ strict** catches it: when
+the implementation refuses a probe, the harness appends a line with only the probe's action
+and arguments, no state, and asks `spock trace` whether the run still matches. If it does,
+the model enables that input there, and the refusal fails the test. The driver refuses only
+what the model's environment requires refuse too (an unsent message), so the correct
+implementation passes strict mode with no false alarms. With hidden actions or partial
+observations, a match means "enabled in some state the run could be in", which is too weak
+a reason to fail; this check is exact only for fully observed runs like these.
 
-The goals tier runs 9 behaviors (at most 8 steps) and its probes in about 3 s, nearly all
+The strict tier takes about 10 s. The goals tier runs 9 behaviors (at most 8 steps) and its probes in about 3 s, nearly all
 of it in `spock trace` subprocesses.
 
 `crates/drivers/paxos/src/generated.rs` is `spock types --lang rust` output, checked in;
