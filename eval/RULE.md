@@ -12,27 +12,22 @@ Phase 2 engine:
    (`describes.with` in the manifest, such as `writes:old value kept`); that is the
    operator. Witnesses and clean timings are frozen anew in `eval/witnesses/` and
    `eval/measure/`; 3a's are kept under `eval/3a/`.
-2. **Targets.** Multi-Paxos (73 compiling mutants, `small` model for cover and walks) and Raft
-   (raft-vote-testbed, 68, model `three`) move from the confirmation tier into the pool, in
-   the large tier. This answers 3a's caveat that every target was small. raft-rs (the
-   thread "Test generation against validation on raft-rs", which freezes its own mutant set
-   of `src/raft.rs` before running) joins the pool as one more large target if its full run,
-   through this harness, is in `eval/runs/` when the report is generated. The report says
-   whether it was included. The pool threshold (at least 200 compiling mutants over at least
-   8 targets) is unchanged.
+2. **Targets.** The deciding pool is 3a's nine targets, unchanged (Josh, Dec 6: Multi-Paxos is
+   not a deciding target). Multi-Paxos and Raft stay confirmation only, as in v2. raft-rs
+   (the thread "Test generation against validation on raft-rs", which freezes its own mutant
+   set of `src/raft.rs` before running) joins the pool as one more large target if its full
+   run, through this harness, is in `eval/runs/` when the report is generated. The report
+   says whether it was included. The pool threshold (at least 200 compiling mutants over at
+   least 8 targets) is unchanged. *Amended 21:20 UTC, before any 3b mutant ran: an earlier
+   v3 had pooled Multi-Paxos and Raft. No 3b mutant had run then.*
 3. **What 3b decides.** The same thresholds decide. A family or write operator that is
    shortlisted stays on trunk. One that is not is proposed for a cut (moved to `exp/`), and
    Josh rules on it. Nothing moves before he does.
-4. **Clean timing on the big targets.** Multi-Paxos and Raft walk their 10 seeds at once in
-   `measure` (`--threads 10`), one thread per seed on a machine with at least 10 idle cores,
-   so each walk's time is still its own. Every other target, and every family's generation
-   and replay, is timed on one thread as before.
-5. **Budget made visible.** The report gives each family's `T_f` per target (generation and
+4. **Budget made visible.** The report gives each family's `T_f` per target (generation and
    replay seconds) and the extra default walks per seed that it buys.
 
 Disclosure for v3: this amendment was written after all of 3a's results were known. The
-added targets and the case-file engine were chosen by the plan owner, not from kill data. No
-Multi-Paxos or Raft mutant had run under this harness. Before this file was committed, the
+case-file engine and raft-rs were chosen by the plan owner, not from kill data. Before this file was committed, the
 harness was smoke-measured on the clean Paxos and Multi-Paxos implementations with spock
 f1a3448 (no mutants).
 

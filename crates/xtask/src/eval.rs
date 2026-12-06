@@ -135,7 +135,7 @@ pub enum Protocol {
 impl Protocol {
     /// Whether the target is in the pool that decides (Multi-Paxos and Raft only confirm).
     pub fn pooled(self) -> bool {
-        true
+        !matches!(self, Protocol::Multipaxos | Protocol::Raft)
     }
 
     /// The tier the report groups counted kills by, from the cover model's state count.
