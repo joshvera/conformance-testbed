@@ -228,6 +228,43 @@ failing walks shrunk per mutant; median (min-max):
 normalized to the published ones (`put(0)`, the smallest capacity that shows the bug).
 `repair` alone gets 11 of 20 there, `delete` and `ddmin` 7 of 20.
 
+### Scored against the shortest case
+
+Three more benchmarks from other libraries' test suites, each with the true shortest failing
+input as ground truth (`harness::shrink::shortest`, a breadth-first search, as the
+`shortest` column of `cargo xtask shrink`): `circbuf` (quickcheck-state-machine's
+CircularBuffer, where the capacity is set once), `memref` (its MemoryReference logic and race
+bugs), and `unrelated` (Hypothesis's `UnrelatedCall` stateful test, whose test asserts the
+4-step shrunk case). With `ring` and `inbox` above, all with `SHRINK_SEEDS=1..21
+SHRINK_PROBE_EVERY=1 SHRINK_MAX=5`, shrunk cases that reach the shortest length:
+
+| benchmark | mutant | shortest | `delete` | `ddmin` | `repair` | `best` |
+|---|---|---|---|---|---|---|
+| ring | no-size-check | 3 | 2 of 5 | 2 of 5 | 3 of 5 | 5 of 5 |
+| ring | full-is-empty | 2 | 2 of 5 | 2 of 5 | 2 of 5 | 5 of 5 |
+| ring | bad-rem | 4 | 1 of 5 | 1 of 5 | 3 of 5 | 5 of 5 |
+| ring | still-bad-rem | 5 | 2 of 5 | 2 of 5 | 3 of 5 | 5 of 5 |
+| circbuf | full-is-empty | 2 | 1 of 5 | 1 of 5 | 1 of 5 | 5 of 5 |
+| circbuf | bad-rem | 4 | 0 of 5 | 0 of 5 | 0 of 5 | 3 of 5 |
+| circbuf | still-bad-rem | 5 | 3 of 5 | 3 of 5 | 3 of 5 | 5 of 5 |
+| memref | logic | 2 | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 |
+| memref | race | 5 | 3 of 5 | 5 of 5 | 5 of 5 | 5 of 5 |
+| unrelated | check-after-all-three | 4 | 2 of 5 | 2 of 5 | 2 of 5 | 5 of 5 |
+| inbox | window-too-small | 5 | 0 of 4 | 3 of 4 | 4 of 4 | 4 of 4 |
+| inbox | lookup-skips-last-slot | 5 | 0 of 5 | 1 of 5 | 2 of 5 | 2 of 5 |
+| inbox | ring-wraps-to-one | 7 | 2 of 2 | 1 of 2 | 2 of 2 | 2 of 2 |
+| inbox | remember-duplicates | 6 | 0 of 5 | 2 of 5 | 1 of 5 | 5 of 5 |
+| inbox | ack-whole-batch | 2 | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 |
+| all | | | 28 of 71 | 35 of 71 | 41 of 71 | 66 of 71 |
+
+`best` takes 0.2 to 4 s a case. Two changes got it there. A failure's signature no longer
+tells a probe from a step: a probe the implementation takes to a wrong state and the same
+input taken as a step are one bug, and the shortest case is often the step. And normalizing
+repairs instead of rejecting: a swap that disables later inputs (`new(2)` to `new(1)`
+disables the second `put`) drops them, and a trigger step the model no longer takes hands the
+trigger to the input before it. The 5 misses are one input long, and need two changes at
+once.
+
 ## TypeScript
 
 `ts/` is the Paxos loop again in TypeScript: a port of `crates/consensus`'s Paxos, a driver

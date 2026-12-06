@@ -347,15 +347,19 @@ pub struct Failure {
 }
 
 impl Failure {
-    /// What a shrunk input must show again: everything but where, and the values.
+    /// What a shrunk input must show again: everything but where, and the values. Whether
+    /// the trigger was a probe or a step isn't part of it: a probe the implementation takes
+    /// to a wrong state is the same bug as that step taken, and shrinking may turn one into
+    /// the other.
     pub fn signature(&self) -> String {
+        // A probe taken to a wrong state is a step that diverged, as the signature sees it.
+        let kind = match &self.kind {
+            Kind::WrongEffect => format!("{:?}", Kind::Diverged),
+            k => format!("{k:?}"),
+        };
         format!(
-            "{:?} {} {} whys={:?} fields={:?}",
-            self.kind,
-            self.trigger.action,
-            if self.probe { "probe" } else { "step" },
-            self.whys,
-            self.fields
+            "{kind} {} whys={:?} fields={:?}",
+            self.trigger.action, self.whys, self.fields
         )
     }
 }
