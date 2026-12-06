@@ -1,0 +1,39 @@
+{
+  "case": "fc0dab508e596bce.json",
+  "differences": [],
+  "fields": [],
+  "found": {
+    "model": "small",
+    "probe_every": 1,
+    "seed": 1,
+    "spec": "specs/unrelated/unrelated.spock",
+    "steps": 60,
+    "strict": true,
+    "truncated": 6,
+    "variant": "best",
+    "walk": 5
+  },
+  "kind": "refused_enabled",
+  "length": 4,
+  "pass": {
+    "edit": {
+      "deleted": [
+        2
+      ]
+    },
+    "file": "fc0dab508e596bce.pass.json",
+    "one_edit": true
+  },
+  "probe": false,
+  "reliability": {
+    "case_failed": 3,
+    "pass_passed": 3,
+    "replays": 3
+  },
+  "signature": "RefusedEnabled State::check whys={} fields={}",
+  "trigger": {
+    "action": "State::check",
+    "args": []
+  },
+  "whys": []
+}

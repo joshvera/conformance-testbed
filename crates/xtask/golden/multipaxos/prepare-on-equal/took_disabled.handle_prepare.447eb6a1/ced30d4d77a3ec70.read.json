@@ -1,0 +1,49 @@
+{
+  "case": "ced30d4d77a3ec70.json",
+  "differences": [],
+  "fields": [],
+  "found": {
+    "model": "small",
+    "probe_every": 1000,
+    "seed": 1,
+    "spec": "specs/multipaxos/multipaxos.spock",
+    "steps": 60,
+    "strict": true,
+    "truncated": 19,
+    "variant": "best",
+    "walk": 18
+  },
+  "kind": "took_disabled",
+  "length": 4,
+  "pass": {
+    "edit": {
+      "deleted": [
+        0,
+        1,
+        2
+      ]
+    },
+    "file": "ced30d4d77a3ec70.pass.json",
+    "one_edit": false
+  },
+  "probe": true,
+  "reliability": {
+    "case_failed": 3,
+    "pass_passed": 3,
+    "replays": 3
+  },
+  "signature": "TookDisabled State::handle_prepare whys={\"not_enabled\"} fields={}",
+  "trigger": {
+    "action": "State::handle_prepare",
+    "args": [
+      "s1",
+      {
+        "bal": 2,
+        "src": "s1"
+      }
+    ]
+  },
+  "whys": [
+    "not_enabled"
+  ]
+}
