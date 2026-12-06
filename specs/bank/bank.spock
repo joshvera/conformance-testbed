@@ -1,0 +1,67 @@
+// A store of account balances, each operation one atomic step: what a store with a lock per
+// account must look like. RFD0019's testbed for driving a threaded implementation with
+// several inputs in flight (lanes). `audit` reads every balance and changes nothing.
+
+type Account;
+
+const CAP: Int = 4;
+
+struct State {
+    bal: Map<Account, Int>,
+}
+
+impl State {
+    action init() -> State {
+        State { bal: { a -> 0 for a: Account } }
+    }
+
+    action deposit(self, a: Account, n: 1..=2) -> State {
+        require self.bal[a] + n <= CAP;
+        Self { bal: self.bal.update(a, self.bal[a] + n) }
+    }
+
+    action transfer(self, from: Account, to: Account, n: 1..=2) -> State {
+        require from != to;
+        require self.bal[from] >= n;
+        require self.bal[to] + n <= CAP;
+        Self { bal: self.bal.update(from, self.bal[from] - n).update(to, self.bal[to] + n) }
+    }
+
+    action audit(self) -> State {
+        self
+    }
+
+    action next(self) -> State {
+        any {
+            self.audit(),
+            any a: Account {
+                any n: 1..=2 {
+                    any {
+                        self.deposit(a, n),
+                        any b: Account { self.transfer(a, b, n) }
+                    }
+                }
+            }
+        }
+    }
+
+    fn no_overdraft(self) -> Bool {
+        all a: Account { self.bal[a] >= 0 }
+    }
+}
+
+model two_accounts {
+    type Account = {A, B};
+    init = State::init;
+    next = State::next;
+    invariants = [State::no_overdraft];
+    deadlock = false;
+}
+
+model three_accounts {
+    type Account = {A, B, C};
+    init = State::init;
+    next = State::next;
+    invariants = [State::no_overdraft];
+    deadlock = false;
+}

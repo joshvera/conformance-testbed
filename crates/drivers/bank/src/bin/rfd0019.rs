@@ -1,0 +1,162 @@
+//! RFD0019's edge-soundness experiment over the bank store.
+//!
+//!     cargo run --release -p bank-driver --bin rfd0019 -- CASES_DIR OUT_DIR [SEEDS]
+//!
+//! Needs `spock` on the PATH or `$SPOCK_BIN`, built with RFD0019's prototype (stutter-only
+//! lines, `--strict` under `--log`). Writes every run's logs and `run.json` under
+//! OUT_DIR/runs, and the table to OUT_DIR/results.{json,md}.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use bank_driver::store::Bug;
+use bank_driver::{Case, Delays, DriverBug, Rng, Setup, random_cases, read_cases, run};
+use serde_json::{Value, json};
+
+const MODEL: &str = "two_accounts";
+const RANDOM_TOTAL: usize = 12;
+
+/// A workload, its `k`, and its runs, each a list of lanes, each a list of cases.
+type Plan = (String, String, Vec<Vec<Vec<Case>>>);
+
+#[derive(Default)]
+struct Cell {
+    runs: usize,
+    failed: usize,
+    /// Runs where the seeded bug manifested, and those of them that failed.
+    manifested: usize,
+    caught: usize,
+    edges: usize,
+    wrong: usize,
+    outcomes: BTreeMap<String, usize>,
+    seconds: f64,
+    most: u64,
+}
+
+fn deal(cases: &[Case], k: usize, rng: &mut Rng) -> Vec<Vec<Case>> {
+    let mut cases = cases.to_vec();
+    rng.shuffle(&mut cases);
+    let mut lanes = vec![Vec::new(); k];
+    for (i, c) in cases.into_iter().enumerate() {
+        lanes[i % k].push(c);
+    }
+    lanes
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let cases_dir = PathBuf::from(&args[1]);
+    let out = PathBuf::from(&args[2]);
+    let seeds: u64 = args.get(3).map(|s| s.parse().unwrap()).unwrap_or(20);
+    let spock = std::env::var_os("SPOCK_BIN")
+        .map(PathBuf::from)
+        .unwrap_or("spock".into());
+    let spec = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../specs/bank/bank.spock");
+    let spec = spec.canonicalize().unwrap();
+    let cases = read_cases(&cases_dir).unwrap();
+    let delays = Delays {
+        hold_us: 300,
+        post_us: 300,
+        window_us: 300,
+    };
+
+    let mut setups: Vec<(Bug, DriverBug)> =
+        Bug::ALL.iter().map(|b| (*b, DriverBug::None)).collect();
+    setups.push((Bug::None, DriverBug::LateClock));
+    setups.push((Bug::None, DriverBug::EarlyCount));
+
+    // (workload, k, bug, driver bug) -> cell
+    let mut table: BTreeMap<(String, String, &str, &str), Cell> = BTreeMap::new();
+    for seed in 1..=seeds {
+        for &(bug, driver) in &setups {
+            let setup = Setup {
+                bug,
+                driver,
+                seed,
+                delays,
+            };
+            let mut plans: Vec<Plan> = Vec::new();
+            let mut rng = Rng::new(seed);
+            // k = 1 as RFD0016 replays it: each case alone on a fresh store.
+            plans.push((
+                "cases".into(),
+                "1 fresh".into(),
+                cases.iter().map(|c| vec![vec![c.clone()]]).collect(),
+            ));
+            plans.push((
+                "cases".into(),
+                "1 shared".into(),
+                vec![deal(&cases, 1, &mut rng)],
+            ));
+            for k in [2, 4] {
+                plans.push((
+                    "cases".into(),
+                    k.to_string(),
+                    vec![deal(&cases, k, &mut rng)],
+                ));
+            }
+            for k in [1, 2, 4] {
+                let lanes: Vec<Vec<Case>> = random_cases(k, RANDOM_TOTAL / k, &mut rng)
+                    .into_iter()
+                    .map(|c| vec![c])
+                    .collect();
+                plans.push(("random".into(), k.to_string(), vec![lanes]));
+            }
+            for (workload, k, runs) in plans {
+                let cell = table
+                    .entry((workload.clone(), k.clone(), bug.name(), driver.name()))
+                    .or_default();
+                for (i, lanes) in runs.iter().enumerate() {
+                    let dir = out.join("runs").join(format!(
+                        "{workload}-k{}-{}-{}-s{seed}-{i}",
+                        k.replace(' ', "_"),
+                        bug.name(),
+                        driver.name()
+                    ));
+                    let r = run(&spock, &spec, MODEL, &dir, lanes, &setup)
+                        .unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
+                    cell.runs += 1;
+                    cell.failed += usize::from(r.exit == 14);
+                    cell.manifested += usize::from(r.manifested);
+                    cell.caught += usize::from(r.manifested && r.exit == 14);
+                    cell.edges += r.edges;
+                    cell.wrong += r.wrong_edges;
+                    cell.seconds += r.seconds;
+                    cell.most = cell.most.max(r.most);
+                    for o in r.outcomes.values() {
+                        *cell.outcomes.entry(o.clone()).or_default() += 1;
+                    }
+                }
+            }
+        }
+        eprintln!("seed {seed} done");
+    }
+
+    let mut rows = Vec::new();
+    let mut md = String::from(
+        "| workload | k | store bug | driver bug | runs | failed | bug showed | caught when shown | edges | wrong edges | as_expected | missed | inconclusive | unjudged | mean s | most |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n",
+    );
+    for ((w, k, bug, driver), c) in &table {
+        let o = |name: &str| c.outcomes.get(name).copied().unwrap_or(0);
+        let total: usize = c.outcomes.values().sum();
+        md.push_str(&format!(
+            "| {w} | {k} | {bug} | {driver} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {:.3} | {} |\n",
+            c.runs, c.failed, c.manifested, c.caught, c.edges, c.wrong,
+            if total > 0 { format!("{} ({:.0}%)", o("as_expected"), 100.0 * o("as_expected") as f64 / total as f64) } else { "-".into() },
+            o("missed"), o("inconclusive"), o("unjudged"),
+            c.seconds / c.runs as f64, c.most
+        ));
+        rows.push(json!({"workload": w, "k": k, "bug": bug, "driver_bug": driver, "runs": c.runs,
+            "failed": c.failed, "manifested": c.manifested, "caught": c.caught, "edges": c.edges, "wrong_edges": c.wrong, "outcomes": c.outcomes,
+            "mean_seconds": c.seconds / c.runs as f64, "most": c.most}));
+    }
+    let results: Value = json!({"version": 1, "seeds": seeds, "delays_us": {"hold": delays.hold_us, "post": delays.post_us, "window": delays.window_us},
+        "cases": cases.iter().map(|c| &c.id).collect::<Vec<_>>(), "rows": rows});
+    std::fs::write(
+        out.join("results.json"),
+        serde_json::to_string_pretty(&results).unwrap(),
+    )
+    .unwrap();
+    std::fs::write(out.join("results.md"), &md).unwrap();
+    print!("{md}");
+}
