@@ -6,6 +6,12 @@
 //! `crates/consensus`, runs its replay tests, and prints which bugs the model-generated tests
 //! catch. Each file is restored after
 //! its run, also when the run fails.
+//!
+//! `cargo xtask refusals [--fold]`: seeds each refusal bug of `LOSSY_MUTANTS`, runs the lossy
+//! driver's refusals test, and prints the refusal arms' metrics (see `refusals.rs`). With
+//! `--fold` it only folds the records already in `target/refusals`.
+
+mod refusals;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
@@ -614,6 +620,9 @@ fn shrink(protocol: &Protocol, name: &str, only: &[String]) -> ExitCode {
 }
 
 fn main() -> ExitCode {
+    if std::env::args().nth(1).as_deref() == Some("refusals") {
+        return refusals::main();
+    }
     if std::env::args().nth(1).as_deref() == Some("shrink") {
         let (protocol, name) = match std::env::args().nth(2).as_deref() {
             None | Some("paxos") => (

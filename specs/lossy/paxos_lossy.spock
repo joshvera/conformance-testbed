@@ -1,0 +1,245 @@
+// specs/paxos/paxos.spock over a lossy network, for the refusals testbed
+// (spock-testgen/refusals-testbed-design.md). The sets of messages ever sent (phase1a,
+// phase2a), which the invariants read, stay; beside them are the network's in-flight copies.
+// A 1a or 2a message is delivered only while it is in flight. The network may lose a copy, and
+// may resend a 1a message it lost.
+//
+// Three models share this spec and one driver, after Star's real / real_visible pair:
+//
+// - lossy: the network's steps are hidden; the system logs only the protocol's.
+// - lossy_retransmit: only resends are hidden; losses are logged.
+// - lossy_visible: nothing is hidden. The same execution, logged with its network steps as
+//   lines, is the ground truth: there a strict refusal check is exact.
+//
+// Field-grain guard footprints (G) of the inputs, and the hidden writes (W) that meet them:
+//
+//   phase1a   G = {}                       exact under every model
+//   phase2a   G = {phase2a, phase1b}       exact under every model
+//   phase1b   G = {inflight_1a, max_bal}   lose_1a, resend_1a write inflight_1a
+//   phase2b   G = {inflight_2a, max_bal}   lose_2a writes inflight_2a
+//
+// The voting refinement of specs/paxos is left out: the network adds nothing it could break.
+
+type Acceptor;
+
+type Value;
+
+// Every two quorums share an acceptor.
+const QUORUMS: Set<Set<Acceptor>>;
+
+const MAX_BALLOT: Int;
+
+type Ballot = 0..=MAX_BALLOT;
+
+// A ballot an acceptor joined or voted in, or -1 for none.
+type Voted = -1..=MAX_BALLOT;
+
+// An acceptor's promise in ballot bal, with its last vote.
+struct Phase1b { acc: Acceptor, bal: Ballot, mbal: Voted, mval: Option<Value> }
+
+struct Phase2a { bal: Ballot, val: Value }
+
+struct Phase2b { acc: Acceptor, bal: Ballot, val: Value }
+
+fn quorum_assumption() -> Bool {
+    all q1 in QUORUMS, q2 in QUORUMS { !(q1 & q2).is_empty() }
+}
+
+struct State {
+    max_bal: Map<Acceptor, Voted>,
+    max_vbal: Map<Acceptor, Voted>,
+    max_val: Map<Acceptor, Option<Value>>,
+    // The messages ever sent; a 1a message is its ballot.
+    phase1a: Set<Ballot>,
+    phase1b: Set<Phase1b>,
+    phase2a: Set<Phase2a>,
+    phase2b: Set<Phase2b>,
+    // The network's copies still in flight.
+    inflight_1a: Set<Ballot>,
+    inflight_2a: Set<Phase2a>,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            max_bal: { a -> -1 for a: Acceptor },
+            max_vbal: { a -> -1 for a: Acceptor },
+            max_val: { a -> None for a: Acceptor },
+            phase1a: {},
+            phase1b: {},
+            phase2a: {},
+            phase2b: {},
+            inflight_1a: {},
+            inflight_2a: {},
+        }
+    }
+
+    action phase1a(self, b: Ballot) -> State {
+        Self { ..self, phase1a: self.phase1a | {b}, inflight_1a: self.inflight_1a | {b} }
+    }
+
+    action phase1b(self, a: Acceptor, b: Ballot) -> State {
+        require b in self.inflight_1a;
+        require b > self.max_bal[a];
+        let promise = Phase1b { acc: a, bal: b, mbal: self.max_vbal[a], mval: self.max_val[a] };
+        Self { ..self, max_bal: self.max_bal.update(a, b), phase1b: self.phase1b | {promise} }
+    }
+
+    action phase2a(self, b: Ballot, v: Value) -> State {
+        require !any m in self.phase2a { m.bal == b };
+        any q in QUORUMS {
+            let q1b = { m for m in self.phase1b if m.acc in q && m.bal == b };
+            let q1bv = { m for m in q1b if m.mbal >= 0 };
+            require all a in q { any m in q1b { m.acc == a } };
+            require q1bv.is_empty()
+                || any m in q1bv { m.mval == Some(v) && all mm in q1bv { m.mbal >= mm.mbal } };
+            let m = Phase2a { bal: b, val: v };
+            Self { ..self, phase2a: self.phase2a | {m}, inflight_2a: self.inflight_2a | {m} }
+        }
+    }
+
+    action phase2b(self, a: Acceptor, m: Phase2a) -> State {
+        require m in self.inflight_2a;
+        require m.bal >= self.max_bal[a];
+        Self {
+            ..self,
+            max_bal: self.max_bal.update(a, m.bal),
+            max_vbal: self.max_vbal.update(a, m.bal),
+            max_val: self.max_val.update(a, Some(m.val)),
+            phase2b: self.phase2b | {Phase2b { acc: a, bal: m.bal, val: m.val }},
+        }
+    }
+
+    // The network loses its copy of a 1a message: this only disables.
+    action lose_1a(self, b: Ballot) -> State {
+        require b in self.inflight_1a;
+        Self { ..self, inflight_1a: self.inflight_1a - {b} }
+    }
+
+    // The network resends a 1a message it lost: this only enables.
+    action resend_1a(self, b: Ballot) -> State {
+        require b in self.phase1a && !(b in self.inflight_1a);
+        Self { ..self, inflight_1a: self.inflight_1a | {b} }
+    }
+
+    // The network loses its copy of a 2a message, with no resend: this only disables.
+    action lose_2a(self, m: Phase2a) -> State {
+        require m in self.inflight_2a;
+        Self { ..self, inflight_2a: self.inflight_2a - {m} }
+    }
+
+    action next(self) -> State {
+        any {
+            any b: Ballot {
+                any {
+                    self.phase1a(b),
+                    any v: Value { self.phase2a(b, v) },
+                    self.lose_1a(b),
+                    self.resend_1a(b),
+                }
+            },
+            any m in self.inflight_2a { self.lose_2a(m) },
+            any a: Acceptor {
+                any {
+                    any b in self.inflight_1a { self.phase1b(a, b) },
+                    any m in self.inflight_2a { self.phase2b(a, m) },
+                }
+            },
+        }
+    }
+
+    fn voted_for(self, a: Acceptor, b: Int, v: Value) -> Bool {
+        Phase2b { acc: a, bal: b, val: v } in self.phase2b
+    }
+
+    fn did_not_vote_at(self, a: Acceptor, b: Int) -> Bool {
+        all v: Value { !self.voted_for(a, b, v) }
+    }
+
+    fn shows_safe_at(self, q: Set<Acceptor>, b: Int, v: Value) -> Bool {
+        all a in q { self.max_bal[a] >= b }
+            && any c in -1..b {
+                (c != -1 ==> any a in q { self.voted_for(a, c, v) })
+                    && all d in c + 1..b, a in q { self.did_not_vote_at(a, d) }
+            }
+    }
+
+    fn inv1(self) -> Bool {
+        all a: Acceptor { self.max_bal[a] >= self.max_vbal[a] }
+    }
+
+    fn inv2(self) -> Bool {
+        all a: Acceptor {
+            match self.max_val[a] {
+                None => self.max_vbal[a] == -1,
+                Some(v) => self.max_vbal[a] != -1 && self.voted_for(a, self.max_vbal[a], v),
+            }
+        }
+    }
+
+    fn inv3(self) -> Bool {
+        all m in self.phase1b {
+            self.max_bal[m.acc] >= m.bal
+                && (m.mbal >= 0
+                    ==> match m.mval {
+                        Some(v) => self.voted_for(m.acc, m.mbal, v),
+                        None => false,
+                    })
+        } && all m in self.phase2a {
+            any q in QUORUMS { self.shows_safe_at(q, m.bal, m.val) }
+                && all mm in self.phase2a { mm.bal == m.bal ==> mm.val == m.val }
+        }
+    }
+
+    fn inv5(self) -> Bool {
+        all m in self.phase2b {
+            self.max_vbal[m.acc] >= m.bal && Phase2a { bal: m.bal, val: m.val } in self.phase2a
+        }
+    }
+
+    // The network holds only copies of messages sent.
+    fn inflight_sent(self) -> Bool {
+        all b in self.inflight_1a { b in self.phase1a }
+            && all m in self.inflight_2a { m in self.phase2a }
+    }
+
+    // Coverage goal: a 1a message was sent and lost, and an acceptor would still promise in
+    // its ballot. A refusal of that prepare is correct here, and a check that looks past the
+    // loss (to the state before it, or to a resend) blames it.
+    fn trap_prepare_lost(self) -> Bool {
+        !any a: Acceptor {
+            any b in self.phase1a { !(b in self.inflight_1a) && b > self.max_bal[a] }
+        }
+    }
+}
+
+// The network's steps are hidden; the system logs only the protocol's.
+model lossy {
+    type Acceptor = {a1, a2, a3};
+    type Value = {v1, v2};
+    const QUORUMS = {{a1, a2}, {a1, a3}, {a2, a3}};
+    const MAX_BALLOT = 1;
+    init = State::init;
+    next = State::next;
+    assumptions = [quorum_assumption];
+    invariants = [State::inv1, State::inv2, State::inv3, State::inv5, State::inflight_sent];
+    hidden = [State::lose_1a, State::resend_1a, State::lose_2a];
+}
+
+// Only resends are hidden: the network logs each loss.
+model lossy_retransmit {
+    ..lossy;
+    hidden = [State::resend_1a];
+}
+
+// Nothing is hidden: the ground-truth twin.
+model lossy_visible {
+    ..lossy;
+    hidden = [];
+}
+
+model seek_prepare_lost {
+    ..lossy;
+    invariants = [State::trap_prepare_lost];
+    expect = invariant(State::trap_prepare_lost);
+}

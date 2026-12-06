@@ -4,6 +4,7 @@
 
 pub mod circbuf;
 pub mod inbox;
+pub mod lossy;
 pub mod memref;
 pub mod multipaxos;
 pub mod paxos;

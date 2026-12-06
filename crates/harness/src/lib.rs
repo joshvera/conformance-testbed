@@ -13,6 +13,8 @@ pub mod shrink;
 use serde::Serialize;
 use serde_json::Value;
 
+pub mod refusals;
+
 /// The `spock` binary: `$SPOCK_BIN`, or `spock` on the `PATH`.
 pub fn spock() -> PathBuf {
     std::env::var_os("SPOCK_BIN")
@@ -315,6 +317,11 @@ impl Run {
     /// Whether the run has no line, not even the initial state's.
     pub fn is_empty(&self) -> bool {
         self.lines.is_empty()
+    }
+
+    /// The number of steps logged after the initial observation.
+    pub fn steps(&self) -> usize {
+        self.lines.len() - 1
     }
 
     /// The run as JSON lines, as `spock trace` reads them.
