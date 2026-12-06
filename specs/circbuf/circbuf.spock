@@ -1,0 +1,64 @@
+// A bounded FIFO buffer, after quickcheck-state-machine's CircularBuffer example
+// (stevana/quickcheck-state-machine, test/CircularBuffer.hs): `new` makes a buffer of
+// capacity n, `put` adds a value at the back, `get` takes one from the front, and `len` is
+// the number of values held. The client never puts into a full buffer or gets from an empty
+// one; those are the environment's guards.
+//
+// The implementation (`consensus::circbuf`) is a ring of n + 1 cells with top and bottom
+// indices, and computes `len` from them. The source's bugs are in that ring: a ring of n
+// cells, so full looks empty, and a length that uses a truncating remainder. The source
+// documents a minimal counterexample for each, which a shrinker can be scored against.
+
+const MAX_CAP: Int;
+const MAX_VAL: Int;
+
+type Val = 0..=MAX_VAL;
+
+struct State {
+    // The buffer's capacity; 0 before `new`.
+    cap: Int,
+    // The values held, oldest first.
+    contents: Seq<Val>,
+    // How many values the buffer holds.
+    len: Int,
+}
+
+impl State {
+    action init() -> State {
+        State { cap: 0, contents: [], len: 0 }
+    }
+
+    action new(self, n: 1..=MAX_CAP) -> State {
+        require self.cap == 0;
+        Self { ..self, cap: n }
+    }
+
+    action put(self, x: Val) -> State {
+        require self.cap > 0;
+        require self.contents.len() < self.cap;
+        Self { ..self, contents: self.contents.push(x), len: self.len + 1 }
+    }
+
+    action get(self) -> State {
+        require self.contents.len() > 0;
+        Self { ..self, contents: self.contents.tail(), len: self.len - 1 }
+    }
+
+    action next(self) -> State {
+        any {
+            any n in 1..=MAX_CAP { self.new(n) },
+            any x: Val { self.put(x) },
+            self.get(),
+        }
+    }
+
+    fn len_counts_contents(self) -> Bool { self.len == self.contents.len() }
+}
+
+model small {
+    const MAX_CAP = 3;
+    const MAX_VAL = 1;
+    init = State::init;
+    next = State::next;
+    invariants = [State::len_counts_contents];
+}

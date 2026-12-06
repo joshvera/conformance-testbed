@@ -35,7 +35,7 @@ pub struct MultiPaxos {
     prepare_replies: BTreeSet<PrepareReply>,
     accepts: BTreeSet<Accept>,
     accept_replies: BTreeSet<AcceptReply>,
-    commit_notices: BTreeSet<i64>,
+    commit_notices: BTreeSet<generated::CommitNotice>,
     pending: Vec<Command>,
     observed: Vec<Event>,
 }
@@ -229,12 +229,22 @@ impl generated::Driver for MultiPaxos {
             cmd: commit.cmd.into(),
             val: commit.before.into(),
         });
-        self.commit_notices.insert(commit.slot);
+        self.commit_notices.insert(generated::CommitNotice {
+            slot: commit.slot,
+            bal: commit.bal,
+        });
         Ok(())
     }
 
     fn handle_commit_notice(&mut self, r: Replica) -> Result<(), String> {
-        let notices = self.commit_notices.clone();
+        let notices = self
+            .commit_notices
+            .iter()
+            .map(|n| mp::CommitNotice {
+                slot: n.slot,
+                bal: n.bal,
+            })
+            .collect();
         self.replica(&r)?
             .on_commit_notice(&notices)
             .ok_or_else(|| format!("{r:?} committed nothing"))

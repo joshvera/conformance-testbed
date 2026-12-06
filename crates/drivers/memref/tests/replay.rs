@@ -1,0 +1,129 @@
+//! Replays behaviors the checker generates against the reference cell and checks what it
+//! observed with `spock trace`. Needs `spock` on the PATH or `$SPOCK_BIN`.
+//!
+//! The cell is a shrinking benchmark from quickcheck-state-machine's MemoryReference
+//! example, and `shortest_failing` finds the shortest failing input here by search.
+
+use std::collections::HashSet;
+use std::path::PathBuf;
+
+use harness::{Input, Target, Verdict, Witness};
+use memref_driver::Memref;
+use memref_driver::generated::{Action, Driver, State, dispatch};
+use serde_json::Value;
+
+const MODEL: &str = "small";
+
+fn spec() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../specs/memref/memref.spock")
+}
+
+#[derive(Clone)]
+struct Impl(Memref);
+
+impl Target for Impl {
+    fn apply(&mut self, input: &Input) -> Result<(), String> {
+        let action = Action::from_step(&input.action, &input.args)?;
+        dispatch(&mut self.0, &action)
+    }
+
+    fn observe(&self) -> Value {
+        serde_json::to_value(self.0.observe()).unwrap()
+    }
+}
+
+/// Every input of `small`, as the generated `Action::all()` lists them.
+fn probes() -> Vec<Input> {
+    Action::all()
+        .iter()
+        .map(|a| Input {
+            action: a.name().to_string(),
+            args: a.args(),
+        })
+        .collect()
+}
+
+fn run(witnesses: &[Witness], init: &State, probes: &[Input], strict: bool) -> Vec<String> {
+    let mut seen = HashSet::new();
+    let mut failed = vec![];
+    for w in witnesses {
+        let target = Impl(Memref::init(init).expect("start the implementation"));
+        let verdict =
+            harness::replay(&spec(), MODEL, target, w, probes, strict, &mut seen).expect("spock");
+        eprintln!("{:<26} {} steps  {verdict}", w.action, w.inputs.len());
+        if let Verdict::Fail(failure) = &verdict {
+            eprintln!("  signature: {}", failure.signature());
+            failed.push(w.action.clone());
+        }
+    }
+    failed
+}
+
+fn init() -> (State, Vec<Witness>) {
+    let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
+    let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
+    (init, cover.witnesses)
+}
+
+#[test]
+fn every_action_witness_conforms() {
+    let (init, witnesses) = init();
+    assert_eq!(witnesses.len(), 4);
+    let failed = run(&witnesses, &init, &[], false);
+    assert!(failed.is_empty(), "failed: {failed:?}");
+}
+
+/// Guard witnesses from `spock check --cover guards`, strict, with every input probed
+/// after every step.
+#[test]
+fn every_guard_witness_conforms_strictly_under_probes() {
+    let (init, mut witnesses) = init();
+    witnesses.extend(harness::guards(&spec(), MODEL).expect("spock check --cover guards"));
+    let failed = run(&witnesses, &init, &probes(), true);
+    assert!(failed.is_empty(), "failed: {failed:?}");
+}
+
+#[test]
+fn generated_code_is_current() {
+    let out = std::process::Command::new(harness::spock())
+        .args(["types", "--lang", "rust", "--model", MODEL])
+        .arg(spec())
+        .output()
+        .expect("run spock types");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let checked_in = include_str!("../src/generated.rs");
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout),
+        checked_in,
+        "regenerate src/generated.rs"
+    );
+}
+
+/// Random walks of `small` (`spock walk`), each replayed strictly; the first failing walks
+/// are shrunk. Run by `cargo xtask shrink memref`, configured by `SHRINK_*` (see
+/// `harness::shrink::Plan::from_env`).
+#[test]
+#[ignore = "slow: cargo xtask shrink runs it"]
+fn shrink_walks() {
+    let (init, _) = init();
+    let make = || Impl(Memref::init(&init).expect("start the implementation"));
+    let plan = harness::shrink::Plan::from_env();
+    let records = harness::shrink::walks(&spec(), MODEL, &make, &probes(), &plan).expect("spock");
+    harness::shrink::emit(&records);
+}
+
+/// The shortest input the model takes on which the implementation fails, by breadth-first
+/// search over every input of `small`; the ground truth `cargo xtask shrink` scores the
+/// shrunk cases against. Writes one JSON record to `$SHRINK_OUT`.
+#[test]
+#[ignore = "slow: cargo xtask shrink runs it"]
+fn shortest_failing() {
+    let (init, _) = init();
+    let make = || Impl(Memref::init(&init).expect("start the implementation"));
+    let record = harness::shrink::shortest(&spec(), MODEL, &make, &probes(), 8).expect("spock");
+    harness::shrink::emit(&[record]);
+}

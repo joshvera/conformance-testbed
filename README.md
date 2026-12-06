@@ -115,6 +115,156 @@ for an acceptor that voted once and then votes for another value), and on Multi-
 
 `--cover writes` on Multi-Paxos `small` has 70 goals, 64 reached, in about 70 s.
 
+## Shrinking failing walks
+
+`spock walk` (fork branch `shrink`) prints a seeded random walk through a model. The walk
+tier replays walks against the implementation, with every input probed strictly every few
+states, and `harness::shrink` cuts a failing walk down to a short input that shows the same
+bug and is still a behavior of the model. Each candidate is first replayed in the model alone
+(an inputs-only `spock trace`); only a candidate the model takes goes to the implementation,
+and it is kept only if the failure has the same signature: kind, trigger action, miss kinds
+and the top-level fields that differ. Values and line numbers aren't compared.
+
+    SPOCK_BIN=../spock/target/release/spock cargo xtask shrink [paxos|multipaxos|inbox [MUTANT...]]
+
+`SHRINK_SEEDS=1..11`, `SHRINK_MAX=5` (failing walks shrunk per mutant),
+`SHRINK_PROBE_EVERY=3` and `SHRINK_VARIANTS=truncate,delete,ddmin,repair,best` configure it; records
+go to `target/shrink/PROTOCOL/MUTANT.jsonl`, each with the shrunk case as a pinned case and,
+when the last pass met one, a passing input one deletion away.
+
+Paxos, walks of `three_ballots` (10 seeds, probes every 3rd state), up to 5 failing walks shrunk
+per mutant. Medians; "reference" is the shortest generated witness that catches the mutant
+(guard witness plus its probe):
+
+| mutant | walks failing | walk | cut at trigger | `delete` | reference | candidates | `spock trace` calls | seconds |
+|---|---|---|---|---|---|---|---|---|
+| accept-below-promise | 5 of 10 | 15 | 10 | 7 (7-10) | 7 | 11 | 23 | 0.9 |
+| promise-on-equal | 9 of 10 | 14 | 4 | 3 (3-3) | 3 | 4 | 10 | 0.4 |
+| promise-omits-vote | 4 of 10 | 16.5 | 10 | 7.5 (7-8) | 9 | 13 | 23.5 | 1.1 |
+| ignore-highest-vote | 1 of 10 | 19 | 13 | 9 (9-9) | 9 | 16 | 33 | 1.5 |
+| vote-keeps-old-ballot | 10 of 10 | 14 | 7 | 5 (5-6) | 5 | 8 | 15 | 0.7 |
+| propose-twice | 7 of 10 | 14 | 7 | 5 (5-9) | 5 | 8 | 15 | 0.5 |
+| propose-without-quorum | 6 of 10 | 14 | 4 | 3 (3-9) | 9 | 5 | 11 | 0.4 |
+| refusal-with-effect | 7 of 10 | 14 | 10 | 7 (7-7) | 7 | 13 | 20 | 0.8 |
+| refuse-skipped-ballot | 10 of 10 | 14 | 3 | 2 (2-2) | none (only every-input probes catch it) | 3 | 3 | 0.1 |
+
+On Paxos, every mutant is caught by some walk, and `delete` lands at or below the reference
+length in every case, in about a second and a few dozen `spock trace` calls. Walks cut a probe
+failure early, so `truncate` alone does much of the work; `delete` then removes the inputs the
+bug doesn't need. `ddmin` reaches the same lengths with up to 3× the candidates, and `repair`
+the same lengths with more `spock trace` calls, so neither earns its place on inputs this
+short. The cases are identical on a rerun with the same seeds, and the correct implementation
+fails none of the walks.
+
+Multi-Paxos, walks of `small`:
+
+| mutant | before (every tier) | walks failing | walk | cut at trigger | `delete` | seconds |
+|---|---|---|---|---|---|---|
+| refuse-later-notice | missed | 6 of 6 (strict, probes at the first and last state) | 18 | 17 | 11 (11-12) | 1.8 |
+| forget-voted-slot | caught by every-input probes | 1 of 20 (probes every state, not strict) | 21 | 8 | 8 | 0.8 |
+| peak-lowest-vote | missed | 0 of 20 | | | | |
+| lead-known-ballot | missed (the driver can't observe it) | 0 of 20 | | | | |
+
+`refuse-later-notice`, which no generated tier caught, falls to every walk: the second commit
+notice a follower gets is refused though the model enables it. The 11-input case is a leader
+elected in ballot 2, both slots accepted at s3, and s3's notices for slot 1 and then slot 2; a
+passing input one deletion away comes with it. Strict probes over Multi-Paxos's 144 inputs are
+the cost: about 30 s a walk.
+
+Inbox poller (`specs/inbox/`), a stand-in for an at-least-once inbox whose task handlers drop
+rows they have applied, remembering only a window of recent rows per task. Its window bugs
+show only after the window fills and wraps, so their shortest failing inputs are long, and no
+generated tier catches them (`cargo xtask mutants inbox`: actions 1 of 5, guards strict under
+all probes 1 of 5, both only `ack-whole-batch`). Walks of `small` (40 seeds, probes every
+state, strict), 5 failing walks shrunk per mutant; lengths per walk:
+
+| mutant | walks failing | walk (median) | cut at trigger | `delete` | `ddmin` | `repair` | `best` | shortest possible |
+|---|---|---|---|---|---|---|---|---|
+| window-too-small | 9 of 40 | 26 | 9, 9, 19, 21, 6 | 7, 7, 7, 7, 5 | 7, 5, 5, 5, 5 | 5, 5, 5, 5, 5 | 5, 5, 5, 5, 5 | 5 |
+| lookup-skips-last-slot | 33 of 40 | 26 | 10, 11, 21, 9, 9 | 6, 7, 12, 7, 7 | 6, 7, 6, 7, 5 | 6, 7, 12, 5, 5 | 6, 6, 6, 5, 5 | 5 |
+| ring-wraps-to-one | 4 of 40 | 24.5 | 19, 21, 11, 15 | 7, 7, 7, 9 | 11, 7, 7, 9 | 7, 7, 7, 9 | 7, 7, 7, 9 | 7 |
+| remember-duplicates | 12 of 40 | 25 | 10, 22, 11, 9, 9 | 8, 9, 7, 7, 7 | 6, 7, 7, 7, 6 | 6, 7, 7, 7, 7 | 6, 6, 6, 6, 6 | 6 |
+| ack-whole-batch | 40 of 40 | 26 | 2 | 2 | 2 | 2 | 2 | 2 |
+
+`delete`, `ddmin` and `repair` each take 0.3 to 0.9 s and 20 to 65 `spock trace` calls; the
+correct inbox fails none of the 40 walks. Here, unlike Paxos, `delete` stops short: `admit(t2)
+poll_ok admit(t1) ×3 poll_fails(3) poll_ok` is 1-minimal, since dropping `admit(t2)` or
+`poll_ok` alone changes which rows the failing poll serves, but dropping both gives the
+5-input case. `ddmin` removes both at once, and `repair` drops the `poll_ok` that dropping
+`admit(t2)` disables. Neither wins every walk (`ddmin` keeps 11 where the others find 7).
+
+`best` runs all three, keeps the shortest, then normalizes it (deleting neighbouring pairs,
+swapping one input for another, renaming an argument value throughout, each followed by
+`delete`), in 2 to 3 s. It is never longer than any of the three, and normalizing makes the
+same bug shrink to the same text: every `window-too-small` walk ends at `admit(t1) ×3
+poll_fails(3) poll_ok`, whichever task the walk used, and each window bug comes down to one or two texts
+(19 cases, 6 texts). The cases it leaves above the shortest (`lookup-skips-last-slot` at 6, one
+`ring-wraps-to-one` at 9) need two changes at once.
+
+On Paxos (same 10 seeds as above) `best` finds the same lengths as `delete` except one
+`propose-twice` walk (9 to 5), at 2 to 27 s a case instead of about 1 s: normalizing tries
+every input of the model at every position. On Multi-Paxos (`refuse-later-notice`, 3 walks)
+it keeps `delete`'s 11 to 12 inputs and takes 128 s a case against 2 s, as the model has 144
+inputs. So `delete` stays the default, and `best` is for a case about to be pinned, once per
+bug, where a shorter and canonical text is worth a couple of minutes.
+
+Circular buffer (`specs/ring/`), after John Hughes's "Testing the hard stuff and staying
+sane" as quickcheck-state-machine's `test/CircularBuffer.hs` adapts it: its four bugs have
+published shortest counterexamples, so this table has a known answer. The test reads the
+buffer after every step, so each shortest case is the published one without its final
+`len` call; `shortest_failure` (an ignored test) confirms each by trying every input up to 6
+long. Generated tiers: actions 1 of 4, guards strict under all probes 3 of 4 (not
+`still-bad-rem`). Walks of `small` (40 seeds, 60 steps, probes every state, strict), 5
+failing walks shrunk per mutant; median (min-max):
+
+| mutant | walks failing | cut at trigger | `delete` | `ddmin` | `repair` | `best` | shortest (published) |
+|---|---|---|---|---|---|---|---|
+| no-size-check | 40 of 40 | 12 (6-16) | 5 (3-7) | 4 (3-5) | 3 (3-4) | 3 (3-3) | 3: `new(1) put put` (4) |
+| full-is-empty | 40 of 40 | 3 (2-4) | 3 (2-3) | 3 (2-3) | 3 (2-3) | 2 (2-2) | 2: `new(1) put` (3) |
+| bad-rem | 35 of 40 | 17 (4-55) | 6 (4-6) | 6 (4-6) | 4 (4-5) | 4 (4-4) | 4: `new(1) put get put` (5) |
+| still-bad-rem | 27 of 40 | 29 (11-55) | 6 (5-6) | 6 (5-6) | 5 (5-6) | 5 (5-5) | 5: `new(2) put get put put` (6) |
+
+`best` reaches the shortest case on all 20 walks, in 0.3 to 1.4 s, with arguments
+normalized to the published ones (`put(0)`, the smallest capacity that shows the bug).
+`repair` alone gets 11 of 20 there, `delete` and `ddmin` 7 of 20.
+
+### Scored against the shortest case
+
+Three more benchmarks from other libraries' test suites, each with the true shortest failing
+input as ground truth (`harness::shrink::shortest`, a breadth-first search, as the
+`shortest` column of `cargo xtask shrink`): `circbuf` (quickcheck-state-machine's
+CircularBuffer, where the capacity is set once), `memref` (its MemoryReference logic and race
+bugs), and `unrelated` (Hypothesis's `UnrelatedCall` stateful test, whose test asserts the
+4-step shrunk case). With `ring` and `inbox` above, all with `SHRINK_SEEDS=1..21
+SHRINK_PROBE_EVERY=1 SHRINK_MAX=5`, shrunk cases that reach the shortest length:
+
+| benchmark | mutant | shortest | `delete` | `ddmin` | `repair` | `best` |
+|---|---|---|---|---|---|---|
+| ring | no-size-check | 3 | 2 of 5 | 2 of 5 | 3 of 5 | 5 of 5 |
+| ring | full-is-empty | 2 | 2 of 5 | 2 of 5 | 2 of 5 | 5 of 5 |
+| ring | bad-rem | 4 | 1 of 5 | 1 of 5 | 3 of 5 | 5 of 5 |
+| ring | still-bad-rem | 5 | 2 of 5 | 2 of 5 | 3 of 5 | 5 of 5 |
+| circbuf | full-is-empty | 2 | 1 of 5 | 1 of 5 | 1 of 5 | 5 of 5 |
+| circbuf | bad-rem | 4 | 0 of 5 | 0 of 5 | 0 of 5 | 3 of 5 |
+| circbuf | still-bad-rem | 5 | 3 of 5 | 3 of 5 | 3 of 5 | 5 of 5 |
+| memref | logic | 2 | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 |
+| memref | race | 5 | 3 of 5 | 5 of 5 | 5 of 5 | 5 of 5 |
+| unrelated | check-after-all-three | 4 | 2 of 5 | 2 of 5 | 2 of 5 | 5 of 5 |
+| inbox | window-too-small | 5 | 0 of 4 | 3 of 4 | 4 of 4 | 4 of 4 |
+| inbox | lookup-skips-last-slot | 5 | 0 of 5 | 1 of 5 | 2 of 5 | 2 of 5 |
+| inbox | ring-wraps-to-one | 7 | 2 of 2 | 1 of 2 | 2 of 2 | 2 of 2 |
+| inbox | remember-duplicates | 6 | 0 of 5 | 2 of 5 | 1 of 5 | 5 of 5 |
+| inbox | ack-whole-batch | 2 | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 |
+| all | | | 28 of 71 | 35 of 71 | 41 of 71 | 66 of 71 |
+
+`best` takes 0.2 to 4 s a case. Two changes got it there. A failure's signature no longer
+tells a probe from a step: a probe the implementation takes to a wrong state and the same
+input taken as a step are one bug, and the shortest case is often the step. And normalizing
+repairs instead of rejecting: a swap that disables later inputs (`new(2)` to `new(1)`
+disables the second `put`) drops them, and a trigger step the model no longer takes hands the
+trigger to the input before it. The 5 misses are one input long, and need two changes at
+once.
+
 ## TypeScript
 
 `ts/` is the Paxos loop again in TypeScript: a port of `crates/consensus`'s Paxos, a driver
@@ -134,13 +284,13 @@ the observed runs with `vitest-spock`'s `checkTrace`. Its mutants score as the R
 
 ## Running
 
-Needs a `spock` built from the `test-generation` branch of
+Needs a `spock` built from the `shrink` branch of
 [joshvera/spock](https://github.com/joshvera/spock) (`--cover actions|guards|conditions`,
-`types --lang rust`, and `types --driver` from its `types-ts-driver` branch), on the `PATH` or as `$SPOCK_BIN`. Reports are cached in the system's
+`types --lang rust`, `walk`, and `types --driver` from its `types-ts-driver` branch), on the `PATH` or as `$SPOCK_BIN`. Reports are cached in the system's
 temporary directory by binary, spec and arguments.
 
     SPOCK_BIN=../spock/target/release/spock cargo test
-    SPOCK_BIN=../spock/target/release/spock cargo xtask mutants [paxos|multipaxos [MUTANT...]]
+    SPOCK_BIN=../spock/target/release/spock cargo xtask mutants [paxos|multipaxos|inbox [MUTANT...]]
 
 ## Layout
 
@@ -150,5 +300,7 @@ temporary directory by binary, spec and arguments.
 - `crates/harness`: runs the checker, records observed runs, checks them.
 - `crates/drivers/paxos`: the Paxos driver and its replay tests.
 - `specs/multipaxos/`, `crates/drivers/multipaxos`: the same for Multi-Paxos.
-- `crates/xtask`: `cargo xtask mutants`.
+- `specs/inbox/`, `crates/drivers/inbox`: the inbox poller (`consensus::inbox`).
+- `specs/ring/`, `crates/drivers/ring`: the circular buffer (`consensus::ring`).
+- `crates/xtask`: `cargo xtask mutants` and `cargo xtask shrink`.
 - `ts/`: the Paxos port, its generated TypeScript driver, and Vitest replay tests.

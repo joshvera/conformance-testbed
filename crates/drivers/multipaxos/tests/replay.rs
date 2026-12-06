@@ -68,7 +68,8 @@ fn run_on(
         let verdict =
             harness::replay(&spec(), model, target, w, probes, strict, &mut seen).expect("spock");
         eprintln!("{:<40} {} steps  {verdict}", w.action, w.inputs.len());
-        if verdict != Verdict::Pass {
+        if let Verdict::Fail(failure) = &verdict {
+            eprintln!("  signature: {}", failure.signature());
             failed.push(w.action.clone());
         }
     }
@@ -179,4 +180,17 @@ fn generated_code_is_current() {
         checked_in,
         "regenerate src/generated.rs"
     );
+}
+
+/// Random walks of `small` (`spock walk`), each replayed strictly; the first failing walks
+/// are shrunk. Run by `cargo xtask shrink`, configured by `SHRINK_*` (see
+/// `harness::shrink::Plan::from_env`).
+#[test]
+#[ignore = "slow: cargo xtask shrink runs it"]
+fn shrink_walks() {
+    let (init, _) = action_witnesses();
+    let make = || Impl(MultiPaxos::init(&init).expect("start the implementation"));
+    let plan = harness::shrink::Plan::from_env();
+    let records = harness::shrink::walks(&spec(), MODEL, &make, &probes(), &plan).expect("spock");
+    harness::shrink::emit(&records);
 }
