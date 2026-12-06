@@ -1,0 +1,51 @@
+{
+  "family": "guards",
+  "model": "small",
+  "gen_seconds": 0.0209335,
+  "witnesses": [
+    {
+      "id": "State::put#1",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::put",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::put#2",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::new",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::put",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::put",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::get#1",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::get",
+        "args": []
+      }
+    }
+  ]
+}

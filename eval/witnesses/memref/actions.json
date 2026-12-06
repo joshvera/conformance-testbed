@@ -1,0 +1,75 @@
+{
+  "family": "actions",
+  "model": "small",
+  "gen_seconds": 0.036476833,
+  "witnesses": [
+    {
+      "id": "State::create",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::write",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::write",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_start",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_end",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_end",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "family": "writes",
+  "model": "small",
+  "gen_seconds": 0.019905542,
+  "witnesses": [
+    {
+      "id": "State::add_a!1",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::add_a",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::add_a!2",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::add_a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::add_a",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::add_a!3",
+      "group": "writes:drop-set-op",
+      "inputs": [
+        {
+          "action": "State::add_a",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::add_a!4",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::add_a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::add_a",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::f!1",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::add_a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::f",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::unrelated!1",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::add_a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::unrelated",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
+}
