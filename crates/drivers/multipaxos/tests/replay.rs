@@ -5,16 +5,15 @@
 //! ending where each guard alone is false (`--cover guards`), trying the input it
 //! disables; then strictly; then with every input tried after every step. Separately, guards
 //! and writes (`--cover writes`): one behavior to a state where each wrong version of what an
-//! action writes would write something else, ending in the input it then takes, strictly.
+//! action writes would write something else, ending in the input it then takes, strictly;
+//! and with them one to each value of each `let` (`--cover values`).
 
 use std::collections::HashSet;
 use std::path::PathBuf;
 
 use harness::{Input, Target, Verdict, Witness};
 use multipaxos_driver::MultiPaxos;
-use multipaxos_driver::generated::{
-    Action, Driver, OMITTED, State, dispatch,
-};
+use multipaxos_driver::generated::{Action, Driver, OMITTED, State, dispatch};
 
 const MODEL: &str = "small";
 
@@ -38,7 +37,10 @@ impl Target for Impl {
 
 /// Every input of `small`: each action with each argument its types allow.
 fn probes() -> Vec<Input> {
-    assert!(OMITTED.is_empty(), "some actions have no finite input list: {OMITTED:?}");
+    assert!(
+        OMITTED.is_empty(),
+        "some actions have no finite input list: {OMITTED:?}"
+    );
     Action::all()
         .iter()
         .map(|a| Input {
@@ -128,6 +130,21 @@ fn write_witnesses() -> (State, Vec<Witness>) {
 #[test]
 fn every_write_witness_conforms_strictly() {
     let (init, witnesses) = write_witnesses();
+    let failed = run(&witnesses, &init, &[], true);
+    assert!(failed.is_empty(), "failed: {failed:?}");
+}
+
+fn value_witnesses() -> (State, Vec<Witness>) {
+    let (init, mut witnesses) = write_witnesses();
+    witnesses.extend(harness::values(&spec(), MODEL).expect("spock check --cover values"));
+    (init, witnesses)
+}
+
+/// Guards and writes, and a behavior to each value of each `let`, as a follower taking the
+/// commit notice for slot 2, strictly.
+#[test]
+fn every_value_witness_conforms_strictly() {
+    let (init, witnesses) = value_witnesses();
     let failed = run(&witnesses, &init, &[], true);
     assert!(failed.is_empty(), "failed: {failed:?}");
 }
