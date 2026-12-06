@@ -3,16 +3,16 @@
 //!
 //! Tiers: a shortest behavior ending in each action (`--cover actions`); then also one
 //! ending where each guard alone is false (`--cover guards`), trying the input it
-//! disables; then strictly; then with every input tried after every step.
+//! disables; then strictly; then with every input tried after every step. Separately, guards
+//! and writes (`--cover writes`): one behavior to a state where each wrong version of what an
+//! action writes would write something else, ending in the input it then takes, strictly.
 
 use std::collections::HashSet;
 use std::path::PathBuf;
 
 use harness::{Input, Target, Verdict, Witness};
 use multipaxos_driver::MultiPaxos;
-use multipaxos_driver::generated::{
-    Accept, Action, Command, Driver, Prepare, Read, Replica, SpockOption, State, Write, dispatch,
-};
+use multipaxos_driver::generated::{Action, Driver, OMITTED, State, dispatch};
 
 const MODEL: &str = "small";
 
@@ -36,43 +36,12 @@ impl Target for Impl {
 
 /// Every input of `small`: each action with each argument its types allow.
 fn probes() -> Vec<Input> {
-    let replicas = [Replica::S1, Replica::S2, Replica::S3];
-    let ballots = [1, 2];
-    let slots = [1, 2];
-    let cmds = [Command::Put(Write::W1), Command::Get(Read::R1)];
-    let mut all = vec![];
-    for r in &replicas {
-        let r = || r.clone();
-        for b in ballots {
-            all.push(Action::BecomeLeader { r: r(), b });
-            for src in &replicas {
-                all.push(Action::HandlePrepare {
-                    r: r(),
-                    m: Prepare {
-                        src: src.clone(),
-                        bal: b,
-                    },
-                });
-                for slot in slots {
-                    for c in &cmds {
-                        let cmd = SpockOption::Some(c.clone());
-                        let m = Accept {
-                            src: src.clone(),
-                            bal: b,
-                            slot,
-                            cmd,
-                        };
-                        all.push(Action::HandleAccept { r: r(), m });
-                    }
-                }
-            }
-        }
-        all.push(Action::HandlePrepareReplies { r: r() });
-        all.push(Action::TakeNewRequest { r: r() });
-        all.push(Action::HandleAcceptReplies { r: r() });
-        all.push(Action::HandleCommitNotice { r: r() });
-    }
-    all.iter()
+    assert!(
+        OMITTED.is_empty(),
+        "some actions have no finite input list: {OMITTED:?}"
+    );
+    Action::all()
+        .iter()
         .map(|a| Input {
             action: a.name().to_string(),
             args: a.args(),
@@ -81,12 +50,22 @@ fn probes() -> Vec<Input> {
 }
 
 fn run(witnesses: &[Witness], init: &State, probes: &[Input], strict: bool) -> Vec<String> {
+    run_on(MODEL, witnesses, init, probes, strict)
+}
+
+fn run_on(
+    model: &str,
+    witnesses: &[Witness],
+    init: &State,
+    probes: &[Input],
+    strict: bool,
+) -> Vec<String> {
     let mut seen = HashSet::new();
     let mut failed = vec![];
     for w in witnesses {
         let target = Impl(MultiPaxos::init(init).expect("start the implementation"));
         let verdict =
-            harness::replay(&spec(), MODEL, target, w, probes, strict, &mut seen).expect("spock");
+            harness::replay(&spec(), model, target, w, probes, strict, &mut seen).expect("spock");
         eprintln!("{:<40} {} steps  {verdict}", w.action, w.inputs.len());
         if verdict != Verdict::Pass {
             failed.push(w.action.clone());
@@ -138,6 +117,31 @@ fn every_guard_witness_conforms_strictly() {
 fn every_guard_witness_conforms_strictly_under_probes() {
     let (init, witnesses) = guard_witnesses();
     let failed = run(&witnesses, &init, &probes(), true);
+    assert!(failed.is_empty(), "failed: {failed:?}");
+}
+
+fn write_witnesses() -> (State, Vec<Witness>) {
+    let (init, mut witnesses) = guard_witnesses();
+    witnesses.extend(harness::writes(&spec(), MODEL).expect("spock check --cover writes"));
+    (init, witnesses)
+}
+
+#[test]
+fn every_write_witness_conforms_strictly() {
+    let (init, witnesses) = write_witnesses();
+    let failed = run(&witnesses, &init, &[], true);
+    assert!(failed.is_empty(), "failed: {failed:?}");
+}
+
+/// The same with a third ballot, where a leader can hear of votes for one slot in two
+/// ballots: the only models where the highest vote and the lowest differ. The search stops
+/// after 600,000 states, deep enough for that goal (12 steps).
+#[test]
+fn every_write_witness_conforms_strictly_at_three_ballots() {
+    let (init, _) = action_witnesses();
+    let witnesses = harness::writes_within(&spec(), "three_ballots", Some(600_000))
+        .expect("spock check --cover writes");
+    let failed = run_on("three_ballots", &witnesses, &init, &[], true);
     assert!(failed.is_empty(), "failed: {failed:?}");
 }
 

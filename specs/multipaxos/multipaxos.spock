@@ -88,6 +88,16 @@ struct AcceptReply {
     slot: Slot,
 }
 
+// A slot committed, and the ballot its command was chosen in. MultiPaxos.tla's notice names
+// only the slot, so a replica holding a command of an older ballot in that slot committed its
+// own command: with MAX_BALLOT = 3 that breaks linearizability (a Get answers None after the
+// Put it follows was acknowledged). A replica commits only the command it voted for in the
+// notice's ballot, which in one ballot is the one chosen.
+struct CommitNotice {
+    slot: Slot,
+    bal: Ballot,
+}
+
 // What the client saw: a request, and an acknowledgement with the value it returned.
 type Event =
     | Req { cmd: Command }
@@ -114,7 +124,7 @@ struct State {
     prepare_replies: Set<PrepareReply>,
     accepts: Set<Accept>,
     accept_replies: Set<AcceptReply>,
-    commit_notices: Set<Slot>,
+    commit_notices: Set<CommitNotice>,
     node: Map<Replica, Node>,
     // The requests not yet committed, in the order the client makes them.
     pending: Seq<Command>,
@@ -397,7 +407,7 @@ impl State {
             }),
             observed: observe(self.observed, Ack { cmd: c, val: n.kvalue }),
             pending: unseen(self.pending, {c}),
-            commit_notices: self.commit_notices | {s},
+            commit_notices: self.commit_notices | {CommitNotice { slot: s, bal: n.bal_prepared }},
         }
     }
 
@@ -407,14 +417,15 @@ impl State {
             && n.commit_up_to < NUM_COMMANDS
             && n.insts[n.commit_up_to + 1].status == Accepting;
         let s = n.commit_up_to + 1;
-        require s in self.commit_notices;
+        let voted = n.insts[s].voted;
+        require CommitNotice { slot: s, bal: voted.bal } in self.commit_notices;
         Self {
             ..self,
             node: self.node.update(r, Node {
                 ..n,
-                insts: n.insts.update(s, Inst { ..n.insts[s], status: Committed }),
+                insts: n.insts.update(s, Inst { ..n.insts[s], status: Committed, cmd: voted.cmd }),
                 commit_up_to: s,
-                kvalue: written(n.insts[s].cmd, n.kvalue),
+                kvalue: written(voted.cmd, n.kvalue),
             }),
         }
     }
@@ -492,4 +503,14 @@ model small {
     assumptions = [replicas_assumption, writes_assumption, max_ballot_assumption];
     invariants = [State::type_ok, State::linearizable];
     deadlock = false;
+}
+
+// A third ballot: a leader can then hear of votes for one slot in two ballots, the only
+// states where the highest vote and the lowest differ. Too big to search whole here; tests
+// search it with a budget. MultiPaxos.tla's commit notice carries only the slot, and with
+// three ballots that breaks linearizable in 20 steps (TLC agrees); the notice here carries
+// the ballot (CommitNotice), and linearizable holds: 114,932,180 states with symmetry.
+model three_ballots {
+    ..small;
+    const MAX_BALLOT = 3;
 }
