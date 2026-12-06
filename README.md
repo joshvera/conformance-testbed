@@ -128,7 +128,10 @@ and the top-level fields that differ. Values and line numbers aren't compared.
     SPOCK_BIN=../spock/target/release/spock cargo xtask shrink [paxos|multipaxos|inbox [MUTANT...]]
 
 `SHRINK_SEEDS=1..11`, `SHRINK_MAX=5` (failing walks shrunk per mutant),
-`SHRINK_PROBE_EVERY=3` and `SHRINK_VARIANTS=truncate,delete,ddmin,repair,best` configure it; records
+`SHRINK_PROBE_EVERY=3` and `SHRINK_VARIANTS` configure it. `SHRINK_VARIANTS` defaults to `jump`
+(see "Jumping to a model state"), the shrinker for everyday use; a case about to be pinned is
+shrunk with `best`, once per bug. The tables below name the variants they compare, and
+`SHRINK_VARIANTS=all` runs every one. Records
 go to `target/shrink/PROTOCOL/MUTANT.jsonl`, each with the shrunk case as a pinned case and,
 when the last pass met one, a passing input one deletion away.
 
