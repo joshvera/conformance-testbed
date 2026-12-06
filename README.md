@@ -80,7 +80,7 @@ driver refuses the input either way and no test can tell it apart.)
 ## What actions write
 
 Guards say when an action may step, not what it writes. `spock check --cover writes` (spock
-branch [`cover-writes`](https://github.com/joshvera/spock/tree/cover-writes)) takes each
+branch `test-generation`, from [PR 8](https://github.com/joshvera/spock/pull/8)) takes each
 expression a step computes, including inside the functions it calls, and plausible wrong
 versions of it: a bound off by one, `>=` for `<=`, `min` for `max`, a condition, filter,
 branch or update left out, an update left out only once set, a read of the state replaced
