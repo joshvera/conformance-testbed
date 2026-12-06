@@ -80,11 +80,7 @@ fn run(witnesses: &[Witness], init: &State, probes: &[Input], strict: bool) -> V
 #[test]
 fn every_action_witness_conforms() {
     let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
-    assert!(
-        cover.missed.is_empty(),
-        "missed: {:?}",
-        cover.missed
-    );
+    assert!(cover.missed.is_empty(), "missed: {:?}", cover.missed);
     assert_eq!(cover.witnesses.len(), 4);
     let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
     let failed = run(&cover.witnesses, &init, &[], false);
@@ -185,7 +181,7 @@ fn generated_code_is_current() {
 }
 
 /// Random walks of `three_ballots` (`spock walk`), each replayed strictly; the first failing
-/// walks are shrunk. Run by `cargo xtask shrink`, configured by `SHRINK_*` (see
+/// walks are shrunk. Run by `cargo xtask shrink`, configured by `cargo xtask shrink`'s flags (see
 /// `harness::shrink::Plan::from_env`); also a plain check that walks conform.
 #[test]
 #[ignore = "slow: cargo xtask shrink runs it"]
@@ -224,7 +220,7 @@ fn pinned_cases_pass() {
     harness::pin::assert_ok(&root, outcomes);
 }
 
-/// Each pin under `$SHRINK_PINS` fails with the signature its read records, and its passing
+/// Each pin under the plan's `pins` fails with the signature its read records, and its passing
 /// input passes: `cargo xtask golden check` runs this under each mutant.
 #[test]
 #[ignore = "cargo xtask golden runs it"]
@@ -232,7 +228,9 @@ fn pinned_cases_show_their_bug() {
     let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
     let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
     let make = || Impl(Paxos::init(&init).expect("start the implementation"));
-    let root = PathBuf::from(std::env::var("SHRINK_PINS").expect("$SHRINK_PINS"));
+    let root = harness::shrink::Plan::from_env()
+        .pins
+        .expect("a plan with pins (cargo xtask golden)");
     let outcomes = harness::pin::check(&spec(), MODEL, &make, &root, true).expect("spock");
     harness::pin::assert_ok(&root, outcomes);
 }

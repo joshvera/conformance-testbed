@@ -1,0 +1,184 @@
+{
+  "accept-below-promise": {
+    "best": 7,
+    "default": {
+      "length": 7,
+      "signature": {
+        "action": "State::phase2b",
+        "fields": [],
+        "kind": "took_disabled",
+        "whys": [
+          "arguments"
+        ]
+      },
+      "variant": "delete"
+    },
+    "seed": 3
+  },
+  "ignore-highest-vote": {
+    "best": 9,
+    "default": {
+      "length": 9,
+      "signature": {
+        "action": "State::phase2a",
+        "fields": [],
+        "kind": "took_disabled",
+        "whys": [
+          "arguments"
+        ]
+      },
+      "variant": "delete"
+    },
+    "seed": 7
+  },
+  "promise-omits-vote": {
+    "best": 7,
+    "default": {
+      "length": 7,
+      "signature": {
+        "action": "State::phase1b",
+        "fields": [
+          "phase1b"
+        ],
+        "kind": "diverged",
+        "whys": [
+          "differs"
+        ]
+      },
+      "variant": "delete"
+    },
+    "seed": 3
+  },
+  "promise-on-equal": {
+    "best": 3,
+    "default": {
+      "length": 3,
+      "signature": {
+        "action": "State::phase1b",
+        "fields": [],
+        "kind": "took_disabled",
+        "whys": [
+          "arguments"
+        ]
+      },
+      "variant": "delete"
+    },
+    "seed": 1
+  },
+  "propose-twice": {
+    "best": 5,
+    "default": {
+      "length": 9,
+      "signature": {
+        "action": "State::phase2a",
+        "fields": [],
+        "kind": "took_disabled",
+        "whys": [
+          "not_enabled"
+        ]
+      },
+      "variant": "delete"
+    },
+    "seed": 1
+  },
+  "propose-without-quorum": {
+    "best": 3,
+    "default": {
+      "length": 3,
+      "signature": {
+        "action": "State::phase2a",
+        "fields": [],
+        "kind": "took_disabled",
+        "whys": [
+          "not_enabled"
+        ]
+      },
+      "variant": "delete"
+    },
+    "seed": 1
+  },
+  "refusal-with-effect": {
+    "best": 7,
+    "default": {
+      "length": 7,
+      "signature": {
+        "action": "State::phase2b",
+        "fields": [
+          "max_vbal"
+        ],
+        "kind": "refusal_changed_state",
+        "whys": []
+      },
+      "variant": "delete"
+    },
+    "seed": 1
+  },
+  "refuse-skipped-ballot": {
+    "best": 2,
+    "default": {
+      "length": 2,
+      "signature": {
+        "action": "State::phase1b",
+        "fields": [],
+        "kind": "refused_enabled",
+        "whys": []
+      },
+      "variant": "delete"
+    },
+    "seed": 1
+  },
+  "vote-keeps-old-ballot": {
+    "best": 5,
+    "default": {
+      "length": 5,
+      "signature": {
+        "action": "State::phase2b",
+        "fields": [
+          "max_vbal"
+        ],
+        "kind": "diverged",
+        "whys": [
+          "differs"
+        ]
+      },
+      "variant": "delete"
+    },
+    "seed": 1
+  },
+  "vote-keeps-old-value": {
+    "best": 10,
+    "default": {
+      "length": 10,
+      "signature": {
+        "action": "State::phase2b",
+        "fields": [
+          "max_val"
+        ],
+        "kind": "diverged",
+        "whys": [
+          "differs"
+        ]
+      },
+      "variant": "delete"
+    },
+    "seed": 36
+  },
+  "vote-skips-promise": {
+    "best": 5,
+    "default": {
+      "length": 5,
+      "signature": {
+        "action": "State::phase2b",
+        "fields": [
+          "max_bal"
+        ],
+        "kind": "diverged",
+        "whys": [
+          "differs"
+        ]
+      },
+      "variant": "delete"
+    },
+    "seed": 1
+  }
+}

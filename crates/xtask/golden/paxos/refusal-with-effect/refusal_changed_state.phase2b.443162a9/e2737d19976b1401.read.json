@@ -1,0 +1,87 @@
+{
+  "case": "e2737d19976b1401.json",
+  "differences": [
+    {
+      "after": [
+        [
+          "a1",
+          0
+        ],
+        [
+          "a2",
+          -1
+        ],
+        [
+          "a3",
+          -1
+        ]
+      ],
+      "before": [
+        [
+          "a1",
+          -1
+        ],
+        [
+          "a2",
+          -1
+        ],
+        [
+          "a3",
+          -1
+        ]
+      ],
+      "path": "max_vbal"
+    }
+  ],
+  "fields": [
+    "max_vbal"
+  ],
+  "found": {
+    "model": "three_ballots",
+    "probe_every": 3,
+    "seed": 1,
+    "slipped_from": null,
+    "spec": "specs/paxos/paxos.spock",
+    "steps": 60,
+    "strict": true,
+    "truncated": 13,
+    "variant": "best",
+    "walk": 13
+  },
+  "kind": "refusal_changed_state",
+  "length": 7,
+  "pass": {
+    "edit": {
+      "deleted": [
+        5
+      ]
+    },
+    "file": "e2737d19976b1401.pass.json",
+    "one_edit": true
+  },
+  "probe": true,
+  "reliability": {
+    "case_failed": 3,
+    "pass_passed": 3,
+    "replays": 3
+  },
+  "signature": {
+    "action": "State::phase2b",
+    "fields": [
+      "max_vbal"
+    ],
+    "kind": "refusal_changed_state",
+    "whys": []
+  },
+  "trigger": {
+    "action": "State::phase2b",
+    "args": [
+      "a1",
+      {
+        "bal": 0,
+        "val": "v1"
+      }
+    ]
+  },
+  "whys": []
+}

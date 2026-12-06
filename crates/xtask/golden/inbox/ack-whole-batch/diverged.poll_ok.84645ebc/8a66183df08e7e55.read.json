@@ -1,0 +1,51 @@
+{
+  "case": "8a66183df08e7e55.json",
+  "differences": [
+    {
+      "path": "cursor",
+      "seen": 3,
+      "spec": 1
+    }
+  ],
+  "fields": [
+    "cursor"
+  ],
+  "found": {
+    "model": "small",
+    "probe_every": 1,
+    "seed": 1,
+    "slipped_from": null,
+    "spec": "specs/inbox/inbox.spock",
+    "steps": 60,
+    "strict": true,
+    "truncated": 2,
+    "variant": "best",
+    "walk": 25
+  },
+  "kind": "diverged",
+  "length": 2,
+  "pass": null,
+  "probe": false,
+  "reliability": {
+    "case_failed": 3,
+    "pass_passed": null,
+    "replays": 3
+  },
+  "signature": {
+    "action": "State::poll_ok",
+    "fields": [
+      "cursor"
+    ],
+    "kind": "diverged",
+    "whys": [
+      "differs"
+    ]
+  },
+  "trigger": {
+    "action": "State::poll_ok",
+    "args": []
+  },
+  "whys": [
+    "differs"
+  ]
+}

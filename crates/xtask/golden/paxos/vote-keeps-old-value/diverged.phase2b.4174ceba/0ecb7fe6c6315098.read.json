@@ -1,0 +1,95 @@
+{
+  "case": "0ecb7fe6c6315098.json",
+  "differences": [
+    {
+      "path": "max_val",
+      "seen": [
+        [
+          "a1",
+          "None"
+        ],
+        [
+          "a2",
+          "None"
+        ],
+        [
+          "a3",
+          {
+            "Some": "v2"
+          }
+        ]
+      ],
+      "spec": [
+        [
+          "a1",
+          "None"
+        ],
+        [
+          "a2",
+          "None"
+        ],
+        [
+          "a3",
+          {
+            "Some": "v1"
+          }
+        ]
+      ]
+    }
+  ],
+  "fields": [
+    "max_val"
+  ],
+  "found": {
+    "model": "three_ballots",
+    "probe_every": 3,
+    "seed": 36,
+    "slipped_from": null,
+    "spec": "specs/paxos/paxos.spock",
+    "steps": 60,
+    "strict": true,
+    "truncated": 14,
+    "variant": "best",
+    "walk": 14
+  },
+  "kind": "diverged",
+  "length": 10,
+  "pass": {
+    "edit": {
+      "deleted": [
+        8
+      ]
+    },
+    "file": "0ecb7fe6c6315098.pass.json",
+    "one_edit": true
+  },
+  "probe": false,
+  "reliability": {
+    "case_failed": 3,
+    "pass_passed": 3,
+    "replays": 3
+  },
+  "signature": {
+    "action": "State::phase2b",
+    "fields": [
+      "max_val"
+    ],
+    "kind": "diverged",
+    "whys": [
+      "differs"
+    ]
+  },
+  "trigger": {
+    "action": "State::phase2b",
+    "args": [
+      "a3",
+      {
+        "bal": 2,
+        "val": "v1"
+      }
+    ]
+  },
+  "whys": [
+    "differs"
+  ]
+}

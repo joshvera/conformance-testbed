@@ -1,0 +1,58 @@
+{
+  "case": "8e43d48bd6045cf1.json",
+  "differences": [],
+  "fields": [],
+  "found": {
+    "model": "small",
+    "probe_every": 1000,
+    "seed": 1,
+    "slipped_from": null,
+    "spec": "specs/multipaxos/multipaxos.spock",
+    "steps": 60,
+    "strict": true,
+    "truncated": 12,
+    "variant": "best",
+    "walk": 19
+  },
+  "kind": "refused_enabled",
+  "length": 6,
+  "pass": {
+    "edit": {
+      "deleted": [
+        4,
+        5
+      ]
+    },
+    "file": "8e43d48bd6045cf1.pass.json",
+    "one_edit": false
+  },
+  "probe": false,
+  "reliability": {
+    "case_failed": 3,
+    "pass_passed": 3,
+    "replays": 3
+  },
+  "signature": {
+    "action": "State::handle_accept",
+    "fields": [],
+    "kind": "refused_enabled",
+    "whys": []
+  },
+  "trigger": {
+    "action": "State::handle_accept",
+    "args": [
+      "s1",
+      {
+        "bal": 2,
+        "cmd": {
+          "Some": {
+            "Get": "r1"
+          }
+        },
+        "slot": 2,
+        "src": "s2"
+      }
+    ]
+  },
+  "whys": []
+}

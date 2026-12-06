@@ -113,7 +113,7 @@ fn generated_code_is_current() {
 }
 
 /// Random walks of `small` (`spock walk`), each replayed strictly; the first failing walks
-/// are shrunk. Run by `cargo xtask shrink inbox`, configured by `SHRINK_*` (see
+/// are shrunk. Run by `cargo xtask shrink inbox`, configured by `cargo xtask shrink`'s flags (see
 /// `harness::shrink::Plan::from_env`).
 #[test]
 #[ignore = "slow: cargo xtask shrink runs it"]
@@ -147,14 +147,16 @@ fn pinned_cases_pass() {
     harness::pin::assert_ok(&root, outcomes);
 }
 
-/// Each pin under `$SHRINK_PINS` fails with the signature its read records, and its passing
+/// Each pin under the plan's `pins` fails with the signature its read records, and its passing
 /// input passes: `cargo xtask golden check` runs this under each mutant.
 #[test]
 #[ignore = "cargo xtask golden runs it"]
 fn pinned_cases_show_their_bug() {
     let (init, _) = init();
     let make = || Impl(Inbox::init(&init).expect("start the implementation"));
-    let root = PathBuf::from(std::env::var("SHRINK_PINS").expect("$SHRINK_PINS"));
+    let root = harness::shrink::Plan::from_env()
+        .pins
+        .expect("a plan with pins (cargo xtask golden)");
     let outcomes = harness::pin::check(&spec(), MODEL, &make, &root, true).expect("spock");
     harness::pin::assert_ok(&root, outcomes);
 }
