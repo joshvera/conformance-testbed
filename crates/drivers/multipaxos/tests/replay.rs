@@ -175,6 +175,9 @@ fn shrink_walks() {
     let (init, _) = action_witnesses();
     let make = || Impl(MultiPaxos::init(&init).expect("start the implementation"));
     let plan = harness::shrink::Plan::from_env();
-    let records = harness::shrink::walks(&spec(), MODEL, &make, &probes(), &plan).expect("spock");
+    // `SHRINK_MODEL=three_ballots` walks the model with a third ballot; the probes are still
+    // `small`'s inputs.
+    let model = std::env::var("SHRINK_MODEL").unwrap_or_else(|_| MODEL.into());
+    let records = harness::shrink::walks(&spec(), &model, &make, &probes(), &plan).expect("spock");
     harness::shrink::emit(&records);
 }

@@ -265,6 +265,72 @@ disables the second `put`) drops them, and a trigger step the model no longer ta
 trigger to the input before it. The 5 misses are one input long, and need two changes at
 once.
 
+### Jumping to a model state
+
+A walk wanders before it fails, and deleting inputs one at a time can only take out what
+the bug doesn't need without changing what's left. The model knows shorter ways to the same
+place. `spock reach` (fork branch `claude/project-thread-ty0e40`, off `shrink`) replays a
+case's inputs in the model, then searches breadth-first for a shortest behavior to each
+place in it, stopping once it has them all:
+
+- `--goal state`: to the state the replay is in there;
+- `--goal rest`: to any state the rest of the inputs replays from.
+
+Either way the shortest behavior then the rest of the inputs is a behavior of the model, so
+the `jump` variant tries each such prefix, shortest first, as a candidate like any other: it
+is kept only if the implementation fails with the same signature. Then `delete`, then jump
+again, until neither shortens the case. The goal `state` alone gains almost nothing here:
+the consensus and inbox models keep history (message sets, applied rows), so every state a
+walk reaches is already at its shortest depth. The goal `rest` asks only for what the rest of
+the input needs, and that is where the gain is. Same walks and seeds as the scored table
+above, shrunk cases that reach the shortest length:
+
+| benchmark | mutant | shortest | `delete` | `repair` | `jump` (`state` only) | `jump` | `best` | `jump_normalize` | `best_jump` |
+|---|---|---|---|---|---|---|---|---|---|
+| ring | no-size-check | 3 | 2 of 5 | 3 of 5 | 2 of 5 | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 |
+| ring | full-is-empty | 2 | 2 of 5 | 2 of 5 | 2 of 5 | 2 of 5 | 5 of 5 | 5 of 5 | 5 of 5 |
+| ring | bad-rem | 4 | 1 of 5 | 3 of 5 | 1 of 5 | 4 of 5 | 5 of 5 | 5 of 5 | 5 of 5 |
+| ring | still-bad-rem | 5 | 2 of 5 | 3 of 5 | 2 of 5 | 2 of 5 | 5 of 5 | 5 of 5 | 5 of 5 |
+| circbuf | full-is-empty | 2 | 1 of 5 | 1 of 5 | 1 of 5 | 2 of 5 | 5 of 5 | 5 of 5 | 5 of 5 |
+| circbuf | bad-rem | 4 | 0 of 5 | 0 of 5 | 0 of 5 | 2 of 5 | 3 of 5 | 3 of 5 | 3 of 5 |
+| circbuf | still-bad-rem | 5 | 3 of 5 | 3 of 5 | 3 of 5 | 4 of 5 | 5 of 5 | 5 of 5 | 5 of 5 |
+| memref | logic | 2 | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 |
+| memref | race | 5 | 3 of 5 | 5 of 5 | 3 of 5 | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 |
+| unrelated | check-after-all-three | 4 | 2 of 5 | 2 of 5 | 2 of 5 | 2 of 5 | 5 of 5 | 5 of 5 | 5 of 5 |
+| inbox | window-too-small | 5 | 0 of 4 | 4 of 4 | 1 of 4 | 4 of 4 | 4 of 4 | 4 of 4 | 4 of 4 |
+| inbox | lookup-skips-last-slot | 5 | 0 of 5 | 2 of 5 | 0 of 5 | 2 of 5 | 2 of 5 | 2 of 5 | 2 of 5 |
+| inbox | ring-wraps-to-one | 7 | 2 of 2 | 2 of 2 | 2 of 2 | 1 of 2 | 2 of 2 | 1 of 2 | 2 of 2 |
+| inbox | remember-duplicates | 6 | 0 of 5 | 1 of 5 | 0 of 5 | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 |
+| inbox | ack-whole-batch | 2 | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 |
+| all | | | 28 of 71 | 41 of 71 | 29 of 71 | **50 of 71** | 66 of 71 | 65 of 71 | 66 of 71 |
+| median candidates | | | 5 | 5 | 5 | 5 | 64 | 43 | 69 |
+| median seconds | | | 0.10 | 0.13 | 0.10 | 0.14 | 1.38 | 1.01 | 1.50 |
+
+`jump` reaches the shortest case nearly twice as often as `delete` for the same number of
+candidates, and beats `repair` too; on inbox it finds `window-too-small`'s 5 inputs in 4
+candidates where `delete` stops at 7. It doesn't add to `best` (66 either way: what `best`
+misses needs two changes at once, and a jump keeps the rest of the input as it is), and
+`jump_normalize` gets 65 of 71 with two thirds of `best`'s candidates. Taking the
+shortest jump first can lose: one `ring-wraps-to-one` walk ends at 9 where `delete` finds 7.
+
+On Paxos (12 mutants, `SHRINK_SEEDS=1..11 SHRINK_PROBE_EVERY=3`) `jump` gives `delete`'s
+length on every mutant, at 0.4 to 2.7 s a case against 0.1 to 1.3 s: cut at the trigger, the
+cases are at most 13 inputs and `delete` already reaches the guard witnesses' lengths. On
+Multi-Paxos `refuse-later-notice` (3 walks, 17 inputs at the trigger) both end at 11 to 12;
+`jump` tries 15 candidates to `delete`'s 23, and its `spock reach` searches (about a second
+each on `small`) make it 3.1 s against 1.9 s.
+
+`peak-lowest-vote` stays out of reach: no walk fails, so there is nothing to shrink. Walks of
+`three_ballots` (`SHRINK_MODEL=three_ballots`, 1,000 seeds, no probes) quiesce after 15 to
+26 steps, and none takes a leader through votes for one slot in two ballots. That is a gap in
+what walks generate, which the writes tier at three ballots already fills (12 steps).
+
+    SHRINK_VARIANTS=delete,jump SHRINK_JUMP_GOALS=state,rest SHRINK_REACH_MAX=500000 cargo xtask shrink inbox
+
+`SHRINK_JUMP_GOALS` picks the goals (default both, one `spock reach` each per jump);
+`SHRINK_REACH_MAX` caps each search's distinct states, and places it didn't reach are
+skipped.
+
 ## TypeScript
 
 `ts/` is the Paxos loop again in TypeScript: a port of `crates/consensus`'s Paxos, a driver
