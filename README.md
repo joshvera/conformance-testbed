@@ -60,22 +60,22 @@ a test fails when it is stale.
 `specs/multipaxos/` lifts Spock's port of tlaplus/Examples' MultiPaxos-SMR (3 replicas, one
 write and one read, ballots 1-2; 1.5M states) so each replica's step names the message it
 handles. `crates/consensus/src/multipaxos.rs` is a sans-IO replica; `cargo xtask mutants
-multipaxos` seeds 12 bugs. No hand-written searches here: only what `--cover` generates.
+multipaxos` seeds 11 bugs. No hand-written searches here: only what `--cover` generates.
 
 | Tests | Caught |
 |---|---|
-| A shortest behavior per action (`--cover actions`) | 1 of 12 |
-| + one search per guard (`--cover guards`), trying the input it disables | 7 of 12 |
-| + strict | 7 of 12 |
-| + every input tried after every step, strict | 9 of 12 |
+| A shortest behavior per action (`--cover actions`) | 1 of 11 |
+| + one search per guard (`--cover guards`), trying the input it disables | 7 of 11 |
+| + strict | 7 of 11 |
+| + every input tried after every step, strict | 9 of 11 |
 
 Unlike Paxos, guards aren't enough here. The bugs the guard searches miss are in what a
 step writes (a new leader re-proposing the lowest-ballot vote, an empty slot a reply voted
 in left empty, accepting slots left accepting under a new ballot) or deep refusals (a
-follower refusing slot 2's commit notice). Missed by every tier: `peak-lowest-vote` and
-`refuse-later-notice`, whose states no generated behavior reaches, and
-`lead-known-ballot`, which the driver makes unobservable (a known ballot always has a
-prepare, so the driver refuses it as taken).
+follower refusing slot 2's commit notice). Missed by every guard tier: `peak-lowest-vote` and
+`refuse-later-notice`, whose states no generated behavior reaches. (A twelfth mutant,
+`lead-known-ballot`, was dropped as equivalent: a known ballot always has a prepare, so the
+driver refuses the input either way and no test can tell it apart.)
 
 ## What actions write
 
@@ -89,7 +89,7 @@ takes an input and the wrong version would write something else, and pins the in
 The tier **guards + writes, strict** replays those beside the guard witnesses, strictly, and
 `spock trace` judges what the implementation wrote.
 
-| | Paxos (12 bugs) | Multi-Paxos (12 bugs) |
+| | Paxos (12 bugs) | Multi-Paxos (11 bugs) |
 |---|---|---|
 | A shortest behavior per action | 1 | 1 |
 | + one search per guard, strict | 8 | 7 |
@@ -101,7 +101,7 @@ Paxos gained three write bugs for this (`vote-skips-promise`, `vote-keeps-old-va
 `vote-keeps-old-value` (a second vote keeps the first value: only `keep-old-when-set` asks
 for an acceptor that voted once and then votes for another value), and on Multi-Paxos
 `forget-voted-slot`, `prepare-keeps-accepting` and `refuse-later-notice` (a write goal on
-`handle_commit_notice` reaches slot 2's notice). Left:
+`handle_commit_notice` reaches slot 2's notice). Left, and caught with more ballots:
 
 - `lowest-vote-wins` and `peak-lowest-vote`: no state of these models tells highest from
   lowest. With one or two ballots, every vote a leader hears of for a slot is from one
@@ -112,8 +112,6 @@ for an acceptor that voted once and then votes for another value), and on Multi-
   ballots the spec's `linearizable` invariant is violated in 20 steps, as TLC finds in the
   original TLA+ MultiPaxos-SMR too: a commit notice carries only the slot, so a stale
   leader can commit its own command over the chosen one. That model checks only `type_ok`.
-- `lead-known-ballot`: the driver can't observe it (a known ballot always has a prepare,
-  so the driver refuses it as taken).
 
 `--cover writes` on Multi-Paxos `small` has 70 goals, 64 reached, in about 70 s.
 

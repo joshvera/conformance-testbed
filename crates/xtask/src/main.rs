@@ -107,13 +107,6 @@ const MULTIPAXOS: &str = "crates/consensus/src/multipaxos.rs";
 
 const MULTIPAXOS_MUTANTS: &[Mutant] = &[
     Mutant {
-        name: "lead-known-ballot",
-        bug: "a replica leads a ballot it already knows (<= read as <)",
-        file: MULTIPAXOS,
-        from: "|| b <= self.bal_max_known {",
-        to: "|| b < self.bal_max_known {",
-    },
-    Mutant {
         name: "prepare-on-equal",
         bug: "a replica answers a prepare in the ballot it already knows",
         file: MULTIPAXOS,
