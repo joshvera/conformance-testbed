@@ -416,6 +416,10 @@ pub struct Setup {
     pub driver: DriverBug,
     pub seed: u64,
     pub delays: Delays,
+    /// After the barrier and the last inputs, give every input once, in a seeded order,
+    /// through `Driver`: a refused one is a strict probe of the state there, a taken
+    /// one a step (F0004, walks in lanes).
+    pub barrier_probes: bool,
 }
 
 /// A lane line, with what the experiment knows of it.
@@ -681,6 +685,8 @@ pub fn run(
     let all_cases: Vec<&Case> = lanes.iter().flatten().collect();
     let mut outcomes = BTreeMap::new();
     let mut lasts = Vec::new();
+    // The barrier probes' refused lines in `last`.
+    let mut probes: Vec<usize> = Vec::new();
     let mut order: Vec<&Case> = all_cases.iter().copied().filter(|c| c.has_last).collect();
     order.sort_by_key(|c| (c.inputs.last().unwrap().expect != "refused", c.id.clone()));
     for case in &all_cases {
@@ -726,6 +732,29 @@ pub fn run(
         });
     }
 
+    if setup.barrier_probes {
+        // In an order drawn from the seed: a taken probe moves the state, so a fixed order
+        // would always probe the same inputs in the states earlier probes leave.
+        let mut all = Action::all();
+        Rng::new(setup.seed * 7919 + 13).shuffle(&mut all);
+        for action in all {
+            let applied = dispatch(&mut rig, &action).expect("no driver error");
+            let (name, args) = (action.name(), action.args());
+            match applied {
+                Applied::Took => {
+                    let obs = rig.observe().map_err(|e| e.0)?;
+                    last.push(json!({"action": name, "args": args, "state": obs}).to_string());
+                }
+                Applied::Refused(_) => {
+                    last.push(json!({"refused": true, "action": name, "args": args}).to_string());
+                    probes.push(last.len());
+                    let obs = rig.observe().map_err(|e| e.0)?;
+                    last.push(json!({"stutter": true, "state": obs}).to_string());
+                }
+                Applied::Unsupported(_) => {}
+            }
+        }
+    }
     let manifested = rig.store.manifested();
     let unmet = UNMET.load(std::sync::atomic::Ordering::SeqCst);
 
@@ -747,7 +776,7 @@ pub fn run(
     let path = dir.join("last.jsonl");
     std::fs::write(&path, last.join("\n") + "\n").map_err(|e| e.to_string())?;
     args.extend(["--log".into(), format!("last={}", path.display())]);
-    let refused = lasts.iter().filter(|r| r.returned == "refused").count();
+    let refused = lasts.iter().filter(|r| r.returned == "refused").count() + probes.len();
     args.extend([
         "--strict".into(),
         "--max-inconclusive".into(),

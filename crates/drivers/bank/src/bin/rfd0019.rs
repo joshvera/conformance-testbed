@@ -82,6 +82,7 @@ fn main() {
                 driver,
                 seed,
                 delays,
+                barrier_probes: false,
             };
             let mut plans: Vec<Plan> = Vec::new();
             let mut rng = Rng::new(seed);
@@ -108,6 +109,8 @@ fn main() {
                     .into_iter()
                     .map(|c| vec![c])
                     .collect();
+                // The same walks, ending with every input probed after the barrier.
+                plans.push(("walks_probed".into(), k.to_string(), vec![lanes.clone()]));
                 plans.push(("random".into(), k.to_string(), vec![lanes]));
             }
             if bug == Bug::None {
@@ -144,6 +147,10 @@ fn main() {
                         bug.name(),
                         driver.name()
                     ));
+                    let setup = Setup {
+                        barrier_probes: workload == "walks_probed",
+                        ..setup.clone()
+                    };
                     let r = run(&spock, &spec, MODEL, &dir, lanes, &setup)
                         .unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
                     cell.runs += 1;

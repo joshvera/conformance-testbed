@@ -27,14 +27,20 @@ pub enum Bug {
     /// `transfer` debits `from` under its lock, lets go, then credits `to` under its lock:
     /// an `audit` in between sees the money in neither account.
     TornTransfer,
+    /// `transfer` reserves `n` of `from` in a pending count, applies, and releases it, but
+    /// updates the count without a lock: two transfers in flight from one account can leak
+    /// a reservation, and later transfers are refused (or allowed) wrongly. Balances stay
+    /// right, so only a refusal shows it.
+    LeakedHold,
 }
 
 impl Bug {
-    pub const ALL: [Bug; 4] = [
+    pub const ALL: [Bug; 5] = [
         Bug::None,
         Bug::LostUpdate,
         Bug::Overdraft,
         Bug::TornTransfer,
+        Bug::LeakedHold,
     ];
 
     pub fn name(self) -> &'static str {
@@ -43,6 +49,7 @@ impl Bug {
             Bug::LostUpdate => "lost_update",
             Bug::Overdraft => "overdraft",
             Bug::TornTransfer => "torn_transfer",
+            Bug::LeakedHold => "leaked_hold",
         }
     }
 }
@@ -81,6 +88,8 @@ pub struct Store {
     bal: Vec<Mutex<i64>>,
     bug: Bug,
     tickets: AtomicU64,
+    /// Amounts reserved by transfers in flight, per account (`LeakedHold`).
+    pending: Vec<std::sync::atomic::AtomicI64>,
     /// Transfers between their debit and their credit (`TornTransfer`).
     torn: AtomicU64,
     /// Whether the seeded bug did something a correct store couldn't: a write over a change
@@ -95,6 +104,7 @@ impl Store {
             bug,
             tickets: AtomicU64::new(1),
             torn: AtomicU64::new(0),
+            pending: (0..accounts).map(|_| Default::default()).collect(),
             manifested: Default::default(),
         }
     }
@@ -106,6 +116,7 @@ impl Store {
 
     pub fn manifested(&self) -> bool {
         self.manifested.load(Ordering::SeqCst)
+            || self.pending.iter().any(|p| p.load(Ordering::SeqCst) != 0)
     }
 
     fn saw(&self, it: bool) {
@@ -187,6 +198,30 @@ impl Store {
                 pause(t.hold);
                 // The credit is where the transfer completes; the debit showed before it.
                 Done::Took((f, *o), self.ticket())
+            }
+            Bug::LeakedHold => {
+                // Reserve, without a lock: read, wait, write.
+                let p = self.pending[from].load(Ordering::SeqCst);
+                pause(t.window);
+                self.saw(self.pending[from].swap(p + n, Ordering::SeqCst) != p);
+                let done = {
+                    let (mut f, mut o) = self.both(from, to);
+                    // Available is the balance less what other transfers hold.
+                    let held = self.pending[from].load(Ordering::SeqCst) - n;
+                    if *f - held < n || *o + n > CAP {
+                        Done::Refused("insufficient or over the cap")
+                    } else {
+                        *f -= n;
+                        *o += n;
+                        pause(t.hold);
+                        Done::Took((*f, *o), self.ticket())
+                    }
+                };
+                // Release, the same way.
+                let p = self.pending[from].load(Ordering::SeqCst);
+                pause(t.window);
+                self.saw(self.pending[from].swap(p - n, Ordering::SeqCst) != p);
+                done
             }
             _ => {
                 let (mut f, mut o) = self.both(from, to);
