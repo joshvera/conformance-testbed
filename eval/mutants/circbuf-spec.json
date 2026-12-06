@@ -57,8 +57,8 @@
     {
       "id": "circbuf-spec-005",
       "name": "line 37: require deleted in put",
-      "genre": "equivalent",
-      "viable": false,
+      "genre": "same-counts",
+      "viable": true,
       "change": {
         "kind": "diff",
         "diff": "--- a/specs/circbuf/circbuf.spock\n+++ b/specs/circbuf/circbuf.spock\n@@ -34,7 +34,6 @@\n     }\n \n     action put(self, x: Val) -> State {\n-        require self.cap > 0;\n         require self.contents.len() < self.cap;\n         Self { ..self, contents: self.contents.push(x), len: self.len + 1 }\n     }\n"
@@ -67,8 +67,8 @@
     {
       "id": "circbuf-spec-006",
       "name": "line 37: `>` to `>=` in put",
-      "genre": "equivalent",
-      "viable": false,
+      "genre": "same-counts",
+      "viable": true,
       "change": {
         "kind": "diff",
         "diff": "--- a/specs/circbuf/circbuf.spock\n+++ b/specs/circbuf/circbuf.spock\n@@ -34,7 +34,7 @@\n     }\n \n     action put(self, x: Val) -> State {\n-        require self.cap > 0;\n+        require self.cap >= 0;\n         require self.contents.len() < self.cap;\n         Self { ..self, contents: self.contents.push(x), len: self.len + 1 }\n     }\n"

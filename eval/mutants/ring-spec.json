@@ -17,8 +17,8 @@
     {
       "id": "ring-spec-001",
       "name": "line 34: require deleted in put",
-      "genre": "equivalent",
-      "viable": false,
+      "genre": "same-counts",
+      "viable": true,
       "change": {
         "kind": "diff",
         "diff": "--- a/specs/ring/ring.spock\n+++ b/specs/ring/ring.spock\n@@ -31,7 +31,6 @@\n     }\n \n     action put(self, x: Item) -> State {\n-        require self.cap > 0;\n         require self.items.len() < self.cap;\n         Self { ..self, items: self.items.push(x), out: -1 }\n     }\n"
@@ -27,8 +27,8 @@
     {
       "id": "ring-spec-002",
       "name": "line 34: `>` to `>=` in put",
-      "genre": "equivalent",
-      "viable": false,
+      "genre": "same-counts",
+      "viable": true,
       "change": {
         "kind": "diff",
         "diff": "--- a/specs/ring/ring.spock\n+++ b/specs/ring/ring.spock\n@@ -31,7 +31,7 @@\n     }\n \n     action put(self, x: Item) -> State {\n-        require self.cap > 0;\n+        require self.cap >= 0;\n         require self.items.len() < self.cap;\n         Self { ..self, items: self.items.push(x), out: -1 }\n     }\n"

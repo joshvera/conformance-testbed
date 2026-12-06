@@ -87,8 +87,8 @@
     {
       "id": "abp-spec-008",
       "name": "line 41: `msg_q` keeps its old value in snd_new_value",
-      "genre": "equivalent",
-      "viable": false,
+      "genre": "same-counts",
+      "viable": true,
       "change": {
         "kind": "diff",
         "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -38,7 +38,7 @@\n         require self.s_ack == self.s_bit;\n         require self.msg_q.len() < MAX_Q;\n         let s_bit = 1 - self.s_bit;\n-        Self { ..self, sent: d, s_bit, msg_q: self.msg_q.push(Msg { bit: s_bit, d }) }\n+        Self { ..self, sent: d, s_bit }\n     }\n \n     action re_snd_msg(self) -> State {\n"
@@ -187,8 +187,8 @@
     {
       "id": "abp-spec-018",
       "name": "line 53: `msg_q` keeps its old value in rcv_msg",
-      "genre": "equivalent",
-      "viable": false,
+      "genre": "same-counts",
+      "viable": true,
       "change": {
         "kind": "diff",
         "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -50,7 +50,7 @@\n     action rcv_msg(self) -> State {\n         require !self.msg_q.is_empty();\n         let m = self.msg_q.head();\n-        Self { ..self, msg_q: self.msg_q.tail(), r_bit: m.bit, rcvd: m.d }\n+        Self { ..self, r_bit: m.bit, rcvd: m.d }\n     }\n \n     action snd_ack(self) -> State {\n"
@@ -277,8 +277,8 @@
     {
       "id": "abp-spec-027",
       "name": "line 63: `ack_q` keeps its old value in rcv_ack",
-      "genre": "equivalent",
-      "viable": false,
+      "genre": "same-counts",
+      "viable": true,
       "change": {
         "kind": "diff",
         "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -60,7 +60,7 @@\n \n     action rcv_ack(self) -> State {\n         require !self.ack_q.is_empty();\n-        Self { ..self, ack_q: self.ack_q.tail(), s_ack: self.ack_q.head() }\n+        Self { ..self, s_ack: self.ack_q.head() }\n     }\n \n     action lose_msg(self, i: Slot) -> State {\n"
@@ -387,8 +387,8 @@
     {
       "id": "abp-spec-038",
       "name": "line 75: `ack_q` keeps its old value in lose_ack",
-      "genre": "equivalent",
-      "viable": false,
+      "genre": "same-counts",
+      "viable": true,
       "change": {
         "kind": "diff",
         "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -72,7 +72,7 @@\n     action lose_ack(self, i: Slot) -> State {\n         require i < self.ack_q.len();\n         let q = self.ack_q;\n-        Self { ..self, ack_q: q.slice(0, i) ++ q.slice(i + 1, q.len()) }\n+        Self { ..self }\n     }\n \n     action next(self) -> State {\n"

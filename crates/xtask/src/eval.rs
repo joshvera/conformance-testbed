@@ -527,7 +527,9 @@ fn spec_freeze(p: Protocol, roots: &Roots) -> ExitCode {
                         let _ = std::fs::copy(sib.path(), at.parent().unwrap().join(sib.file_name()));
                     }
                     std::fs::write(&at, &m.text).unwrap();
-                    let mut kind = "equivalent";
+                    // Same counts on every model is not proof of the same graph (a sender
+                    // that skips a push its resend makes anyway keeps both), so these run too.
+                    let mut kind = "same-counts";
                     for (model, clean) in models.iter().zip(&clean) {
                         // Ten times the clean model's states, at least 10,000.
                         let cap = (clean.0 * 10).max(10_000);
@@ -555,7 +557,7 @@ fn spec_freeze(p: Protocol, roots: &Roots) -> ExitCode {
             id: format!("{}-spec-{i:03}", p.name()),
             name: m.name.clone(),
             genre: Some(kind.clone()),
-            viable: kind == "wrong",
+            viable: kind == "wrong" || kind == "same-counts",
             change: Change::Diff {
                 diff: unified_diff(file, &text, &m.text),
             },
@@ -1148,7 +1150,7 @@ fn arm(set: Set, triage: &BTreeMap<String, Triage>, md: &mut String) -> BTreeMap
             set.mutants.len(),
             set.tool,
             &set.source_commit[..set.source_commit.len().min(7)],
-            if spec { "wrong models (the rest unviable, self-caught, unbounded or equivalent)" } else { "compile" },
+            if spec { "run (wrong models, and same-count mutants that may be equivalent; the rest unviable, self-caught or unbounded)" } else { "compile" },
             p.tier(),
             if pooled { "pooled" } else { "confirmation only" },
             seeds.len(),
@@ -1242,7 +1244,7 @@ fn arm(set: Set, triage: &BTreeMap<String, Triage>, md: &mut String) -> BTreeMap
     writeln!(
         md,
         "Pool: {pool_mutants} {} over {pool_targets} targets ({}).\n",
-        if spec { "wrong models" } else { "compiling mutants" },
+        if spec { "spec mutants run" } else { "compiling mutants" },
         if pool_ok { "sufficient" } else { "**insufficient: nothing is shortlisted**" }
     )
     .unwrap();

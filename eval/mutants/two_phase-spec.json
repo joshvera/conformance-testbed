@@ -117,8 +117,8 @@
     {
       "id": "two_phase-spec-011",
       "name": "line 40: `true` to `false` in tm_commit",
-      "genre": "equivalent",
-      "viable": false,
+      "genre": "same-counts",
+      "viable": true,
       "change": {
         "kind": "diff",
         "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -37,7 +37,7 @@\n \n     action tm_commit(self) -> State {\n         require self.tm_state == Init && all rm: RM { rm in self.tm_prepared };\n-        Self { ..self, tm_state: Done { committed: true }, msgs: self.msgs | {Commit} }\n+        Self { ..self, tm_state: Done { committed: false }, msgs: self.msgs | {Commit} }\n     }\n \n     action tm_abort(self) -> State {\n"
@@ -177,8 +177,8 @@
     {
       "id": "two_phase-spec-017",
       "name": "line 45: `false` to `true` in tm_abort",
-      "genre": "equivalent",
-      "viable": false,
+      "genre": "same-counts",
+      "viable": true,
       "change": {
         "kind": "diff",
         "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -42,7 +42,7 @@\n \n     action tm_abort(self) -> State {\n         require self.tm_state == Init;\n-        Self { ..self, tm_state: Done { committed: false }, msgs: self.msgs | {Abort} }\n+        Self { ..self, tm_state: Done { committed: true }, msgs: self.msgs | {Abort} }\n     }\n \n     action rm_prepare(self, rm: RM) -> State {\n"

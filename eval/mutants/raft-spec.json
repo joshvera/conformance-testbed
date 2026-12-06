@@ -137,8 +137,8 @@
     {
       "id": "raft-spec-013",
       "name": "line 90: require deleted in observe_term",
-      "genre": "equivalent",
-      "viable": false,
+      "genre": "same-counts",
+      "viable": true,
       "change": {
         "kind": "diff",
         "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -87,7 +87,6 @@\n \n     // A vote request from a later term: become a follower in it, with no vote and no leader.\n     action observe_term(self, i: Server, m: VoteReq) -> State {\n-        require m in self.requests;\n         require m.term > self.term[i];\n         Self {\n             ..self,\n"
@@ -227,8 +227,8 @@
     {
       "id": "raft-spec-022",
       "name": "line 103: require deleted in grant_vote",
-      "genre": "equivalent",
-      "viable": false,
+      "genre": "same-counts",
+      "viable": true,
       "change": {
         "kind": "diff",
         "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -100,7 +100,6 @@\n \n     // etcd-raft's vote rule, in the server's current term.\n     action grant_vote(self, i: Server, m: VoteReq) -> State {\n-        require m in self.requests;\n         require m.from != i;\n         require m.term == self.term[i];\n         require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n"
@@ -537,8 +537,8 @@
     {
       "id": "raft-spec-053",
       "name": "line 122: `lead` keeps its old value in become_leader",
-      "genre": "equivalent",
-      "viable": false,
+      "genre": "same-counts",
+      "viable": true,
       "change": {
         "kind": "diff",
         "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -119,7 +119,7 @@\n         require any q in QUORUMS {\n             all s in q { s == i || Granted { from: s, to: i, term: self.term[i] } in self.granted }\n         };\n-        Self { ..self, role: self.role.update(i, Leader), lead: self.lead.update(i, Some(i)) }\n+        Self { ..self, role: self.role.update(i, Leader) }\n     }\n \n     // A client request: the leader appends an entry of its term.\n"

@@ -117,8 +117,8 @@
     {
       "id": "kvs-spec-011",
       "name": "line 64: `!=` to `==` in update",
-      "genre": "equivalent",
-      "viable": false,
+      "genre": "same-counts",
+      "viable": true,
       "change": {
         "kind": "diff",
         "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -61,7 +61,7 @@\n     }\n \n     action update(self, t: TxId, k: Key, v: Val) -> State {\n-        require self.snapshot_store[t][k] != None && self.snapshot_store[t][k] != Some(v);\n+        require self.snapshot_store[t][k] == None && self.snapshot_store[t][k] != Some(v);\n         Self {\n             ..self,\n             snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, Some(v))),\n"
@@ -137,8 +137,8 @@
     {
       "id": "kvs-spec-013",
       "name": "line 64: `!=` to `==` in update",
-      "genre": "equivalent",
-      "viable": false,
+      "genre": "same-counts",
+      "viable": true,
       "change": {
         "kind": "diff",
         "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -61,7 +61,7 @@\n     }\n \n     action update(self, t: TxId, k: Key, v: Val) -> State {\n-        require self.snapshot_store[t][k] != None && self.snapshot_store[t][k] != Some(v);\n+        require self.snapshot_store[t][k] != None && self.snapshot_store[t][k] == Some(v);\n         Self {\n             ..self,\n             snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, Some(v))),\n"
@@ -147,8 +147,8 @@
     {
       "id": "kvs-spec-014",
       "name": "line 67: `snapshot_store` keeps its old value in update",
-      "genre": "equivalent",
-      "viable": false,
+      "genre": "same-counts",
+      "viable": true,
       "change": {
         "kind": "diff",
         "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -64,7 +64,6 @@\n         require self.snapshot_store[t][k] != None && self.snapshot_store[t][k] != Some(v);\n         Self {\n             ..self,\n-            snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, Some(v))),\n             written: self.written.update(t, self.written[t] | {k}),\n         }\n     }\n"

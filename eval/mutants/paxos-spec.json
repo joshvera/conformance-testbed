@@ -27,8 +27,8 @@
     {
       "id": "paxos-spec-002",
       "name": "line 81: require deleted in phase1b",
-      "genre": "equivalent",
-      "viable": false,
+      "genre": "same-counts",
+      "viable": true,
       "change": {
         "kind": "diff",
         "diff": "--- a/specs/paxos/paxos.spock\n+++ b/specs/paxos/paxos.spock\n@@ -78,7 +78,6 @@\n     }\n \n     action phase1b(self, a: Acceptor, b: Ballot) -> State {\n-        require b in self.phase1a;\n         require b > self.max_bal[a];\n         let promise = Phase1b { acc: a, bal: b, mbal: self.max_vbal[a], mval: self.max_val[a] };\n         Self { ..self, max_bal: self.max_bal.update(a, b), phase1b: self.phase1b | {promise} }\n"
@@ -167,8 +167,8 @@
     {
       "id": "paxos-spec-016",
       "name": "line 94: `==` to `!=` in phase2a",
-      "genre": "equivalent",
-      "viable": false,
+      "genre": "same-counts",
+      "viable": true,
       "change": {
         "kind": "diff",
         "diff": "--- a/specs/paxos/paxos.spock\n+++ b/specs/paxos/paxos.spock\n@@ -91,7 +91,7 @@\n         any q in QUORUMS {\n             let q1b = { m for m in self.phase1b if m.acc in q && m.bal == b };\n             let q1bv = { m for m in q1b if m.mbal >= 0 };\n-            require all a in q { any m in q1b { m.acc == a } };\n+            require all a in q { any m in q1b { m.acc != a } };\n             require q1bv.is_empty()\n                 || any m in q1bv { m.mval == Some(v) && all mm in q1bv { m.mbal >= mm.mbal } };\n             Self { ..self, phase2a: self.phase2a | {Phase2a { bal: b, val: v }} }\n"
@@ -257,8 +257,8 @@
     {
       "id": "paxos-spec-025",
       "name": "line 102: require deleted in phase2b",
-      "genre": "equivalent",
-      "viable": false,
+      "genre": "same-counts",
+      "viable": true,
       "change": {
         "kind": "diff",
         "diff": "--- a/specs/paxos/paxos.spock\n+++ b/specs/paxos/paxos.spock\n@@ -99,7 +99,6 @@\n     }\n \n     action phase2b(self, a: Acceptor, m: Phase2a) -> State {\n-        require m in self.phase2a;\n         {\n             require m.bal >= self.max_bal[a];\n             Self {\n"

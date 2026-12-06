@@ -247,8 +247,8 @@
     {
       "id": "memref-spec-024",
       "name": "line 56: `+` to `-` in incr_end",
-      "genre": "equivalent",
-      "viable": false,
+      "genre": "same-counts",
+      "viable": true,
       "change": {
         "kind": "diff",
         "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -53,7 +53,7 @@\n \n     action incr_end(self, p: Proc) -> State {\n         require p in self.busy;\n-        Self { ..self, busy: self.busy - {p}, value: self.value + 1 }\n+        Self { ..self, busy: self.busy - {p}, value: self.value - 1 }\n     }\n \n     action next(self) -> State {\n"
