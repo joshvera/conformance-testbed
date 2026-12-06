@@ -1,7 +1,7 @@
 //! `generated.rs` is `spock types specs/bank/bank.spock --model two_accounts --lang rust
-//! --lanes`, from RFD0019's prototype branch of spock (`claude/rfd0019-prototype`).
+//! --lanes`, from F0004's prototype branch of spock (`claude/rfd0019-prototype`).
 //!
-//! RFD0019's edge-soundness experiment: a threaded bank store driven by `k` lanes, each lane
+//! F0004's edge-soundness experiment: a threaded bank store driven by `k` lanes, each lane
 //! writing a Slice 3 log with the driver's vector clock, one stutter-only barrier, and each
 //! case's last input given alone after it. The store's tickets (its true order) check every
 //! edge a lane's clock claims; `spock trace` gives the verdict.
@@ -41,7 +41,7 @@ thread_local! {
 }
 
 /// The rig: `Lanes` for the prefix inputs, `Driver` for `init`, the barrier's `observe`,
-/// and the last inputs (RFD0019, The `Lanes` trait).
+/// and the last inputs (F0004, The `Lanes` trait).
 pub struct Rig {
     store: Arc<Store>,
 }
@@ -130,7 +130,7 @@ impl Driver for Rig {
     }
 }
 
-/// A seeded bug in the driver itself (RFD0019, Which errors are safe).
+/// A seeded bug in the driver itself (F0004, Which errors are safe).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DriverBug {
     None,
@@ -186,13 +186,16 @@ pub struct Case {
     pub hold: Option<Held>,
 }
 
-/// A held schedule (RFD0019, Which errors are safe: "hold one input at a point inside the
+/// A held schedule (F0004, Which errors are safe: "hold one input at a point inside the
 /// system until the other returns"). Each hold waits for its condition, or gives up after
 /// `HOLD_LIMIT`: a correct driver can never make some of them true, and must not deadlock.
 #[derive(Clone, Copy, Debug)]
 pub struct Held {
     /// Before the case's first input.
     pub wait: Wait,
+    /// Whether a correct driver can never meet `wait`, so it gives up at `HOLD_LIMIT`
+    /// without counting as unmet.
+    pub may_time_out: bool,
     /// Between the driver's count or ack and the store getting the input.
     pub pre: Wait,
     /// Between the store finishing the input and the step returning.
@@ -211,18 +214,23 @@ pub enum Wait {
 /// The longest a hold waits.
 pub const HOLD_LIMIT: Duration = Duration::from_millis(20);
 
-/// Holds in this run that gave up at `HOLD_LIMIT` (runs go one at a time).
+/// The longest a hold that a correct driver can always meet waits: five times
+/// `HOLD_LIMIT`, so it outlasts any hold that times out by design before it.
+pub const REQUIRED_LIMIT: Duration = Duration::from_millis(100);
+
+/// Holds in this run that a correct driver can meet and that gave up (runs go one at a
+/// time): a held run with any is an error, not a pass.
 static UNMET: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
-/// Waits until `w` holds or `HOLD_LIMIT` passes, counting a hold that gave up in `UNMET`.
+/// Waits until `w` holds, up to `REQUIRED_LIMIT`, counting a hold that gave up in `UNMET`.
 fn hold(w: Wait, counts: &Mutex<Vec<u64>>, store: &Store) {
-    if !wait_for(w, counts, store) {
+    if !wait_for(w, counts, store, REQUIRED_LIMIT) {
         UNMET.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     }
 }
 
-/// Waits until `w` holds or `HOLD_LIMIT` passes; whether it held.
-fn wait_for(w: Wait, counts: &Mutex<Vec<u64>>, store: &Store) -> bool {
+/// Waits until `w` holds or `limit` passes; whether it held.
+fn wait_for(w: Wait, counts: &Mutex<Vec<u64>>, store: &Store, limit: Duration) -> bool {
     let start = Instant::now();
     loop {
         let ready = match w {
@@ -233,7 +241,7 @@ fn wait_for(w: Wait, counts: &Mutex<Vec<u64>>, store: &Store) -> bool {
         if ready {
             return true;
         }
-        if start.elapsed() >= HOLD_LIMIT {
+        if start.elapsed() >= limit {
             return false;
         }
         std::thread::sleep(Duration::from_micros(20));
@@ -256,11 +264,13 @@ pub fn held(kind: &str) -> Vec<Vec<Case>> {
         (
             Held {
                 wait: Wait::None,
+                may_time_out: false,
                 pre: lane2_applied,
                 post: Wait::None,
             },
             Held {
                 wait: Wait::Count(0, 1),
+                may_time_out: true,
                 pre: Wait::None,
                 post: Wait::None,
             },
@@ -269,11 +279,13 @@ pub fn held(kind: &str) -> Vec<Vec<Case>> {
         (
             Held {
                 wait: Wait::None,
+                may_time_out: false,
                 pre: Wait::None,
                 post: lane2_returned,
             },
             Held {
                 wait: Wait::Applied(1),
+                may_time_out: false,
                 pre: Wait::None,
                 post: Wait::None,
             },
@@ -515,7 +527,11 @@ pub fn run(
                     for case in cases {
                         let mut ok = true;
                         if let Some(h) = case.hold {
-                            hold(h.wait, counts, &rig.store);
+                            if h.may_time_out {
+                                wait_for(h.wait, counts, &rig.store, HOLD_LIMIT);
+                            } else {
+                                hold(h.wait, counts, &rig.store);
+                            }
                         }
                         for (i, input) in case.prefix().iter().enumerate() {
                             if !ok {
@@ -604,7 +620,7 @@ pub fn run(
                                 line = Some(lines.len());
                                 recs.push(LineRec { lane: l, own, clock: clock.clone(), ticket });
                             } else if case.has_last {
-                                // A refused prefix input ends its case (RFD0019, Mid-run
+                                // A refused prefix input ends its case (F0004, Mid-run
                                 // refusals); random inputs go on.
                                 ok = false;
                             }
@@ -759,7 +775,7 @@ pub fn run(
         ));
     }
 
-    // Outcomes (RFD0019, Aim).
+    // Outcomes (F0004, Aim).
     let verdicts: BTreeMap<u64, String> = report["strict"]["probes"]
         .as_array()
         .into_iter()
@@ -857,7 +873,7 @@ pub fn replay(
                 let ack_early = setup.driver == DriverBug::AckBeforeApply;
                 let applier = std::thread::spawn(move || {
                     if ack_early {
-                        let _ = rx.recv_timeout(HOLD_LIMIT);
+                        let _ = rx.recv_timeout(REQUIRED_LIMIT);
                     } else {
                         std::thread::sleep(APPLIER_DELAY);
                     }
@@ -916,6 +932,7 @@ pub fn replay(
         .output()
         .map_err(|e| e.to_string())?;
     let exit = out.status.code().unwrap_or(-1);
+    std::fs::write(dir.join("exit"), format!("{exit}\n")).map_err(|e| e.to_string())?;
     if exit != 0 && exit != 14 {
         return Err(format!(
             "spock trace exit {exit}: {}",

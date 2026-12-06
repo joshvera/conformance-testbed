@@ -1,8 +1,8 @@
-//! RFD0019's edge-soundness experiment over the bank store.
+//! F0004's edge-soundness experiment over the bank store.
 //!
 //!     cargo run --release -p bank-driver --bin rfd0019 -- CASES_DIR OUT_DIR [SEEDS]
 //!
-//! Needs `spock` on the PATH or `$SPOCK_BIN`, built with RFD0019's prototype (stutter-only
+//! Needs `spock` on the PATH or `$SPOCK_BIN`, built with F0004's prototype (stutter-only
 //! lines, `--strict` under `--log`). Writes every run's logs and `run.json` under
 //! OUT_DIR/runs, and the table to OUT_DIR/results.{json,md}.
 
@@ -171,14 +171,14 @@ fn main() {
 
     let mut rows = Vec::new();
     let mut md = String::from(
-        "| workload | k | store bug | driver bug | runs | failed | bug showed | caught when shown | edges | wrong edges | as_expected | missed | inconclusive | unjudged | mean s | most |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n",
+        "| workload | k | store bug | driver bug | runs | failed | held errors | bug showed | caught when shown | edges | wrong edges | as_expected | missed | inconclusive | unjudged | mean s | most |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n",
     );
     for ((w, k, bug, driver), c) in &table {
         let o = |name: &str| c.outcomes.get(name).copied().unwrap_or(0);
         let total: usize = c.outcomes.values().sum();
         md.push_str(&format!(
-            "| {w} | {k} | {bug} | {driver} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {:.3} | {} |\n",
-            c.runs, c.failed, c.manifested, c.caught, c.edges, c.wrong,
+            "| {w} | {k} | {bug} | {driver} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {:.3} | {} |\n",
+            c.runs, c.failed, c.unmet, c.manifested, c.caught, c.edges, c.wrong,
             if total > 0 { format!("{} ({:.0}%)", o("as_expected"), 100.0 * o("as_expected") as f64 / total as f64) } else { "-".into() },
             o("missed"), o("inconclusive"), o("unjudged"),
             c.seconds / c.runs as f64, c.most
