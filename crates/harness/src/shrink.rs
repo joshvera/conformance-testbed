@@ -1134,10 +1134,10 @@ fn pin<T: Target>(
         if let Verdict::Fail(f) = crate::pin::replay(spec, model, make, plan.strict, &s.case)? {
             case_failed += usize::from(f.signature() == signature);
         }
-        if let Some(p) = &pass_case {
-            if crate::pin::replay(spec, model, make, plan.strict, p)? == Verdict::Pass {
-                pass_passed += 1;
-            }
+        if let Some(p) = &pass_case
+            && crate::pin::replay(spec, model, make, plan.strict, p)? == Verdict::Pass
+        {
+            pass_passed += 1;
         }
     }
     if case_failed < plan.reliability {
