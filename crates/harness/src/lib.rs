@@ -8,6 +8,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+pub mod pin;
 pub mod shrink;
 
 use serde::Serialize;
@@ -342,6 +343,12 @@ pub struct Failure {
     pub whys: std::collections::BTreeSet<String>,
     /// The state fields the misses say differ, by their top-level name.
     pub fields: std::collections::BTreeSet<String>,
+    /// What differed, with values: `spock trace`'s differences at the trigger (`path`,
+    /// `seen`, `spec`), or for a refusal that changed state, each changed field before and
+    /// after. Recorded for the read; never part of the signature, since shrinking and
+    /// renaming change values.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub differences: Vec<Value>,
     /// For people: what happened, with values.
     pub detail: String,
 }
@@ -383,6 +390,8 @@ pub enum Traced {
         line: usize,
         whys: std::collections::BTreeSet<String>,
         fields: std::collections::BTreeSet<String>,
+        /// Each miss's differences, with values (`path`, `seen`, `spec`).
+        differences: Vec<Value>,
         report: String,
     },
     /// A behavior matches up to `line`, and `name` fails there.
@@ -477,7 +486,7 @@ pub fn replay_probing<T: Target>(
         strict_allowed(spec, model)?;
     }
     let mut run = Run::new(&target.observe());
-    let fail = |kind, at, trigger: &Input, probe, whys, fields, detail| {
+    let fail = |kind, at, trigger: &Input, probe, whys, fields, differences, detail| {
         Ok(Some(Verdict::Fail(Failure {
             kind,
             at,
@@ -485,6 +494,7 @@ pub fn replay_probing<T: Target>(
             probe,
             whys,
             fields,
+            differences,
             detail,
         })))
     };
@@ -499,7 +509,14 @@ pub fn replay_probing<T: Target>(
             if t.apply(input).is_err() {
                 // A refusal must have no effect, as Jepsen asks of a failed operation.
                 if t.observe() != target.observe() {
-                    let fields = changed_fields(&target.observe(), &t.observe());
+                    let (before, after) = (target.observe(), t.observe());
+                    let fields = changed_fields(&before, &after);
+                    let differences = fields
+                        .iter()
+                        .map(|f| {
+                            serde_json::json!({"path": f, "before": before.get(f), "after": after.get(f)})
+                        })
+                        .collect();
                     let detail = format!(
                         "refused {} {} after step {at} but changed its state",
                         input.action, input.args
@@ -511,6 +528,7 @@ pub fn replay_probing<T: Target>(
                         true,
                         Default::default(),
                         fields,
+                        differences,
                         detail,
                     );
                 }
@@ -532,6 +550,7 @@ pub fn replay_probing<T: Target>(
                             true,
                             Default::default(),
                             Default::default(),
+                            vec![],
                             detail,
                         );
                     }
@@ -546,6 +565,7 @@ pub fn replay_probing<T: Target>(
                 Traced::Diverges {
                     whys,
                     fields,
+                    differences,
                     report,
                     ..
                 } => {
@@ -564,7 +584,7 @@ pub fn replay_probing<T: Target>(
                             "refuses"
                         }
                     );
-                    return fail(kind, at, input, true, whys, fields, detail);
+                    return fail(kind, at, input, true, whys, fields, differences, detail);
                 }
                 Traced::Violated { name, report, .. } => {
                     let detail = format!(
@@ -578,6 +598,7 @@ pub fn replay_probing<T: Target>(
                         true,
                         Default::default(),
                         Default::default(),
+                        vec![],
                         detail,
                     );
                 }
@@ -600,6 +621,7 @@ pub fn replay_probing<T: Target>(
                 false,
                 Default::default(),
                 Default::default(),
+                vec![],
                 detail,
             )
             .map(Option::unwrap);
@@ -618,19 +640,21 @@ pub fn replay_probing<T: Target>(
 /// The verdict on a run of `inputs` that `spock trace` judged `traced`: a failure's trigger is
 /// the input of the line it names.
 pub fn judge(inputs: &[Input], traced: Traced) -> Verdict {
-    let (kind, line, whys, fields, report) = match traced {
+    let (kind, line, whys, fields, differences, report) = match traced {
         Traced::Matches { .. } => return Verdict::Pass,
         Traced::Diverges {
             line,
             whys,
             fields,
+            differences,
             report,
-        } => (Kind::Diverged, line, whys, fields, report),
+        } => (Kind::Diverged, line, whys, fields, differences, report),
         Traced::Violated { name, line, report } => (
             Kind::Violated(name),
             line,
             Default::default(),
             Default::default(),
+            vec![],
             report,
         ),
     };
@@ -647,6 +671,7 @@ pub fn judge(inputs: &[Input], traced: Traced) -> Verdict {
         probe: false,
         whys,
         fields,
+        differences,
         detail: report,
     })
 }
@@ -725,7 +750,7 @@ pub fn trace(spec: &Path, model: &str, run: &Run) -> Result<Traced, String> {
                 .iter()
                 .filter_map(|m| m["why"]["kind"].as_str().map(str::to_string))
                 .collect();
-            let fields = misses
+            let differences: Vec<Value> = misses
                 .iter()
                 .flat_map(|m| {
                     m["why"]["differences"]
@@ -733,12 +758,16 @@ pub fn trace(spec: &Path, model: &str, run: &Run) -> Result<Traced, String> {
                         .cloned()
                         .unwrap_or_default()
                 })
+                .collect();
+            let fields = differences
+                .iter()
                 .filter_map(|d| d["path"].as_str().map(top_field))
                 .collect();
             Ok(Traced::Diverges {
                 line,
                 whys,
                 fields,
+                differences,
                 report: text(),
             })
         }
