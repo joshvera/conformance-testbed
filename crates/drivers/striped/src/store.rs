@@ -33,16 +33,40 @@ pub enum Bug {
     /// `transfer` skips its reservation and checks `from`'s balance before taking the locks
     /// for the apply, without checking again: two transfers from one account can overdraw.
     Overdraft,
+    /// `deposit` copies its stripe's whole `bal` row under the lock, checks the cap on the
+    /// copy, lets go, and later writes the whole row back (with its own slot bumped): a
+    /// deposit to the other account of the same stripe that lands in between is wiped out.
+    StaleRow,
+    /// `deposit` takes a fast path that accepts without checking the account when the
+    /// stripe's `total` plus `n` is within the cap, but bumps `total` in a second critical
+    /// section from a value read in the first: two deposits on one stripe can lose a bump,
+    /// and the low `total` then lets a deposit push an account over the cap.
+    TotalGuard,
+    /// `transfer` releases its reservation after the apply by reading `held` under the
+    /// locks and writing `read - n` back in a later critical section: transfers in flight
+    /// from one account can lose a reservation or a release, so `held` drifts and later
+    /// transfers are refused (or let through phase 1) wrongly.
+    HeldLeak,
 }
 
 impl Bug {
-    pub const ALL: &[Bug] = &[Bug::None, Bug::LostUpdate, Bug::Overdraft];
+    pub const ALL: &[Bug] = &[
+        Bug::None,
+        Bug::LostUpdate,
+        Bug::Overdraft,
+        Bug::StaleRow,
+        Bug::TotalGuard,
+        Bug::HeldLeak,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {
             Bug::None => "none",
             Bug::LostUpdate => "lost_update",
             Bug::Overdraft => "overdraft",
+            Bug::StaleRow => "stale_row",
+            Bug::TotalGuard => "total_guard",
+            Bug::HeldLeak => "held_leak",
         }
     }
 }
@@ -163,6 +187,42 @@ impl Store {
             drop(st);
             return self.after(done, t);
         }
+        if self.bug == Bug::StaleRow {
+            let mut row = self.stripes[s].lock().unwrap().bal.clone();
+            if row[i] + n > CAP {
+                return self.after(Done::Refused("over the cap"), t);
+            }
+            pause(t.window);
+            let mut st = self.stripes[s].lock().unwrap();
+            row[i] += n;
+            st.bal = row;
+            st.total = st.bal.iter().sum();
+            st.ops += 1;
+            self.ledger.lock().unwrap().deposited += n;
+            pause(t.hold);
+            let done = Done::Took(st.bal[i], self.ticket());
+            drop(st);
+            return self.after(done, t);
+        }
+        if self.bug == Bug::TotalGuard {
+            let mut st = self.stripes[s].lock().unwrap();
+            // Balances are never negative, so a stripe total within the cap bounds the account.
+            let fast = st.total + n <= CAP;
+            if !fast && st.bal[i] + n > CAP {
+                drop(st);
+                return self.after(Done::Refused("over the cap"), t);
+            }
+            st.bal[i] += n;
+            st.ops += 1;
+            let tot = st.total;
+            self.ledger.lock().unwrap().deposited += n;
+            pause(t.hold);
+            let done = Done::Took(st.bal[i], self.ticket());
+            drop(st);
+            pause(t.window);
+            self.stripes[s].lock().unwrap().total = tot + n;
+            return self.after(done, t);
+        }
         let mut st = self.stripes[s].lock().unwrap();
         if st.bal[i] + n > CAP {
             drop(st);
@@ -186,6 +246,8 @@ impl Store {
         let (fs, fi) = (stripe_of(from), slot_of(from));
         let (ts, ti) = (stripe_of(to), slot_of(to));
         let overdraft = self.bug == Bug::Overdraft;
+        let leak = self.bug == Bug::HeldLeak;
+        let mut held_read = 0;
         // Phase 1: reserve.
         if overdraft {
             let read = self.stripes[fs].lock().unwrap().bal[fi];
@@ -218,7 +280,9 @@ impl Store {
             }
             let short = !overdraft && st!(fs).bal[fi] < n;
             let full = st!(ts).bal[ti] + n > CAP;
-            if !overdraft {
+            if leak {
+                held_read = st!(fs).held[fi];
+            } else if !overdraft {
                 st!(fs).held[fi] -= n;
             }
             if short || full {
@@ -244,6 +308,10 @@ impl Store {
                 Done::Took((f, o), self.ticket())
             }
         };
+        if leak {
+            pause(t.window);
+            self.stripes[fs].lock().unwrap().held[fi] = held_read - n;
+        }
         self.after(done, t)
     }
 
