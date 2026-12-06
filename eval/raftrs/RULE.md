@@ -73,6 +73,7 @@ observations: 10 strict walks of `small` pass; Arm A's clean numbers above; `--c
 on `bounded` finds 3 goals (the model puts raft-rs's decisions in functions, not `require`s:
 only `propose` has guards, and `deliver`/`drop`'s `m in net` goal is cut off by the budget);
 `--cover conditions` finds 1; `--cover writes` used more than 15 GB before its search
-reached depth 3 and was killed (its family is then recorded as an error, with no
-witnesses). Both seeded bugs pass Arm A (checked to validate the runner). No machine mutant
+reached depth 3 and was killed, and in the clean measure ran 34 minutes on 3 cores at 3 GB
+without finishing, so the writes family is left out of raft-rs's runs (amended before any
+generated-test arm ran on a mutant; Arm A shards had started). Both seeded bugs pass Arm A (checked to validate the runner). No machine mutant
 had run in any arm.
