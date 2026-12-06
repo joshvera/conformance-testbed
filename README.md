@@ -137,6 +137,10 @@ bug and is still a behavior of the model. Each candidate is first replayed in th
 (an inputs-only `spock trace`); only a candidate the model takes goes to the implementation,
 and it is kept only if the failure has the same signature (`harness::Signature`): kind,
 trigger action, miss kinds and the top-level fields that differ, serialized as fixed JSON.
+The miss kinds `not_enabled` and `arguments` count as one, `not_taken`: both say the model
+doesn't take that input there, and a shrink that changes arguments can turn one into the
+other. Merging them let `delete` shrink Paxos `propose-twice` from 9 to 5 inputs and
+Multi-Paxos `prepare-on-equal` from 4 to 3.
 Values and line numbers aren't compared. A candidate that fails with another signature isn't
 kept as this case, but the first of each other signature is kept as a slipped case: recorded,
 and pinned as a bug of its own.
@@ -424,14 +428,14 @@ the trigger; the passing input is the edit from the case:
 | memref | logic | 1 | 60 | 2 | 2 | diverged (step) | none |
 | memref | race | 1 | 60 | 5 | 5 | diverged (step) | delete #4 |
 | multipaxos | ack-new-value | 1 | 19 | 6 | 6 | diverged (step) | delete #5, #6 |
-| multipaxos | prepare-on-equal | 1 | 19 | 4 | 4 | took disabled (probe) | delete #4 |
+| multipaxos | prepare-on-equal | 1 | 19 | 3 | 2 | took disabled (probe) | delete #1 |
 | multipaxos | propose-duplicate | 1 | 19 | 6 | 6 | refused enabled (step) | delete #5, #6 |
 | multipaxos | refuse-later-notice | 1 | 19 | 11 | 11 | refused enabled (step) | delete #11 |
 | paxos | accept-below-promise | 3 | 21 | 7 | 7 | took disabled (probe) | delete #6 |
 | paxos | ignore-highest-vote | 7 | 20 | 9 | 9 | took disabled (probe) | delete #8 |
 | paxos | promise-omits-vote | 3 | 21 | 7 | 7 | diverged (step) | delete #6 |
 | paxos | promise-on-equal | 1 | 13 | 3 | 3 | took disabled (probe) | delete #3 |
-| paxos | propose-twice | 1 | 13 | 9 | 5 | took disabled (probe) | delete #5 |
+| paxos | propose-twice | 1 | 13 | 5 | 5 | took disabled (probe) | delete #5 |
 | paxos | propose-without-quorum | 1 | 13 | 3 | 3 | took disabled (probe) | delete #2 |
 | paxos | refusal-with-effect | 1 | 13 | 7 | 7 | refusal changed state (probe) | delete #6 |
 | paxos | refuse-skipped-ballot | 1 | 13 | 2 | 2 | refused enabled (step) | none |
@@ -451,7 +455,7 @@ input one edit away: 19 one deletion (usually the input just before the trigger)
 replacement (`new(2)` for `new(1)`). In 4 no single deletion or replacement passes, and the pin
 keeps `repair`'s neighbour (`"one_edit": false`). Three cases two inputs long have no passing
 input. `delete` matches `best` on 27 of 30; `best` is shorter on circbuf `still-bad-rem` (8 to 5),
-inbox `remember-duplicates` (9 to 6) and Paxos `propose-twice` (9 to 5). Paxos
+inbox `remember-duplicates` (9 to 6) and Multi-Paxos `prepare-on-equal` (3 to 2). Paxos
 `lowest-vote-wins` has no failing walk (no state of these models tells highest from lowest, as
 above), nor do 8 of Multi-Paxos's 12 mutants in seeds 1 to 3.
 
@@ -464,7 +468,7 @@ moved for two mutants when that changed: inbox `ring-wraps-to-one` (seed 11 to 5
 signature tells the two bugs apart in 9 of 15 pairs, every pair with ring `no-size-check` (a
 `put` the model refuses) or inbox `ack-whole-batch` (a wrong `cursor`). In the other 6 both bugs
 show the same symptom: ring `full-is-empty`, `bad-rem` and `still-bad-rem` all diverge at `put`
-on `contents` and `len` (`bad-rem` and `full-is-empty` with the same values), and inbox
+on `items` (`bad-rem` and `full-is-empty` with the same values), and inbox
 `window-too-small`, `lookup-skips-last-slot` and `remember-duplicates` all diverge at `poll_ok`
 on `applied`. A signature is a symptom class, not a bug: no signature built from observations
 separates those. Shrinking under one signature can reach the other bug (`no-size-check+bad-rem`
