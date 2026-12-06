@@ -338,7 +338,7 @@ Lengths count the trigger; the passing input is the edit from the case:
 | ring | still-bad-rem | 1 | 60 | 5 | diverged (step) | delete #5 |
 | unrelated | check-after-all-three | 1 | 5 | 4 | refused enabled (step) | delete #3 |
 
-The 26 golden pins of the six smaller testbeds pass `cargo xtask golden check`: each fails
+All 28 golden pins pass `cargo xtask golden check`: each fails
 under its mutant with the signature its read records, its passing input passes, and shrinking
 the same walk again wrote the same bytes. Of all 28, 16 come with a passing input one deletion
 away (usually the input just before the trigger) and 2 one replacement away. In 7 the closest
