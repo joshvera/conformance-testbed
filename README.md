@@ -55,6 +55,34 @@ of it in `spock trace` subprocesses.
 `crates/drivers/paxos/src/generated.rs` is `spock types --lang rust` output, checked in;
 a test fails when it is stale.
 
+## Random prefixes (prototype)
+
+Shortest witnesses always take the most direct route, so in Paxos ballots are used in order
+and `refuse-skipped-ballot` is caught only in strict mode. `spock check --walk-seed N
+--walk-steps L` (the `random-prefix` branch of joshvera/spock) makes each witness a seeded
+random walk of L steps, then a shortest suffix from the walk's end to the goal.
+`cargo xtask walk SEEDS L...` reports how many of seeds 1..=SEEDS catch each mutant,
+non-strict, with the actions' witnesses only and with the guard tier's:
+
+| mutant | actions L=2 | actions L=4 | actions L=8 | actions L=16 | guards L=2 | guards L=4 | guards L=8 | guards L=16 |
+|---|---|---|---|---|---|---|---|---|
+| accept-below-promise | 0/30 | 0/30 | 0/30 | 0/30 | 30/30 (1) | 30/30 (1) | 30/30 (1) | 30/30 (1) |
+| promise-on-equal | 0/30 | 0/30 | 0/30 | 0/30 | 30/30 (1) | 19/30 (1) | 6/30 (2) | 0/30 |
+| promise-omits-vote | 0/30 | 0/30 | 12/30 (2) | 15/30 (2) | 30/30 (1) | 30/30 (1) | 30/30 (1) | 30/30 (1) |
+| ignore-highest-vote | 0/30 | 0/30 | 0/30 | 0/30 | 30/30 (1) | 30/30 (1) | 30/30 (1) | 30/30 (1) |
+| vote-keeps-old-ballot | 30/30 (1) | 30/30 (1) | 30/30 (1) | 30/30 (1) | 30/30 (1) | 30/30 (1) | 30/30 (1) | 30/30 (1) |
+| propose-twice | 0/30 | 0/30 | 0/30 | 0/30 | 30/30 (1) | 30/30 (1) | 30/30 (1) | 30/30 (1) |
+| propose-without-quorum | 0/30 | 0/30 | 0/30 | 0/30 | 30/30 (1) | 30/30 (1) | 28/30 (1) | 29/30 (1) |
+| refusal-with-effect | 0/30 | 0/30 | 0/30 | 0/30 | 30/30 (1) | 30/30 (1) | 23/30 (1) | 30/30 (1) |
+| refuse-skipped-ballot | 10/30 (1) | 20/30 (1) | 19/30 (1) | 19/30 (1) | 10/30 (1) | 23/30 (1) | 19/30 (1) | 19/30 (1) |
+
+(30 seeds; the cell is the catching seeds and the first one.) Without a walk, the guard tier
+catches every mutant but `refuse-skipped-ballot`. The walk catches it on about two seeds in
+three at L >= 4, without strict mode, but long walks lose `promise-on-equal`, whose guard
+goal needs a promise in the ballot the acceptor already joined: from a lived-in state the
+shortest suffix finds a lower ballot instead. A sample of walks should keep the shortest
+witness as seed 0. No false alarms on the correct implementation at any length.
+
 ## Running
 
 Needs a `spock` built from the `types-rust` branch of

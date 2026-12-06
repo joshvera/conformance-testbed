@@ -48,8 +48,25 @@ pub struct Cover {
 /// Runs `spock check --cover actions --json` and keeps each witness's inputs, dropping the
 /// states the model predicts.
 pub fn cover(spec: &Path, model: &str) -> Result<Cover, String> {
+    cover_with(spec, model, &[])
+}
+
+/// The checker's options that choose a random-prefix walk: each witness is a walk of
+/// `steps` steps chosen by `seed`, then a shortest suffix to its goal.
+pub fn walk_args(seed: u64, steps: u32) -> Vec<String> {
+    vec![
+        "--walk-seed".into(),
+        seed.to_string(),
+        "--walk-steps".into(),
+        steps.to_string(),
+    ]
+}
+
+/// [`cover`], with more options for `spock check`.
+pub fn cover_with(spec: &Path, model: &str, extra: &[String]) -> Result<Cover, String> {
     let out = Command::new(spock())
         .args(["check", "--cover", "actions", "--json", "--model", model])
+        .args(extra)
         .arg(spec)
         .output()
         .map_err(|e| format!("running {}: {e}", spock().display()))?;
@@ -134,8 +151,14 @@ pub fn seek(spec: &Path, model: &str) -> Result<Witness, String> {
 /// behavior to a state where that guard alone is false, and the input it then disables.
 /// Guards no call of `next` can make false alone are left out.
 pub fn guards(spec: &Path, model: &str) -> Result<Vec<Witness>, String> {
+    guards_with(spec, model, &[])
+}
+
+/// [`guards`], with more options for `spock check`.
+pub fn guards_with(spec: &Path, model: &str, extra: &[String]) -> Result<Vec<Witness>, String> {
     let out = Command::new(spock())
         .args(["check", "--cover", "requires", "--json", "--model", model])
+        .args(extra)
         .arg(spec)
         .output()
         .map_err(|e| format!("running {}: {e}", spock().display()))?;

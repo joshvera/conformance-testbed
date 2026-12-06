@@ -135,11 +135,87 @@ fn replay(test: &str) -> (bool, String) {
     (out.status.success(), caught_by.join(", "))
 }
 
+/// `cargo xtask walk SEEDS STEPS...`: for each mutant, walk length, and witness set
+/// (actions only, actions and guards), how many of seeds 1..=SEEDS catch it with
+/// random-prefix witnesses, non-strict, and the first that does.
+fn walk(seeds: u64, lengths: &[u32]) -> ExitCode {
+    let failing = |steps: u32, guards: bool| -> Vec<u64> {
+        let out = Command::new(env!("CARGO"))
+            .args(["test", "--quiet", "-p", "paxos-driver", "--test", "replay"])
+            .args(["--", "--exact", "--nocapture", "every_walk_witness_conforms"])
+            .env("WALK_SEEDS", seeds.to_string())
+            .env("WALK_STEPS", steps.to_string())
+            .env("WALK_GUARDS", if guards { "1" } else { "0" })
+            .current_dir(root())
+            .output()
+            .expect("run cargo test");
+        let log = String::from_utf8_lossy(&out.stderr);
+        let line = log
+            .lines()
+            .find_map(|l| l.strip_prefix("failing seeds: ["))
+            .unwrap_or_else(|| panic!("the walk tier didn't run:\n{log}"));
+        line.split(']')
+            .next()
+            .unwrap_or_default()
+            .split(',')
+            .filter_map(|s| s.parse().ok())
+            .collect()
+    };
+    let configs: Vec<(u32, bool)> = [false, true]
+        .iter()
+        .flat_map(|&g| lengths.iter().map(move |&l| (l, g)))
+        .collect();
+    for &(steps, guards) in &configs {
+        let f = failing(steps, guards);
+        if !f.is_empty() {
+            eprintln!("steps {steps} guards {guards}: seeds {f:?} fail without mutants");
+            return ExitCode::FAILURE;
+        }
+    }
+    let heads: Vec<String> = configs
+        .iter()
+        .map(|(l, g)| format!("{} L={l}", if *g { "guards" } else { "actions" }))
+        .collect();
+    println!("seeds of 1..={seeds} that catch each mutant (first catching seed)");
+    println!("| mutant | {} |", heads.join(" | "));
+    println!("|---|{}", "---|".repeat(configs.len()));
+    for m in MUTANTS {
+        let path = root().join(m.file);
+        let original = std::fs::read_to_string(&path).expect("read the file to mutate");
+        let _restore = Restore {
+            path: path.clone(),
+            original: original.clone(),
+        };
+        std::fs::write(&path, original.replace(m.from, m.to)).expect("write the mutant");
+        let cells: Vec<String> = configs
+            .iter()
+            .map(|&(steps, guards)| {
+                let f = failing(steps, guards);
+                match f.first() {
+                    Some(first) => format!("{}/{seeds} ({first})", f.len()),
+                    None => format!("0/{seeds}"),
+                }
+            })
+            .collect();
+        println!("| {} | {} |", m.name, cells.join(" | "));
+    }
+    ExitCode::SUCCESS
+}
+
 fn main() -> ExitCode {
-    match std::env::args().nth(1).as_deref() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.first().map(String::as_str) {
         Some("mutants") => {}
+        Some("walk") => {
+            let seeds = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(20);
+            let lengths: Vec<u32> = args[2.min(args.len())..]
+                .iter()
+                .filter_map(|s| s.parse().ok())
+                .collect();
+            return walk(seeds, if lengths.is_empty() { &[8] } else { &lengths });
+        }
         _ => {
-            eprintln!("usage: cargo xtask mutants");
+            eprintln!("usage: cargo xtask mutants | cargo xtask walk [SEEDS] [STEPS...]");
             return ExitCode::from(2);
         }
     }
