@@ -595,8 +595,9 @@ fn measure(p: Protocol, roots: &Roots, seeds: u64, walks: u32) -> ExitCode {
     let alarms: Vec<&Value> = records
         .iter()
         .filter(|r| {
-            matches!(r["kind"].as_str(), Some("witness" | "walk"))
-                && r["result"]["outcome"] != "pass"
+            (matches!(r["kind"].as_str(), Some("witness" | "walk"))
+                && r["result"]["outcome"] != "pass")
+                || (r["kind"] == "family" && !r["error"].is_null())
         })
         .collect();
     for a in &alarms {
