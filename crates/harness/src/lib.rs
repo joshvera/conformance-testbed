@@ -120,10 +120,7 @@ pub fn cover(spec: &Path, model: &str) -> Result<Cover, String> {
     let mut missed = Vec::new();
     for (key, why) in [
         ("unreachable", "unreachable"),
-        (
-            "unreachable_within_constraints",
-            "unreachable within constraints",
-        ),
+        ("unreachable_within_constraints", "unreachable within constraints"),
         ("budget_exhausted", "not reached within the budget"),
     ] {
         missed.extend(
@@ -188,9 +185,7 @@ fn reached<'a>(report: &'a Value, family: &str, budget: bool) -> Result<Vec<&'a 
             Some("unreachable" | "unreachable_within_constraints" | "undefined") => {}
             Some("budget_exhausted") if budget => {}
             Some("budget_exhausted") => {
-                return Err(format!(
-                    "a {family} goal was cut off by the search budget: {goal}"
-                ));
+                return Err(format!("a {family} goal was cut off by the search budget: {goal}"));
             }
             other => return Err(format!("unknown {family} goal status {other:?}: {goal}")),
         }
@@ -833,12 +828,7 @@ mod goal_status_tests {
 
     #[test]
     fn only_reached_goals_have_witnesses() {
-        let r = report(&[
-            "reached",
-            "unreachable",
-            "unreachable_within_constraints",
-            "reached",
-        ]);
+        let r = report(&["reached", "unreachable", "unreachable_within_constraints", "reached"]);
         assert_eq!(reached(&r, "guards", false).unwrap().len(), 2);
     }
 
