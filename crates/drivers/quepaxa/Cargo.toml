@@ -1,0 +1,14 @@
+[package]
+name = "quepaxa-driver"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+description = "Drives the consensus crate's QuePaxa from specs/quepaxa/quepaxa.spock."
+
+[dependencies]
+consensus.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+harness.workspace = true

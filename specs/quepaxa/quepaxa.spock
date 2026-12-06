@@ -1,0 +1,222 @@
+// QuePaxa's consensus on one slot (Tennage et al., "QuePaxa: Escaping the Tyranny of
+// Timeouts in Consensus", SOSP 2023, §4.2): proposers drive recorders through steps, four
+// to a round, and each recorder is an interval summary register (ISR, Algorithm 3). A
+// proposer's loop is Algorithm 4.
+//
+// Proposals are Algorithm 3's integers: priority * 10 + proposer, 0 for nil, so integer max
+// is "best", the proposer breaking ties; each proposer proposes its own value, so a decided
+// proposal's proposer is the decided value. The leader in round 1 proposes with priority H;
+// a leaderless phase 0 draws priorities in 1..H-1 (Alg. 4 line 6). With H = 2 that is
+// always 1, so the model has no random draw; a larger H would make the draw an argument.
+//
+// For conformance testing: a step's action and arguments are an input a test replays. A
+// recorder records one request (`record`), and a proposer acts on a quorum of the replies
+// to its step (`gather`), sending the next step's records as it does, which is Algorithm
+// 4's loop. Proposers start having sent step 4's records.
+
+type Recorder;
+
+// Proposers are 1..=PROPOSERS; proposer 1 leads round 1.
+const PROPOSERS: Int;
+
+const H: Int = 2;
+
+const MAX_ROUND: Int;
+
+// The last step a proposer takes: 4 * MAX_ROUND + 3 for whole rounds; `small` stops after
+// round 1's phase 2, where a round can first decide, to stay small enough for a laptop.
+const LAST_STEP: Int;
+
+const QUORUM: Int = { r for r: Recorder }.len() - ({ r for r: Recorder }.len() - 1) / 2;
+
+type Proposer = 1..=PROPOSERS;
+
+type Step = 4..=LAST_STEP;
+
+// A proposal: priority * 10 + proposer, 0 for nil.
+type Proposal = 0..=10 * H + PROPOSERS;
+
+// An ISR, Algorithm 3: the current step, its first proposal and aggregate, and the prior
+// step's aggregate.
+struct Isr {
+    s: 0..=LAST_STEP,
+    fc: Proposal,
+    ac: Proposal,
+    ap: Proposal,
+}
+
+// record(s, v) sent by a proposer to a recorder.
+struct Request {
+    from: Proposer,
+    to: Recorder,
+    s: Step,
+    v: Proposal,
+}
+
+// A recorder's summary, (S, F[S], A[S-1]), in reply to a request at step s.
+struct Reply {
+    from: Recorder,
+    to: Proposer,
+    s: Step,
+    rs: 0..=LAST_STEP,
+    f: Proposal,
+    a: Proposal,
+}
+
+struct Prop {
+    s: Step,
+    // The working proposal.
+    p: Proposal,
+    decided: Option<Proposer>,
+}
+
+struct State {
+    isr: Map<Recorder, Isr>,
+    prop: Map<Proposer, Prop>,
+    requests: Set<Request>,
+    replies: Set<Reply>,
+}
+
+fn priority(p: Proposal) -> Int {
+    p / 10
+}
+
+fn proposer(p: Proposal) -> Int {
+    p % 10
+}
+
+fn max(a: Int, b: Int) -> Int {
+    if a >= b { a } else { b }
+}
+
+// Algorithm 3: the register after record(s, v), and the summary it returns.
+fn record(r: Isr, s: Int, v: Int) -> Isr {
+    if s == r.s {
+        Isr { ..r, ac: max(r.ac, v) }
+    } else if s > r.s {
+        Isr { s, fc: v, ac: v, ap: if s == r.s + 1 { r.ac } else { 0 } }
+    } else {
+        r
+    }
+}
+
+// A proposer's records of step s: the working proposal p, or in a leaderless phase 0 its
+// value with priority 1.
+fn sends(i: Int, s: Int, p: Int) -> Set<Request> {
+    let leaderless = s % 4 == 0 && (s > 4 || i != 1);
+    { Request { from: i, to: r, s, v: if leaderless { 10 + proposer(p) } else { p } } for r: Recorder }
+}
+
+impl State {
+    action init() -> State {
+        State {
+            isr: { r -> Isr { s: 0, fc: 0, ac: 0, ap: 0 } for r: Recorder },
+            prop: { i -> Prop { s: 4, p: 10 * H + i, decided: None } for i: Proposer },
+            requests: { m for i: Proposer, m in sends(i, 4, 10 * H + i) },
+            replies: {},
+        }
+    }
+
+    action record(self, r: Recorder, m: Request) -> State {
+        require m in self.requests;
+        require m.to == r;
+        let isr = record(self.isr[r], m.s, m.v);
+        let reply = Reply { from: r, to: m.from, s: m.s, rs: isr.s, f: isr.fc, a: isr.ap };
+        Self {
+            ..self,
+            isr: self.isr.update(r, isr),
+            requests: self.requests - {m},
+            replies: self.replies | {reply},
+        }
+    }
+
+    // Algorithm 4, lines 8-21, on the replies of the recorders in q to step s.
+    action gather(self, i: Proposer, q: Set<Recorder>) -> State {
+        let pr = self.prop[i];
+        require pr.decided == None;
+        require q.len() == QUORUM;
+        let rs = { m for m in self.replies if m.to == i && m.s == pr.s && m.from in q };
+        require all r in q { any m in rs { m.from == r } };
+        let best_f = { m.f for m in rs }.max();
+        let best_a = { m.a for m in rs }.max();
+        let next = Prop { ..pr, s: pr.s + 1 };
+        // Replies to this step from outside q are dropped with the rest: a proposer awaits
+        // one quorum per step.
+        let used = { m for m in self.replies if !(m.to == i && m.s == pr.s) };
+        if all m in rs { m.rs == pr.s } {
+            if pr.s % 4 == 0 && all m in rs { priority(m.f) == H } {
+                Self { ..self, replies: used, prop: self.prop.update(i, Prop { ..pr, decided: Some(proposer(best_f)) }) }
+            } else if pr.s % 4 == 0 {
+                require pr.s + 1 <= LAST_STEP;
+                Self { ..self, replies: used, requests: self.requests | sends(i, pr.s + 1, best_f), prop: self.prop.update(i, Prop { ..next, p: best_f }) }
+            } else if pr.s % 4 == 2 && pr.p == best_a {
+                Self { ..self, replies: used, prop: self.prop.update(i, Prop { ..pr, decided: Some(proposer(pr.p)) }) }
+            } else if pr.s % 4 == 3 {
+                require pr.s + 1 <= LAST_STEP;
+                Self { ..self, replies: used, requests: self.requests | sends(i, pr.s + 1, best_a), prop: self.prop.update(i, Prop { ..next, p: best_a }) }
+            } else {
+                require pr.s + 1 <= LAST_STEP;
+                Self { ..self, replies: used, requests: self.requests | sends(i, pr.s + 1, pr.p), prop: self.prop.update(i, next) }
+            }
+        } else {
+            // Catch up to the highest step a recorder reports, with its first proposal.
+            let ahead = choose m in rs { all n in rs { n.rs <= m.rs } };
+            require ahead.rs > pr.s;
+            Self {
+                ..self,
+                replies: used,
+                requests: self.requests | sends(i, ahead.rs, ahead.f),
+                prop: self.prop.update(i, Prop { ..pr, s: ahead.rs, p: ahead.f }),
+            }
+        }
+    }
+
+    action next(self) -> State {
+        any {
+            any r: Recorder, m in self.requests { self.record(r, m) },
+            any i: Proposer, q in { r for r: Recorder }.subsets() { self.gather(i, q) },
+        }
+    }
+
+    // Agreement: every decision is the same value.
+    fn agreement(self) -> Bool {
+        all i: Proposer, j: Proposer {
+            (self.prop[i].decided != None && self.prop[j].decided != None)
+                ==> self.prop[i].decided == self.prop[j].decided
+        }
+    }
+
+    // Validity: a decision is a proposer's value.
+    fn validity(self) -> Bool {
+        all i: Proposer {
+            match self.prop[i].decided {
+                Some(v) => v >= 1 && v <= PROPOSERS,
+                None => true,
+            }
+        }
+    }
+}
+
+model small {
+    type Recorder = {r1, r2, r3};
+    const PROPOSERS = 2;
+    const MAX_ROUND = 1;
+    const LAST_STEP = 6;
+    init = State::init;
+    next = State::next;
+    invariants = [State::agreement, State::validity];
+    deadlock = false;
+}
+
+// Round 1 whole: about twice `small`'s states, or more.
+model round {
+    ..small;
+    const LAST_STEP = 7;
+}
+
+// Two whole rounds, with leaderless phase 0 in round 2.
+model two_rounds {
+    ..small;
+    const MAX_ROUND = 2;
+    const LAST_STEP = 11;
+}

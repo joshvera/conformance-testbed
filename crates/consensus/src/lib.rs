@@ -4,3 +4,4 @@
 
 pub mod multipaxos;
 pub mod paxos;
+pub mod quepaxa;
