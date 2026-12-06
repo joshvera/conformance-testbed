@@ -120,7 +120,10 @@ pub fn cover(spec: &Path, model: &str) -> Result<Cover, String> {
     let mut missed = Vec::new();
     for (key, why) in [
         ("unreachable", "unreachable"),
-        ("unreachable_within_constraints", "unreachable within constraints"),
+        (
+            "unreachable_within_constraints",
+            "unreachable within constraints",
+        ),
         ("budget_exhausted", "not reached within the budget"),
     ] {
         missed.extend(
@@ -171,21 +174,27 @@ pub fn seek(spec: &Path, model: &str) -> Result<Witness, String> {
     })
 }
 
-/// The goals of one `--cover` family that have a witness. Every goal's status is read: a
-/// status this harness doesn't know is an error, and a goal the budget cut off is an error
-/// unless the caller set a budget, so no goal drops out silently.
-fn reached<'a>(report: &'a Value, family: &str, budget: bool) -> Result<Vec<&'a Value>, String> {
-    let goals = report["coverage"][family]
-        .as_array()
-        .ok_or_else(|| format!("no coverage.{family} in {report}"))?;
+/// The goals of one `--cover` family that have a case, each with its case. Every goal's
+/// status is read: a status this harness doesn't know is an error, and a goal the budget cut
+/// off is an error unless the caller set a budget, so no goal drops out silently.
+fn reached(
+    cases: &[(Value, Option<Value>)],
+    family: &str,
+    budget: bool,
+) -> Result<Vec<(Value, Value)>, String> {
     let mut out = Vec::new();
-    for goal in goals {
+    for (goal, case) in cases.iter().filter(|(g, _)| g["family"] == family) {
         match goal["status"].as_str() {
-            Some("reached") => out.push(goal),
-            Some("unreachable" | "unreachable_within_constraints" | "undefined") => {}
+            Some("reached") => match case {
+                Some(case) => out.push((goal.clone(), case.clone())),
+                None => return Err(format!("a reached {family} goal has no case: {goal}")),
+            },
+            Some("unreachable" | "unreachable_within_constraints") => {}
             Some("budget_exhausted") if budget => {}
             Some("budget_exhausted") => {
-                return Err(format!("a {family} goal was cut off by the search budget: {goal}"));
+                return Err(format!(
+                    "a {family} goal was cut off by the search budget: {goal}"
+                ));
             }
             other => return Err(format!("unknown {family} goal status {other:?}: {goal}")),
         }
@@ -193,38 +202,113 @@ fn reached<'a>(report: &'a Value, family: &str, budget: bool) -> Result<Vec<&'a 
     Ok(out)
 }
 
-/// Runs `spock check --cover guards --json`: for each guard of an action `next` calls, a
-/// behavior to a state where that guard alone is false, and the input it then disables.
-/// Guards no call of `next` can make false alone are left out.
-pub fn guards(spec: &Path, model: &str) -> Result<Vec<Witness>, String> {
-    let report = check_json(spec, &["--cover", "guards", "--model", model])?;
-    let input = |step: &Value| {
-        Some(Input {
-            action: step["action"].as_str()?.to_string(),
-            args: step["args"].clone(),
-        })
+/// Runs `spock check --cover FAMILY --cases DIR` and reads the manifest `DIR/goals.json`:
+/// every goal, with its case if it has one. DIR is under the system's temporary directory,
+/// named by the binary, the spec's text and the arguments, as seeded bugs change the
+/// implementation and never the model; a run there again finds the same cases.
+fn cases(spec: &Path, args: &[&str]) -> Result<Vec<(Value, Option<Value>)>, String> {
+    use std::hash::{Hash, Hasher};
+    let text = std::fs::read(spec).map_err(|e| format!("reading {}: {e}", spec.display()))?;
+    let binary = std::fs::metadata(spock()).and_then(|m| m.modified()).ok();
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (spock(), binary, &text, args).hash(&mut h);
+    let dir = std::env::temp_dir().join(format!("spock-cases-{:016x}", h.finish()));
+    let manifest = dir.join("goals.json");
+    if !manifest.exists() {
+        let out = Command::new(spock())
+            .arg("check")
+            .args(args)
+            .arg("--cases")
+            .arg(&dir)
+            .arg(spec)
+            .output()
+            .map_err(|e| format!("running {}: {e}", spock().display()))?;
+        // 0, or 20 when a budget the caller set stopped the search: the manifest says which
+        // goals that left out.
+        if !matches!(out.status.code(), Some(0 | 20)) || !manifest.exists() {
+            return Err(format!(
+                "spock check --cases exited {:?}: {}",
+                out.status.code(),
+                String::from_utf8_lossy(&out.stderr)
+            ));
+        }
+    }
+    let read = |path: &Path| -> Result<Value, String> {
+        let text = std::fs::read(path).map_err(|e| format!("reading {}: {e}", path.display()))?;
+        serde_json::from_slice(&text).map_err(|e| format!("reading {}: {e}", path.display()))
     };
-    Ok(reached(&report, "guards", false)?
-        .into_iter()
-        .map(|g| Witness {
-            action: format!(
-                "{}#{}{}",
-                g["action"].as_str().unwrap_or_default(),
-                g["require"],
-                g["part"]
-                    .as_u64()
-                    .map(|p| format!(".{p}"))
-                    .unwrap_or_default()
-            ),
-            inputs: g["trace"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(input)
-                .collect(),
-            probe: input(&g["probe"]),
+    let manifest = read(&manifest)?;
+    let goals = manifest["goals"]
+        .as_array()
+        .ok_or("goals.json has no goals")?;
+    goals
+        .iter()
+        .map(|goal| {
+            let case = match goal["case"].as_str() {
+                Some(name) => Some(read(&dir.join(name))?),
+                None => None,
+            };
+            Ok((goal.clone(), case))
         })
-        .collect())
+        .collect()
+}
+
+/// A case as a witness named `name`: the inputs it expects taken, then, when its last input
+/// is one it expects refused, that input as the probe. A case with a hidden step, which no
+/// driver can be told to take, is an error.
+fn witness(name: String, case: &Value) -> Result<Witness, String> {
+    if case["drivable"] == false {
+        return Err(format!(
+            "case {} goes through a hidden step: {case}",
+            case["goal"]
+        ));
+    }
+    let mut inputs: Vec<Input> = Vec::new();
+    let mut probe = None;
+    let all = case["inputs"].as_array().ok_or("a case without inputs")?;
+    for (i, step) in all.iter().enumerate() {
+        let input = Input {
+            action: step["action"]
+                .as_str()
+                .ok_or("an input without an action")?
+                .to_string(),
+            args: step["args"].clone(),
+        };
+        match step["expect"].as_str() {
+            Some("taken") => inputs.push(input),
+            Some("refused") if i + 1 == all.len() => probe = Some(input),
+            other => {
+                return Err(format!(
+                    "input {i} of case {} expects {other:?}",
+                    case["goal"]
+                ));
+            }
+        }
+    }
+    Ok(Witness {
+        action: name,
+        inputs,
+        probe,
+    })
+}
+
+/// Runs `spock check --cover guards --cases`: for each guard of an action `next` calls, a
+/// behavior to a state where that guard alone is false, and the input it then disables.
+/// Guards no call of `next` can make false alone are left out. Each witness is named
+/// `ACTION#ID`, by its goal's id.
+pub fn guards(spec: &Path, model: &str) -> Result<Vec<Witness>, String> {
+    let all = cases(spec, &["--cover", "guards", "--model", model])?;
+    reached(&all, "guard", false)?
+        .into_iter()
+        .map(|(goal, case)| {
+            let name = format!(
+                "{}#{}",
+                goal["action"].as_str().unwrap_or_default(),
+                goal["id"].as_str().unwrap_or_default()
+            );
+            witness(name, &case)
+        })
+        .collect()
 }
 
 /// Runs `spock check --cover writes --json`: for each wrong version of what an action
@@ -247,31 +331,18 @@ pub fn writes_within(
     if let Some(n) = &budget {
         args.extend(["--max-distinct", n.as_str()]);
     }
-    let report = check_json(spec, &args)?;
-    let input = |step: &Value| {
-        Some(Input {
-            action: step["action"].as_str()?.to_string(),
-            args: step["args"].clone(),
-        })
-    };
-    Ok(reached(&report, "writes", max_distinct.is_some())?
+    let all = cases(spec, &args)?;
+    reached(&all, "write", max_distinct.is_some())?
         .into_iter()
-        .map(|w| Witness {
-            action: format!(
+        .map(|(goal, case)| {
+            let name = format!(
                 "{}!{}",
-                w["action"].as_str().unwrap_or_default(),
-                w["mutant"]
-            ),
-            inputs: w["trace"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(input)
-                .chain(input(&w["input"]))
-                .collect(),
-            probe: None,
+                goal["action"].as_str().unwrap_or_default(),
+                goal["id"].as_str().unwrap_or_default()
+            );
+            witness(name, &case)
         })
-        .collect())
+        .collect()
 }
 
 /// A run's observations: the initial one, then one after each step.
@@ -818,30 +889,61 @@ pub fn trace(spec: &Path, model: &str, run: &Run) -> Result<Traced, String> {
 
 #[cfg(test)]
 mod goal_status_tests {
-    use super::reached;
-    use serde_json::json;
+    use super::{reached, witness};
+    use serde_json::{Value, json};
 
-    fn report(statuses: &[&str]) -> serde_json::Value {
-        let goals: Vec<_> = statuses.iter().map(|s| json!({"status": s})).collect();
-        json!({"coverage": {"guards": goals}})
+    fn manifest(statuses: &[&str]) -> Vec<(Value, Option<Value>)> {
+        let case = json!({"goal": "g", "inputs": []});
+        statuses
+            .iter()
+            .map(|s| (json!({"family": "guard", "status": s}), Some(case.clone())))
+            .collect()
     }
 
     #[test]
     fn only_reached_goals_have_witnesses() {
-        let r = report(&["reached", "unreachable", "unreachable_within_constraints", "reached"]);
-        assert_eq!(reached(&r, "guards", false).unwrap().len(), 2);
+        let r = manifest(&[
+            "reached",
+            "unreachable",
+            "unreachable_within_constraints",
+            "reached",
+        ]);
+        assert_eq!(reached(&r, "guard", false).unwrap().len(), 2);
+        assert!(
+            reached(&r, "write", false).unwrap().is_empty(),
+            "another family's goals"
+        );
     }
 
     #[test]
     fn a_goal_the_budget_cut_off_is_an_error_without_a_budget() {
-        let r = report(&["reached", "budget_exhausted"]);
-        assert!(reached(&r, "guards", false).is_err());
-        assert_eq!(reached(&r, "guards", true).unwrap().len(), 1);
+        let r = manifest(&["reached", "budget_exhausted"]);
+        assert!(reached(&r, "guard", false).is_err());
+        assert_eq!(reached(&r, "guard", true).unwrap().len(), 1);
     }
 
     #[test]
-    fn an_unknown_status_is_an_error() {
-        assert!(reached(&report(&["maybe"]), "guards", false).is_err());
-        assert!(reached(&json!({"coverage": {}}), "guards", false).is_err());
+    fn an_unknown_status_or_a_reached_goal_without_a_case_is_an_error() {
+        assert!(reached(&manifest(&["maybe"]), "guard", false).is_err());
+        let no_case = vec![(json!({"family": "guard", "status": "reached"}), None)];
+        assert!(reached(&no_case, "guard", false).is_err());
+    }
+
+    #[test]
+    fn a_case_ending_in_a_refusal_is_a_witness_with_a_probe() {
+        let case = json!({"goal": "g", "drivable": true, "inputs": [
+            {"action": "S::a", "args": [1], "expect": "taken"},
+            {"action": "S::b", "args": [], "expect": "refused"},
+        ]});
+        let w = witness("S::b#g".into(), &case).unwrap();
+        assert_eq!(w.inputs.len(), 1);
+        assert_eq!(w.probe.expect("a probe").action, "S::b");
+        let hidden = json!({"goal": "g", "drivable": false, "inputs": []});
+        assert!(witness("x".into(), &hidden).is_err());
+        let refused_early = json!({"goal": "g", "inputs": [
+            {"action": "S::a", "args": [], "expect": "refused"},
+            {"action": "S::b", "args": [], "expect": "taken"},
+        ]});
+        assert!(witness("x".into(), &refused_early).is_err());
     }
 }
