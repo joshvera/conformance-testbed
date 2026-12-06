@@ -1,8 +1,8 @@
-//! `cargo xtask shrink [paxos|multipaxos] [MUTANT...]`: seeds each bug, walks the model at
+//! `cargo xtask shrink [paxos|multipaxos|inbox] [MUTANT...]`: seeds each bug, walks the model at
 //! random, replays the walks, and shrinks the failing ones with each variant of
 //! `harness::shrink`, writing `target/shrink/PROTOCOL/MUTANT.jsonl` and a table.
 //!
-//! `cargo xtask mutants [paxos|multipaxos]`: seeds each known bug of a protocol into
+//! `cargo xtask mutants [paxos|multipaxos|inbox]`: seeds each known bug of a protocol into
 //! `crates/consensus`, runs its replay tests, and prints which bugs the model-generated tests
 //! catch. Each file is restored after
 //! its run, also when the run fails.
@@ -190,6 +190,55 @@ struct Protocol {
     mutants: &'static [Mutant],
     tiers: &'static [(&'static str, &'static str)],
 }
+
+const INBOX: &str = "crates/consensus/src/inbox.rs";
+
+/// The inbox's bugs: all but the last show only after a task's window fills and wraps.
+const INBOX_MUTANTS: &[Mutant] = &[
+    Mutant {
+        name: "window-too-small",
+        bug: "each task remembers one row fewer than a poll can serve again",
+        file: INBOX,
+        from: "tasks: Tasks::new(batch),",
+        to: "tasks: Tasks::new(batch - 1),",
+    },
+    Mutant {
+        name: "lookup-skips-last-slot",
+        bug: "the duplicate check looks at every slot of the ring but the last",
+        file: INBOX,
+        from: "self.slots.iter().any(|s| *s == Some(row))",
+        to: "self.slots[..self.slots.len() - 1].iter().any(|s| *s == Some(row))",
+    },
+    Mutant {
+        name: "ring-wraps-to-one",
+        bug: "the ring wraps to its second slot, so the first keeps its row forever",
+        file: INBOX,
+        from: "self.next = (self.next + 1) % self.slots.len();",
+        to: "self.next = if self.next + 1 == self.slots.len() { 1 } else { self.next + 1 };",
+    },
+    Mutant {
+        name: "remember-duplicates",
+        bug: "a dropped duplicate is remembered again, pushing a newer row out of the window",
+        file: INBOX,
+        from: "if window.contains(row) {\n            return false;\n        }\n        window.remember(row);",
+        to: "let seen = window.contains(row);\n        window.remember(row);\n        if seen {\n            return false;\n        }",
+    },
+    Mutant {
+        name: "ack-whole-batch",
+        bug: "a poll acks a whole batch even when it served fewer rows",
+        file: INBOX,
+        from: "self.cursor = served.end;",
+        to: "self.cursor = served.start + self.batch;",
+    },
+];
+
+const INBOX_TIERS: &[(&str, &str)] = &[
+    ("actions", "every_action_witness_conforms"),
+    (
+        "guards, strict, all probes",
+        "every_guard_witness_conforms_strictly_under_probes",
+    ),
+];
 
 /// Puts a file back when dropped.
 struct Restore {
@@ -400,9 +449,17 @@ fn main() -> ExitCode {
                 },
                 "multipaxos",
             ),
+            Some("inbox") => (
+                Protocol {
+                    package: "inbox-driver",
+                    mutants: INBOX_MUTANTS,
+                    tiers: INBOX_TIERS,
+                },
+                "inbox",
+            ),
             Some(other) => {
                 eprintln!(
-                    "unknown protocol {other}; usage: cargo xtask shrink [paxos|multipaxos [MUTANT...]]"
+                    "unknown protocol {other}; usage: cargo xtask shrink [paxos|multipaxos|inbox [MUTANT...]]"
                 );
                 return ExitCode::from(2);
             }
@@ -424,8 +481,13 @@ fn main() -> ExitCode {
             mutants: MULTIPAXOS_MUTANTS,
             tiers: MULTIPAXOS_TIERS,
         },
+        (Some("mutants"), Some("inbox")) => Protocol {
+            package: "inbox-driver",
+            mutants: INBOX_MUTANTS,
+            tiers: INBOX_TIERS,
+        },
         _ => {
-            eprintln!("usage: cargo xtask mutants [paxos|multipaxos [MUTANT...]]");
+            eprintln!("usage: cargo xtask mutants [paxos|multipaxos|inbox [MUTANT...]]");
             return ExitCode::from(2);
         }
     };

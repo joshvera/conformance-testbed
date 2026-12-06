@@ -87,7 +87,7 @@ bug and is still a behavior of the model. Each candidate is first replayed in th
 and it is kept only if the failure has the same signature: kind, trigger action, miss kinds
 and the top-level fields that differ. Values and line numbers aren't compared.
 
-    SPOCK_BIN=../spock/target/release/spock cargo xtask shrink [paxos|multipaxos [MUTANT...]]
+    SPOCK_BIN=../spock/target/release/spock cargo xtask shrink [paxos|multipaxos|inbox [MUTANT...]]
 
 `SHRINK_SEEDS=1..11`, `SHRINK_MAX=5` (failing walks shrunk per mutant),
 `SHRINK_PROBE_EVERY=3` and `SHRINK_VARIANTS=truncate,delete,ddmin,repair` configure it; records
@@ -133,6 +133,30 @@ elected in ballot 2, both slots accepted at s3, and s3's notices for slot 1 and 
 passing input one deletion away comes with it. Strict probes over Multi-Paxos's 144 inputs are
 the cost: about 30 s a walk.
 
+Inbox poller (`specs/inbox/`), a stand-in for an at-least-once inbox whose task handlers drop
+rows they have applied, remembering only a window of recent rows per task. Its window bugs
+show only after the window fills and wraps, so their shortest failing inputs are long, and no
+generated tier catches them (`cargo xtask mutants inbox`: actions 1 of 5, guards strict under
+all probes 1 of 5, both only `ack-whole-batch`). Walks of `small` (40 seeds, probes every
+state, strict), 5 failing walks shrunk per mutant; lengths per walk:
+
+| mutant | walks failing | walk (median) | cut at trigger | `delete` | `ddmin` | `repair` | shortest possible |
+|---|---|---|---|---|---|---|---|
+| window-too-small | 9 of 40 | 26 | 9, 9, 19, 21, 6 | 7, 7, 7, 7, 5 | 7, 5, 5, 5, 5 | 5, 5, 5, 5, 5 | 5 |
+| lookup-skips-last-slot | 33 of 40 | 26 | 10, 11, 21, 9, 9 | 6, 7, 12, 7, 7 | 6, 7, 6, 7, 5 | 6, 7, 12, 5, 5 | 5 |
+| ring-wraps-to-one | 4 of 40 | 24.5 | 19, 21, 11, 15 | 7, 7, 7, 9 | 11, 7, 7, 9 | 7, 7, 7, 9 | 7 |
+| remember-duplicates | 12 of 40 | 25 | 10, 22, 11, 9, 9 | 8, 9, 7, 7, 7 | 6, 7, 7, 7, 6 | 6, 7, 7, 7, 7 | 6 |
+| ack-whole-batch | 40 of 40 | 26 | 2 | 2 | 2 | 2 | 2 |
+
+Each shrink takes 0.3 to 0.9 s and 20 to 65 `spock trace` calls; the correct inbox fails none
+of the 40 walks. Here, unlike Paxos, `delete` stops short: `admit(t2) poll_ok admit(t1) ×3
+poll_fails(3) poll_ok` is 1-minimal, since dropping `admit(t2)` or `poll_ok` alone changes
+which rows the failing poll serves, but dropping both gives the 5-input case. `ddmin` removes
+both at once, and `repair` drops the `poll_ok` that dropping `admit(t2)` disables. Neither
+wins every walk (`ddmin` keeps 11 where the others find 7), and the rest of the gap to the
+shortest case needs a different argument (`poll_fails(2)` to `poll_fails(3)`, `t2` to `t1`),
+which no deletion makes.
+
 ## TypeScript
 
 `ts/` is the Paxos loop again in TypeScript: a port of `crates/consensus`'s Paxos, a driver
@@ -158,7 +182,7 @@ Needs a `spock` built from the `shrink` branch of
 temporary directory by binary, spec and arguments.
 
     SPOCK_BIN=../spock/target/release/spock cargo test
-    SPOCK_BIN=../spock/target/release/spock cargo xtask mutants [paxos|multipaxos [MUTANT...]]
+    SPOCK_BIN=../spock/target/release/spock cargo xtask mutants [paxos|multipaxos|inbox [MUTANT...]]
 
 ## Layout
 
@@ -168,5 +192,6 @@ temporary directory by binary, spec and arguments.
 - `crates/harness`: runs the checker, records observed runs, checks them.
 - `crates/drivers/paxos`: the Paxos driver and its replay tests.
 - `specs/multipaxos/`, `crates/drivers/multipaxos`: the same for Multi-Paxos.
-- `crates/xtask`: `cargo xtask mutants`.
+- `specs/inbox/`, `crates/drivers/inbox`: the inbox poller (`consensus::inbox`).
+- `crates/xtask`: `cargo xtask mutants` and `cargo xtask shrink`.
 - `ts/`: the Paxos port, its generated TypeScript driver, and Vitest replay tests.
