@@ -1,0 +1,298 @@
+//! A driver for three tikv/raft-rs `RawNode`s (`vendor/raft-rs`) against
+//! `specs/raftrs/raftrs.spock`'s `small`.
+//!
+//! `generated.rs` is `spock types specs/raftrs/raftrs.spock --model small --lang rust` (a test
+//! checks it is current).
+//!
+//! The driver is the network: it holds every message a node sent and not yet delivered or
+//! lost, keyed by what the model sees of it, and delivers the very message the node sent.
+//! After each input it handles the node's `Ready`s until there are none: entries and hard
+//! state persisted to `MemStorage`, messages into the network, committed entries applied.
+//! It never ticks a node; an election timeout is `campaign`.
+
+#[rustfmt::skip]
+pub mod generated;
+
+use std::collections::BTreeMap;
+
+use generated::{
+    Applied, DriverError, Kind, Map, Msg, Node, Observation, PrState, Prog, Raft, Role,
+    SpockOption, State,
+};
+use raft::eraftpb::{ConfState, Message, MessageType};
+use raft::prelude::*;
+use raft::storage::MemStorage;
+use raft::{Error, ProgressState, StateRole};
+
+const NODES: [Node; 3] = [Node::N1, Node::N2, Node::N3];
+
+/// The model's `PRIO`, as `small` sets it.
+fn priority(n: &Node) -> i64 {
+    match n {
+        Node::N1 | Node::N2 => 2,
+        Node::N3 => 1,
+    }
+}
+
+fn id(n: &Node) -> u64 {
+    match n {
+        Node::N1 => 1,
+        Node::N2 => 2,
+        Node::N3 => 3,
+    }
+}
+
+fn node(id: u64) -> Result<Node, DriverError> {
+    match id {
+        1 => Ok(Node::N1),
+        2 => Ok(Node::N2),
+        3 => Ok(Node::N3),
+        _ => Err(DriverError(format!("no node {id}"))),
+    }
+}
+
+fn opt(id: u64) -> Result<SpockOption<Node>, DriverError> {
+    Ok(if id == raft::INVALID_ID { SpockOption::None } else { SpockOption::Some(node(id)?) })
+}
+
+fn config(n: &Node) -> Config {
+    Config {
+        id: id(n),
+        election_tick: 10,
+        heartbeat_tick: 3,
+        pre_vote: true,
+        check_quorum: false,
+        priority: priority(n),
+        max_size_per_msg: raft::NO_LIMIT,
+        max_inflight_msgs: 256,
+        disable_proposal_forwarding: true,
+        ..Default::default()
+    }
+}
+
+fn kind(t: MessageType) -> Result<Kind, DriverError> {
+    Ok(match t {
+        MessageType::MsgRequestVote => Kind::MsgRequestVote,
+        MessageType::MsgRequestVoteResponse => Kind::MsgRequestVoteResponse,
+        MessageType::MsgRequestPreVote => Kind::MsgRequestPreVote,
+        MessageType::MsgRequestPreVoteResponse => Kind::MsgRequestPreVoteResponse,
+        MessageType::MsgAppend => Kind::MsgAppend,
+        MessageType::MsgAppendResponse => Kind::MsgAppendResponse,
+        MessageType::MsgTimeoutNow => Kind::MsgTimeoutNow,
+        MessageType::MsgTransferLeader => Kind::MsgTransferLeader,
+        other => return Err(DriverError(format!("a node sent {other:?}, which the model has no kind for"))),
+    })
+}
+
+/// What the model sees of a message.
+fn seen(m: &Message) -> Result<Msg, DriverError> {
+    Ok(Msg {
+        kind: kind(m.get_msg_type())?,
+        from: node(m.from)?,
+        to: node(m.to)?,
+        term: m.term as i64,
+        log_term: m.log_term as i64,
+        index: m.index as i64,
+        entries: m.entries.iter().map(|e| e.term as i64).collect(),
+        commit: m.commit as i64,
+        commit_term: m.commit_term as i64,
+        reject: m.reject,
+        reject_hint: m.reject_hint as i64,
+        transfer: m.context.as_ref() == b"CampaignTransfer",
+        priority: m.priority,
+    })
+}
+
+pub struct RaftRs {
+    nodes: BTreeMap<Node, RawNode<MemStorage>>,
+    /// The network: each message the model sees, and the message a node sent.
+    net: BTreeMap<Msg, Message>,
+    /// The inputs so far. A `RawNode` can't be copied, so a copy replays them on fresh nodes
+    /// (the driver never ticks, so a run is deterministic).
+    history: Vec<generated::Action>,
+}
+
+impl Clone for RaftRs {
+    fn clone(&self) -> Self {
+        let mut copy = RaftRs::fresh().expect("start the copy");
+        for a in &self.history {
+            generated::dispatch(&mut copy, a).expect("replay an input that ran before");
+        }
+        copy
+    }
+}
+
+fn applied(r: Result<(), Error>) -> Result<Applied, DriverError> {
+    match r {
+        Ok(()) => Ok(Applied::Took),
+        Err(e @ (Error::ProposalDropped | Error::StepPeerNotFound | Error::StepLocalMsg)) => {
+            Ok(Applied::Refused(e.to_string()))
+        }
+        Err(e) => Err(DriverError(e.to_string())),
+    }
+}
+
+impl RaftRs {
+    fn fresh() -> Result<Self, DriverError> {
+        let logger = slog::Logger::root(slog::Discard, slog::o!());
+        let mut nodes = BTreeMap::new();
+        for n in NODES {
+            let store = MemStorage::new_with_conf_state(ConfState::from((vec![1, 2, 3], vec![])));
+            let rn = RawNode::new(&config(&n), store, &logger).map_err(|e| DriverError(e.to_string()))?;
+            nodes.insert(n, rn);
+        }
+        Ok(RaftRs { nodes, net: BTreeMap::new(), history: vec![] })
+    }
+
+    fn raw(&mut self, n: &Node) -> &mut RawNode<MemStorage> {
+        self.nodes.get_mut(n).expect("every node runs")
+    }
+
+    /// Handles n's Readys until it has none, as an application persisting synchronously.
+    fn pump(&mut self, n: &Node) -> Result<(), DriverError> {
+        let mut out: Vec<Message> = vec![];
+        let rn = self.raw(n);
+        while rn.has_ready() {
+            let mut rd = rn.ready();
+            out.extend(rd.take_messages());
+            if !rd.snapshot().is_empty() {
+                return Err(DriverError("a Ready carried a snapshot".into()));
+            }
+            let store = rn.mut_store().clone();
+            store.wl().append(rd.entries()).map_err(|e| DriverError(e.to_string()))?;
+            if let Some(hs) = rd.hs() {
+                store.wl().set_hardstate(hs.clone());
+            }
+            out.extend(rd.take_persisted_messages());
+            let mut light = rn.advance(rd);
+            if let Some(c) = light.commit_index() {
+                store.wl().mut_hard_state().set_commit(c);
+            }
+            out.extend(light.take_messages());
+            rn.advance_apply();
+        }
+        for m in out {
+            self.net.insert(seen(&m)?, m);
+        }
+        Ok(())
+    }
+
+    fn input(
+        &mut self,
+        n: &Node,
+        f: impl FnOnce(&mut RawNode<MemStorage>) -> Result<(), Error>,
+    ) -> Result<Applied, DriverError> {
+        let r = applied(f(self.raw(n)))?;
+        self.pump(n)?;
+        Ok(r)
+    }
+
+    fn observe_node(&self, n: &Node) -> Result<Raft, DriverError> {
+        let r = &self.nodes[n].raft;
+        let last = r.raft_log.last_index();
+        let log = (1..=last)
+            .map(|i| r.raft_log.term(i).map(|t| t as i64))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| DriverError(e.to_string()))?;
+        let role = match r.state {
+            StateRole::Follower => Role::Follower,
+            StateRole::PreCandidate => Role::PreCandidate,
+            StateRole::Candidate => Role::Candidate,
+            StateRole::Leader => Role::Leader,
+        };
+        let votes = r
+            .prs()
+            .votes()
+            .iter()
+            .map(|(v, g)| Ok((node(*v)?, *g)))
+            .collect::<Result<Map<_, _>, DriverError>>()?;
+        let mut prs = Map(BTreeMap::new());
+        if r.state == StateRole::Leader {
+            for p in NODES.iter().filter(|p| *p != n) {
+                let pr = r
+                    .prs()
+                    .get(id(p))
+                    .ok_or_else(|| DriverError(format!("no progress for {p:?}")))?;
+                let state = match pr.state {
+                    ProgressState::Probe => PrState::Probe,
+                    ProgressState::Replicate => PrState::Replicate,
+                    ProgressState::Snapshot => {
+                        return Err(DriverError("a progress is in Snapshot".into()));
+                    }
+                };
+                prs.0.insert(
+                    p.clone(),
+                    Prog {
+                        matched: pr.matched as i64,
+                        next_idx: pr.next_idx as i64,
+                        state,
+                        paused: pr.paused,
+                    },
+                );
+            }
+        }
+        Ok(Raft {
+            term: r.term as i64,
+            vote: opt(r.vote)?,
+            role,
+            leader: opt(r.leader_id)?,
+            lead_transferee: match r.lead_transferee {
+                None => SpockOption::None,
+                Some(t) => SpockOption::Some(node(t)?),
+            },
+            log,
+            commit: r.raft_log.committed as i64,
+            votes,
+            prs,
+        })
+    }
+}
+
+impl generated::Driver for RaftRs {
+    fn init(_: &State) -> Result<Self, DriverError> {
+        RaftRs::fresh()
+    }
+
+    fn campaign(&mut self, n: Node) -> Result<Applied, DriverError> {
+        self.history.push(generated::Action::Campaign { n: n.clone() });
+        self.input(&n, |rn| rn.campaign())
+    }
+
+    fn propose(&mut self, n: Node) -> Result<Applied, DriverError> {
+        self.history.push(generated::Action::Propose { n: n.clone() });
+        self.input(&n, |rn| rn.propose(vec![], b"x".to_vec()))
+    }
+
+    fn transfer(&mut self, n: Node, to: Node) -> Result<Applied, DriverError> {
+        self.history.push(generated::Action::Transfer { n: n.clone(), to: to.clone() });
+        self.input(&n, |rn| {
+            rn.transfer_leader(id(&to));
+            Ok(())
+        })
+    }
+
+    fn deliver(&mut self, m: Msg) -> Result<Applied, DriverError> {
+        self.history.push(generated::Action::Deliver { m: m.clone() });
+        let Some(raw) = self.net.remove(&m) else {
+            return Ok(Applied::Refused("the network holds no such message".into()));
+        };
+        let to = m.to.clone();
+        self.input(&to, |rn| rn.step(raw))
+    }
+
+    fn drop(&mut self, m: Msg) -> Result<Applied, DriverError> {
+        self.history.push(generated::Action::Drop { m: m.clone() });
+        Ok(match self.net.remove(&m) {
+            Some(_) => Applied::Took,
+            None => Applied::Refused("the network holds no such message".into()),
+        })
+    }
+
+    fn observe(&self) -> Result<Observation, DriverError> {
+        let node = NODES
+            .iter()
+            .map(|n| Ok((n.clone(), self.observe_node(n)?)))
+            .collect::<Result<Map<_, _>, DriverError>>()?;
+        Ok(Observation { node: Some(node), net: Some(self.net.keys().cloned().collect()) })
+    }
+}

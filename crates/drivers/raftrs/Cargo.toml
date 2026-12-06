@@ -1,0 +1,15 @@
+[package]
+name = "raftrs-driver"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+description = "Drives three tikv/raft-rs RawNodes (vendor/raft-rs) from specs/raftrs/raftrs.spock."
+
+[dependencies]
+raft = { path = "../../../vendor/raft-rs", default-features = false, features = ["protobuf-codec"] }
+slog = "2.2"
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+harness.workspace = true
