@@ -10,4 +10,5 @@ pub mod memref;
 pub mod multipaxos;
 pub mod paxos;
 pub mod ring;
+pub mod two_phase;
 pub mod unrelated;
