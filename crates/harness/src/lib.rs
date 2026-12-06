@@ -339,7 +339,7 @@ fn replay_into<T: Target>(
         }
         Ok(None)
     };
-    if let Some(fail) = probe(&target, &run, probes)? {
+    if let Some(fail) = probe(&target, run, probes)? {
         return Ok(fail);
     }
     for input in &witness.inputs {
@@ -350,14 +350,14 @@ fn replay_into<T: Target>(
             )));
         }
         run.step(input, &target.observe());
-        if let Some(fail) = probe(&target, &run, probes)? {
+        if let Some(fail) = probe(&target, run, probes)? {
             return Ok(fail);
         }
     }
-    if let Some(fail) = probe(&target, &run, witness.probe.as_slice())? {
+    if let Some(fail) = probe(&target, run, witness.probe.as_slice())? {
         return Ok(fail);
     }
-    check(spec, model, &run)
+    check(spec, model, run)
 }
 
 /// Runs `spock trace --require-all-fields` on `run`.
