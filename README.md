@@ -115,6 +115,41 @@ for an acceptor that voted once and then votes for another value), and on Multi-
 
 `--cover writes` on Multi-Paxos `small` has 70 goals, 64 reached, in about 70 s.
 
+## Refusals under hidden actions
+
+`specs/lossy/paxos_lossy.spock` is the Paxos spec over a lossy network: 1a and 2a messages
+have in-flight copies beside the sets ever sent, and the network may lose a copy
+(`lose_1a`, `lose_2a`) or resend a lost 1a (`resend_1a`). Three models share one state graph
+(52,001 states, 13x Paxos's): `lossy` hides all three network actions, `lossy_retransmit`
+hides only resends, and `lossy_visible` hides nothing and is the ground truth. One execution
+gives two logs, the model's (hidden steps left out) and its twin (every step), and on the
+twin, fully observed, strict mode is exact. `crates/drivers/lossy` drives
+`consensus::lossy::Network` under Paxos; its `generated.rs` comes from `lossy_visible`, as
+`spock types` leaves a model's hidden actions out.
+
+`cargo xtask refusals` seeds five refusal bugs and probes every input after every step of
+the generated witnesses, with three fault policies, and scores each refusal under every
+candidate verdict against the twin: A1, today's strict trick on the model's log; A2, spock
+`goal-check`'s `Session::enabled` (no CLI; with full observation it is A1); A2d, enabled at
+the last logged line with no hidden steps; A3, enabled in all states of the hidden closure
+(searched on the implementation, each step checked against the twin); A4, RFD0017's static
+rule over a hand-written footprint table; A5, strict mode refused, plus lints. Records go
+to `target/refusals/<mutant>.jsonl`. Under `lossy`:
+
+| | caught (of 5) | false blames, correct impl. (P0 / P1) | inconclusive |
+|---|---|---|---|
+| A1 naive (= A2) | 5 | 13 / 43 | 0% |
+| A2d direct | 4 | 0 / 36 | 0% |
+| A3 closure | 2 | 0 / 0 | 7% |
+| A4 static | 2 | 0 / 0 | 80% |
+| A5 lints | 0 (0 warnings) | 0 / 0 | - |
+
+A4 never disagrees with the truth or with A3 where it claims exact, but decides 20% of
+refusals (the rule asks 25%). Under `lossy_retransmit` it decides 78%, and A3 catches a bug
+it misses. Either way RFD0017 Q3's rule gives (b): lints first, with strict-under-hidden
+served dynamically. The full tables are `cargo xtask refusals` (about 6 minutes, or
+`--fold` to reprint).
+
 ## TypeScript
 
 `ts/` is the Paxos loop again in TypeScript: a port of `crates/consensus`'s Paxos, a driver
@@ -150,5 +185,7 @@ temporary directory by binary, spec and arguments.
 - `crates/harness`: runs the checker, records observed runs, checks them.
 - `crates/drivers/paxos`: the Paxos driver and its replay tests.
 - `specs/multipaxos/`, `crates/drivers/multipaxos`: the same for Multi-Paxos.
-- `crates/xtask`: `cargo xtask mutants`.
+- `specs/lossy/`, `crates/drivers/lossy`, `crates/consensus/src/lossy.rs`: Paxos over a
+  lossy network, and the refusals testbed (`harness::refusals`, `tests/refusals.rs`).
+- `crates/xtask`: `cargo xtask mutants` and `cargo xtask refusals`.
 - `ts/`: the Paxos port, its generated TypeScript driver, and Vitest replay tests.
