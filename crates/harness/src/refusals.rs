@@ -226,6 +226,13 @@ impl Oracle {
         }
     }
 
+    /// What each arm spent since the last call, and forget what it paid for: the next
+    /// configuration pays again, while `spock` still runs once per question.
+    pub fn take_cost(&mut self) -> BTreeMap<&'static str, Cost> {
+        self.paid.clear();
+        std::mem::take(&mut self.cost)
+    }
+
     pub fn matches(
         &mut self,
         arm: &'static str,
