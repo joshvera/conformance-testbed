@@ -478,16 +478,18 @@ the observed runs with `vitest-spock`'s `checkTrace`. Its mutants score as the R
 ## Evidence program (`cargo xtask eval`)
 
 Which generated-test families earn their place, measured on mutants nobody chose: the rule
-is pre-registered in [`eval/RULE.md`](eval/RULE.md), with cargo-mutants' mutants of Paxos,
-Multi-Paxos and Raft (joshvera/raft-vote-testbed) frozen in `eval/mutants/`. The default tier
+is pre-registered in [`eval/RULE.md`](eval/RULE.md), pooled over nine fast targets (ring,
+circbuf, unrelated, memref, alternating bit, two-phase commit, Paxos, inbox, KV store), with
+Multi-Paxos and Raft (joshvera/raft-vote-testbed) as a confirmation tier; cargo-mutants'
+mutants are frozen in `eval/mutants/`. The default tier
 is 10 seeds of random walks with strict probes; each family is charged its generation and
 replay time as extra default walks. Mutants are applied in scratch copies under
 `target/eval/`, never in this tree. Long runs go to the `Eval` workflow
 (`.github/workflows/eval.yml`); `cargo xtask eval report` writes `eval/report.md`.
 
-    cargo xtask eval freeze paxos|multipaxos|raft [--raft-root ../raft-vote-testbed]
-    cargo xtask eval measure PROTOCOL            # clean run: freezes witnesses, times tiers
-    cargo xtask eval run PROTOCOL [--set seeded] [--shard K/N] [--mutant ID]... [--resume]
+    cargo xtask eval freeze TARGET [--raft-root ../raft-vote-testbed]
+    cargo xtask eval measure TARGET              # clean run: freezes witnesses, times tiers
+    cargo xtask eval run TARGET [--set seeded] [--shard K/N] [--mutant ID]... [--resume]
     cargo xtask eval report
 
 ## Running
