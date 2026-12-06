@@ -11,6 +11,8 @@ use std::process::{Command, Stdio};
 use serde::Serialize;
 use serde_json::Value;
 
+pub mod refusals;
+
 /// The `spock` binary: `$SPOCK_BIN`, or `spock` on the `PATH`.
 pub fn spock() -> PathBuf {
     std::env::var_os("SPOCK_BIN")
@@ -253,6 +255,11 @@ impl Run {
         }));
     }
 
+    /// The number of steps logged after the initial observation.
+    pub fn steps(&self) -> usize {
+        self.lines.len() - 1
+    }
+
     /// The run as JSON lines, as `spock trace` reads them.
     pub fn jsonl(&self) -> String {
         self.lines.iter().map(|l| format!("{l}\n")).collect()
@@ -267,6 +274,9 @@ pub enum Verdict {
     /// The implementation refused a step the model takes, or its observed run is not a
     /// behavior of the model.
     Fail(String),
+    /// Neither: the evidence allows both (`refusals`' closure and footprint arms, where a
+    /// hidden step may have disabled a refused input).
+    Inconclusive(String),
 }
 
 impl fmt::Display for Verdict {
@@ -274,6 +284,7 @@ impl fmt::Display for Verdict {
         match self {
             Verdict::Pass => write!(f, "pass"),
             Verdict::Fail(why) => write!(f, "FAIL: {why}"),
+            Verdict::Inconclusive(why) => write!(f, "inconclusive: {why}"),
         }
     }
 }
