@@ -1,0 +1,17 @@
+// A counter for the harness's own tests (tests/contract.rs). `inc` is enabled at 1, and the
+// step it takes there breaks `small`: a refusal of it must still fail strict mode.
+struct State { n: 0..=2 }
+impl State {
+    action init() -> State { State { n: 0 } }
+    action inc(self) -> State {
+        require self.n < 2;
+        Self { n: self.n + 1 }
+    }
+    action next(self) -> State { self.inc() }
+    fn small(self) -> Bool { self.n <= 1 }
+}
+model demo {
+    init = State::init;
+    next = State::next;
+    invariants = [State::small];
+}

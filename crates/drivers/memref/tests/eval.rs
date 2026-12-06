@@ -6,20 +6,26 @@ use std::path::{Path, PathBuf};
 use harness::eval::{Plan, Subject};
 use harness::{Input, Target};
 use memref_driver::Memref;
-use memref_driver::generated::{Action, Driver, State, dispatch};
+use memref_driver::generated::{Action, Applied, Driver, State, dispatch};
 use serde_json::Value;
 
 #[derive(Clone)]
 struct Impl(Memref);
 
 impl Target for Impl {
-    fn apply(&mut self, input: &Input) -> Result<(), String> {
-        let action = Action::from_step(&input.action, &input.args)?;
-        dispatch(&mut self.0, &action)
+    fn apply(&mut self, input: &Input) -> Result<harness::Applied, harness::DriverError> {
+        let action =
+            Action::from_step(&input.action, &input.args).map_err(harness::DriverError)?;
+        Ok(match dispatch(&mut self.0, &action).map_err(|e| harness::DriverError(e.0))? {
+            Applied::Took => harness::Applied::Took,
+            Applied::Refused(why) => harness::Applied::Refused(why),
+            Applied::Unsupported(why) => harness::Applied::Unsupported(why),
+        })
     }
 
-    fn observe(&self) -> Value {
-        serde_json::to_value(self.0.observe()).unwrap()
+    fn observe(&self) -> Result<Value, harness::DriverError> {
+        let observed = self.0.observe().map_err(|e| harness::DriverError(e.0))?;
+        serde_json::to_value(observed).map_err(|e| harness::DriverError(e.to_string()))
     }
 }
 

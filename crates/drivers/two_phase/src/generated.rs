@@ -59,13 +59,13 @@ impl Action {
     /// The arguments as a trace line's `args`.
     pub fn args(&self) -> serde_json::Value {
         match self {
-            Action::TmRcvPrepared { rm } => serde_json::Value::Array(vec![serde_json::to_value(rm).expect("an argument is JSON")]),
+            Action::TmRcvPrepared { rm: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::TmCommit => serde_json::Value::Array(vec![]),
             Action::TmAbort => serde_json::Value::Array(vec![]),
-            Action::RmPrepare { rm } => serde_json::Value::Array(vec![serde_json::to_value(rm).expect("an argument is JSON")]),
-            Action::RmChooseToAbort { rm } => serde_json::Value::Array(vec![serde_json::to_value(rm).expect("an argument is JSON")]),
-            Action::RmRcvCommit { rm } => serde_json::Value::Array(vec![serde_json::to_value(rm).expect("an argument is JSON")]),
-            Action::RmRcvAbort { rm } => serde_json::Value::Array(vec![serde_json::to_value(rm).expect("an argument is JSON")]),
+            Action::RmPrepare { rm: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
+            Action::RmChooseToAbort { rm: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
+            Action::RmRcvCommit { rm: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
+            Action::RmRcvAbort { rm: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
         }
     }
 
@@ -115,42 +115,87 @@ const INPUTS: &str = r#"[["State::tm_rcv_prepared",[["r1","r2","r3"]]],["State::
 /// Step actions `Action::all()` leaves out, and why.
 pub const OMITTED: &[(&str, &str)] = &[];
 
+/// What a driver did with a step.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Applied {
+    /// The system took the step, and its effects show in `observe` now.
+    Took,
+    /// The system refused the step and changed nothing. The reason is for people only:
+    /// nothing reads it to decide a verdict.
+    Refused(String),
+    /// The driver can't give this step to the system. The run is skipped and counted,
+    /// not judged.
+    Unsupported(String),
+}
+
+/// The driver itself failed: a bug in the test or its setup, never a verdict on the
+/// system. It aborts the run.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DriverError(pub String);
+
+impl std::fmt::Display for DriverError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for DriverError {}
+
+impl From<String> for DriverError {
+    fn from(why: String) -> Self {
+        DriverError(why)
+    }
+}
+
+impl From<&str> for DriverError {
+    fn from(why: &str) -> Self {
+        DriverError(why.to_string())
+    }
+}
+
 /// What a test implements to drive the system under test from a model's behaviors: build
 /// it in an initial state, take each step of `next`, and read its state back through the
 /// implementation's own API. Adding an action to the model breaks the build until it's here.
+///
+/// A step method returns once the step is done: `Took` means its effects show in `observe`
+/// already, so a driver for an asynchronous system waits inside the method. An `Err` is the
+/// driver's failure and aborts the run; a refusal by the system is `Ok(Applied::Refused)`.
 pub trait Driver: Sized {
-    type Error: std::fmt::Display;
     /// A fresh system in `state`, an initial state of the model.
-    fn init(state: &State) -> Result<Self, Self::Error>;
+    fn init(state: &State) -> Result<Self, DriverError>;
     /// Take a step of `State::tm_rcv_prepared`.
-    fn tm_rcv_prepared(&mut self, rm: RM) -> Result<(), Self::Error>;
+    fn tm_rcv_prepared(&mut self, rm: RM) -> Result<Applied, DriverError>;
     /// Take a step of `State::tm_commit`.
-    fn tm_commit(&mut self) -> Result<(), Self::Error>;
+    fn tm_commit(&mut self) -> Result<Applied, DriverError>;
     /// Take a step of `State::tm_abort`.
-    fn tm_abort(&mut self) -> Result<(), Self::Error>;
+    fn tm_abort(&mut self) -> Result<Applied, DriverError>;
     /// Take a step of `State::rm_prepare`.
-    fn rm_prepare(&mut self, rm: RM) -> Result<(), Self::Error>;
+    fn rm_prepare(&mut self, rm: RM) -> Result<Applied, DriverError>;
     /// Take a step of `State::rm_choose_to_abort`.
-    fn rm_choose_to_abort(&mut self, rm: RM) -> Result<(), Self::Error>;
+    fn rm_choose_to_abort(&mut self, rm: RM) -> Result<Applied, DriverError>;
     /// Take a step of `State::rm_rcv_commit`.
-    fn rm_rcv_commit(&mut self, rm: RM) -> Result<(), Self::Error>;
+    fn rm_rcv_commit(&mut self, rm: RM) -> Result<Applied, DriverError>;
     /// Take a step of `State::rm_rcv_abort`.
-    fn rm_rcv_abort(&mut self, rm: RM) -> Result<(), Self::Error>;
+    fn rm_rcv_abort(&mut self, rm: RM) -> Result<Applied, DriverError>;
     /// The implementation's state now, read through its own API, never computed from the
     /// model.
-    fn observe(&self) -> Observation;
+    fn observe(&self) -> Result<Observation, DriverError>;
+    /// Tear the system down after a run (servers, timers), if it holds any.
+    fn close(self) -> Result<(), DriverError> {
+        Ok(())
+    }
 }
 
 /// Take `action`'s step on `driver`.
-pub fn dispatch<D: Driver>(driver: &mut D, action: &Action) -> Result<(), D::Error> {
+pub fn dispatch<D: Driver>(driver: &mut D, action: &Action) -> Result<Applied, DriverError> {
     match action.clone() {
-        Action::TmRcvPrepared { rm } => driver.tm_rcv_prepared(rm),
+        Action::TmRcvPrepared { rm: a0 } => driver.tm_rcv_prepared(a0),
         Action::TmCommit => driver.tm_commit(),
         Action::TmAbort => driver.tm_abort(),
-        Action::RmPrepare { rm } => driver.rm_prepare(rm),
-        Action::RmChooseToAbort { rm } => driver.rm_choose_to_abort(rm),
-        Action::RmRcvCommit { rm } => driver.rm_rcv_commit(rm),
-        Action::RmRcvAbort { rm } => driver.rm_rcv_abort(rm),
+        Action::RmPrepare { rm: a0 } => driver.rm_prepare(a0),
+        Action::RmChooseToAbort { rm: a0 } => driver.rm_choose_to_abort(a0),
+        Action::RmRcvCommit { rm: a0 } => driver.rm_rcv_commit(a0),
+        Action::RmRcvAbort { rm: a0 } => driver.rm_rcv_abort(a0),
     }
 }
 

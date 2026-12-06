@@ -58,12 +58,12 @@ impl Action {
     /// The arguments as a trace line's `args`.
     pub fn args(&self) -> serde_json::Value {
         match self {
-            Action::OpenTx { t } => serde_json::Value::Array(vec![serde_json::to_value(t).expect("an argument is JSON")]),
-            Action::Add { t, k, v } => serde_json::Value::Array(vec![serde_json::to_value(t).expect("an argument is JSON"), serde_json::to_value(k).expect("an argument is JSON"), serde_json::to_value(v).expect("an argument is JSON")]),
-            Action::Update { t, k, v } => serde_json::Value::Array(vec![serde_json::to_value(t).expect("an argument is JSON"), serde_json::to_value(k).expect("an argument is JSON"), serde_json::to_value(v).expect("an argument is JSON")]),
-            Action::Remove { t, k } => serde_json::Value::Array(vec![serde_json::to_value(t).expect("an argument is JSON"), serde_json::to_value(k).expect("an argument is JSON")]),
-            Action::RollbackTx { t } => serde_json::Value::Array(vec![serde_json::to_value(t).expect("an argument is JSON")]),
-            Action::CloseTx { t } => serde_json::Value::Array(vec![serde_json::to_value(t).expect("an argument is JSON")]),
+            Action::OpenTx { t: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
+            Action::Add { t: a0, k: a1, v: a2 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON"), serde_json::to_value(a2).expect("an argument is JSON")]),
+            Action::Update { t: a0, k: a1, v: a2 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON"), serde_json::to_value(a2).expect("an argument is JSON")]),
+            Action::Remove { t: a0, k: a1 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON")]),
+            Action::RollbackTx { t: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
+            Action::CloseTx { t: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
         }
     }
 
@@ -112,39 +112,84 @@ const INPUTS: &str = r#"[["State::open_tx",[["t1","t2","t3"]]],["State::add",[["
 /// Step actions `Action::all()` leaves out, and why.
 pub const OMITTED: &[(&str, &str)] = &[];
 
+/// What a driver did with a step.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Applied {
+    /// The system took the step, and its effects show in `observe` now.
+    Took,
+    /// The system refused the step and changed nothing. The reason is for people only:
+    /// nothing reads it to decide a verdict.
+    Refused(String),
+    /// The driver can't give this step to the system. The run is skipped and counted,
+    /// not judged.
+    Unsupported(String),
+}
+
+/// The driver itself failed: a bug in the test or its setup, never a verdict on the
+/// system. It aborts the run.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DriverError(pub String);
+
+impl std::fmt::Display for DriverError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for DriverError {}
+
+impl From<String> for DriverError {
+    fn from(why: String) -> Self {
+        DriverError(why)
+    }
+}
+
+impl From<&str> for DriverError {
+    fn from(why: &str) -> Self {
+        DriverError(why.to_string())
+    }
+}
+
 /// What a test implements to drive the system under test from a model's behaviors: build
 /// it in an initial state, take each step of `next`, and read its state back through the
 /// implementation's own API. Adding an action to the model breaks the build until it's here.
+///
+/// A step method returns once the step is done: `Took` means its effects show in `observe`
+/// already, so a driver for an asynchronous system waits inside the method. An `Err` is the
+/// driver's failure and aborts the run; a refusal by the system is `Ok(Applied::Refused)`.
 pub trait Driver: Sized {
-    type Error: std::fmt::Display;
     /// A fresh system in `state`, an initial state of the model.
-    fn init(state: &State) -> Result<Self, Self::Error>;
+    fn init(state: &State) -> Result<Self, DriverError>;
     /// Take a step of `State::open_tx`.
-    fn open_tx(&mut self, t: TxId) -> Result<(), Self::Error>;
+    fn open_tx(&mut self, t: TxId) -> Result<Applied, DriverError>;
     /// Take a step of `State::add`.
-    fn add(&mut self, t: TxId, k: Key, v: Val) -> Result<(), Self::Error>;
+    fn add(&mut self, t: TxId, k: Key, v: Val) -> Result<Applied, DriverError>;
     /// Take a step of `State::update`.
-    fn update(&mut self, t: TxId, k: Key, v: Val) -> Result<(), Self::Error>;
+    fn update(&mut self, t: TxId, k: Key, v: Val) -> Result<Applied, DriverError>;
     /// Take a step of `State::remove`.
-    fn remove(&mut self, t: TxId, k: Key) -> Result<(), Self::Error>;
+    fn remove(&mut self, t: TxId, k: Key) -> Result<Applied, DriverError>;
     /// Take a step of `State::rollback_tx`.
-    fn rollback_tx(&mut self, t: TxId) -> Result<(), Self::Error>;
+    fn rollback_tx(&mut self, t: TxId) -> Result<Applied, DriverError>;
     /// Take a step of `State::close_tx`.
-    fn close_tx(&mut self, t: TxId) -> Result<(), Self::Error>;
+    fn close_tx(&mut self, t: TxId) -> Result<Applied, DriverError>;
     /// The implementation's state now, read through its own API, never computed from the
     /// model.
-    fn observe(&self) -> Observation;
+    fn observe(&self) -> Result<Observation, DriverError>;
+    /// Tear the system down after a run (servers, timers), if it holds any.
+    fn close(self) -> Result<(), DriverError> {
+        Ok(())
+    }
 }
 
 /// Take `action`'s step on `driver`.
-pub fn dispatch<D: Driver>(driver: &mut D, action: &Action) -> Result<(), D::Error> {
+pub fn dispatch<D: Driver>(driver: &mut D, action: &Action) -> Result<Applied, DriverError> {
     match action.clone() {
-        Action::OpenTx { t } => driver.open_tx(t),
-        Action::Add { t, k, v } => driver.add(t, k, v),
-        Action::Update { t, k, v } => driver.update(t, k, v),
-        Action::Remove { t, k } => driver.remove(t, k),
-        Action::RollbackTx { t } => driver.rollback_tx(t),
-        Action::CloseTx { t } => driver.close_tx(t),
+        Action::OpenTx { t: a0 } => driver.open_tx(a0),
+        Action::Add { t: a0, k: a1, v: a2 } => driver.add(a0, a1, a2),
+        Action::Update { t: a0, k: a1, v: a2 } => driver.update(a0, a1, a2),
+        Action::Remove { t: a0, k: a1 } => driver.remove(a0, a1),
+        Action::RollbackTx { t: a0 } => driver.rollback_tx(a0),
+        Action::CloseTx { t: a0 } => driver.close_tx(a0),
     }
 }
 

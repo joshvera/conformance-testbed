@@ -11,7 +11,7 @@ pub mod generated;
 use std::collections::{BTreeMap, BTreeSet};
 
 use consensus::two_phase::{Coordinator, Decision, Participant, Phase, Vote};
-use generated::{Map, Message, Observation, RM, RMState, State, TMState};
+use generated::{Applied, DriverError, Map, Message, Observation, RM, RMState, State, TMState};
 
 const RMS: [RM; 3] = [RM::R1, RM::R2, RM::R3];
 
@@ -27,28 +27,28 @@ impl TwoPhase {
         self.rms.get_mut(rm).expect("a known resource manager")
     }
 
-    fn decide(&mut self, d: Option<Decision>) -> Result<(), String> {
-        let d = d.ok_or("the coordinator can't decide that now")?;
+    fn decide(&mut self, d: Option<Decision>) -> Applied {
+        let Some(d) = d else {
+            return Applied::Refused("the coordinator can't decide that now".into());
+        };
         self.msgs.insert(match d {
             Decision::Commit => Message::Commit,
             Decision::Abort => Message::Abort,
         });
-        Ok(())
+        Applied::Took
     }
 
-    fn deliver(&mut self, rm: RM, m: Message, d: Decision) -> Result<(), String> {
+    fn deliver(&mut self, rm: RM, m: Message, d: Decision) -> Applied {
         if !self.msgs.contains(&m) {
-            return Err(format!("{m:?} was never sent"));
+            return Applied::Refused(format!("{m:?} was never sent"));
         }
         self.rm(&rm).on_decision(d);
-        Ok(())
+        Applied::Took
     }
 }
 
 impl generated::Driver for TwoPhase {
-    type Error = String;
-
-    fn init(_: &State) -> Result<Self, String> {
+    fn init(_: &State) -> Result<Self, DriverError> {
         Ok(TwoPhase {
             tm: Coordinator::new(RMS),
             rms: RMS.iter().map(|r| (r.clone(), Participant::default())).collect(),
@@ -56,55 +56,59 @@ impl generated::Driver for TwoPhase {
         })
     }
 
-    fn tm_rcv_prepared(&mut self, rm: RM) -> Result<(), String> {
+    fn tm_rcv_prepared(&mut self, rm: RM) -> Result<Applied, DriverError> {
         if !self.msgs.contains(&Message::PreparedMsg { rm: rm.clone() }) {
-            return Err(format!("{rm:?} never voted"));
+            return Ok(Applied::Refused(format!("{rm:?} never voted")));
         }
-        self.tm
-            .on_vote(rm, Vote::Prepared)
-            .then_some(())
-            .ok_or("the coordinator has decided".into())
+        Ok(if self.tm.on_vote(rm, Vote::Prepared) {
+            Applied::Took
+        } else {
+            Applied::Refused("the coordinator has decided".into())
+        })
     }
 
-    fn tm_commit(&mut self) -> Result<(), String> {
+    fn tm_commit(&mut self) -> Result<Applied, DriverError> {
         let d = self.tm.commit();
-        self.decide(d)
+        Ok(self.decide(d))
     }
 
-    fn tm_abort(&mut self) -> Result<(), String> {
+    fn tm_abort(&mut self) -> Result<Applied, DriverError> {
         let d = self.tm.abort();
-        self.decide(d)
+        Ok(self.decide(d))
     }
 
-    fn rm_prepare(&mut self, rm: RM) -> Result<(), String> {
-        self.rm(&rm).prepare().ok_or("not working")?;
+    fn rm_prepare(&mut self, rm: RM) -> Result<Applied, DriverError> {
+        if self.rm(&rm).prepare().is_none() {
+            return Ok(Applied::Refused("not working".into()));
+        }
         self.msgs.insert(Message::PreparedMsg { rm });
-        Ok(())
+        Ok(Applied::Took)
     }
 
-    fn rm_choose_to_abort(&mut self, rm: RM) -> Result<(), String> {
-        self.rm(&rm)
-            .abort_unilaterally()
-            .then_some(())
-            .ok_or("not working".into())
+    fn rm_choose_to_abort(&mut self, rm: RM) -> Result<Applied, DriverError> {
+        Ok(if self.rm(&rm).abort_unilaterally() {
+            Applied::Took
+        } else {
+            Applied::Refused("not working".into())
+        })
     }
 
-    fn rm_rcv_commit(&mut self, rm: RM) -> Result<(), String> {
-        self.deliver(rm, Message::Commit, Decision::Commit)
+    fn rm_rcv_commit(&mut self, rm: RM) -> Result<Applied, DriverError> {
+        Ok(self.deliver(rm, Message::Commit, Decision::Commit))
     }
 
-    fn rm_rcv_abort(&mut self, rm: RM) -> Result<(), String> {
-        self.deliver(rm, Message::Abort, Decision::Abort)
+    fn rm_rcv_abort(&mut self, rm: RM) -> Result<Applied, DriverError> {
+        Ok(self.deliver(rm, Message::Abort, Decision::Abort))
     }
 
-    fn observe(&self) -> Observation {
+    fn observe(&self) -> Result<Observation, DriverError> {
         let phase = |p: Phase| match p {
             Phase::Working => RMState::Working,
             Phase::Prepared => RMState::Prepared,
             Phase::Committed => RMState::Committed,
             Phase::Aborted => RMState::Aborted,
         };
-        Observation {
+        Ok(Observation {
             rm_state: Some(Map(self
                 .rms
                 .iter()
@@ -118,6 +122,6 @@ impl generated::Driver for TwoPhase {
             }),
             tm_prepared: Some(self.tm.prepared().clone()),
             msgs: Some(self.msgs.clone()),
-        }
+        })
     }
 }

@@ -28,12 +28,22 @@ fn spec() -> PathBuf {
 struct Impl(Lossy);
 
 impl Target for Impl {
-    fn apply(&mut self, input: &Input) -> Result<(), String> {
-        dispatch(&mut self.0, &Action::from_step(&input.action, &input.args)?)
+    fn apply(&mut self, input: &Input) -> Result<harness::Applied, harness::DriverError> {
+        let action = Action::from_step(&input.action, &input.args).map_err(harness::DriverError)?;
+        Ok(
+            match dispatch(&mut self.0, &action).map_err(|e| harness::DriverError(e.0))? {
+                lossy_driver::generated::Applied::Took => harness::Applied::Took,
+                lossy_driver::generated::Applied::Refused(why) => harness::Applied::Refused(why),
+                lossy_driver::generated::Applied::Unsupported(why) => {
+                    harness::Applied::Unsupported(why)
+                }
+            },
+        )
     }
 
-    fn observe(&self) -> Value {
-        serde_json::to_value(self.0.observe()).unwrap()
+    fn observe(&self) -> Result<Value, harness::DriverError> {
+        let observed = self.0.observe().map_err(|e| harness::DriverError(e.0))?;
+        serde_json::to_value(observed).map_err(|e| harness::DriverError(e.to_string()))
     }
 }
 
@@ -176,23 +186,36 @@ fn witnesses(model: &str) -> (State, Vec<Witness>) {
 
 /// Runs `w` under `policy`, probing after every step.
 fn run(prober: &mut Prober, init: &State, w: &Witness, policy: Policy, ctx: &Value) {
-    let mut exec = Execution::new(Impl(Lossy::init(init).expect("start the implementation")));
+    let mut exec = Execution::new(Impl(Lossy::init(init).expect("start the implementation")))
+        .expect("observe the initial state");
     prober.probe(&exec, ctx).expect("spock");
     for (i, step) in w.inputs.iter().enumerate() {
-        let faults = policy.before(&exec.target.observe(), step);
+        let faults = policy.before(&exec.target.observe().expect("observe"), step);
         let mut steps: Vec<Input> = faults;
         steps.push(step.clone());
         for s in &steps {
-            if let Err(why) = exec.step(s, prober.is_hidden(s)) {
-                prober.refused_step(ctx, s, &why);
-                return;
+            match exec.step(s, prober.is_hidden(s)).expect("the driver") {
+                harness::Applied::Took => {}
+                harness::Applied::Refused(why) => {
+                    prober.refused_step(ctx, s, &why);
+                    return;
+                }
+                harness::Applied::Unsupported(_) => return,
             }
             prober.probe(&exec, ctx).expect("spock");
         }
-        for fault in policy.after(&exec.target.observe(), step, &w.inputs[i + 1..]) {
-            if let Err(why) = exec.step(&fault, prober.is_hidden(&fault)) {
-                prober.refused_step(ctx, &fault, &why);
-                return;
+        let observed = exec.target.observe().expect("observe");
+        for fault in policy.after(&observed, step, &w.inputs[i + 1..]) {
+            match exec
+                .step(&fault, prober.is_hidden(&fault))
+                .expect("the driver")
+            {
+                harness::Applied::Took => {}
+                harness::Applied::Refused(why) => {
+                    prober.refused_step(ctx, &fault, &why);
+                    return;
+                }
+                harness::Applied::Unsupported(_) => return,
             }
             prober.probe(&exec, ctx).expect("spock");
         }

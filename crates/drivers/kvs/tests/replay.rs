@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use harness::{Input, Target, Verdict, Witness};
 use kvs_driver::Kvs;
-use kvs_driver::generated::{Action, Driver, State, dispatch};
+use kvs_driver::generated::{Action, Applied, Driver, State, dispatch};
 use serde_json::Value;
 
 const MODEL: &str = "small";
@@ -19,13 +19,19 @@ fn spec() -> PathBuf {
 struct Impl(Kvs);
 
 impl Target for Impl {
-    fn apply(&mut self, input: &Input) -> Result<(), String> {
-        let action = Action::from_step(&input.action, &input.args)?;
-        dispatch(&mut self.0, &action)
+    fn apply(&mut self, input: &Input) -> Result<harness::Applied, harness::DriverError> {
+        let action =
+            Action::from_step(&input.action, &input.args).map_err(harness::DriverError)?;
+        Ok(match dispatch(&mut self.0, &action).map_err(|e| harness::DriverError(e.0))? {
+            Applied::Took => harness::Applied::Took,
+            Applied::Refused(why) => harness::Applied::Refused(why),
+            Applied::Unsupported(why) => harness::Applied::Unsupported(why),
+        })
     }
 
-    fn observe(&self) -> Value {
-        serde_json::to_value(self.0.observe()).unwrap()
+    fn observe(&self) -> Result<Value, harness::DriverError> {
+        let observed = self.0.observe().map_err(|e| harness::DriverError(e.0))?;
+        serde_json::to_value(observed).map_err(|e| harness::DriverError(e.to_string()))
     }
 }
 

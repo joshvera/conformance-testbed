@@ -8,7 +8,7 @@
 pub mod generated;
 
 use consensus::abp::{Frame, Link, Receiver, Sender};
-use generated::{Msg, Observation, State};
+use generated::{Applied, DriverError, Msg, Observation, State};
 
 /// Each link holds at most this many messages (the model's `MAX_Q`).
 const MAX_Q: usize = 2;
@@ -22,9 +22,7 @@ pub struct Abp {
 }
 
 impl generated::Driver for Abp {
-    type Error = String;
-
-    fn init(_: &State) -> Result<Self, String> {
+    fn init(_: &State) -> Result<Self, DriverError> {
         Ok(Abp {
             sender: Sender::new(0),
             receiver: Receiver::new(0),
@@ -33,58 +31,74 @@ impl generated::Driver for Abp {
         })
     }
 
-    fn snd_new_value(&mut self, d: i64) -> Result<(), String> {
+    fn snd_new_value(&mut self, d: i64) -> Result<Applied, DriverError> {
         if !self.sender.ready() {
-            return Err("the last value is unacknowledged".into());
+            return Ok(Applied::Refused("the last value is unacknowledged".into()));
         }
         let mut s = self.sender.clone();
-        let f = s.submit(d).ok_or("busy")?;
+        let Some(f) = s.submit(d) else {
+            return Ok(Applied::Refused("busy".into()));
+        };
         if !self.data.send(f) {
-            return Err("the data link is full".into());
+            return Ok(Applied::Refused("the data link is full".into()));
         }
         self.sender = s;
-        Ok(())
+        Ok(Applied::Took)
     }
 
-    fn re_snd_msg(&mut self) -> Result<(), String> {
-        let f = self.sender.retransmit().ok_or("nothing to resend")?;
+    fn re_snd_msg(&mut self) -> Result<Applied, DriverError> {
+        let Some(f) = self.sender.retransmit() else {
+            return Ok(Applied::Refused("nothing to resend".into()));
+        };
         if !self.data.send(f) {
-            return Err("the data link is full".into());
+            return Ok(Applied::Refused("the data link is full".into()));
         }
-        Ok(())
+        Ok(Applied::Took)
     }
 
-    fn rcv_msg(&mut self) -> Result<(), String> {
-        let f = self.data.recv().ok_or("no frame in flight")?;
+    fn rcv_msg(&mut self) -> Result<Applied, DriverError> {
+        let Some(f) = self.data.recv() else {
+            return Ok(Applied::Refused("no frame in flight".into()));
+        };
         self.receiver.on_frame(f);
-        Ok(())
+        Ok(Applied::Took)
     }
 
-    fn snd_ack(&mut self) -> Result<(), String> {
+    fn snd_ack(&mut self) -> Result<Applied, DriverError> {
         if !self.acks.send(self.receiver.ack()) {
-            return Err("the ack link is full".into());
+            return Ok(Applied::Refused("the ack link is full".into()));
         }
-        Ok(())
+        Ok(Applied::Took)
     }
 
-    fn rcv_ack(&mut self) -> Result<(), String> {
-        let a = self.acks.recv().ok_or("no ack in flight")?;
+    fn rcv_ack(&mut self) -> Result<Applied, DriverError> {
+        let Some(a) = self.acks.recv() else {
+            return Ok(Applied::Refused("no ack in flight".into()));
+        };
         self.sender.on_ack(a);
-        Ok(())
+        Ok(Applied::Took)
     }
 
-    fn lose_msg(&mut self, i: i64) -> Result<(), String> {
-        let i = usize::try_from(i).map_err(|_| format!("i = {i}"))?;
-        self.data.lose(i).then_some(()).ok_or("no such frame".into())
+    fn lose_msg(&mut self, i: i64) -> Result<Applied, DriverError> {
+        let i = usize::try_from(i).map_err(|_| DriverError(format!("i = {i}")))?;
+        Ok(if self.data.lose(i) {
+            Applied::Took
+        } else {
+            Applied::Refused("no such frame".into())
+        })
     }
 
-    fn lose_ack(&mut self, i: i64) -> Result<(), String> {
-        let i = usize::try_from(i).map_err(|_| format!("i = {i}"))?;
-        self.acks.lose(i).then_some(()).ok_or("no such ack".into())
+    fn lose_ack(&mut self, i: i64) -> Result<Applied, DriverError> {
+        let i = usize::try_from(i).map_err(|_| DriverError(format!("i = {i}")))?;
+        Ok(if self.acks.lose(i) {
+            Applied::Took
+        } else {
+            Applied::Refused("no such ack".into())
+        })
     }
 
-    fn observe(&self) -> Observation {
-        Observation {
+    fn observe(&self) -> Result<Observation, DriverError> {
+        Ok(Observation {
             msg_q: Some(
                 self.data
                     .in_flight()
@@ -101,6 +115,6 @@ impl generated::Driver for Abp {
             r_bit: Some(i64::from(self.receiver.bit())),
             sent: Some(*self.sender.last()),
             rcvd: Some(*self.receiver.value()),
-        }
+        })
     }
 }
