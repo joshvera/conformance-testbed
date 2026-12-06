@@ -16,7 +16,11 @@
 //!   behavior);
 //! - `ddmin`: Zeller and Hildebrandt's ddmin over the prefix, then `delete`'s last pass;
 //! - `repair`: `delete`, but a candidate the model doesn't take is repaired by dropping each
-//!   input it disables, instead of rejected.
+//!   input it disables, instead of rejected;
+//! - `best`: `delete`, `ddmin` and `repair` each, keeping the shortest, then normalized:
+//!   deleting two neighbouring inputs at once, and replacing one input with another input
+//!   of the model, or renaming an argument value throughout (then deleting again), kept when the case gets shorter, or as short and
+//!   earlier in the order the inputs are listed in (`Action::all()`'s order).
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -89,14 +93,16 @@ pub enum Variant {
     Delete,
     Ddmin,
     Repair,
+    Best,
 }
 
 impl Variant {
-    pub const ALL: [Variant; 4] = [
+    pub const ALL: [Variant; 5] = [
         Variant::Truncate,
         Variant::Delete,
         Variant::Ddmin,
         Variant::Repair,
+        Variant::Best,
     ];
 
     pub fn name(self) -> &'static str {
@@ -105,6 +111,7 @@ impl Variant {
             Variant::Delete => "delete",
             Variant::Ddmin => "ddmin",
             Variant::Repair => "repair",
+            Variant::Best => "best",
         }
     }
 
@@ -129,6 +136,20 @@ pub struct Stats {
     /// `spock trace` runs.
     pub trace_calls: usize,
     pub seconds: f64,
+    /// For `best`: the shortest of `delete`, `ddmin` and `repair`, before normalizing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub before_normalizing: Option<usize>,
+}
+
+impl Stats {
+    fn add(&mut self, o: &Stats) {
+        self.candidates += o.candidates;
+        self.invalid += o.invalid;
+        self.replays += o.replays;
+        self.other_bug += o.other_bug;
+        self.passed += o.passed;
+        self.trace_calls += o.trace_calls;
+    }
 }
 
 /// A shrunk case, a nearby passing input if one was seen, and the read that tells them apart.
@@ -176,7 +197,8 @@ pub struct Shrinker<'a, T: Target> {
     pub variant: Variant,
     signature: String,
     stats: Stats,
-    /// Each prefix tried: the cut case if it showed the bug, and whether it passed.
+    /// Each candidate tried (prefix, then trigger): the cut case if it showed the bug, and
+    /// whether it passed.
     tried: HashMap<Vec<Input>, (Option<(Case, Failure)>, bool)>,
     pass: Option<Vec<Input>>,
 }
@@ -238,13 +260,13 @@ impl<'a, T: Target> Shrinker<'a, T> {
             trigger: trigger.trigger.clone(),
             probe: trigger.probe,
         };
-        if let Some((known, passed)) = self.tried.get(&candidate.prefix).cloned() {
+        let key = candidate.steps_with_trigger();
+        if let Some((known, passed)) = self.tried.get(&key).cloned() {
             if passed && self.pass.is_none() {
                 self.pass = Some(candidate.steps_with_trigger());
             }
             return Ok(known);
         }
-        let key = candidate.prefix.clone();
         self.stats.candidates += 1;
         // The model must take the prefix, and the trigger when it's a step.
         loop {
@@ -345,11 +367,167 @@ impl<'a, T: Target> Shrinker<'a, T> {
         Ok((case, failure))
     }
 
+    /// Normalizes a shrunk case: deletes neighbouring pairs, and replaces one input with each
+    /// of `alternatives` (then deletes again), keeping a change that makes the case shorter,
+    /// or as short and earlier in `alternatives`' order. Until nothing changes.
+    fn normalize(
+        &mut self,
+        mut case: Case,
+        mut failure: Failure,
+        alternatives: &[Input],
+    ) -> Result<(Case, Failure), String> {
+        let rank = |c: &Case| -> Vec<usize> {
+            c.steps_with_trigger()
+                .iter()
+                .map(|i| {
+                    alternatives
+                        .iter()
+                        .position(|a| a == i)
+                        .unwrap_or(usize::MAX)
+                })
+                .collect()
+        };
+        let better = |c: &Case, than: &Case| {
+            c.len() < than.len() || (c.len() == than.len() && rank(c) < rank(than))
+        };
+        'rounds: loop {
+            for i in (1..case.prefix.len()).rev() {
+                let mut prefix = case.prefix.clone();
+                prefix.drain(i - 1..=i);
+                if let Some((c, f)) = self.test(prefix, &case)? {
+                    let (c, f) = self.delete(c, f)?;
+                    (case, failure) = (c, f);
+                    continue 'rounds;
+                }
+            }
+            // Rename an argument value throughout the case, as replacing one input at a time
+            // can't when the bug needs the same value in several inputs.
+            let values = |inputs: &[Input]| -> Vec<Value> {
+                let mut vs: Vec<Value> = vec![];
+                for i in inputs {
+                    for v in i.args.as_array().into_iter().flatten() {
+                        if !vs.contains(v) {
+                            vs.push(v.clone());
+                        }
+                    }
+                }
+                vs
+            };
+            let all = values(alternatives);
+            for from in values(&case.steps_with_trigger()) {
+                for to in all.iter().filter(|to| **to != from) {
+                    // Only to a value every argument position holding `from` can take.
+                    let fits = case.steps_with_trigger().iter().all(|i| {
+                        i.args
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .enumerate()
+                            .all(|(k, v)| {
+                                *v != from
+                                    || alternatives
+                                        .iter()
+                                        .any(|a| a.action == i.action && a.args.get(k) == Some(to))
+                            })
+                    });
+                    if !fits {
+                        continue;
+                    }
+                    let rename = |i: &Input| Input {
+                        action: i.action.clone(),
+                        args: match i.args.as_array() {
+                            Some(a) => Value::Array(
+                                a.iter()
+                                    .map(|v| if *v == from { to.clone() } else { v.clone() })
+                                    .collect(),
+                            ),
+                            None => i.args.clone(),
+                        },
+                    };
+                    let candidate = Case {
+                        prefix: case.prefix.iter().map(rename).collect(),
+                        trigger: rename(&case.trigger),
+                        probe: case.probe,
+                    };
+                    let Some((c, f)) = self.test(candidate.prefix.clone(), &candidate)? else {
+                        continue;
+                    };
+                    let (c, f) = self.delete(c, f)?;
+                    if better(&c, &case) {
+                        (case, failure) = (c, f);
+                        continue 'rounds;
+                    }
+                }
+            }
+            for i in 0..case.len() {
+                let current = case.steps_with_trigger()[i].clone();
+                for alt in alternatives {
+                    if *alt == current {
+                        continue;
+                    }
+                    let mut candidate = case.clone();
+                    if i < case.prefix.len() {
+                        candidate.prefix[i] = alt.clone();
+                    } else if alt.action == current.action {
+                        candidate.trigger = alt.clone();
+                    } else {
+                        continue;
+                    }
+                    let Some((c, f)) = self.test(candidate.prefix.clone(), &candidate)? else {
+                        continue;
+                    };
+                    let (c, f) = self.delete(c, f)?;
+                    if better(&c, &case) {
+                        (case, failure) = (c, f);
+                        continue 'rounds;
+                    }
+                }
+            }
+            return Ok((case, failure));
+        }
+    }
+
+    /// `best`: `delete`, `ddmin` and `repair` each, the shortest kept, then normalized over
+    /// `alternatives`.
+    pub fn shrink_best(
+        spec: &'a Path,
+        model: &'a str,
+        make: &'a dyn Fn() -> T,
+        strict: bool,
+        case: Case,
+        failure: Failure,
+        alternatives: &[Input],
+    ) -> Result<Shrunk, String> {
+        let started = Instant::now();
+        let mut stats = Stats::default();
+        let mut best: Option<Shrunk> = None;
+        for variant in [Variant::Delete, Variant::Ddmin, Variant::Repair] {
+            let s = Shrinker::new(spec, model, make, strict, variant, &failure)
+                .shrink(case.clone(), failure.clone())?;
+            stats.add(&s.stats);
+            if best.as_ref().is_none_or(|b| s.case.len() < b.case.len()) {
+                best = Some(s);
+            }
+        }
+        let best = best.expect("three variants ran");
+        let mut n = Shrinker::new(spec, model, make, strict, Variant::Delete, &failure);
+        let (case, failure) = n.normalize(best.case.clone(), best.failure.clone(), alternatives)?;
+        let mut shrunk = n.shrink(case, failure)?;
+        stats.add(&shrunk.stats);
+        stats.before_normalizing = Some(best.case.len());
+        stats.seconds = started.elapsed().as_secs_f64();
+        shrunk.stats = stats;
+        if shrunk.pass.is_none() {
+            shrunk.pass = best.pass;
+        }
+        Ok(shrunk)
+    }
+
     /// Shrinks `case`, which fails with `failure`.
     pub fn shrink(mut self, case: Case, failure: Failure) -> Result<Shrunk, String> {
         let started = Instant::now();
         let (case, failure) = match self.variant {
-            Variant::Truncate => (case, failure),
+            Variant::Truncate | Variant::Best => (case, failure),
             Variant::Delete | Variant::Repair => self.delete(case, failure)?,
             Variant::Ddmin => {
                 let (c, f) = self.ddmin(case, failure)?;
@@ -427,7 +605,7 @@ pub struct Plan {
 
 impl Plan {
     /// The plan from the environment: `SHRINK_SEEDS=1..41`, `SHRINK_STEPS=60`,
-    /// `SHRINK_MAX=5`, `SHRINK_VARIANTS=truncate,delete,ddmin,repair`, `SHRINK_PROBE_EVERY=1`,
+    /// `SHRINK_MAX=5`, `SHRINK_VARIANTS=truncate,delete,ddmin,repair,best`, `SHRINK_PROBE_EVERY=1`,
     /// `SHRINK_STRICT=1`.
     pub fn from_env() -> Plan {
         let var = |name: &str| std::env::var(name).ok();
@@ -505,8 +683,21 @@ pub fn walks<T: Target>(
         shrunk += 1;
         for &variant in &plan.variants {
             let case = Case::of(&inputs, &failure);
-            let shrinker = Shrinker::new(spec, model, make, plan.strict, variant, &failure);
-            let record = match shrinker.shrink(case, failure.clone()) {
+            let result = if variant == Variant::Best {
+                Shrinker::shrink_best(
+                    spec,
+                    model,
+                    make,
+                    plan.strict,
+                    case,
+                    failure.clone(),
+                    probes,
+                )
+            } else {
+                Shrinker::new(spec, model, make, plan.strict, variant, &failure)
+                    .shrink(case, failure.clone())
+            };
+            let record = match result {
                 Ok(s) => {
                     eprintln!(
                         "  {:<9} {:>3} -> {:>2} inputs, {} candidates, {} trace calls, {:.1}s{}",

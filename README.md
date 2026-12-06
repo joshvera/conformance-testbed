@@ -90,7 +90,7 @@ and the top-level fields that differ. Values and line numbers aren't compared.
     SPOCK_BIN=../spock/target/release/spock cargo xtask shrink [paxos|multipaxos|inbox [MUTANT...]]
 
 `SHRINK_SEEDS=1..11`, `SHRINK_MAX=5` (failing walks shrunk per mutant),
-`SHRINK_PROBE_EVERY=3` and `SHRINK_VARIANTS=truncate,delete,ddmin,repair` configure it; records
+`SHRINK_PROBE_EVERY=3` and `SHRINK_VARIANTS=truncate,delete,ddmin,repair,best` configure it; records
 go to `target/shrink/PROTOCOL/MUTANT.jsonl`, each with the shrunk case as a pinned case and,
 when the last pass met one, a passing input one deletion away.
 
@@ -140,22 +140,35 @@ generated tier catches them (`cargo xtask mutants inbox`: actions 1 of 5, guards
 all probes 1 of 5, both only `ack-whole-batch`). Walks of `small` (40 seeds, probes every
 state, strict), 5 failing walks shrunk per mutant; lengths per walk:
 
-| mutant | walks failing | walk (median) | cut at trigger | `delete` | `ddmin` | `repair` | shortest possible |
-|---|---|---|---|---|---|---|---|
-| window-too-small | 9 of 40 | 26 | 9, 9, 19, 21, 6 | 7, 7, 7, 7, 5 | 7, 5, 5, 5, 5 | 5, 5, 5, 5, 5 | 5 |
-| lookup-skips-last-slot | 33 of 40 | 26 | 10, 11, 21, 9, 9 | 6, 7, 12, 7, 7 | 6, 7, 6, 7, 5 | 6, 7, 12, 5, 5 | 5 |
-| ring-wraps-to-one | 4 of 40 | 24.5 | 19, 21, 11, 15 | 7, 7, 7, 9 | 11, 7, 7, 9 | 7, 7, 7, 9 | 7 |
-| remember-duplicates | 12 of 40 | 25 | 10, 22, 11, 9, 9 | 8, 9, 7, 7, 7 | 6, 7, 7, 7, 6 | 6, 7, 7, 7, 7 | 6 |
-| ack-whole-batch | 40 of 40 | 26 | 2 | 2 | 2 | 2 | 2 |
+| mutant | walks failing | walk (median) | cut at trigger | `delete` | `ddmin` | `repair` | `best` | shortest possible |
+|---|---|---|---|---|---|---|---|---|
+| window-too-small | 9 of 40 | 26 | 9, 9, 19, 21, 6 | 7, 7, 7, 7, 5 | 7, 5, 5, 5, 5 | 5, 5, 5, 5, 5 | 5, 5, 5, 5, 5 | 5 |
+| lookup-skips-last-slot | 33 of 40 | 26 | 10, 11, 21, 9, 9 | 6, 7, 12, 7, 7 | 6, 7, 6, 7, 5 | 6, 7, 12, 5, 5 | 6, 6, 6, 5, 5 | 5 |
+| ring-wraps-to-one | 4 of 40 | 24.5 | 19, 21, 11, 15 | 7, 7, 7, 9 | 11, 7, 7, 9 | 7, 7, 7, 9 | 7, 7, 7, 9 | 7 |
+| remember-duplicates | 12 of 40 | 25 | 10, 22, 11, 9, 9 | 8, 9, 7, 7, 7 | 6, 7, 7, 7, 6 | 6, 7, 7, 7, 7 | 6, 6, 6, 6, 6 | 6 |
+| ack-whole-batch | 40 of 40 | 26 | 2 | 2 | 2 | 2 | 2 | 2 |
 
-Each shrink takes 0.3 to 0.9 s and 20 to 65 `spock trace` calls; the correct inbox fails none
-of the 40 walks. Here, unlike Paxos, `delete` stops short: `admit(t2) poll_ok admit(t1) ×3
-poll_fails(3) poll_ok` is 1-minimal, since dropping `admit(t2)` or `poll_ok` alone changes
-which rows the failing poll serves, but dropping both gives the 5-input case. `ddmin` removes
-both at once, and `repair` drops the `poll_ok` that dropping `admit(t2)` disables. Neither
-wins every walk (`ddmin` keeps 11 where the others find 7), and the rest of the gap to the
-shortest case needs a different argument (`poll_fails(2)` to `poll_fails(3)`, `t2` to `t1`),
-which no deletion makes.
+`delete`, `ddmin` and `repair` each take 0.3 to 0.9 s and 20 to 65 `spock trace` calls; the
+correct inbox fails none of the 40 walks. Here, unlike Paxos, `delete` stops short: `admit(t2)
+poll_ok admit(t1) ×3 poll_fails(3) poll_ok` is 1-minimal, since dropping `admit(t2)` or
+`poll_ok` alone changes which rows the failing poll serves, but dropping both gives the
+5-input case. `ddmin` removes both at once, and `repair` drops the `poll_ok` that dropping
+`admit(t2)` disables. Neither wins every walk (`ddmin` keeps 11 where the others find 7).
+
+`best` runs all three, keeps the shortest, then normalizes it (deleting neighbouring pairs,
+swapping one input for another, renaming an argument value throughout, each followed by
+`delete`), in 2 to 3 s. It is never longer than any of the three, and normalizing makes the
+same bug shrink to the same text: every `window-too-small` walk ends at `admit(t1) ×3
+poll_fails(3) poll_ok`, whichever task the walk used, and each window bug comes down to one or two texts
+(19 cases, 6 texts). The cases it leaves above the shortest (`lookup-skips-last-slot` at 6, one
+`ring-wraps-to-one` at 9) need two changes at once.
+
+On Paxos (same 10 seeds as above) `best` finds the same lengths as `delete` except one
+`propose-twice` walk (9 to 5), at 2 to 27 s a case instead of about 1 s: normalizing tries
+every input of the model at every position. On Multi-Paxos (`refuse-later-notice`, 3 walks)
+it keeps `delete`'s 11 to 12 inputs and takes 128 s a case against 2 s, as the model has 144
+inputs. So `delete` stays the default, and `best` is for a case about to be pinned, once per
+bug, where a shorter and canonical text is worth a couple of minutes.
 
 ## TypeScript
 
