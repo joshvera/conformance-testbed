@@ -18,7 +18,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 /// A balance may not go above this (the spec's `CAP`).
+#[cfg(not(feature = "cap8"))]
 pub const CAP: i64 = 4;
+/// F0006 stage 1b's deeper model (`specs/bank/bank_cap8.spock`).
+#[cfg(feature = "cap8")]
+pub const CAP: i64 = 8;
 pub const ACCOUNTS: usize = 4;
 pub const STRIPES: usize = 2;
 

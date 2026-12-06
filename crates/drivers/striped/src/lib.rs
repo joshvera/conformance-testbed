@@ -345,3 +345,240 @@ pub fn run_stress(bug: Bug, seed: u64, lanes: &[Vec<Action>], delays: Delays) ->
         calls: lanes.iter().map(Vec::len).sum(),
     }
 }
+
+/// The accounts an input names; `audit` reads them all.
+pub fn keys(action: &Action) -> Vec<usize> {
+    match action {
+        Action::Deposit { a, .. } => vec![index(a)],
+        Action::Transfer { from, to, .. } => vec![index(from), index(to)],
+        Action::Audit => (0..ACCOUNTS.len()).collect(),
+    }
+}
+
+/// The same input with its accounts renamed by `perm` (account `i` becomes `perm[i]`).
+pub fn rename(action: &Action, perm: &[usize]) -> Action {
+    let r = |a: &Account| ACCOUNTS[perm[index(a)]].clone();
+    match action {
+        Action::Deposit { a, n } => Action::Deposit { a: r(a), n: *n },
+        Action::Transfer { from, to, n } => Action::Transfer { from: r(from), to: r(to), n: *n },
+        Action::Audit => Action::Audit,
+    }
+}
+
+/// A guard case: its prefix and its last input with what the model expects of it.
+#[derive(Clone, Debug)]
+pub struct GuardCase {
+    pub id: String,
+    pub prefix: Vec<Action>,
+    pub last: Action,
+    pub expect: String,
+}
+
+impl GuardCase {
+    pub fn keys(&self) -> Vec<usize> {
+        let mut k: Vec<usize> = self.prefix.iter().chain([&self.last]).flat_map(keys).collect();
+        k.sort();
+        k.dedup();
+        k
+    }
+}
+
+/// One run of stage 1b: lanes of inputs (case prefixes or walk inputs), then the barrier,
+/// the case's last inputs alone (refused first), then up to `probes` barrier probes.
+/// Records the trace verdict and the store's assertions separately.
+#[derive(Clone, Debug, Default)]
+pub struct Mixed {
+    /// `spock trace` exit 14, and what failed.
+    pub trace_caught: bool,
+    pub how: String,
+    /// The first failed assertion, if any (after every lane step, with nothing in flight
+    /// after the lanes, and after the probes).
+    pub assertion: Option<String>,
+    /// Cases whose last input didn't get its expected outcome (only when the trace passed).
+    pub missed: Vec<String>,
+    /// Lane inputs the store refused at the cap (`over the cap`).
+    pub cap_refusals: usize,
+    pub concurrent: usize,
+    pub sequential: usize,
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn run_mixed(
+    spock: &Path,
+    spec: &Path,
+    model: &str,
+    dir: &Path,
+    bug: Bug,
+    seed: u64,
+    lanes: &[Vec<Action>],
+    lasts: &[GuardCase],
+    probes: usize,
+    delays: Delays,
+) -> Result<Mixed, String> {
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let k = lanes.len();
+    let mut rig = Rig::new(bug);
+    let counts = Mutex::new(vec![0u64; k]);
+    let failed: Mutex<Option<String>> = Mutex::new(None);
+    let cap_refusals = std::sync::atomic::AtomicUsize::new(0);
+    let init = rig.observe().map_err(|e| e.0)?;
+    let logs: Vec<Vec<String>> = std::thread::scope(|scope| {
+        let handles: Vec<_> = lanes
+            .iter()
+            .enumerate()
+            .map(|(l, walk)| {
+                let (rig, counts, failed, cap_refusals) = (&rig, &counts, &failed, &cap_refusals);
+                scope.spawn(move || {
+                    let mut rng = Rng::new(seed * 7_000_003 + l as u64 + 17);
+                    let mut lines = vec![json!({"state": {}}).to_string()];
+                    for action in walk {
+                        TIMING.with(|t| t.set(timing(&mut rng, delays)));
+                        let mut clock = counts.lock().unwrap().clone();
+                        let stepped = dispatch_lanes(rig, action).expect("no driver error");
+                        let own = {
+                            let mut c = counts.lock().unwrap();
+                            c[l] += 1;
+                            c[l]
+                        };
+                        clock[l] = own;
+                        if let Err(e) = check::check(&rig.store, false) {
+                            failed.lock().unwrap().get_or_insert(e);
+                        }
+                        match stepped {
+                            Stepped::Took(shown) => {
+                                let clk: serde_json::Map<String, Value> = clock
+                                    .iter()
+                                    .enumerate()
+                                    .filter(|(o, c)| *o == l || **c > 0)
+                                    .map(|(o, c)| (lane_name(o), json!(c)))
+                                    .collect();
+                                lines.push(
+                                    json!({"action": action.name(), "args": action.args(),
+                                        "state": shown.0, "clock": clk})
+                                    .to_string(),
+                                );
+                            }
+                            Stepped::Refused(why) if why == "over the cap" => {
+                                cap_refusals.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                            }
+                            _ => {}
+                        }
+                    }
+                    lines
+                })
+            })
+            .collect();
+        handles.into_iter().map(|h| h.join().unwrap()).collect()
+    });
+    if let Err(e) = check::check(&rig.store, true) {
+        failed.lock().unwrap().get_or_insert(e);
+    }
+    let concurrent: usize = lanes.iter().map(Vec::len).sum();
+    let mut sequential = 0;
+
+    let finals = counts.lock().unwrap().clone();
+    let mut last = vec![json!({"state": init}).to_string()];
+    let clk: serde_json::Map<String, Value> = finals
+        .iter()
+        .enumerate()
+        .map(|(l, c)| (lane_name(l), json!(c)))
+        .collect();
+    last.push(json!({"stutter": true, "state": rig.observe().map_err(|e| e.0)?, "clock": clk}).to_string());
+    let mut refused = 0;
+    // What each last input did: (case, expect, took, line of its refused line).
+    let mut outcomes: Vec<(String, String, bool, usize)> = Vec::new();
+    let mut give = |rig: &mut Rig, last: &mut Vec<String>, action: &Action| -> Result<(bool, usize), String> {
+        let (name, args) = (action.name(), action.args());
+        match dispatch(rig, action).expect("no driver error") {
+            Applied::Took => {
+                let obs = rig.observe().map_err(|e| e.0)?;
+                last.push(json!({"action": name, "args": args, "state": obs}).to_string());
+                Ok((true, 0))
+            }
+            Applied::Refused(_) => {
+                refused += 1;
+                last.push(json!({"refused": true, "action": name, "args": args}).to_string());
+                let at = last.len();
+                let obs = rig.observe().map_err(|e| e.0)?;
+                last.push(json!({"stutter": true, "state": obs}).to_string());
+                Ok((false, at))
+            }
+            Applied::Unsupported(_) => Ok((false, 0)),
+        }
+    };
+    let mut order: Vec<&GuardCase> = lasts.iter().collect();
+    order.sort_by_key(|c| (c.expect != "refused", c.id.clone()));
+    for case in order {
+        sequential += 1;
+        let (took, line) = give(&mut rig, &mut last, &case.last)?;
+        outcomes.push((case.id.clone(), case.expect.clone(), took, line));
+    }
+    let mut all = Action::all();
+    Rng::new(seed * 7919 + 13).shuffle(&mut all);
+    for action in all.into_iter().take(probes) {
+        sequential += 1;
+        give(&mut rig, &mut last, &action)?;
+    }
+    if let Err(e) = check::check(&rig.store, true) {
+        failed.lock().unwrap().get_or_insert(e);
+    }
+
+    let mut args: Vec<String> = vec!["trace".into(), spec.display().to_string(), "--model".into(), model.into()];
+    for (l, lines) in logs.iter().enumerate() {
+        let path = dir.join(format!("{}.jsonl", lane_name(l)));
+        std::fs::write(&path, lines.join("\n") + "\n").map_err(|e| e.to_string())?;
+        args.extend(["--log".into(), format!("{}={}", lane_name(l), path.display())]);
+    }
+    let path = dir.join("last.jsonl");
+    std::fs::write(&path, last.join("\n") + "\n").map_err(|e| e.to_string())?;
+    args.extend(["--log".into(), format!("last={}", path.display())]);
+    args.extend(["--strict".into(), "--max-inconclusive".into(), refused.to_string(), "--json".into()]);
+    let out = Command::new(spock).args(&args).output().map_err(|e| e.to_string())?;
+    std::fs::write(dir.join("trace.json"), &out.stdout).map_err(|e| e.to_string())?;
+    let exit = out.status.code().unwrap_or(-1);
+    if exit != 0 && exit != 14 {
+        return Err(format!("spock trace exit {exit}: {}", String::from_utf8_lossy(&out.stderr)));
+    }
+    let report: Value = serde_json::from_slice(&out.stdout).map_err(|e| e.to_string())?;
+    let how = if exit == 14 {
+        let o = &report["outcome"];
+        if o["refused"]["verdict"] == "failed" {
+            "refused_enabled".to_string()
+        } else if o["log"] == "last" {
+            if o["line"].as_u64().unwrap_or(0) <= 2 { "mismatch_barrier".into() } else { "mismatch_after_barrier".into() }
+        } else {
+            "mismatch_lane".into()
+        }
+    } else {
+        String::new()
+    };
+    let mut missed = Vec::new();
+    if exit == 0 {
+        let verdicts: std::collections::BTreeMap<u64, String> = report["strict"]["probes"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|p| p["log"] == "last")
+            .map(|p| (p["line"].as_u64().unwrap(), p["verdict"].as_str().unwrap().to_string()))
+            .collect();
+        for (case, expect, took, line) in outcomes {
+            let ok = match (expect.as_str(), took) {
+                ("refused", false) => verdicts.get(&(line as u64)).is_some_and(|v| v == "passed"),
+                ("refused", true) => false,
+                (_, took) => took,
+            };
+            if !ok {
+                missed.push(case);
+            }
+        }
+    }
+    Ok(Mixed {
+        trace_caught: exit == 14,
+        how,
+        assertion: failed.into_inner().unwrap(),
+        missed,
+        cap_refusals: cap_refusals.into_inner(),
+        concurrent,
+        sequential,
+    })
+}
