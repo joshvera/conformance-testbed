@@ -119,10 +119,11 @@ pub enum Protocol {
     Unrelated,
     Abp,
     TwoPhase,
+    Kvs,
 }
 
 impl Protocol {
-    pub const ALL: [Protocol; 10] = [
+    pub const ALL: [Protocol; 11] = [
         Protocol::Paxos,
         Protocol::Multipaxos,
         Protocol::Raft,
@@ -133,6 +134,7 @@ impl Protocol {
         Protocol::Unrelated,
         Protocol::Abp,
         Protocol::TwoPhase,
+        Protocol::Kvs,
     ];
 }
 
@@ -157,6 +159,7 @@ impl Protocol {
             Protocol::Unrelated => "unrelated",
             Protocol::Abp => "abp",
             Protocol::TwoPhase => "two_phase",
+            Protocol::Kvs => "kvs",
         }
     }
 
@@ -183,6 +186,7 @@ impl Protocol {
             Protocol::Unrelated => ("crates/consensus/src/unrelated.rs", "consensus"),
             Protocol::Abp => ("crates/consensus/src/abp.rs", "consensus"),
             Protocol::TwoPhase => ("crates/consensus/src/two_phase.rs", "consensus"),
+            Protocol::Kvs => ("crates/consensus/src/kvs.rs", "consensus"),
         }
     }
 
@@ -199,6 +203,7 @@ impl Protocol {
             Protocol::Unrelated => "unrelated-driver",
             Protocol::Abp => "abp-driver",
             Protocol::TwoPhase => "two-phase-driver",
+            Protocol::Kvs => "kvs-driver",
         }
     }
 }
@@ -275,7 +280,7 @@ fn seeded(p: Protocol) -> &'static [Seeded] {
         Protocol::Circbuf => crate::CIRCBUF_MUTANTS,
         Protocol::Memref => crate::MEMREF_MUTANTS,
         Protocol::Unrelated => crate::UNRELATED_MUTANTS,
-        Protocol::Raft | Protocol::Abp | Protocol::TwoPhase => &[],
+        Protocol::Raft | Protocol::Abp | Protocol::TwoPhase | Protocol::Kvs => &[],
     }
 }
 
