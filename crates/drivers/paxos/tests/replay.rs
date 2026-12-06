@@ -71,7 +71,8 @@ fn run(witnesses: &[Witness], init: &State, probes: &[Input], strict: bool) -> V
         let verdict =
             harness::replay(&spec(), MODEL, target, w, probes, strict, &mut seen).expect("spock");
         eprintln!("{:<26} {} steps  {verdict}", w.action, w.inputs.len());
-        if verdict != Verdict::Pass {
+        if let Verdict::Fail(failure) = &verdict {
+            eprintln!("  signature: {}", failure.signature());
             failed.push(w.action.clone());
         }
     }

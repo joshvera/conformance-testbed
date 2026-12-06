@@ -20,7 +20,7 @@ pub fn spock() -> PathBuf {
 
 /// One step a test drives: an action's name and its arguments after `self`, as the
 /// checker's JSON writes them.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
 pub struct Input {
     pub action: String,
     pub args: Value,
@@ -198,6 +198,27 @@ impl Run {
         }));
     }
 
+    /// The run's inputs: each line's action and arguments, after the initial state's.
+    pub fn inputs(&self) -> Vec<Input> {
+        self.lines[1..]
+            .iter()
+            .map(|l| Input {
+                action: l["action"].as_str().unwrap_or_default().to_string(),
+                args: l["args"].clone(),
+            })
+            .collect()
+    }
+
+    /// The run's lines so far, the initial state's first.
+    pub fn len(&self) -> usize {
+        self.lines.len()
+    }
+
+    /// Whether the run has no line, not even the initial state's.
+    pub fn is_empty(&self) -> bool {
+        self.lines.is_empty()
+    }
+
     /// The run as JSON lines, as `spock trace` reads them.
     pub fn jsonl(&self) -> String {
         self.lines.iter().map(|l| format!("{l}\n")).collect()
@@ -211,16 +232,98 @@ pub enum Verdict {
     Pass,
     /// The implementation refused a step the model takes, or its observed run is not a
     /// behavior of the model.
-    Fail(String),
+    Fail(Failure),
 }
 
 impl fmt::Display for Verdict {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Verdict::Pass => write!(f, "pass"),
-            Verdict::Fail(why) => write!(f, "FAIL: {why}"),
+            Verdict::Fail(failure) => write!(f, "FAIL: {failure}"),
         }
     }
+}
+
+/// What kind of discrepancy a failure is.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Kind {
+    /// No behavior of the model matches the observed run at the trigger step.
+    Diverged,
+    /// A behavior matches, and an invariant or step property fails on it.
+    Violated(String),
+    /// The implementation refused an input the model enables there.
+    RefusedEnabled,
+    /// The implementation refused an input and still changed its state.
+    RefusalChangedState,
+    /// The implementation took an input the model disables there.
+    TookDisabled,
+    /// The implementation took an input the model enables, with an effect the model's step
+    /// doesn't have.
+    WrongEffect,
+}
+
+/// A discrepancy, located at the input that showed it (the trigger), and its signature: what
+/// a shorter input must show again to count as the same bug.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Failure {
+    pub kind: Kind,
+    /// How many of the run's inputs came before the trigger.
+    pub at: usize,
+    /// The input that showed the discrepancy: a step of the run, or a probe after `at` steps.
+    pub trigger: Input,
+    /// Whether the trigger was a probe, tried and not kept, rather than a step of the run.
+    pub probe: bool,
+    /// The kinds of `spock trace`'s misses at the trigger (`not_enabled`, `arguments`,
+    /// `differs`).
+    pub whys: std::collections::BTreeSet<String>,
+    /// The state fields the misses say differ, by their top-level name.
+    pub fields: std::collections::BTreeSet<String>,
+    /// For people: what happened, with values.
+    pub detail: String,
+}
+
+impl Failure {
+    /// What a shrunk input must show again: everything but where, and the values.
+    pub fn signature(&self) -> String {
+        format!(
+            "{:?} {} {} whys={:?} fields={:?}",
+            self.kind,
+            self.trigger.action,
+            if self.probe { "probe" } else { "step" },
+            self.whys,
+            self.fields
+        )
+    }
+}
+
+impl fmt::Display for Failure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.detail)
+    }
+}
+
+/// What `spock trace` said of a run.
+#[derive(Clone, Debug)]
+pub enum Traced {
+    /// A behavior matches, and nothing fails on it.
+    Matches {
+        /// The most states the run could have been in at one of its lines.
+        most: u64,
+    },
+    /// No behavior matches the run's `line`th line (from 1, the initial state's).
+    Diverges {
+        line: usize,
+        whys: std::collections::BTreeSet<String>,
+        fields: std::collections::BTreeSet<String>,
+        report: String,
+    },
+    /// A behavior matches up to `line`, and `name` fails there.
+    Violated {
+        name: String,
+        line: usize,
+        report: String,
+    },
 }
 
 /// How a test drives an implementation: start it, apply one input (an error is a refusal),
@@ -245,22 +348,42 @@ pub fn replay<T: Target>(
     seen: &mut std::collections::HashSet<String>,
 ) -> Result<Verdict, String> {
     let mut run = Run::new(&target.observe());
+    let fail = |kind, at, trigger: &Input, probe, whys, fields, detail| {
+        Ok(Some(Verdict::Fail(Failure {
+            kind,
+            at,
+            trigger: trigger.clone(),
+            probe,
+            whys,
+            fields,
+            detail,
+        })))
+    };
     let mut probe = |target: &T, run: &Run, probes: &[Input]| -> Result<Option<Verdict>, String> {
+        let at = run.lines.len() - 1;
         for input in probes {
             let key = format!("{}|{}|{}", target.observe(), input.action, input.args);
-            if !seen.insert(key) {
+            if seen.contains(&key) {
                 continue;
             }
             let mut t = target.clone();
             if t.apply(input).is_err() {
                 // A refusal must have no effect, as Jepsen asks of a failed operation.
                 if t.observe() != target.observe() {
-                    return Ok(Some(Verdict::Fail(format!(
-                        "refused {} {} after step {} but changed its state",
-                        input.action,
-                        input.args,
-                        run.lines.len() - 1
-                    ))));
+                    let fields = changed_fields(&target.observe(), &t.observe());
+                    let detail = format!(
+                        "refused {} {} after step {at} but changed its state",
+                        input.action, input.args
+                    );
+                    return fail(
+                        Kind::RefusalChangedState,
+                        at,
+                        input,
+                        true,
+                        Default::default(),
+                        fields,
+                        detail,
+                    );
                 }
                 // Strict: the model must not enable what the implementation refused. A line
                 // with the action and arguments and no state asks just that, as `spock trace`
@@ -268,38 +391,88 @@ pub fn replay<T: Target>(
                 if strict {
                     let mut asked = run.clone();
                     asked.step(input, &serde_json::json!({}));
-                    if check(spec, model, &asked)? == Verdict::Pass {
-                        return Ok(Some(Verdict::Fail(format!(
-                            "refused {} {} after step {}, which the model enables",
-                            input.action,
-                            input.args,
-                            run.lines.len() - 1
-                        ))));
+                    if let Traced::Matches { .. } = trace(spec, model, &asked)? {
+                        let detail = format!(
+                            "refused {} {} after step {at}, which the model enables",
+                            input.action, input.args
+                        );
+                        return fail(
+                            Kind::RefusedEnabled,
+                            at,
+                            input,
+                            true,
+                            Default::default(),
+                            Default::default(),
+                            detail,
+                        );
                     }
                 }
+                seen.insert(key);
                 continue;
             }
             let mut probed = run.clone();
             probed.step(input, &t.observe());
-            if let Verdict::Fail(why) = check(spec, model, &probed)? {
-                let at = run.lines.len() - 1;
-                return Ok(Some(Verdict::Fail(format!(
-                    "took {} {} after step {at}, which the model refuses: {why}",
-                    input.action, input.args
-                ))));
+            match trace(spec, model, &probed)? {
+                Traced::Matches { .. } => {}
+                Traced::Diverges {
+                    whys,
+                    fields,
+                    report,
+                    ..
+                } => {
+                    let kind = if whys.contains("differs") {
+                        Kind::WrongEffect
+                    } else {
+                        Kind::TookDisabled
+                    };
+                    let detail = format!(
+                        "took {} {} after step {at}, which the model {}: {report}",
+                        input.action,
+                        input.args,
+                        if kind == Kind::WrongEffect {
+                            "takes differently"
+                        } else {
+                            "refuses"
+                        }
+                    );
+                    return fail(kind, at, input, true, whys, fields, detail);
+                }
+                Traced::Violated { name, report, .. } => {
+                    let detail = format!(
+                        "took {} {} after step {at}: {report}",
+                        input.action, input.args
+                    );
+                    return fail(
+                        Kind::Violated(name),
+                        at,
+                        input,
+                        true,
+                        Default::default(),
+                        Default::default(),
+                        detail,
+                    );
+                }
             }
+            seen.insert(key);
         }
         Ok(None)
     };
     if let Some(fail) = probe(&target, &run, probes)? {
         return Ok(fail);
     }
-    for input in &witness.inputs {
+    for (i, input) in witness.inputs.iter().enumerate() {
         if let Err(e) = target.apply(input) {
-            return Ok(Verdict::Fail(format!(
-                "refused {} {}: {e}",
-                input.action, input.args
-            )));
+            let detail = format!("refused {} {}: {e}", input.action, input.args);
+            return fail(
+                Kind::RefusedEnabled,
+                i,
+                input,
+                false,
+                Default::default(),
+                Default::default(),
+                detail,
+            )
+            .map(Option::unwrap);
         }
         run.step(input, &target.observe());
         if let Some(fail) = probe(&target, &run, probes)? {
@@ -309,13 +482,73 @@ pub fn replay<T: Target>(
     if let Some(fail) = probe(&target, &run, witness.probe.as_slice())? {
         return Ok(fail);
     }
-    check(spec, model, &run)
+    Ok(judge(&witness.inputs, trace(spec, model, &run)?))
+}
+
+/// The verdict on a run of `inputs` that `spock trace` judged `traced`: a failure's trigger is
+/// the input of the line it names.
+pub fn judge(inputs: &[Input], traced: Traced) -> Verdict {
+    let (kind, line, whys, fields, report) = match traced {
+        Traced::Matches { .. } => return Verdict::Pass,
+        Traced::Diverges {
+            line,
+            whys,
+            fields,
+            report,
+        } => (Kind::Diverged, line, whys, fields, report),
+        Traced::Violated { name, line, report } => (
+            Kind::Violated(name),
+            line,
+            Default::default(),
+            Default::default(),
+            report,
+        ),
+    };
+    // Line 1 is the initial state, line k + 1 the state after the kth input.
+    let at = line.saturating_sub(2).min(inputs.len().saturating_sub(1));
+    let trigger = inputs.get(at).cloned().unwrap_or(Input {
+        action: "init".into(),
+        args: Value::Null,
+    });
+    Verdict::Fail(Failure {
+        kind,
+        at,
+        trigger,
+        probe: false,
+        whys,
+        fields,
+        detail: report,
+    })
+}
+
+/// The top-level fields whose values differ between two observations.
+fn changed_fields(a: &Value, b: &Value) -> std::collections::BTreeSet<String> {
+    let (Some(a), Some(b)) = (a.as_object(), b.as_object()) else {
+        return ["(state)".to_string()].into();
+    };
+    a.keys()
+        .chain(b.keys())
+        .filter(|k| a.get(*k) != b.get(*k))
+        .cloned()
+        .collect()
+}
+
+/// A path's top-level field: `node[s1].ballot` and `node.s1` are both `node`.
+fn top_field(path: &str) -> String {
+    path.split(['.', '[']).next().unwrap_or(path).to_string()
 }
 
 /// Runs `spock trace --require-all-fields` on `run`.
 pub fn check(spec: &Path, model: &str, run: &Run) -> Result<Verdict, String> {
+    let inputs: Vec<Input> = run.inputs();
+    Ok(judge(&inputs, trace(spec, model, run)?))
+}
+
+/// Runs `spock trace --require-all-fields --json` on `run` and reads its outcome. A coverage
+/// gate that fails, or an error, is an `Err`: neither says the implementation is wrong.
+pub fn trace(spec: &Path, model: &str, run: &Run) -> Result<Traced, String> {
     let mut child = Command::new(spock())
-        .args(["trace", "--require-all-fields", "--model", model])
+        .args(["trace", "--require-all-fields", "--json", "--model", model])
         .arg(spec)
         .arg("-")
         .stdin(Stdio::piped())
@@ -330,16 +563,52 @@ pub fn check(spec: &Path, model: &str, run: &Run) -> Result<Verdict, String> {
         .write_all(run.jsonl().as_bytes())
         .map_err(|e| e.to_string())?;
     let out = child.wait_with_output().map_err(|e| e.to_string())?;
-    match out.status.code() {
-        Some(0) => Ok(Verdict::Pass),
-        Some(12..=16) => Ok(Verdict::Fail(
-            String::from_utf8_lossy(&out.stdout).trim().to_string()
-                + &String::from_utf8_lossy(&out.stderr),
-        )),
-        code => Err(format!(
-            "spock trace exited {code:?}: {}{}",
-            String::from_utf8_lossy(&out.stdout),
+    let report: Value = serde_json::from_slice(&out.stdout).map_err(|e| {
+        format!(
+            "spock trace exited {:?} with no JSON ({e}): {}",
+            out.status.code(),
             String::from_utf8_lossy(&out.stderr)
-        )),
+        )
+    })?;
+    let outcome = &report["outcome"];
+    let line = outcome["line"].as_u64().unwrap_or(0) as usize;
+    let text = || {
+        let mut s = report["outcome"].to_string();
+        s.truncate(600);
+        s
+    };
+    match (out.status.code(), outcome["kind"].as_str()) {
+        (Some(0), Some("matches")) => Ok(Traced::Matches {
+            most: report["most"].as_u64().unwrap_or(0),
+        }),
+        (Some(14), Some("diverges")) => {
+            let misses = outcome["misses"].as_array().cloned().unwrap_or_default();
+            let whys = misses
+                .iter()
+                .filter_map(|m| m["why"]["kind"].as_str().map(str::to_string))
+                .collect();
+            let fields = misses
+                .iter()
+                .flat_map(|m| {
+                    m["why"]["differences"]
+                        .as_array()
+                        .cloned()
+                        .unwrap_or_default()
+                })
+                .filter_map(|d| d["path"].as_str().map(top_field))
+                .collect();
+            Ok(Traced::Diverges {
+                line,
+                whys,
+                fields,
+                report: text(),
+            })
+        }
+        (Some(12 | 13), Some("invariant" | "step_property")) => Ok(Traced::Violated {
+            name: outcome["name"].as_str().unwrap_or_default().to_string(),
+            line,
+            report: text(),
+        }),
+        (code, _) => Err(format!("spock trace exited {code:?}: {}", text())),
     }
 }
