@@ -738,6 +738,63 @@ pub fn walks<T: Target>(
     Ok(records)
 }
 
+/// The shortest inputs the model takes on which the implementation fails, by breadth-first
+/// search over `inputs` up to `max` long: the ground truth a shrunk case is scored against.
+/// Only small models: the search tries every behavior up to the shortest failing one, with
+/// two `spock trace` calls each. The record has every failing input of the shortest length.
+pub fn shortest<T: Target>(
+    spec: &Path,
+    model: &str,
+    make: &dyn Fn() -> T,
+    inputs: &[Input],
+    max: usize,
+) -> Result<Value, String> {
+    let start = Instant::now();
+    let init = make().observe();
+    let (mut frontier, mut tried) = (vec![Vec::<Input>::new()], 0);
+    for length in 1..=max {
+        let (mut next, mut failing) = (vec![], vec![]);
+        for prefix in &frontier {
+            for input in inputs {
+                let mut candidate = prefix.clone();
+                candidate.push(input.clone());
+                tried += 1;
+                if valid(spec, model, &init, &candidate)?.is_some() {
+                    continue;
+                }
+                let witness = Witness {
+                    action: String::new(),
+                    inputs: candidate.clone(),
+                    probe: None,
+                };
+                let mut seen = Default::default();
+                match crate::replay(spec, model, make(), &witness, &[], false, &mut seen)? {
+                    Verdict::Pass => next.push(candidate),
+                    Verdict::Fail(f) => failing.push(json!({
+                        "case": candidate.iter().map(|i| json!({"action": i.action, "args": i.args})).collect::<Vec<_>>(),
+                        "signature": f.signature(),
+                    })),
+                }
+            }
+        }
+        if !failing.is_empty() {
+            eprintln!(
+                "shortest: {length} inputs, {} cases, {tried} tried",
+                failing.len()
+            );
+            return Ok(json!({
+                "kind": "shortest",
+                "length": length,
+                "cases": failing,
+                "tried": tried,
+                "seconds": start.elapsed().as_secs_f64(),
+            }));
+        }
+        frontier = next;
+    }
+    Ok(json!({"kind": "shortest", "length": null, "max": max, "tried": tried}))
+}
+
 /// Writes `records` as JSON lines to `$SHRINK_OUT`, or stderr when unset.
 pub fn emit(records: &[Value]) {
     let lines: String = records.iter().map(|r| format!("{r}\n")).collect();

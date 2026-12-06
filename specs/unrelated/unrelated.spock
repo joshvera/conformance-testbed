@@ -1,0 +1,64 @@
+// Hypothesis's UnrelatedCall state machine (HypothesisWorks/hypothesis,
+// hypothesis-python/tests/nocover/test_stateful.py), whose shrunk counterexample the source
+// asserts exactly:
+//
+//     a_0 = state.add_a(a=0)
+//     state.f(v=a_0)
+//     state.unrelated(value=0)
+//     state.invariant()
+//
+// `add_a(a)` puts a value in a bundle, `f(v)` uses one from it, `unrelated(value)` may run
+// once something was added, and `check` (the source's `invariant` rule) fails once all three
+// were called. Here the spec lets `check` run always, and the bug is an implementation
+// whose `check` fails after all three: a step the model takes that the implementation
+// refuses.
+
+const MAX_VAL: Int;
+
+type Val = 0..=MAX_VAL;
+
+struct State {
+    // The bundle: the values `add_a` added.
+    added: Set<Val>,
+    called_f: Bool,
+    called_unrelated: Bool,
+}
+
+impl State {
+    action init() -> State {
+        State { added: {}, called_f: false, called_unrelated: false }
+    }
+
+    action add_a(self, a: Val) -> State {
+        Self { ..self, added: self.added | {a} }
+    }
+
+    action f(self, v: Val) -> State {
+        require v in self.added;
+        Self { ..self, called_f: true }
+    }
+
+    action unrelated(self, value: Val) -> State {
+        require !self.added.is_empty();
+        Self { ..self, called_unrelated: true }
+    }
+
+    action check(self) -> State {
+        self
+    }
+
+    action next(self) -> State {
+        any {
+            any a: Val { self.add_a(a) },
+            any v: Val { self.f(v) },
+            any value: Val { self.unrelated(value) },
+            self.check(),
+        }
+    }
+}
+
+model small {
+    const MAX_VAL = 2;
+    init = State::init;
+    next = State::next;
+}

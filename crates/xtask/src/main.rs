@@ -1,8 +1,8 @@
-//! `cargo xtask shrink [paxos|multipaxos|inbox] [MUTANT...]`: seeds each bug, walks the model at
+//! `cargo xtask shrink [paxos|multipaxos|inbox|circbuf|memref|unrelated] [MUTANT...]`: seeds each bug, walks the model at
 //! random, replays the walks, and shrinks the failing ones with each variant of
 //! `harness::shrink`, writing `target/shrink/PROTOCOL/MUTANT.jsonl` and a table.
 //!
-//! `cargo xtask mutants [paxos|multipaxos|inbox]`: seeds each known bug of a protocol into
+//! `cargo xtask mutants [paxos|multipaxos|inbox|circbuf|memref|unrelated]`: seeds each known bug of a protocol into
 //! `crates/consensus`, runs its replay tests, and prints which bugs the model-generated tests
 //! catch. Each file is restored after
 //! its run, also when the run fails.
@@ -189,7 +189,80 @@ struct Protocol {
     package: &'static str,
     mutants: &'static [Mutant],
     tiers: &'static [(&'static str, &'static str)],
+    /// Whether the replay tests have `shortest_failing`, a search for the shortest failing
+    /// input that `shrink` scores each case against.
+    shortest: bool,
 }
+
+const CIRCBUF: &str = "crates/consensus/src/circbuf.rs";
+
+/// quickcheck-state-machine's CircularBuffer bugs (test/CircularBuffer.hs), each with the
+/// minimal counterexample the source documents. Its `NoSizeCheck` is a bug in the source's
+/// model, not its implementation, so it isn't here.
+const CIRCBUF_MUTANTS: &[Mutant] = &[
+    Mutant {
+        name: "full-is-empty",
+        bug: "a ring of n cells, so a full buffer looks empty (source: new 1, put, len)",
+        file: CIRCBUF,
+        from: "cells: vec![0; capacity + 1],",
+        to: "cells: vec![0; capacity],",
+    },
+    Mutant {
+        name: "bad-rem",
+        bug: "the length uses a truncating remainder (source: new 1, put, get, put, len)",
+        file: CIRCBUF,
+        from: "(self.top - self.bot).rem_euclid(self.size())",
+        to: "(self.top - self.bot) % self.size()",
+    },
+    Mutant {
+        name: "still-bad-rem",
+        bug: "the length is the truncating remainder's absolute value (source: new 2, put, get, put, put, len)",
+        file: CIRCBUF,
+        from: "(self.top - self.bot).rem_euclid(self.size())",
+        to: "((self.top - self.bot) % self.size()).abs()",
+    },
+];
+
+const MEMREF: &str = "crates/consensus/src/memref.rs";
+
+/// quickcheck-state-machine's MemoryReference bugs (test/MemoryReference.hs). The source
+/// states no minimal counterexample for them.
+const MEMREF_MUTANTS: &[Mutant] = &[
+    Mutant {
+        name: "logic",
+        bug: "a write of 5 to 10 stores one more",
+        file: MEMREF,
+        from: "        self.value = x;",
+        to: "        self.value = if (5..=10).contains(&x) { x + 1 } else { x };",
+    },
+    Mutant {
+        name: "race",
+        bug: "an increment writes what it read at its start plus one, losing an overlapping increment",
+        file: MEMREF,
+        from: "        self.reads.remove(p)?;\n        self.value += 1;",
+        to: "        let read = self.reads.remove(p)?;\n        self.value = read + 1;",
+    },
+];
+
+const UNRELATED: &str = "crates/consensus/src/unrelated.rs";
+
+/// Hypothesis's UnrelatedCall (tests/nocover/test_stateful.py), whose shrunk case the
+/// source asserts: add_a(0), f(a_0), unrelated(0), invariant().
+const UNRELATED_MUTANTS: &[Mutant] = &[Mutant {
+    name: "check-after-all-three",
+    bug: "`check` fails once add_a, f and unrelated were all called",
+    file: UNRELATED,
+    from: "        Ok(())\n    }\n\n    pub fn added",
+    to: "        if self.called_f && self.called_unrelated && !self.added.is_empty() {\n            return Err(\"all three were called\".to_string());\n        }\n        Ok(())\n    }\n\n    pub fn added",
+}];
+
+const BENCH_TIERS: &[(&str, &str)] = &[
+    ("actions", "every_action_witness_conforms"),
+    (
+        "guards, strict, all probes",
+        "every_guard_witness_conforms_strictly_under_probes",
+    ),
+];
 
 const INBOX: &str = "crates/consensus/src/inbox.rs";
 
@@ -349,6 +422,36 @@ fn shrink(protocol: &Protocol, name: &str, only: &[String]) -> ExitCode {
             .map(|l| serde_json::from_str(l).expect("a JSON record"))
             .collect::<Vec<serde_json::Value>>()
     };
+    let shortest = |out: &Path| -> String {
+        let status = Command::new(env!("CARGO"))
+            .args([
+                "test",
+                "--quiet",
+                "-p",
+                protocol.package,
+                "--test",
+                "replay",
+            ])
+            .args([
+                "--",
+                "--ignored",
+                "--exact",
+                "shortest_failing",
+                "--nocapture",
+            ])
+            .env("SHRINK_OUT", out)
+            .current_dir(root())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .expect("run cargo test");
+        assert!(status.success(), "shortest_failing failed to run");
+        let text = std::fs::read_to_string(out).expect("read the record");
+        let r: serde_json::Value = serde_json::from_str(text.trim()).expect("a JSON record");
+        r["length"]
+            .as_u64()
+            .map_or_else(|| format!("none up to {}", r["max"]), |n| n.to_string())
+    };
     let base = run(&dir.join("none.jsonl"));
     let false_alarms = base
         .iter()
@@ -359,24 +462,34 @@ fn shrink(protocol: &Protocol, name: &str, only: &[String]) -> ExitCode {
         base.len()
     );
     println!(
-        "| mutant | walks failing | variant | walk | truncated | shrunk (median, min-max) | candidates | trace calls | seconds | other bug rejected | passing neighbour |"
+        "| mutant | walks failing | variant | walk | truncated | shrunk (median, min-max) | shortest | candidates | trace calls | seconds | other bug rejected | passing neighbour |"
     );
-    println!("|---|---|---|---|---|---|---|---|---|---|---|");
+    println!("|---|---|---|---|---|---|---|---|---|---|---|---|");
     let (mut caught, mut total) = (0, 0);
     for m in protocol.mutants {
         if !only.is_empty() && !only.iter().any(|n| n == m.name) {
             continue;
         }
         total += 1;
-        let records = {
+        let (records, least) = {
             let _restore = mutate(m);
-            run(&dir.join(format!("{}.jsonl", m.name)))
+            let records = run(&dir.join(format!("{}.jsonl", m.name)));
+            let least = if protocol.shortest {
+                shortest(&dir.join(format!("{}.shortest.jsonl", m.name)))
+            } else {
+                String::new()
+            };
+            (records, least)
         };
         let walks: Vec<_> = records.iter().filter(|r| r["kind"] == "walk").collect();
         let failing = walks.iter().filter(|r| !r["signature"].is_null()).count();
         caught += usize::from(failing > 0);
         if failing == 0 {
-            println!("| {} | 0 of {} | | | | | | | | | |", m.name, walks.len());
+            println!(
+                "| {} | 0 of {} | | | | | {least} | | | | | |",
+                m.name,
+                walks.len()
+            );
             continue;
         }
         let shrunk: Vec<_> = records.iter().filter(|r| r["kind"] == "shrunk").collect();
@@ -406,7 +519,7 @@ fn shrink(protocol: &Protocol, name: &str, only: &[String]) -> ExitCode {
                 .sum();
             let pass = rs.iter().filter(|r| !r["pass"].is_null()).count();
             println!(
-                "| {} | {failing} of {} | {v}{} | {} | {} | {} ({}-{}) | {} | {} | {:.1} | {other} | {pass} of {} |",
+                "| {} | {failing} of {} | {v}{} | {} | {} | {} ({}-{}) | {least} | {} | {} | {:.1} | {other} | {pass} of {} |",
                 m.name,
                 walks.len(),
                 if errors > 0 {
@@ -438,6 +551,7 @@ fn main() -> ExitCode {
                     package: "paxos-driver",
                     mutants: PAXOS_MUTANTS,
                     tiers: PAXOS_TIERS,
+                    shortest: false,
                 },
                 "paxos",
             ),
@@ -446,6 +560,7 @@ fn main() -> ExitCode {
                     package: "multipaxos-driver",
                     mutants: MULTIPAXOS_MUTANTS,
                     tiers: MULTIPAXOS_TIERS,
+                    shortest: false,
                 },
                 "multipaxos",
             ),
@@ -454,12 +569,40 @@ fn main() -> ExitCode {
                     package: "inbox-driver",
                     mutants: INBOX_MUTANTS,
                     tiers: INBOX_TIERS,
+                    shortest: false,
                 },
                 "inbox",
             ),
+            Some("memref") => (
+                Protocol {
+                    package: "memref-driver",
+                    mutants: MEMREF_MUTANTS,
+                    tiers: BENCH_TIERS,
+                    shortest: true,
+                },
+                "memref",
+            ),
+            Some("unrelated") => (
+                Protocol {
+                    package: "unrelated-driver",
+                    mutants: UNRELATED_MUTANTS,
+                    tiers: BENCH_TIERS,
+                    shortest: true,
+                },
+                "unrelated",
+            ),
+            Some("circbuf") => (
+                Protocol {
+                    package: "circbuf-driver",
+                    mutants: CIRCBUF_MUTANTS,
+                    tiers: BENCH_TIERS,
+                    shortest: true,
+                },
+                "circbuf",
+            ),
             Some(other) => {
                 eprintln!(
-                    "unknown protocol {other}; usage: cargo xtask shrink [paxos|multipaxos|inbox [MUTANT...]]"
+                    "unknown protocol {other}; usage: cargo xtask shrink [paxos|multipaxos|inbox|circbuf|memref|unrelated [MUTANT...]]"
                 );
                 return ExitCode::from(2);
             }
@@ -475,19 +618,42 @@ fn main() -> ExitCode {
             package: "paxos-driver",
             mutants: PAXOS_MUTANTS,
             tiers: PAXOS_TIERS,
+            shortest: false,
         },
         (Some("mutants"), Some("multipaxos")) => Protocol {
             package: "multipaxos-driver",
             mutants: MULTIPAXOS_MUTANTS,
             tiers: MULTIPAXOS_TIERS,
+            shortest: false,
         },
         (Some("mutants"), Some("inbox")) => Protocol {
             package: "inbox-driver",
             mutants: INBOX_MUTANTS,
             tiers: INBOX_TIERS,
+            shortest: false,
+        },
+        (Some("mutants"), Some("memref")) => Protocol {
+            package: "memref-driver",
+            mutants: MEMREF_MUTANTS,
+            tiers: BENCH_TIERS,
+            shortest: true,
+        },
+        (Some("mutants"), Some("unrelated")) => Protocol {
+            package: "unrelated-driver",
+            mutants: UNRELATED_MUTANTS,
+            tiers: BENCH_TIERS,
+            shortest: true,
+        },
+        (Some("mutants"), Some("circbuf")) => Protocol {
+            package: "circbuf-driver",
+            mutants: CIRCBUF_MUTANTS,
+            tiers: BENCH_TIERS,
+            shortest: true,
         },
         _ => {
-            eprintln!("usage: cargo xtask mutants [paxos|multipaxos|inbox [MUTANT...]]");
+            eprintln!(
+                "usage: cargo xtask mutants [paxos|multipaxos|inbox|circbuf|memref|unrelated [MUTANT...]]"
+            );
             return ExitCode::from(2);
         }
     };
