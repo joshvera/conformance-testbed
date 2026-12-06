@@ -31,7 +31,7 @@ use std::time::Instant;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::{Input, Run, Target, Verdict, check};
+use crate::{Applied, DriverError, Input, Run, Target, Verdict, check};
 
 /// One arm's verdict on a refused probe.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -161,23 +161,26 @@ pub struct Execution<T> {
 }
 
 impl<T: Target> Execution<T> {
-    pub fn new(target: T) -> Self {
-        let run = Run::new(&target.observe());
-        Execution {
+    pub fn new(target: T) -> Result<Self, DriverError> {
+        let run = Run::new(&target.observe()?);
+        Ok(Execution {
             last: target.clone(),
             last_twin: run.clone(),
             target,
             log: run.clone(),
             twin: run,
             since: vec![],
-        }
+        })
     }
 
-    /// Applies `input`; a hidden step goes to the twin only. An error is a refusal, which
+    /// Applies `input`; a hidden step goes to the twin only. A step the system doesn't take
     /// changes nothing here.
-    pub fn step(&mut self, input: &Input, hidden: bool) -> Result<(), String> {
-        self.target.apply(input)?;
-        let observed = self.target.observe();
+    pub fn step(&mut self, input: &Input, hidden: bool) -> Result<Applied, DriverError> {
+        let applied = self.target.apply(input)?;
+        if applied != Applied::Took {
+            return Ok(applied);
+        }
+        let observed = self.target.observe()?;
         self.twin.step(input, &observed);
         if hidden {
             self.since.push(input.clone());
@@ -187,7 +190,7 @@ impl<T: Target> Execution<T> {
             self.last_twin = self.twin.clone();
             self.since.clear();
         }
-        Ok(())
+        Ok(Applied::Took)
     }
 
     pub fn point(&self) -> Point {
@@ -351,7 +354,7 @@ impl Prober {
         let mut asked = exec.log.clone();
         asked.step(input, &json!({}));
         let model = self.model.clone();
-        let last = exec.last.observe();
+        let last = exec.last.observe()?;
         self.oracle.matches(
             arm,
             &model,
@@ -363,7 +366,7 @@ impl Prober {
     /// The states hidden steps reach from the last logged line, that line's state included,
     /// each with a twin run that ends in it. Every step is checked as a twin step.
     fn closure<T: Target>(&mut self, exec: &Execution<T>) -> Result<Vec<(Value, Run)>, String> {
-        let start = exec.last.observe();
+        let start = exec.last.observe()?;
         if let Some(known) = self.closures.get(&start.to_string()) {
             return Ok(known.clone());
         }
@@ -371,13 +374,13 @@ impl Prober {
         let mut out = vec![(start, exec.last_twin.clone())];
         let mut queue = vec![(exec.last.clone(), exec.last_twin.clone())];
         while let Some((t, twin)) = queue.pop() {
-            let from = t.observe();
+            let from = t.observe()?;
             for h in self.hidden_inputs.clone() {
                 let mut u = t.clone();
-                if u.apply(&h).is_err() {
+                if u.apply(&h)? != Applied::Took {
                     continue;
                 }
-                let to = u.observe();
+                let to = u.observe()?;
                 let mut stepped = twin.clone();
                 stepped.step(&h, &to);
                 let visible = self.visible.clone();
@@ -396,15 +399,15 @@ impl Prober {
             }
         }
         self.closures
-            .insert(exec.last.observe().to_string(), out.clone());
+            .insert(exec.last.observe()?.to_string(), out.clone());
         Ok(out)
     }
 
     /// Tries every input on a clone of the execution's target, and records each arm's
     /// verdict on each refusal not seen before. `ctx` labels the records.
     pub fn probe<T: Target>(&mut self, exec: &Execution<T>, ctx: &Value) -> Result<(), String> {
-        let current = exec.target.observe();
-        let last = exec.last.observe();
+        let current = exec.target.observe()?;
+        let last = exec.last.observe()?;
         for input in self.inputs.clone() {
             // Every arm's verdict depends only on these.
             let key = format!("{last}|{current}|{}|{}", input.action, input.args);
@@ -412,8 +415,12 @@ impl Prober {
                 continue;
             }
             let mut t = exec.target.clone();
-            if t.apply(&input).is_ok() {
-                let after = t.observe();
+            let applied = t.apply(&input)?;
+            if let Applied::Unsupported(_) = applied {
+                continue;
+            }
+            if applied == Applied::Took {
+                let after = t.observe()?;
                 let mut twin = exec.twin.clone();
                 twin.step(&input, &after);
                 let visible = self.visible.clone();
@@ -427,7 +434,7 @@ impl Prober {
                 }
                 continue;
             }
-            if t.observe() != current {
+            if t.observe()? != current {
                 self.record(
                     ctx,
                     "refusal with effect",

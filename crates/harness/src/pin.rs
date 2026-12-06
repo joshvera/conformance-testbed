@@ -314,7 +314,9 @@ impl Pinned {
     }
 }
 
-/// Every pinned case under `root`, in path order; none if `root` doesn't exist.
+/// Every pinned case under `root`, in path order; none if `root` doesn't exist. Cases are in
+/// signature folders, so files at `root` itself (such as `cargo xtask golden`'s records) are
+/// not read.
 pub fn load(root: &Path) -> Result<Vec<Pinned>, String> {
     let mut files = BTreeSet::new();
     let mut dirs = vec![root.to_path_buf()];
@@ -326,7 +328,7 @@ pub fn load(root: &Path) -> Result<Vec<Pinned>, String> {
             let path = entry.map_err(|e| e.to_string())?.path();
             if path.is_dir() {
                 dirs.push(path);
-            } else {
+            } else if dir != root {
                 files.insert(path);
             }
         }
@@ -387,7 +389,15 @@ pub fn replay<T: Target>(
         probe: case.probe.then(|| case.trigger.clone()),
     };
     let mut seen = Default::default();
-    crate::replay(spec, model, make(), &witness, &[], strict, &mut seen)
+    Ok(crate::replay(
+        spec,
+        model,
+        make(),
+        &witness,
+        &[],
+        strict,
+        &mut seen,
+    )?)
 }
 
 /// Replays each pin under `root`, its case and its passing input, in the model and strictness
@@ -406,7 +416,7 @@ pub fn check<T: Target>(
         let model = pin.read["found"]["model"].as_str().unwrap_or(model);
         let strict = pin.read["found"]["strict"].as_bool().unwrap_or(true);
         // The inputs must still be a behavior of the model (the trigger only if a step).
-        let init = make().observe();
+        let init = make().observe()?;
         let outcome = (|| {
             if let Some(i) = crate::shrink::valid(spec, model, &init, &pin.case.steps())? {
                 return Err(format!("the model no longer takes input {i}"));
@@ -530,6 +540,18 @@ mod tests {
         let mut p = s.clone();
         p.case.probe = true;
         assert_ne!(case_hash(&p.case), case_hash(&s.case));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn files_beside_the_signature_folders_are_not_pins() {
+        let root = std::env::temp_dir().join(format!("pin-root-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let s = shrunk();
+        write(&root, &s, &read(&s, json!({"seed": 1}), 3, 3, Some(3))).unwrap();
+        // `cargo xtask golden` keeps its records at a protocol's root.
+        std::fs::write(root.join("lengths.json"), r#"{"m": {"length": 3}}"#).unwrap();
+        assert_eq!(load(&root).unwrap().len(), 1);
         std::fs::remove_dir_all(&root).unwrap();
     }
 }

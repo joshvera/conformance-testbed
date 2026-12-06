@@ -11,6 +11,7 @@
 //! driver's refusals test, and prints the refusal arms' metrics (see `refusals.rs`). With
 //! `--fold` it only folds the records already in `target/refusals`.
 
+mod eval;
 mod refusals;
 mod shrink;
 
@@ -542,6 +543,9 @@ fn protocol(name: Option<&str>) -> Option<(Protocol, &'static str)> {
 }
 
 fn main() -> ExitCode {
+    if std::env::args().nth(1).as_deref() == Some("eval") {
+        return eval::main();
+    }
     if std::env::args().nth(1).as_deref() == Some("refusals") {
         return refusals::main();
     }

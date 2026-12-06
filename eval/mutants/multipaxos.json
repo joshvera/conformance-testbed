@@ -1,0 +1,1038 @@
+{
+  "protocol": "multipaxos",
+  "tool": "cargo-mutants 27.1.0",
+  "source_commit": "112975be879dfc9f3edac6756abf7af341e54779",
+  "file": "crates/consensus/src/multipaxos.rs",
+  "mutants": [
+    {
+      "id": "multipaxos-000",
+      "name": "crates/consensus/src/multipaxos.rs:119:9: replace Replica<R, C>::slot -> Option<&Inst<C>> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::slot -> Option<&Inst<C>> with None\n@@ -111,17 +111,17 @@\n             commit_up_to: 0,\n             bal_prepared: 0,\n             bal_max_known: 0,\n             insts: vec![empty; slots],\n         }\n     }\n \n     fn slot(&self, s: i64) -> Option<&Inst<C>> {\n-        usize::try_from(s - 1).ok().and_then(|i| self.insts.get(i))\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn votes(&self) -> Vec<Vote<C>> {\n         self.insts.iter().map(|i| i.voted.clone()).collect()\n     }\n \n     /// A new ballot's slots: those accepting are preparing again.\n     fn prepare_again(&mut self) {\n"
+      }
+    },
+    {
+      "id": "multipaxos-001",
+      "name": "crates/consensus/src/multipaxos.rs:119:9: replace Replica<R, C>::slot -> Option<&Inst<C>> with Some(Box::leak(Box::new(Inst::new())))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::slot -> Option<&Inst<C>> with Some(Box::leak(Box::new(Inst::new())))\n@@ -111,17 +111,17 @@\n             commit_up_to: 0,\n             bal_prepared: 0,\n             bal_max_known: 0,\n             insts: vec![empty; slots],\n         }\n     }\n \n     fn slot(&self, s: i64) -> Option<&Inst<C>> {\n-        usize::try_from(s - 1).ok().and_then(|i| self.insts.get(i))\n+        Some(Box::leak(Box::new(Inst::new()))) /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn votes(&self) -> Vec<Vote<C>> {\n         self.insts.iter().map(|i| i.voted.clone()).collect()\n     }\n \n     /// A new ballot's slots: those accepting are preparing again.\n     fn prepare_again(&mut self) {\n"
+      }
+    },
+    {
+      "id": "multipaxos-002",
+      "name": "crates/consensus/src/multipaxos.rs:119:9: replace Replica<R, C>::slot -> Option<&Inst<C>> with Some(Box::leak(Box::new(Inst::from_iter([Default::default()]))))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::slot -> Option<&Inst<C>> with Some(Box::leak(Box::new(Inst::from_iter([Default::default()]))))\n@@ -111,17 +111,17 @@\n             commit_up_to: 0,\n             bal_prepared: 0,\n             bal_max_known: 0,\n             insts: vec![empty; slots],\n         }\n     }\n \n     fn slot(&self, s: i64) -> Option<&Inst<C>> {\n-        usize::try_from(s - 1).ok().and_then(|i| self.insts.get(i))\n+        Some(Box::leak(Box::new(Inst::from_iter([Default::default()])))) /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn votes(&self) -> Vec<Vote<C>> {\n         self.insts.iter().map(|i| i.voted.clone()).collect()\n     }\n \n     /// A new ballot's slots: those accepting are preparing again.\n     fn prepare_again(&mut self) {\n"
+      }
+    },
+    {
+      "id": "multipaxos-003",
+      "name": "crates/consensus/src/multipaxos.rs:119:9: replace Replica<R, C>::slot -> Option<&Inst<C>> with Some(Box::leak(Box::new(Inst::new(Default::default()))))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::slot -> Option<&Inst<C>> with Some(Box::leak(Box::new(Inst::new(Default::default()))))\n@@ -111,17 +111,17 @@\n             commit_up_to: 0,\n             bal_prepared: 0,\n             bal_max_known: 0,\n             insts: vec![empty; slots],\n         }\n     }\n \n     fn slot(&self, s: i64) -> Option<&Inst<C>> {\n-        usize::try_from(s - 1).ok().and_then(|i| self.insts.get(i))\n+        Some(Box::leak(Box::new(Inst::new(Default::default())))) /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn votes(&self) -> Vec<Vote<C>> {\n         self.insts.iter().map(|i| i.voted.clone()).collect()\n     }\n \n     /// A new ballot's slots: those accepting are preparing again.\n     fn prepare_again(&mut self) {\n"
+      }
+    },
+    {
+      "id": "multipaxos-004",
+      "name": "crates/consensus/src/multipaxos.rs:119:9: replace Replica<R, C>::slot -> Option<&Inst<C>> with Some(Box::leak(Box::new(Inst::from(Default::default()))))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::slot -> Option<&Inst<C>> with Some(Box::leak(Box::new(Inst::from(Default::default()))))\n@@ -111,17 +111,17 @@\n             commit_up_to: 0,\n             bal_prepared: 0,\n             bal_max_known: 0,\n             insts: vec![empty; slots],\n         }\n     }\n \n     fn slot(&self, s: i64) -> Option<&Inst<C>> {\n-        usize::try_from(s - 1).ok().and_then(|i| self.insts.get(i))\n+        Some(Box::leak(Box::new(Inst::from(Default::default())))) /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn votes(&self) -> Vec<Vote<C>> {\n         self.insts.iter().map(|i| i.voted.clone()).collect()\n     }\n \n     /// A new ballot's slots: those accepting are preparing again.\n     fn prepare_again(&mut self) {\n"
+      }
+    },
+    {
+      "id": "multipaxos-005",
+      "name": "crates/consensus/src/multipaxos.rs:119:27: replace - with + in Replica<R, C>::slot",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace - with + in Replica<R, C>::slot\n@@ -111,17 +111,17 @@\n             commit_up_to: 0,\n             bal_prepared: 0,\n             bal_max_known: 0,\n             insts: vec![empty; slots],\n         }\n     }\n \n     fn slot(&self, s: i64) -> Option<&Inst<C>> {\n-        usize::try_from(s - 1).ok().and_then(|i| self.insts.get(i))\n+        usize::try_from(s + /* ~ changed by cargo-mutants ~ */ 1).ok().and_then(|i| self.insts.get(i))\n     }\n \n     fn votes(&self) -> Vec<Vote<C>> {\n         self.insts.iter().map(|i| i.voted.clone()).collect()\n     }\n \n     /// A new ballot's slots: those accepting are preparing again.\n     fn prepare_again(&mut self) {\n"
+      }
+    },
+    {
+      "id": "multipaxos-006",
+      "name": "crates/consensus/src/multipaxos.rs:119:27: replace - with / in Replica<R, C>::slot",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace - with / in Replica<R, C>::slot\n@@ -111,17 +111,17 @@\n             commit_up_to: 0,\n             bal_prepared: 0,\n             bal_max_known: 0,\n             insts: vec![empty; slots],\n         }\n     }\n \n     fn slot(&self, s: i64) -> Option<&Inst<C>> {\n-        usize::try_from(s - 1).ok().and_then(|i| self.insts.get(i))\n+        usize::try_from(s / /* ~ changed by cargo-mutants ~ */ 1).ok().and_then(|i| self.insts.get(i))\n     }\n \n     fn votes(&self) -> Vec<Vote<C>> {\n         self.insts.iter().map(|i| i.voted.clone()).collect()\n     }\n \n     /// A new ballot's slots: those accepting are preparing again.\n     fn prepare_again(&mut self) {\n"
+      }
+    },
+    {
+      "id": "multipaxos-007",
+      "name": "crates/consensus/src/multipaxos.rs:123:9: replace Replica<R, C>::votes -> Vec<Vote<C>> with vec![]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::votes -> Vec<Vote<C>> with vec![]\n@@ -115,17 +115,17 @@\n         }\n     }\n \n     fn slot(&self, s: i64) -> Option<&Inst<C>> {\n         usize::try_from(s - 1).ok().and_then(|i| self.insts.get(i))\n     }\n \n     fn votes(&self) -> Vec<Vote<C>> {\n-        self.insts.iter().map(|i| i.voted.clone()).collect()\n+        vec![] /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A new ballot's slots: those accepting are preparing again.\n     fn prepare_again(&mut self) {\n         for inst in &mut self.insts {\n             if inst.status == Status::Accepting {\n                 inst.status = Status::Preparing;\n             }\n"
+      }
+    },
+    {
+      "id": "multipaxos-008",
+      "name": "crates/consensus/src/multipaxos.rs:123:9: replace Replica<R, C>::votes -> Vec<Vote<C>> with vec![Vote::new()]",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::votes -> Vec<Vote<C>> with vec![Vote::new()]\n@@ -115,17 +115,17 @@\n         }\n     }\n \n     fn slot(&self, s: i64) -> Option<&Inst<C>> {\n         usize::try_from(s - 1).ok().and_then(|i| self.insts.get(i))\n     }\n \n     fn votes(&self) -> Vec<Vote<C>> {\n-        self.insts.iter().map(|i| i.voted.clone()).collect()\n+        vec![Vote::new()] /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A new ballot's slots: those accepting are preparing again.\n     fn prepare_again(&mut self) {\n         for inst in &mut self.insts {\n             if inst.status == Status::Accepting {\n                 inst.status = Status::Preparing;\n             }\n"
+      }
+    },
+    {
+      "id": "multipaxos-009",
+      "name": "crates/consensus/src/multipaxos.rs:123:9: replace Replica<R, C>::votes -> Vec<Vote<C>> with vec![Vote::from_iter([Default::default()])]",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::votes -> Vec<Vote<C>> with vec![Vote::from_iter([Default::default()])]\n@@ -115,17 +115,17 @@\n         }\n     }\n \n     fn slot(&self, s: i64) -> Option<&Inst<C>> {\n         usize::try_from(s - 1).ok().and_then(|i| self.insts.get(i))\n     }\n \n     fn votes(&self) -> Vec<Vote<C>> {\n-        self.insts.iter().map(|i| i.voted.clone()).collect()\n+        vec![Vote::from_iter([Default::default()])] /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A new ballot's slots: those accepting are preparing again.\n     fn prepare_again(&mut self) {\n         for inst in &mut self.insts {\n             if inst.status == Status::Accepting {\n                 inst.status = Status::Preparing;\n             }\n"
+      }
+    },
+    {
+      "id": "multipaxos-010",
+      "name": "crates/consensus/src/multipaxos.rs:123:9: replace Replica<R, C>::votes -> Vec<Vote<C>> with vec![Vote::new(Default::default())]",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::votes -> Vec<Vote<C>> with vec![Vote::new(Default::default())]\n@@ -115,17 +115,17 @@\n         }\n     }\n \n     fn slot(&self, s: i64) -> Option<&Inst<C>> {\n         usize::try_from(s - 1).ok().and_then(|i| self.insts.get(i))\n     }\n \n     fn votes(&self) -> Vec<Vote<C>> {\n-        self.insts.iter().map(|i| i.voted.clone()).collect()\n+        vec![Vote::new(Default::default())] /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A new ballot's slots: those accepting are preparing again.\n     fn prepare_again(&mut self) {\n         for inst in &mut self.insts {\n             if inst.status == Status::Accepting {\n                 inst.status = Status::Preparing;\n             }\n"
+      }
+    },
+    {
+      "id": "multipaxos-011",
+      "name": "crates/consensus/src/multipaxos.rs:123:9: replace Replica<R, C>::votes -> Vec<Vote<C>> with vec![Vote::from(Default::default())]",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::votes -> Vec<Vote<C>> with vec![Vote::from(Default::default())]\n@@ -115,17 +115,17 @@\n         }\n     }\n \n     fn slot(&self, s: i64) -> Option<&Inst<C>> {\n         usize::try_from(s - 1).ok().and_then(|i| self.insts.get(i))\n     }\n \n     fn votes(&self) -> Vec<Vote<C>> {\n-        self.insts.iter().map(|i| i.voted.clone()).collect()\n+        vec![Vote::from(Default::default())] /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A new ballot's slots: those accepting are preparing again.\n     fn prepare_again(&mut self) {\n         for inst in &mut self.insts {\n             if inst.status == Status::Accepting {\n                 inst.status = Status::Preparing;\n             }\n"
+      }
+    },
+    {
+      "id": "multipaxos-012",
+      "name": "crates/consensus/src/multipaxos.rs:128:9: replace Replica<R, C>::prepare_again with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::prepare_again with ()\n@@ -120,21 +120,17 @@\n     }\n \n     fn votes(&self) -> Vec<Vote<C>> {\n         self.insts.iter().map(|i| i.voted.clone()).collect()\n     }\n \n     /// A new ballot's slots: those accepting are preparing again.\n     fn prepare_again(&mut self) {\n-        for inst in &mut self.insts {\n-            if inst.status == Status::Accepting {\n-                inst.status = Status::Preparing;\n-            }\n-        }\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Starts leading in ballot `b`, which no other replica has used: the prepare to send,\n     /// and the replica's own reply to it.\n     pub fn become_leader(&mut self, b: i64) -> Option<(Prepare<R>, PrepareReply<R, C>)> {\n         if self.leader.as_ref() == Some(&self.id) || b <= self.bal_max_known {\n             return None;\n         }\n"
+      }
+    },
+    {
+      "id": "multipaxos-013",
+      "name": "crates/consensus/src/multipaxos.rs:129:28: replace == with != in Replica<R, C>::prepare_again",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace == with != in Replica<R, C>::prepare_again\n@@ -121,17 +121,17 @@\n \n     fn votes(&self) -> Vec<Vote<C>> {\n         self.insts.iter().map(|i| i.voted.clone()).collect()\n     }\n \n     /// A new ballot's slots: those accepting are preparing again.\n     fn prepare_again(&mut self) {\n         for inst in &mut self.insts {\n-            if inst.status == Status::Accepting {\n+            if inst.status != /* ~ changed by cargo-mutants ~ */ Status::Accepting {\n                 inst.status = Status::Preparing;\n             }\n         }\n     }\n \n     /// Starts leading in ballot `b`, which no other replica has used: the prepare to send,\n     /// and the replica's own reply to it.\n     pub fn become_leader(&mut self, b: i64) -> Option<(Prepare<R>, PrepareReply<R, C>)> {\n"
+      }
+    },
+    {
+      "id": "multipaxos-014",
+      "name": "crates/consensus/src/multipaxos.rs:138:9: replace Replica<R, C>::become_leader -> Option<(Prepare<R>, PrepareReply<R, C>)> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::become_leader -> Option<(Prepare<R>, PrepareReply<R, C>)> with None\n@@ -130,33 +130,17 @@\n                 inst.status = Status::Preparing;\n             }\n         }\n     }\n \n     /// Starts leading in ballot `b`, which no other replica has used: the prepare to send,\n     /// and the replica's own reply to it.\n     pub fn become_leader(&mut self, b: i64) -> Option<(Prepare<R>, PrepareReply<R, C>)> {\n-        if self.leader.as_ref() == Some(&self.id) || b <= self.bal_max_known {\n-            return None;\n-        }\n-        self.leader = Some(self.id.clone());\n-        self.bal_prepared = 0;\n-        self.bal_max_known = b;\n-        self.prepare_again();\n-        let prepare = Prepare {\n-            src: self.id.clone(),\n-            bal: b,\n-        };\n-        let reply = PrepareReply {\n-            src: self.id.clone(),\n-            bal: b,\n-            votes: self.votes(),\n-        };\n-        Some((prepare, reply))\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Follows the sender of a prepare in a higher ballot than any this replica knows.\n     pub fn on_prepare(&mut self, m: &Prepare<R>) -> Option<PrepareReply<R, C>> {\n         if m.bal <= self.bal_max_known {\n             return None;\n         }\n         self.leader = Some(m.src.clone());\n"
+      }
+    },
+    {
+      "id": "multipaxos-015",
+      "name": "crates/consensus/src/multipaxos.rs:138:9: replace Replica<R, C>::become_leader -> Option<(Prepare<R>, PrepareReply<R, C>)> with Some((Prepare::new(), Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::become_leader -> Option<(Prepare<R>, PrepareReply<R, C>)> with Some((Prepare::new(), Default::default()))\n@@ -130,33 +130,17 @@\n                 inst.status = Status::Preparing;\n             }\n         }\n     }\n \n     /// Starts leading in ballot `b`, which no other replica has used: the prepare to send,\n     /// and the replica's own reply to it.\n     pub fn become_leader(&mut self, b: i64) -> Option<(Prepare<R>, PrepareReply<R, C>)> {\n-        if self.leader.as_ref() == Some(&self.id) || b <= self.bal_max_known {\n-            return None;\n-        }\n-        self.leader = Some(self.id.clone());\n-        self.bal_prepared = 0;\n-        self.bal_max_known = b;\n-        self.prepare_again();\n-        let prepare = Prepare {\n-            src: self.id.clone(),\n-            bal: b,\n-        };\n-        let reply = PrepareReply {\n-            src: self.id.clone(),\n-            bal: b,\n-            votes: self.votes(),\n-        };\n-        Some((prepare, reply))\n+        Some((Prepare::new(), Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Follows the sender of a prepare in a higher ballot than any this replica knows.\n     pub fn on_prepare(&mut self, m: &Prepare<R>) -> Option<PrepareReply<R, C>> {\n         if m.bal <= self.bal_max_known {\n             return None;\n         }\n         self.leader = Some(m.src.clone());\n"
+      }
+    },
+    {
+      "id": "multipaxos-016",
+      "name": "crates/consensus/src/multipaxos.rs:138:9: replace Replica<R, C>::become_leader -> Option<(Prepare<R>, PrepareReply<R, C>)> with Some((Prepare::from_iter([Default::default()]), Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::become_leader -> Option<(Prepare<R>, PrepareReply<R, C>)> with Some((Prepare::from_iter([Default::default()]), Default::default()))\n@@ -130,33 +130,17 @@\n                 inst.status = Status::Preparing;\n             }\n         }\n     }\n \n     /// Starts leading in ballot `b`, which no other replica has used: the prepare to send,\n     /// and the replica's own reply to it.\n     pub fn become_leader(&mut self, b: i64) -> Option<(Prepare<R>, PrepareReply<R, C>)> {\n-        if self.leader.as_ref() == Some(&self.id) || b <= self.bal_max_known {\n-            return None;\n-        }\n-        self.leader = Some(self.id.clone());\n-        self.bal_prepared = 0;\n-        self.bal_max_known = b;\n-        self.prepare_again();\n-        let prepare = Prepare {\n-            src: self.id.clone(),\n-            bal: b,\n-        };\n-        let reply = PrepareReply {\n-            src: self.id.clone(),\n-            bal: b,\n-            votes: self.votes(),\n-        };\n-        Some((prepare, reply))\n+        Some((Prepare::from_iter([Default::default()]), Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Follows the sender of a prepare in a higher ballot than any this replica knows.\n     pub fn on_prepare(&mut self, m: &Prepare<R>) -> Option<PrepareReply<R, C>> {\n         if m.bal <= self.bal_max_known {\n             return None;\n         }\n         self.leader = Some(m.src.clone());\n"
+      }
+    },
+    {
+      "id": "multipaxos-017",
+      "name": "crates/consensus/src/multipaxos.rs:138:9: replace Replica<R, C>::become_leader -> Option<(Prepare<R>, PrepareReply<R, C>)> with Some((Prepare::new(Default::default()), Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::become_leader -> Option<(Prepare<R>, PrepareReply<R, C>)> with Some((Prepare::new(Default::default()), Default::default()))\n@@ -130,33 +130,17 @@\n                 inst.status = Status::Preparing;\n             }\n         }\n     }\n \n     /// Starts leading in ballot `b`, which no other replica has used: the prepare to send,\n     /// and the replica's own reply to it.\n     pub fn become_leader(&mut self, b: i64) -> Option<(Prepare<R>, PrepareReply<R, C>)> {\n-        if self.leader.as_ref() == Some(&self.id) || b <= self.bal_max_known {\n-            return None;\n-        }\n-        self.leader = Some(self.id.clone());\n-        self.bal_prepared = 0;\n-        self.bal_max_known = b;\n-        self.prepare_again();\n-        let prepare = Prepare {\n-            src: self.id.clone(),\n-            bal: b,\n-        };\n-        let reply = PrepareReply {\n-            src: self.id.clone(),\n-            bal: b,\n-            votes: self.votes(),\n-        };\n-        Some((prepare, reply))\n+        Some((Prepare::new(Default::default()), Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Follows the sender of a prepare in a higher ballot than any this replica knows.\n     pub fn on_prepare(&mut self, m: &Prepare<R>) -> Option<PrepareReply<R, C>> {\n         if m.bal <= self.bal_max_known {\n             return None;\n         }\n         self.leader = Some(m.src.clone());\n"
+      }
+    },
+    {
+      "id": "multipaxos-018",
+      "name": "crates/consensus/src/multipaxos.rs:138:9: replace Replica<R, C>::become_leader -> Option<(Prepare<R>, PrepareReply<R, C>)> with Some((Prepare::from(Default::default()), Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::become_leader -> Option<(Prepare<R>, PrepareReply<R, C>)> with Some((Prepare::from(Default::default()), Default::default()))\n@@ -130,33 +130,17 @@\n                 inst.status = Status::Preparing;\n             }\n         }\n     }\n \n     /// Starts leading in ballot `b`, which no other replica has used: the prepare to send,\n     /// and the replica's own reply to it.\n     pub fn become_leader(&mut self, b: i64) -> Option<(Prepare<R>, PrepareReply<R, C>)> {\n-        if self.leader.as_ref() == Some(&self.id) || b <= self.bal_max_known {\n-            return None;\n-        }\n-        self.leader = Some(self.id.clone());\n-        self.bal_prepared = 0;\n-        self.bal_max_known = b;\n-        self.prepare_again();\n-        let prepare = Prepare {\n-            src: self.id.clone(),\n-            bal: b,\n-        };\n-        let reply = PrepareReply {\n-            src: self.id.clone(),\n-            bal: b,\n-            votes: self.votes(),\n-        };\n-        Some((prepare, reply))\n+        Some((Prepare::from(Default::default()), Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Follows the sender of a prepare in a higher ballot than any this replica knows.\n     pub fn on_prepare(&mut self, m: &Prepare<R>) -> Option<PrepareReply<R, C>> {\n         if m.bal <= self.bal_max_known {\n             return None;\n         }\n         self.leader = Some(m.src.clone());\n"
+      }
+    },
+    {
+      "id": "multipaxos-019",
+      "name": "crates/consensus/src/multipaxos.rs:138:51: replace || with && in Replica<R, C>::become_leader",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace || with && in Replica<R, C>::become_leader\n@@ -130,17 +130,17 @@\n                 inst.status = Status::Preparing;\n             }\n         }\n     }\n \n     /// Starts leading in ballot `b`, which no other replica has used: the prepare to send,\n     /// and the replica's own reply to it.\n     pub fn become_leader(&mut self, b: i64) -> Option<(Prepare<R>, PrepareReply<R, C>)> {\n-        if self.leader.as_ref() == Some(&self.id) || b <= self.bal_max_known {\n+        if self.leader.as_ref() == Some(&self.id) && /* ~ changed by cargo-mutants ~ */ b <= self.bal_max_known {\n             return None;\n         }\n         self.leader = Some(self.id.clone());\n         self.bal_prepared = 0;\n         self.bal_max_known = b;\n         self.prepare_again();\n         let prepare = Prepare {\n             src: self.id.clone(),\n"
+      }
+    },
+    {
+      "id": "multipaxos-020",
+      "name": "crates/consensus/src/multipaxos.rs:138:33: replace == with != in Replica<R, C>::become_leader",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace == with != in Replica<R, C>::become_leader\n@@ -130,17 +130,17 @@\n                 inst.status = Status::Preparing;\n             }\n         }\n     }\n \n     /// Starts leading in ballot `b`, which no other replica has used: the prepare to send,\n     /// and the replica's own reply to it.\n     pub fn become_leader(&mut self, b: i64) -> Option<(Prepare<R>, PrepareReply<R, C>)> {\n-        if self.leader.as_ref() == Some(&self.id) || b <= self.bal_max_known {\n+        if self.leader.as_ref() != /* ~ changed by cargo-mutants ~ */ Some(&self.id) || b <= self.bal_max_known {\n             return None;\n         }\n         self.leader = Some(self.id.clone());\n         self.bal_prepared = 0;\n         self.bal_max_known = b;\n         self.prepare_again();\n         let prepare = Prepare {\n             src: self.id.clone(),\n"
+      }
+    },
+    {
+      "id": "multipaxos-021",
+      "name": "crates/consensus/src/multipaxos.rs:138:56: replace <= with > in Replica<R, C>::become_leader",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace <= with > in Replica<R, C>::become_leader\n@@ -130,17 +130,17 @@\n                 inst.status = Status::Preparing;\n             }\n         }\n     }\n \n     /// Starts leading in ballot `b`, which no other replica has used: the prepare to send,\n     /// and the replica's own reply to it.\n     pub fn become_leader(&mut self, b: i64) -> Option<(Prepare<R>, PrepareReply<R, C>)> {\n-        if self.leader.as_ref() == Some(&self.id) || b <= self.bal_max_known {\n+        if self.leader.as_ref() == Some(&self.id) || b > /* ~ changed by cargo-mutants ~ */ self.bal_max_known {\n             return None;\n         }\n         self.leader = Some(self.id.clone());\n         self.bal_prepared = 0;\n         self.bal_max_known = b;\n         self.prepare_again();\n         let prepare = Prepare {\n             src: self.id.clone(),\n"
+      }
+    },
+    {
+      "id": "multipaxos-022",
+      "name": "crates/consensus/src/multipaxos.rs:159:9: replace Replica<R, C>::on_prepare -> Option<PrepareReply<R, C>> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::on_prepare -> Option<PrepareReply<R, C>> with None\n@@ -151,27 +151,17 @@\n             bal: b,\n             votes: self.votes(),\n         };\n         Some((prepare, reply))\n     }\n \n     /// Follows the sender of a prepare in a higher ballot than any this replica knows.\n     pub fn on_prepare(&mut self, m: &Prepare<R>) -> Option<PrepareReply<R, C>> {\n-        if m.bal <= self.bal_max_known {\n-            return None;\n-        }\n-        self.leader = Some(m.src.clone());\n-        self.bal_max_known = m.bal;\n-        self.prepare_again();\n-        Some(PrepareReply {\n-            src: self.id.clone(),\n-            bal: m.bal,\n-            votes: self.votes(),\n-        })\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Once a majority replied to its prepare, the leader's ballot is prepared: each slot a\n     /// reply voted in, or that was preparing, accepts the command of the highest vote.\n     pub fn on_prepare_replies<'a>(\n         &mut self,\n         replies: impl IntoIterator<Item = &'a PrepareReply<R, C>>,\n     ) -> Option<Vec<Accept<R, C>>>\n"
+      }
+    },
+    {
+      "id": "multipaxos-023",
+      "name": "crates/consensus/src/multipaxos.rs:159:9: replace Replica<R, C>::on_prepare -> Option<PrepareReply<R, C>> with Some(Default::default())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::on_prepare -> Option<PrepareReply<R, C>> with Some(Default::default())\n@@ -151,27 +151,17 @@\n             bal: b,\n             votes: self.votes(),\n         };\n         Some((prepare, reply))\n     }\n \n     /// Follows the sender of a prepare in a higher ballot than any this replica knows.\n     pub fn on_prepare(&mut self, m: &Prepare<R>) -> Option<PrepareReply<R, C>> {\n-        if m.bal <= self.bal_max_known {\n-            return None;\n-        }\n-        self.leader = Some(m.src.clone());\n-        self.bal_max_known = m.bal;\n-        self.prepare_again();\n-        Some(PrepareReply {\n-            src: self.id.clone(),\n-            bal: m.bal,\n-            votes: self.votes(),\n-        })\n+        Some(Default::default()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Once a majority replied to its prepare, the leader's ballot is prepared: each slot a\n     /// reply voted in, or that was preparing, accepts the command of the highest vote.\n     pub fn on_prepare_replies<'a>(\n         &mut self,\n         replies: impl IntoIterator<Item = &'a PrepareReply<R, C>>,\n     ) -> Option<Vec<Accept<R, C>>>\n"
+      }
+    },
+    {
+      "id": "multipaxos-024",
+      "name": "crates/consensus/src/multipaxos.rs:159:18: replace <= with > in Replica<R, C>::on_prepare",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace <= with > in Replica<R, C>::on_prepare\n@@ -151,17 +151,17 @@\n             bal: b,\n             votes: self.votes(),\n         };\n         Some((prepare, reply))\n     }\n \n     /// Follows the sender of a prepare in a higher ballot than any this replica knows.\n     pub fn on_prepare(&mut self, m: &Prepare<R>) -> Option<PrepareReply<R, C>> {\n-        if m.bal <= self.bal_max_known {\n+        if m.bal > /* ~ changed by cargo-mutants ~ */ self.bal_max_known {\n             return None;\n         }\n         self.leader = Some(m.src.clone());\n         self.bal_max_known = m.bal;\n         self.prepare_again();\n         Some(PrepareReply {\n             src: self.id.clone(),\n             bal: m.bal,\n"
+      }
+    },
+    {
+      "id": "multipaxos-025",
+      "name": "crates/consensus/src/multipaxos.rs:182:9: replace Replica<R, C>::on_prepare_replies -> Option<Vec<Accept<R, C>>> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::on_prepare_replies -> Option<Vec<Accept<R, C>>> with None\n@@ -174,51 +174,17 @@\n     pub fn on_prepare_replies<'a>(\n         &mut self,\n         replies: impl IntoIterator<Item = &'a PrepareReply<R, C>>,\n     ) -> Option<Vec<Accept<R, C>>>\n     where\n         R: 'a,\n         C: 'a,\n     {\n-        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != 0 {\n-            return None;\n-        }\n-        let prs: Vec<&PrepareReply<R, C>> = replies\n-            .into_iter()\n-            .filter(|m| m.bal == self.bal_max_known)\n-            .collect();\n-        if prs.len() < self.majority {\n-            return None;\n-        }\n-        let mut accepts = vec![];\n-        for (i, inst) in self.insts.iter_mut().enumerate() {\n-            let peak = prs\n-                .iter()\n-                .map(|pr| &pr.votes[i])\n-                .filter(|v| v.bal > 0)\n-                .max_by_key(|v| v.bal)\n-                .and_then(|v| v.cmd.clone());\n-            let accepting = inst.status == Status::Preparing\n-                || (inst.status == Status::Empty && peak.is_some());\n-            if accepting {\n-                inst.status = Status::Accepting;\n-            }\n-            inst.cmd = peak;\n-            if inst.status == Status::Accepting {\n-                accepts.push(Accept {\n-                    src: self.id.clone(),\n-                    bal: self.bal_max_known,\n-                    slot: i as i64 + 1,\n-                    cmd: inst.cmd.clone(),\n-                });\n-            }\n-        }\n-        self.bal_prepared = self.bal_max_known;\n-        Some(accepts)\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Proposes the first pending command not already in a slot, in the first empty slot.\n     pub fn take_request(&mut self, pending: &[C]) -> Option<(Accept<R, C>, AcceptReply<R>, C)> {\n         if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n             return None;\n         }\n         let i = self.insts.iter().position(|i| i.status == Status::Empty)?;\n"
+      }
+    },
+    {
+      "id": "multipaxos-026",
+      "name": "crates/consensus/src/multipaxos.rs:182:9: replace Replica<R, C>::on_prepare_replies -> Option<Vec<Accept<R, C>>> with Some(vec![])",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::on_prepare_replies -> Option<Vec<Accept<R, C>>> with Some(vec![])\n@@ -174,51 +174,17 @@\n     pub fn on_prepare_replies<'a>(\n         &mut self,\n         replies: impl IntoIterator<Item = &'a PrepareReply<R, C>>,\n     ) -> Option<Vec<Accept<R, C>>>\n     where\n         R: 'a,\n         C: 'a,\n     {\n-        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != 0 {\n-            return None;\n-        }\n-        let prs: Vec<&PrepareReply<R, C>> = replies\n-            .into_iter()\n-            .filter(|m| m.bal == self.bal_max_known)\n-            .collect();\n-        if prs.len() < self.majority {\n-            return None;\n-        }\n-        let mut accepts = vec![];\n-        for (i, inst) in self.insts.iter_mut().enumerate() {\n-            let peak = prs\n-                .iter()\n-                .map(|pr| &pr.votes[i])\n-                .filter(|v| v.bal > 0)\n-                .max_by_key(|v| v.bal)\n-                .and_then(|v| v.cmd.clone());\n-            let accepting = inst.status == Status::Preparing\n-                || (inst.status == Status::Empty && peak.is_some());\n-            if accepting {\n-                inst.status = Status::Accepting;\n-            }\n-            inst.cmd = peak;\n-            if inst.status == Status::Accepting {\n-                accepts.push(Accept {\n-                    src: self.id.clone(),\n-                    bal: self.bal_max_known,\n-                    slot: i as i64 + 1,\n-                    cmd: inst.cmd.clone(),\n-                });\n-            }\n-        }\n-        self.bal_prepared = self.bal_max_known;\n-        Some(accepts)\n+        Some(vec![]) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Proposes the first pending command not already in a slot, in the first empty slot.\n     pub fn take_request(&mut self, pending: &[C]) -> Option<(Accept<R, C>, AcceptReply<R>, C)> {\n         if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n             return None;\n         }\n         let i = self.insts.iter().position(|i| i.status == Status::Empty)?;\n"
+      }
+    },
+    {
+      "id": "multipaxos-027",
+      "name": "crates/consensus/src/multipaxos.rs:182:9: replace Replica<R, C>::on_prepare_replies -> Option<Vec<Accept<R, C>>> with Some(vec![Default::default()])",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::on_prepare_replies -> Option<Vec<Accept<R, C>>> with Some(vec![Default::default()])\n@@ -174,51 +174,17 @@\n     pub fn on_prepare_replies<'a>(\n         &mut self,\n         replies: impl IntoIterator<Item = &'a PrepareReply<R, C>>,\n     ) -> Option<Vec<Accept<R, C>>>\n     where\n         R: 'a,\n         C: 'a,\n     {\n-        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != 0 {\n-            return None;\n-        }\n-        let prs: Vec<&PrepareReply<R, C>> = replies\n-            .into_iter()\n-            .filter(|m| m.bal == self.bal_max_known)\n-            .collect();\n-        if prs.len() < self.majority {\n-            return None;\n-        }\n-        let mut accepts = vec![];\n-        for (i, inst) in self.insts.iter_mut().enumerate() {\n-            let peak = prs\n-                .iter()\n-                .map(|pr| &pr.votes[i])\n-                .filter(|v| v.bal > 0)\n-                .max_by_key(|v| v.bal)\n-                .and_then(|v| v.cmd.clone());\n-            let accepting = inst.status == Status::Preparing\n-                || (inst.status == Status::Empty && peak.is_some());\n-            if accepting {\n-                inst.status = Status::Accepting;\n-            }\n-            inst.cmd = peak;\n-            if inst.status == Status::Accepting {\n-                accepts.push(Accept {\n-                    src: self.id.clone(),\n-                    bal: self.bal_max_known,\n-                    slot: i as i64 + 1,\n-                    cmd: inst.cmd.clone(),\n-                });\n-            }\n-        }\n-        self.bal_prepared = self.bal_max_known;\n-        Some(accepts)\n+        Some(vec![Default::default()]) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Proposes the first pending command not already in a slot, in the first empty slot.\n     pub fn take_request(&mut self, pending: &[C]) -> Option<(Accept<R, C>, AcceptReply<R>, C)> {\n         if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n             return None;\n         }\n         let i = self.insts.iter().position(|i| i.status == Status::Empty)?;\n"
+      }
+    },
+    {
+      "id": "multipaxos-028",
+      "name": "crates/consensus/src/multipaxos.rs:182:51: replace || with && in Replica<R, C>::on_prepare_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace || with && in Replica<R, C>::on_prepare_replies\n@@ -174,17 +174,17 @@\n     pub fn on_prepare_replies<'a>(\n         &mut self,\n         replies: impl IntoIterator<Item = &'a PrepareReply<R, C>>,\n     ) -> Option<Vec<Accept<R, C>>>\n     where\n         R: 'a,\n         C: 'a,\n     {\n-        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != 0 {\n+        if self.leader.as_ref() != Some(&self.id) && /* ~ changed by cargo-mutants ~ */ self.bal_prepared != 0 {\n             return None;\n         }\n         let prs: Vec<&PrepareReply<R, C>> = replies\n             .into_iter()\n             .filter(|m| m.bal == self.bal_max_known)\n             .collect();\n         if prs.len() < self.majority {\n             return None;\n"
+      }
+    },
+    {
+      "id": "multipaxos-029",
+      "name": "crates/consensus/src/multipaxos.rs:182:33: replace != with == in Replica<R, C>::on_prepare_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace != with == in Replica<R, C>::on_prepare_replies\n@@ -174,17 +174,17 @@\n     pub fn on_prepare_replies<'a>(\n         &mut self,\n         replies: impl IntoIterator<Item = &'a PrepareReply<R, C>>,\n     ) -> Option<Vec<Accept<R, C>>>\n     where\n         R: 'a,\n         C: 'a,\n     {\n-        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != 0 {\n+        if self.leader.as_ref() == /* ~ changed by cargo-mutants ~ */ Some(&self.id) || self.bal_prepared != 0 {\n             return None;\n         }\n         let prs: Vec<&PrepareReply<R, C>> = replies\n             .into_iter()\n             .filter(|m| m.bal == self.bal_max_known)\n             .collect();\n         if prs.len() < self.majority {\n             return None;\n"
+      }
+    },
+    {
+      "id": "multipaxos-030",
+      "name": "crates/consensus/src/multipaxos.rs:182:72: replace != with == in Replica<R, C>::on_prepare_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace != with == in Replica<R, C>::on_prepare_replies\n@@ -174,17 +174,17 @@\n     pub fn on_prepare_replies<'a>(\n         &mut self,\n         replies: impl IntoIterator<Item = &'a PrepareReply<R, C>>,\n     ) -> Option<Vec<Accept<R, C>>>\n     where\n         R: 'a,\n         C: 'a,\n     {\n-        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != 0 {\n+        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared == /* ~ changed by cargo-mutants ~ */ 0 {\n             return None;\n         }\n         let prs: Vec<&PrepareReply<R, C>> = replies\n             .into_iter()\n             .filter(|m| m.bal == self.bal_max_known)\n             .collect();\n         if prs.len() < self.majority {\n             return None;\n"
+      }
+    },
+    {
+      "id": "multipaxos-031",
+      "name": "crates/consensus/src/multipaxos.rs:187:31: replace == with != in Replica<R, C>::on_prepare_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace == with != in Replica<R, C>::on_prepare_replies\n@@ -179,17 +179,17 @@\n         R: 'a,\n         C: 'a,\n     {\n         if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != 0 {\n             return None;\n         }\n         let prs: Vec<&PrepareReply<R, C>> = replies\n             .into_iter()\n-            .filter(|m| m.bal == self.bal_max_known)\n+            .filter(|m| m.bal != /* ~ changed by cargo-mutants ~ */ self.bal_max_known)\n             .collect();\n         if prs.len() < self.majority {\n             return None;\n         }\n         let mut accepts = vec![];\n         for (i, inst) in self.insts.iter_mut().enumerate() {\n             let peak = prs\n                 .iter()\n"
+      }
+    },
+    {
+      "id": "multipaxos-032",
+      "name": "crates/consensus/src/multipaxos.rs:189:22: replace < with == in Replica<R, C>::on_prepare_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace < with == in Replica<R, C>::on_prepare_replies\n@@ -181,17 +181,17 @@\n     {\n         if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != 0 {\n             return None;\n         }\n         let prs: Vec<&PrepareReply<R, C>> = replies\n             .into_iter()\n             .filter(|m| m.bal == self.bal_max_known)\n             .collect();\n-        if prs.len() < self.majority {\n+        if prs.len() == /* ~ changed by cargo-mutants ~ */ self.majority {\n             return None;\n         }\n         let mut accepts = vec![];\n         for (i, inst) in self.insts.iter_mut().enumerate() {\n             let peak = prs\n                 .iter()\n                 .map(|pr| &pr.votes[i])\n                 .filter(|v| v.bal > 0)\n"
+      }
+    },
+    {
+      "id": "multipaxos-033",
+      "name": "crates/consensus/src/multipaxos.rs:189:22: replace < with > in Replica<R, C>::on_prepare_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace < with > in Replica<R, C>::on_prepare_replies\n@@ -181,17 +181,17 @@\n     {\n         if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != 0 {\n             return None;\n         }\n         let prs: Vec<&PrepareReply<R, C>> = replies\n             .into_iter()\n             .filter(|m| m.bal == self.bal_max_known)\n             .collect();\n-        if prs.len() < self.majority {\n+        if prs.len() > /* ~ changed by cargo-mutants ~ */ self.majority {\n             return None;\n         }\n         let mut accepts = vec![];\n         for (i, inst) in self.insts.iter_mut().enumerate() {\n             let peak = prs\n                 .iter()\n                 .map(|pr| &pr.votes[i])\n                 .filter(|v| v.bal > 0)\n"
+      }
+    },
+    {
+      "id": "multipaxos-034",
+      "name": "crates/consensus/src/multipaxos.rs:189:22: replace < with <= in Replica<R, C>::on_prepare_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace < with <= in Replica<R, C>::on_prepare_replies\n@@ -181,17 +181,17 @@\n     {\n         if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != 0 {\n             return None;\n         }\n         let prs: Vec<&PrepareReply<R, C>> = replies\n             .into_iter()\n             .filter(|m| m.bal == self.bal_max_known)\n             .collect();\n-        if prs.len() < self.majority {\n+        if prs.len() <= /* ~ changed by cargo-mutants ~ */ self.majority {\n             return None;\n         }\n         let mut accepts = vec![];\n         for (i, inst) in self.insts.iter_mut().enumerate() {\n             let peak = prs\n                 .iter()\n                 .map(|pr| &pr.votes[i])\n                 .filter(|v| v.bal > 0)\n"
+      }
+    },
+    {
+      "id": "multipaxos-035",
+      "name": "crates/consensus/src/multipaxos.rs:197:35: replace > with == in Replica<R, C>::on_prepare_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace > with == in Replica<R, C>::on_prepare_replies\n@@ -189,17 +189,17 @@\n         if prs.len() < self.majority {\n             return None;\n         }\n         let mut accepts = vec![];\n         for (i, inst) in self.insts.iter_mut().enumerate() {\n             let peak = prs\n                 .iter()\n                 .map(|pr| &pr.votes[i])\n-                .filter(|v| v.bal > 0)\n+                .filter(|v| v.bal == /* ~ changed by cargo-mutants ~ */ 0)\n                 .max_by_key(|v| v.bal)\n                 .and_then(|v| v.cmd.clone());\n             let accepting = inst.status == Status::Preparing\n                 || (inst.status == Status::Empty && peak.is_some());\n             if accepting {\n                 inst.status = Status::Accepting;\n             }\n             inst.cmd = peak;\n"
+      }
+    },
+    {
+      "id": "multipaxos-036",
+      "name": "crates/consensus/src/multipaxos.rs:197:35: replace > with < in Replica<R, C>::on_prepare_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace > with < in Replica<R, C>::on_prepare_replies\n@@ -189,17 +189,17 @@\n         if prs.len() < self.majority {\n             return None;\n         }\n         let mut accepts = vec![];\n         for (i, inst) in self.insts.iter_mut().enumerate() {\n             let peak = prs\n                 .iter()\n                 .map(|pr| &pr.votes[i])\n-                .filter(|v| v.bal > 0)\n+                .filter(|v| v.bal < /* ~ changed by cargo-mutants ~ */ 0)\n                 .max_by_key(|v| v.bal)\n                 .and_then(|v| v.cmd.clone());\n             let accepting = inst.status == Status::Preparing\n                 || (inst.status == Status::Empty && peak.is_some());\n             if accepting {\n                 inst.status = Status::Accepting;\n             }\n             inst.cmd = peak;\n"
+      }
+    },
+    {
+      "id": "multipaxos-037",
+      "name": "crates/consensus/src/multipaxos.rs:197:35: replace > with >= in Replica<R, C>::on_prepare_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace > with >= in Replica<R, C>::on_prepare_replies\n@@ -189,17 +189,17 @@\n         if prs.len() < self.majority {\n             return None;\n         }\n         let mut accepts = vec![];\n         for (i, inst) in self.insts.iter_mut().enumerate() {\n             let peak = prs\n                 .iter()\n                 .map(|pr| &pr.votes[i])\n-                .filter(|v| v.bal > 0)\n+                .filter(|v| v.bal >= /* ~ changed by cargo-mutants ~ */ 0)\n                 .max_by_key(|v| v.bal)\n                 .and_then(|v| v.cmd.clone());\n             let accepting = inst.status == Status::Preparing\n                 || (inst.status == Status::Empty && peak.is_some());\n             if accepting {\n                 inst.status = Status::Accepting;\n             }\n             inst.cmd = peak;\n"
+      }
+    },
+    {
+      "id": "multipaxos-038",
+      "name": "crates/consensus/src/multipaxos.rs:201:17: replace || with && in Replica<R, C>::on_prepare_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace || with && in Replica<R, C>::on_prepare_replies\n@@ -193,17 +193,17 @@\n         for (i, inst) in self.insts.iter_mut().enumerate() {\n             let peak = prs\n                 .iter()\n                 .map(|pr| &pr.votes[i])\n                 .filter(|v| v.bal > 0)\n                 .max_by_key(|v| v.bal)\n                 .and_then(|v| v.cmd.clone());\n             let accepting = inst.status == Status::Preparing\n-                || (inst.status == Status::Empty && peak.is_some());\n+                && /* ~ changed by cargo-mutants ~ */ (inst.status == Status::Empty && peak.is_some());\n             if accepting {\n                 inst.status = Status::Accepting;\n             }\n             inst.cmd = peak;\n             if inst.status == Status::Accepting {\n                 accepts.push(Accept {\n                     src: self.id.clone(),\n                     bal: self.bal_max_known,\n"
+      }
+    },
+    {
+      "id": "multipaxos-039",
+      "name": "crates/consensus/src/multipaxos.rs:200:41: replace == with != in Replica<R, C>::on_prepare_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace == with != in Replica<R, C>::on_prepare_replies\n@@ -192,17 +192,17 @@\n         let mut accepts = vec![];\n         for (i, inst) in self.insts.iter_mut().enumerate() {\n             let peak = prs\n                 .iter()\n                 .map(|pr| &pr.votes[i])\n                 .filter(|v| v.bal > 0)\n                 .max_by_key(|v| v.bal)\n                 .and_then(|v| v.cmd.clone());\n-            let accepting = inst.status == Status::Preparing\n+            let accepting = inst.status != /* ~ changed by cargo-mutants ~ */ Status::Preparing\n                 || (inst.status == Status::Empty && peak.is_some());\n             if accepting {\n                 inst.status = Status::Accepting;\n             }\n             inst.cmd = peak;\n             if inst.status == Status::Accepting {\n                 accepts.push(Accept {\n                     src: self.id.clone(),\n"
+      }
+    },
+    {
+      "id": "multipaxos-040",
+      "name": "crates/consensus/src/multipaxos.rs:201:50: replace && with || in Replica<R, C>::on_prepare_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace && with || in Replica<R, C>::on_prepare_replies\n@@ -193,17 +193,17 @@\n         for (i, inst) in self.insts.iter_mut().enumerate() {\n             let peak = prs\n                 .iter()\n                 .map(|pr| &pr.votes[i])\n                 .filter(|v| v.bal > 0)\n                 .max_by_key(|v| v.bal)\n                 .and_then(|v| v.cmd.clone());\n             let accepting = inst.status == Status::Preparing\n-                || (inst.status == Status::Empty && peak.is_some());\n+                || (inst.status == Status::Empty || /* ~ changed by cargo-mutants ~ */ peak.is_some());\n             if accepting {\n                 inst.status = Status::Accepting;\n             }\n             inst.cmd = peak;\n             if inst.status == Status::Accepting {\n                 accepts.push(Accept {\n                     src: self.id.clone(),\n                     bal: self.bal_max_known,\n"
+      }
+    },
+    {
+      "id": "multipaxos-041",
+      "name": "crates/consensus/src/multipaxos.rs:201:33: replace == with != in Replica<R, C>::on_prepare_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace == with != in Replica<R, C>::on_prepare_replies\n@@ -193,17 +193,17 @@\n         for (i, inst) in self.insts.iter_mut().enumerate() {\n             let peak = prs\n                 .iter()\n                 .map(|pr| &pr.votes[i])\n                 .filter(|v| v.bal > 0)\n                 .max_by_key(|v| v.bal)\n                 .and_then(|v| v.cmd.clone());\n             let accepting = inst.status == Status::Preparing\n-                || (inst.status == Status::Empty && peak.is_some());\n+                || (inst.status != /* ~ changed by cargo-mutants ~ */ Status::Empty && peak.is_some());\n             if accepting {\n                 inst.status = Status::Accepting;\n             }\n             inst.cmd = peak;\n             if inst.status == Status::Accepting {\n                 accepts.push(Accept {\n                     src: self.id.clone(),\n                     bal: self.bal_max_known,\n"
+      }
+    },
+    {
+      "id": "multipaxos-042",
+      "name": "crates/consensus/src/multipaxos.rs:206:28: replace == with != in Replica<R, C>::on_prepare_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace == with != in Replica<R, C>::on_prepare_replies\n@@ -198,17 +198,17 @@\n                 .max_by_key(|v| v.bal)\n                 .and_then(|v| v.cmd.clone());\n             let accepting = inst.status == Status::Preparing\n                 || (inst.status == Status::Empty && peak.is_some());\n             if accepting {\n                 inst.status = Status::Accepting;\n             }\n             inst.cmd = peak;\n-            if inst.status == Status::Accepting {\n+            if inst.status != /* ~ changed by cargo-mutants ~ */ Status::Accepting {\n                 accepts.push(Accept {\n                     src: self.id.clone(),\n                     bal: self.bal_max_known,\n                     slot: i as i64 + 1,\n                     cmd: inst.cmd.clone(),\n                 });\n             }\n         }\n"
+      }
+    },
+    {
+      "id": "multipaxos-043",
+      "name": "crates/consensus/src/multipaxos.rs:210:36: replace + with - in Replica<R, C>::on_prepare_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace + with - in Replica<R, C>::on_prepare_replies\n@@ -202,17 +202,17 @@\n             if accepting {\n                 inst.status = Status::Accepting;\n             }\n             inst.cmd = peak;\n             if inst.status == Status::Accepting {\n                 accepts.push(Accept {\n                     src: self.id.clone(),\n                     bal: self.bal_max_known,\n-                    slot: i as i64 + 1,\n+                    slot: i as i64 - /* ~ changed by cargo-mutants ~ */ 1,\n                     cmd: inst.cmd.clone(),\n                 });\n             }\n         }\n         self.bal_prepared = self.bal_max_known;\n         Some(accepts)\n     }\n \n"
+      }
+    },
+    {
+      "id": "multipaxos-044",
+      "name": "crates/consensus/src/multipaxos.rs:210:36: replace + with * in Replica<R, C>::on_prepare_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace + with * in Replica<R, C>::on_prepare_replies\n@@ -202,17 +202,17 @@\n             if accepting {\n                 inst.status = Status::Accepting;\n             }\n             inst.cmd = peak;\n             if inst.status == Status::Accepting {\n                 accepts.push(Accept {\n                     src: self.id.clone(),\n                     bal: self.bal_max_known,\n-                    slot: i as i64 + 1,\n+                    slot: i as i64 * /* ~ changed by cargo-mutants ~ */ 1,\n                     cmd: inst.cmd.clone(),\n                 });\n             }\n         }\n         self.bal_prepared = self.bal_max_known;\n         Some(accepts)\n     }\n \n"
+      }
+    },
+    {
+      "id": "multipaxos-045",
+      "name": "crates/consensus/src/multipaxos.rs:221:9: replace Replica<R, C>::take_request -> Option<(Accept<R, C>, AcceptReply<R>, C)> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::take_request -> Option<(Accept<R, C>, AcceptReply<R>, C)> with None\n@@ -213,46 +213,17 @@\n             }\n         }\n         self.bal_prepared = self.bal_max_known;\n         Some(accepts)\n     }\n \n     /// Proposes the first pending command not already in a slot, in the first empty slot.\n     pub fn take_request(&mut self, pending: &[C]) -> Option<(Accept<R, C>, AcceptReply<R>, C)> {\n-        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n-            return None;\n-        }\n-        let i = self.insts.iter().position(|i| i.status == Status::Empty)?;\n-        let c = pending\n-            .iter()\n-            .find(|c| !self.insts.iter().any(|i| i.cmd.as_ref() == Some(c)))?\n-            .clone();\n-        let bal = self.bal_prepared;\n-        self.insts[i] = Inst {\n-            status: Status::Accepting,\n-            cmd: Some(c.clone()),\n-            voted: Vote {\n-                bal,\n-                cmd: Some(c.clone()),\n-            },\n-        };\n-        let slot = i as i64 + 1;\n-        let accept = Accept {\n-            src: self.id.clone(),\n-            bal,\n-            slot,\n-            cmd: Some(c.clone()),\n-        };\n-        let reply = AcceptReply {\n-            src: self.id.clone(),\n-            bal,\n-            slot,\n-        };\n-        Some((accept, reply, c))\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Votes for an accept in a ballot at least as high as any it knows, and higher than its\n     /// vote in that slot.\n     pub fn on_accept(&mut self, m: &Accept<R, C>) -> Option<AcceptReply<R>> {\n         let voted = self.slot(m.slot)?.voted.bal;\n         if m.bal < self.bal_max_known || m.bal <= voted {\n             return None;\n"
+      }
+    },
+    {
+      "id": "multipaxos-046",
+      "name": "crates/consensus/src/multipaxos.rs:221:9: replace Replica<R, C>::take_request -> Option<(Accept<R, C>, AcceptReply<R>, C)> with Some((Default::default(), AcceptReply::new(), Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::take_request -> Option<(Accept<R, C>, AcceptReply<R>, C)> with Some((Default::default(), AcceptReply::new(), Default::default()))\n@@ -213,46 +213,17 @@\n             }\n         }\n         self.bal_prepared = self.bal_max_known;\n         Some(accepts)\n     }\n \n     /// Proposes the first pending command not already in a slot, in the first empty slot.\n     pub fn take_request(&mut self, pending: &[C]) -> Option<(Accept<R, C>, AcceptReply<R>, C)> {\n-        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n-            return None;\n-        }\n-        let i = self.insts.iter().position(|i| i.status == Status::Empty)?;\n-        let c = pending\n-            .iter()\n-            .find(|c| !self.insts.iter().any(|i| i.cmd.as_ref() == Some(c)))?\n-            .clone();\n-        let bal = self.bal_prepared;\n-        self.insts[i] = Inst {\n-            status: Status::Accepting,\n-            cmd: Some(c.clone()),\n-            voted: Vote {\n-                bal,\n-                cmd: Some(c.clone()),\n-            },\n-        };\n-        let slot = i as i64 + 1;\n-        let accept = Accept {\n-            src: self.id.clone(),\n-            bal,\n-            slot,\n-            cmd: Some(c.clone()),\n-        };\n-        let reply = AcceptReply {\n-            src: self.id.clone(),\n-            bal,\n-            slot,\n-        };\n-        Some((accept, reply, c))\n+        Some((Default::default(), AcceptReply::new(), Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Votes for an accept in a ballot at least as high as any it knows, and higher than its\n     /// vote in that slot.\n     pub fn on_accept(&mut self, m: &Accept<R, C>) -> Option<AcceptReply<R>> {\n         let voted = self.slot(m.slot)?.voted.bal;\n         if m.bal < self.bal_max_known || m.bal <= voted {\n             return None;\n"
+      }
+    },
+    {
+      "id": "multipaxos-047",
+      "name": "crates/consensus/src/multipaxos.rs:221:9: replace Replica<R, C>::take_request -> Option<(Accept<R, C>, AcceptReply<R>, C)> with Some((Default::default(), AcceptReply::from_iter([Default::default()]), Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::take_request -> Option<(Accept<R, C>, AcceptReply<R>, C)> with Some((Default::default(), AcceptReply::from_iter([Default::default()]), Default::default()))\n@@ -213,46 +213,17 @@\n             }\n         }\n         self.bal_prepared = self.bal_max_known;\n         Some(accepts)\n     }\n \n     /// Proposes the first pending command not already in a slot, in the first empty slot.\n     pub fn take_request(&mut self, pending: &[C]) -> Option<(Accept<R, C>, AcceptReply<R>, C)> {\n-        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n-            return None;\n-        }\n-        let i = self.insts.iter().position(|i| i.status == Status::Empty)?;\n-        let c = pending\n-            .iter()\n-            .find(|c| !self.insts.iter().any(|i| i.cmd.as_ref() == Some(c)))?\n-            .clone();\n-        let bal = self.bal_prepared;\n-        self.insts[i] = Inst {\n-            status: Status::Accepting,\n-            cmd: Some(c.clone()),\n-            voted: Vote {\n-                bal,\n-                cmd: Some(c.clone()),\n-            },\n-        };\n-        let slot = i as i64 + 1;\n-        let accept = Accept {\n-            src: self.id.clone(),\n-            bal,\n-            slot,\n-            cmd: Some(c.clone()),\n-        };\n-        let reply = AcceptReply {\n-            src: self.id.clone(),\n-            bal,\n-            slot,\n-        };\n-        Some((accept, reply, c))\n+        Some((Default::default(), AcceptReply::from_iter([Default::default()]), Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Votes for an accept in a ballot at least as high as any it knows, and higher than its\n     /// vote in that slot.\n     pub fn on_accept(&mut self, m: &Accept<R, C>) -> Option<AcceptReply<R>> {\n         let voted = self.slot(m.slot)?.voted.bal;\n         if m.bal < self.bal_max_known || m.bal <= voted {\n             return None;\n"
+      }
+    },
+    {
+      "id": "multipaxos-048",
+      "name": "crates/consensus/src/multipaxos.rs:221:9: replace Replica<R, C>::take_request -> Option<(Accept<R, C>, AcceptReply<R>, C)> with Some((Default::default(), AcceptReply::new(Default::default()), Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::take_request -> Option<(Accept<R, C>, AcceptReply<R>, C)> with Some((Default::default(), AcceptReply::new(Default::default()), Default::default()))\n@@ -213,46 +213,17 @@\n             }\n         }\n         self.bal_prepared = self.bal_max_known;\n         Some(accepts)\n     }\n \n     /// Proposes the first pending command not already in a slot, in the first empty slot.\n     pub fn take_request(&mut self, pending: &[C]) -> Option<(Accept<R, C>, AcceptReply<R>, C)> {\n-        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n-            return None;\n-        }\n-        let i = self.insts.iter().position(|i| i.status == Status::Empty)?;\n-        let c = pending\n-            .iter()\n-            .find(|c| !self.insts.iter().any(|i| i.cmd.as_ref() == Some(c)))?\n-            .clone();\n-        let bal = self.bal_prepared;\n-        self.insts[i] = Inst {\n-            status: Status::Accepting,\n-            cmd: Some(c.clone()),\n-            voted: Vote {\n-                bal,\n-                cmd: Some(c.clone()),\n-            },\n-        };\n-        let slot = i as i64 + 1;\n-        let accept = Accept {\n-            src: self.id.clone(),\n-            bal,\n-            slot,\n-            cmd: Some(c.clone()),\n-        };\n-        let reply = AcceptReply {\n-            src: self.id.clone(),\n-            bal,\n-            slot,\n-        };\n-        Some((accept, reply, c))\n+        Some((Default::default(), AcceptReply::new(Default::default()), Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Votes for an accept in a ballot at least as high as any it knows, and higher than its\n     /// vote in that slot.\n     pub fn on_accept(&mut self, m: &Accept<R, C>) -> Option<AcceptReply<R>> {\n         let voted = self.slot(m.slot)?.voted.bal;\n         if m.bal < self.bal_max_known || m.bal <= voted {\n             return None;\n"
+      }
+    },
+    {
+      "id": "multipaxos-049",
+      "name": "crates/consensus/src/multipaxos.rs:221:9: replace Replica<R, C>::take_request -> Option<(Accept<R, C>, AcceptReply<R>, C)> with Some((Default::default(), AcceptReply::from(Default::default()), Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::take_request -> Option<(Accept<R, C>, AcceptReply<R>, C)> with Some((Default::default(), AcceptReply::from(Default::default()), Default::default()))\n@@ -213,46 +213,17 @@\n             }\n         }\n         self.bal_prepared = self.bal_max_known;\n         Some(accepts)\n     }\n \n     /// Proposes the first pending command not already in a slot, in the first empty slot.\n     pub fn take_request(&mut self, pending: &[C]) -> Option<(Accept<R, C>, AcceptReply<R>, C)> {\n-        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n-            return None;\n-        }\n-        let i = self.insts.iter().position(|i| i.status == Status::Empty)?;\n-        let c = pending\n-            .iter()\n-            .find(|c| !self.insts.iter().any(|i| i.cmd.as_ref() == Some(c)))?\n-            .clone();\n-        let bal = self.bal_prepared;\n-        self.insts[i] = Inst {\n-            status: Status::Accepting,\n-            cmd: Some(c.clone()),\n-            voted: Vote {\n-                bal,\n-                cmd: Some(c.clone()),\n-            },\n-        };\n-        let slot = i as i64 + 1;\n-        let accept = Accept {\n-            src: self.id.clone(),\n-            bal,\n-            slot,\n-            cmd: Some(c.clone()),\n-        };\n-        let reply = AcceptReply {\n-            src: self.id.clone(),\n-            bal,\n-            slot,\n-        };\n-        Some((accept, reply, c))\n+        Some((Default::default(), AcceptReply::from(Default::default()), Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Votes for an accept in a ballot at least as high as any it knows, and higher than its\n     /// vote in that slot.\n     pub fn on_accept(&mut self, m: &Accept<R, C>) -> Option<AcceptReply<R>> {\n         let voted = self.slot(m.slot)?.voted.bal;\n         if m.bal < self.bal_max_known || m.bal <= voted {\n             return None;\n"
+      }
+    },
+    {
+      "id": "multipaxos-050",
+      "name": "crates/consensus/src/multipaxos.rs:221:51: replace || with && in Replica<R, C>::take_request",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace || with && in Replica<R, C>::take_request\n@@ -213,17 +213,17 @@\n             }\n         }\n         self.bal_prepared = self.bal_max_known;\n         Some(accepts)\n     }\n \n     /// Proposes the first pending command not already in a slot, in the first empty slot.\n     pub fn take_request(&mut self, pending: &[C]) -> Option<(Accept<R, C>, AcceptReply<R>, C)> {\n-        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n+        if self.leader.as_ref() != Some(&self.id) && /* ~ changed by cargo-mutants ~ */ self.bal_prepared != self.bal_max_known {\n             return None;\n         }\n         let i = self.insts.iter().position(|i| i.status == Status::Empty)?;\n         let c = pending\n             .iter()\n             .find(|c| !self.insts.iter().any(|i| i.cmd.as_ref() == Some(c)))?\n             .clone();\n         let bal = self.bal_prepared;\n"
+      }
+    },
+    {
+      "id": "multipaxos-051",
+      "name": "crates/consensus/src/multipaxos.rs:221:33: replace != with == in Replica<R, C>::take_request",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace != with == in Replica<R, C>::take_request\n@@ -213,17 +213,17 @@\n             }\n         }\n         self.bal_prepared = self.bal_max_known;\n         Some(accepts)\n     }\n \n     /// Proposes the first pending command not already in a slot, in the first empty slot.\n     pub fn take_request(&mut self, pending: &[C]) -> Option<(Accept<R, C>, AcceptReply<R>, C)> {\n-        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n+        if self.leader.as_ref() == /* ~ changed by cargo-mutants ~ */ Some(&self.id) || self.bal_prepared != self.bal_max_known {\n             return None;\n         }\n         let i = self.insts.iter().position(|i| i.status == Status::Empty)?;\n         let c = pending\n             .iter()\n             .find(|c| !self.insts.iter().any(|i| i.cmd.as_ref() == Some(c)))?\n             .clone();\n         let bal = self.bal_prepared;\n"
+      }
+    },
+    {
+      "id": "multipaxos-052",
+      "name": "crates/consensus/src/multipaxos.rs:221:72: replace != with == in Replica<R, C>::take_request",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace != with == in Replica<R, C>::take_request\n@@ -213,17 +213,17 @@\n             }\n         }\n         self.bal_prepared = self.bal_max_known;\n         Some(accepts)\n     }\n \n     /// Proposes the first pending command not already in a slot, in the first empty slot.\n     pub fn take_request(&mut self, pending: &[C]) -> Option<(Accept<R, C>, AcceptReply<R>, C)> {\n-        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n+        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared == /* ~ changed by cargo-mutants ~ */ self.bal_max_known {\n             return None;\n         }\n         let i = self.insts.iter().position(|i| i.status == Status::Empty)?;\n         let c = pending\n             .iter()\n             .find(|c| !self.insts.iter().any(|i| i.cmd.as_ref() == Some(c)))?\n             .clone();\n         let bal = self.bal_prepared;\n"
+      }
+    },
+    {
+      "id": "multipaxos-053",
+      "name": "crates/consensus/src/multipaxos.rs:224:57: replace == with != in Replica<R, C>::take_request",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace == with != in Replica<R, C>::take_request\n@@ -216,17 +216,17 @@\n         Some(accepts)\n     }\n \n     /// Proposes the first pending command not already in a slot, in the first empty slot.\n     pub fn take_request(&mut self, pending: &[C]) -> Option<(Accept<R, C>, AcceptReply<R>, C)> {\n         if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n             return None;\n         }\n-        let i = self.insts.iter().position(|i| i.status == Status::Empty)?;\n+        let i = self.insts.iter().position(|i| i.status != /* ~ changed by cargo-mutants ~ */ Status::Empty)?;\n         let c = pending\n             .iter()\n             .find(|c| !self.insts.iter().any(|i| i.cmd.as_ref() == Some(c)))?\n             .clone();\n         let bal = self.bal_prepared;\n         self.insts[i] = Inst {\n             status: Status::Accepting,\n             cmd: Some(c.clone()),\n"
+      }
+    },
+    {
+      "id": "multipaxos-054",
+      "name": "crates/consensus/src/multipaxos.rs:227:23: delete ! in Replica<R, C>::take_request",
+      "genre": "UnaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ delete ! in Replica<R, C>::take_request\n@@ -219,17 +219,17 @@\n     /// Proposes the first pending command not already in a slot, in the first empty slot.\n     pub fn take_request(&mut self, pending: &[C]) -> Option<(Accept<R, C>, AcceptReply<R>, C)> {\n         if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n             return None;\n         }\n         let i = self.insts.iter().position(|i| i.status == Status::Empty)?;\n         let c = pending\n             .iter()\n-            .find(|c| !self.insts.iter().any(|i| i.cmd.as_ref() == Some(c)))?\n+            .find(|c|  /* ~ changed by cargo-mutants ~ */self.insts.iter().any(|i| i.cmd.as_ref() == Some(c)))?\n             .clone();\n         let bal = self.bal_prepared;\n         self.insts[i] = Inst {\n             status: Status::Accepting,\n             cmd: Some(c.clone()),\n             voted: Vote {\n                 bal,\n                 cmd: Some(c.clone()),\n"
+      }
+    },
+    {
+      "id": "multipaxos-055",
+      "name": "crates/consensus/src/multipaxos.rs:227:65: replace == with != in Replica<R, C>::take_request",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace == with != in Replica<R, C>::take_request\n@@ -219,17 +219,17 @@\n     /// Proposes the first pending command not already in a slot, in the first empty slot.\n     pub fn take_request(&mut self, pending: &[C]) -> Option<(Accept<R, C>, AcceptReply<R>, C)> {\n         if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n             return None;\n         }\n         let i = self.insts.iter().position(|i| i.status == Status::Empty)?;\n         let c = pending\n             .iter()\n-            .find(|c| !self.insts.iter().any(|i| i.cmd.as_ref() == Some(c)))?\n+            .find(|c| !self.insts.iter().any(|i| i.cmd.as_ref() != /* ~ changed by cargo-mutants ~ */ Some(c)))?\n             .clone();\n         let bal = self.bal_prepared;\n         self.insts[i] = Inst {\n             status: Status::Accepting,\n             cmd: Some(c.clone()),\n             voted: Vote {\n                 bal,\n                 cmd: Some(c.clone()),\n"
+      }
+    },
+    {
+      "id": "multipaxos-056",
+      "name": "crates/consensus/src/multipaxos.rs:238:29: replace + with - in Replica<R, C>::take_request",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace + with - in Replica<R, C>::take_request\n@@ -230,17 +230,17 @@\n         self.insts[i] = Inst {\n             status: Status::Accepting,\n             cmd: Some(c.clone()),\n             voted: Vote {\n                 bal,\n                 cmd: Some(c.clone()),\n             },\n         };\n-        let slot = i as i64 + 1;\n+        let slot = i as i64 - /* ~ changed by cargo-mutants ~ */ 1;\n         let accept = Accept {\n             src: self.id.clone(),\n             bal,\n             slot,\n             cmd: Some(c.clone()),\n         };\n         let reply = AcceptReply {\n             src: self.id.clone(),\n"
+      }
+    },
+    {
+      "id": "multipaxos-057",
+      "name": "crates/consensus/src/multipaxos.rs:238:29: replace + with * in Replica<R, C>::take_request",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace + with * in Replica<R, C>::take_request\n@@ -230,17 +230,17 @@\n         self.insts[i] = Inst {\n             status: Status::Accepting,\n             cmd: Some(c.clone()),\n             voted: Vote {\n                 bal,\n                 cmd: Some(c.clone()),\n             },\n         };\n-        let slot = i as i64 + 1;\n+        let slot = i as i64 * /* ~ changed by cargo-mutants ~ */ 1;\n         let accept = Accept {\n             src: self.id.clone(),\n             bal,\n             slot,\n             cmd: Some(c.clone()),\n         };\n         let reply = AcceptReply {\n             src: self.id.clone(),\n"
+      }
+    },
+    {
+      "id": "multipaxos-058",
+      "name": "crates/consensus/src/multipaxos.rs:256:9: replace Replica<R, C>::on_accept -> Option<AcceptReply<R>> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::on_accept -> Option<AcceptReply<R>> with None\n@@ -248,36 +248,17 @@\n             slot,\n         };\n         Some((accept, reply, c))\n     }\n \n     /// Votes for an accept in a ballot at least as high as any it knows, and higher than its\n     /// vote in that slot.\n     pub fn on_accept(&mut self, m: &Accept<R, C>) -> Option<AcceptReply<R>> {\n-        let voted = self.slot(m.slot)?.voted.bal;\n-        if m.bal < self.bal_max_known || m.bal <= voted {\n-            return None;\n-        }\n-        self.leader = Some(m.src.clone());\n-        self.bal_max_known = m.bal;\n-        let vote = Vote {\n-            bal: m.bal,\n-            cmd: m.cmd.clone(),\n-        };\n-        self.insts[(m.slot - 1) as usize] = Inst {\n-            status: Status::Accepting,\n-            cmd: m.cmd.clone(),\n-            voted: vote,\n-        };\n-        Some(AcceptReply {\n-            src: self.id.clone(),\n-            bal: m.bal,\n-            slot: m.slot,\n-        })\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The next slot to commit, if it is accepting.\n     fn next_accepting(&self) -> Option<i64> {\n         let s = self.commit_up_to + 1;\n         (self.slot(s)?.status == Status::Accepting).then_some(s)\n     }\n \n"
+      }
+    },
+    {
+      "id": "multipaxos-059",
+      "name": "crates/consensus/src/multipaxos.rs:256:9: replace Replica<R, C>::on_accept -> Option<AcceptReply<R>> with Some(AcceptReply::new())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::on_accept -> Option<AcceptReply<R>> with Some(AcceptReply::new())\n@@ -248,36 +248,17 @@\n             slot,\n         };\n         Some((accept, reply, c))\n     }\n \n     /// Votes for an accept in a ballot at least as high as any it knows, and higher than its\n     /// vote in that slot.\n     pub fn on_accept(&mut self, m: &Accept<R, C>) -> Option<AcceptReply<R>> {\n-        let voted = self.slot(m.slot)?.voted.bal;\n-        if m.bal < self.bal_max_known || m.bal <= voted {\n-            return None;\n-        }\n-        self.leader = Some(m.src.clone());\n-        self.bal_max_known = m.bal;\n-        let vote = Vote {\n-            bal: m.bal,\n-            cmd: m.cmd.clone(),\n-        };\n-        self.insts[(m.slot - 1) as usize] = Inst {\n-            status: Status::Accepting,\n-            cmd: m.cmd.clone(),\n-            voted: vote,\n-        };\n-        Some(AcceptReply {\n-            src: self.id.clone(),\n-            bal: m.bal,\n-            slot: m.slot,\n-        })\n+        Some(AcceptReply::new()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The next slot to commit, if it is accepting.\n     fn next_accepting(&self) -> Option<i64> {\n         let s = self.commit_up_to + 1;\n         (self.slot(s)?.status == Status::Accepting).then_some(s)\n     }\n \n"
+      }
+    },
+    {
+      "id": "multipaxos-060",
+      "name": "crates/consensus/src/multipaxos.rs:256:9: replace Replica<R, C>::on_accept -> Option<AcceptReply<R>> with Some(AcceptReply::from_iter([Default::default()]))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::on_accept -> Option<AcceptReply<R>> with Some(AcceptReply::from_iter([Default::default()]))\n@@ -248,36 +248,17 @@\n             slot,\n         };\n         Some((accept, reply, c))\n     }\n \n     /// Votes for an accept in a ballot at least as high as any it knows, and higher than its\n     /// vote in that slot.\n     pub fn on_accept(&mut self, m: &Accept<R, C>) -> Option<AcceptReply<R>> {\n-        let voted = self.slot(m.slot)?.voted.bal;\n-        if m.bal < self.bal_max_known || m.bal <= voted {\n-            return None;\n-        }\n-        self.leader = Some(m.src.clone());\n-        self.bal_max_known = m.bal;\n-        let vote = Vote {\n-            bal: m.bal,\n-            cmd: m.cmd.clone(),\n-        };\n-        self.insts[(m.slot - 1) as usize] = Inst {\n-            status: Status::Accepting,\n-            cmd: m.cmd.clone(),\n-            voted: vote,\n-        };\n-        Some(AcceptReply {\n-            src: self.id.clone(),\n-            bal: m.bal,\n-            slot: m.slot,\n-        })\n+        Some(AcceptReply::from_iter([Default::default()])) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The next slot to commit, if it is accepting.\n     fn next_accepting(&self) -> Option<i64> {\n         let s = self.commit_up_to + 1;\n         (self.slot(s)?.status == Status::Accepting).then_some(s)\n     }\n \n"
+      }
+    },
+    {
+      "id": "multipaxos-061",
+      "name": "crates/consensus/src/multipaxos.rs:256:9: replace Replica<R, C>::on_accept -> Option<AcceptReply<R>> with Some(AcceptReply::new(Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::on_accept -> Option<AcceptReply<R>> with Some(AcceptReply::new(Default::default()))\n@@ -248,36 +248,17 @@\n             slot,\n         };\n         Some((accept, reply, c))\n     }\n \n     /// Votes for an accept in a ballot at least as high as any it knows, and higher than its\n     /// vote in that slot.\n     pub fn on_accept(&mut self, m: &Accept<R, C>) -> Option<AcceptReply<R>> {\n-        let voted = self.slot(m.slot)?.voted.bal;\n-        if m.bal < self.bal_max_known || m.bal <= voted {\n-            return None;\n-        }\n-        self.leader = Some(m.src.clone());\n-        self.bal_max_known = m.bal;\n-        let vote = Vote {\n-            bal: m.bal,\n-            cmd: m.cmd.clone(),\n-        };\n-        self.insts[(m.slot - 1) as usize] = Inst {\n-            status: Status::Accepting,\n-            cmd: m.cmd.clone(),\n-            voted: vote,\n-        };\n-        Some(AcceptReply {\n-            src: self.id.clone(),\n-            bal: m.bal,\n-            slot: m.slot,\n-        })\n+        Some(AcceptReply::new(Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The next slot to commit, if it is accepting.\n     fn next_accepting(&self) -> Option<i64> {\n         let s = self.commit_up_to + 1;\n         (self.slot(s)?.status == Status::Accepting).then_some(s)\n     }\n \n"
+      }
+    },
+    {
+      "id": "multipaxos-062",
+      "name": "crates/consensus/src/multipaxos.rs:256:9: replace Replica<R, C>::on_accept -> Option<AcceptReply<R>> with Some(AcceptReply::from(Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::on_accept -> Option<AcceptReply<R>> with Some(AcceptReply::from(Default::default()))\n@@ -248,36 +248,17 @@\n             slot,\n         };\n         Some((accept, reply, c))\n     }\n \n     /// Votes for an accept in a ballot at least as high as any it knows, and higher than its\n     /// vote in that slot.\n     pub fn on_accept(&mut self, m: &Accept<R, C>) -> Option<AcceptReply<R>> {\n-        let voted = self.slot(m.slot)?.voted.bal;\n-        if m.bal < self.bal_max_known || m.bal <= voted {\n-            return None;\n-        }\n-        self.leader = Some(m.src.clone());\n-        self.bal_max_known = m.bal;\n-        let vote = Vote {\n-            bal: m.bal,\n-            cmd: m.cmd.clone(),\n-        };\n-        self.insts[(m.slot - 1) as usize] = Inst {\n-            status: Status::Accepting,\n-            cmd: m.cmd.clone(),\n-            voted: vote,\n-        };\n-        Some(AcceptReply {\n-            src: self.id.clone(),\n-            bal: m.bal,\n-            slot: m.slot,\n-        })\n+        Some(AcceptReply::from(Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The next slot to commit, if it is accepting.\n     fn next_accepting(&self) -> Option<i64> {\n         let s = self.commit_up_to + 1;\n         (self.slot(s)?.status == Status::Accepting).then_some(s)\n     }\n \n"
+      }
+    },
+    {
+      "id": "multipaxos-063",
+      "name": "crates/consensus/src/multipaxos.rs:257:39: replace || with && in Replica<R, C>::on_accept",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace || with && in Replica<R, C>::on_accept\n@@ -249,17 +249,17 @@\n         };\n         Some((accept, reply, c))\n     }\n \n     /// Votes for an accept in a ballot at least as high as any it knows, and higher than its\n     /// vote in that slot.\n     pub fn on_accept(&mut self, m: &Accept<R, C>) -> Option<AcceptReply<R>> {\n         let voted = self.slot(m.slot)?.voted.bal;\n-        if m.bal < self.bal_max_known || m.bal <= voted {\n+        if m.bal < self.bal_max_known && /* ~ changed by cargo-mutants ~ */ m.bal <= voted {\n             return None;\n         }\n         self.leader = Some(m.src.clone());\n         self.bal_max_known = m.bal;\n         let vote = Vote {\n             bal: m.bal,\n             cmd: m.cmd.clone(),\n         };\n"
+      }
+    },
+    {
+      "id": "multipaxos-064",
+      "name": "crates/consensus/src/multipaxos.rs:257:18: replace < with == in Replica<R, C>::on_accept",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace < with == in Replica<R, C>::on_accept\n@@ -249,17 +249,17 @@\n         };\n         Some((accept, reply, c))\n     }\n \n     /// Votes for an accept in a ballot at least as high as any it knows, and higher than its\n     /// vote in that slot.\n     pub fn on_accept(&mut self, m: &Accept<R, C>) -> Option<AcceptReply<R>> {\n         let voted = self.slot(m.slot)?.voted.bal;\n-        if m.bal < self.bal_max_known || m.bal <= voted {\n+        if m.bal == /* ~ changed by cargo-mutants ~ */ self.bal_max_known || m.bal <= voted {\n             return None;\n         }\n         self.leader = Some(m.src.clone());\n         self.bal_max_known = m.bal;\n         let vote = Vote {\n             bal: m.bal,\n             cmd: m.cmd.clone(),\n         };\n"
+      }
+    },
+    {
+      "id": "multipaxos-065",
+      "name": "crates/consensus/src/multipaxos.rs:257:18: replace < with > in Replica<R, C>::on_accept",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace < with > in Replica<R, C>::on_accept\n@@ -249,17 +249,17 @@\n         };\n         Some((accept, reply, c))\n     }\n \n     /// Votes for an accept in a ballot at least as high as any it knows, and higher than its\n     /// vote in that slot.\n     pub fn on_accept(&mut self, m: &Accept<R, C>) -> Option<AcceptReply<R>> {\n         let voted = self.slot(m.slot)?.voted.bal;\n-        if m.bal < self.bal_max_known || m.bal <= voted {\n+        if m.bal > /* ~ changed by cargo-mutants ~ */ self.bal_max_known || m.bal <= voted {\n             return None;\n         }\n         self.leader = Some(m.src.clone());\n         self.bal_max_known = m.bal;\n         let vote = Vote {\n             bal: m.bal,\n             cmd: m.cmd.clone(),\n         };\n"
+      }
+    },
+    {
+      "id": "multipaxos-066",
+      "name": "crates/consensus/src/multipaxos.rs:257:18: replace < with <= in Replica<R, C>::on_accept",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace < with <= in Replica<R, C>::on_accept\n@@ -249,17 +249,17 @@\n         };\n         Some((accept, reply, c))\n     }\n \n     /// Votes for an accept in a ballot at least as high as any it knows, and higher than its\n     /// vote in that slot.\n     pub fn on_accept(&mut self, m: &Accept<R, C>) -> Option<AcceptReply<R>> {\n         let voted = self.slot(m.slot)?.voted.bal;\n-        if m.bal < self.bal_max_known || m.bal <= voted {\n+        if m.bal <= /* ~ changed by cargo-mutants ~ */ self.bal_max_known || m.bal <= voted {\n             return None;\n         }\n         self.leader = Some(m.src.clone());\n         self.bal_max_known = m.bal;\n         let vote = Vote {\n             bal: m.bal,\n             cmd: m.cmd.clone(),\n         };\n"
+      }
+    },
+    {
+      "id": "multipaxos-067",
+      "name": "crates/consensus/src/multipaxos.rs:257:48: replace <= with > in Replica<R, C>::on_accept",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace <= with > in Replica<R, C>::on_accept\n@@ -249,17 +249,17 @@\n         };\n         Some((accept, reply, c))\n     }\n \n     /// Votes for an accept in a ballot at least as high as any it knows, and higher than its\n     /// vote in that slot.\n     pub fn on_accept(&mut self, m: &Accept<R, C>) -> Option<AcceptReply<R>> {\n         let voted = self.slot(m.slot)?.voted.bal;\n-        if m.bal < self.bal_max_known || m.bal <= voted {\n+        if m.bal < self.bal_max_known || m.bal > /* ~ changed by cargo-mutants ~ */ voted {\n             return None;\n         }\n         self.leader = Some(m.src.clone());\n         self.bal_max_known = m.bal;\n         let vote = Vote {\n             bal: m.bal,\n             cmd: m.cmd.clone(),\n         };\n"
+      }
+    },
+    {
+      "id": "multipaxos-068",
+      "name": "crates/consensus/src/multipaxos.rs:266:28: replace - with + in Replica<R, C>::on_accept",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace - with + in Replica<R, C>::on_accept\n@@ -258,17 +258,17 @@\n             return None;\n         }\n         self.leader = Some(m.src.clone());\n         self.bal_max_known = m.bal;\n         let vote = Vote {\n             bal: m.bal,\n             cmd: m.cmd.clone(),\n         };\n-        self.insts[(m.slot - 1) as usize] = Inst {\n+        self.insts[(m.slot + /* ~ changed by cargo-mutants ~ */ 1) as usize] = Inst {\n             status: Status::Accepting,\n             cmd: m.cmd.clone(),\n             voted: vote,\n         };\n         Some(AcceptReply {\n             src: self.id.clone(),\n             bal: m.bal,\n             slot: m.slot,\n"
+      }
+    },
+    {
+      "id": "multipaxos-069",
+      "name": "crates/consensus/src/multipaxos.rs:266:28: replace - with / in Replica<R, C>::on_accept",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace - with / in Replica<R, C>::on_accept\n@@ -258,17 +258,17 @@\n             return None;\n         }\n         self.leader = Some(m.src.clone());\n         self.bal_max_known = m.bal;\n         let vote = Vote {\n             bal: m.bal,\n             cmd: m.cmd.clone(),\n         };\n-        self.insts[(m.slot - 1) as usize] = Inst {\n+        self.insts[(m.slot / /* ~ changed by cargo-mutants ~ */ 1) as usize] = Inst {\n             status: Status::Accepting,\n             cmd: m.cmd.clone(),\n             voted: vote,\n         };\n         Some(AcceptReply {\n             src: self.id.clone(),\n             bal: m.bal,\n             slot: m.slot,\n"
+      }
+    },
+    {
+      "id": "multipaxos-070",
+      "name": "crates/consensus/src/multipaxos.rs:280:9: replace Replica<R, C>::next_accepting -> Option<i64> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::next_accepting -> Option<i64> with None\n@@ -272,18 +272,17 @@\n             src: self.id.clone(),\n             bal: m.bal,\n             slot: m.slot,\n         })\n     }\n \n     /// The next slot to commit, if it is accepting.\n     fn next_accepting(&self) -> Option<i64> {\n-        let s = self.commit_up_to + 1;\n-        (self.slot(s)?.status == Status::Accepting).then_some(s)\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn commit(&mut self, s: i64) -> Commit<C> {\n         let inst = &mut self.insts[(s - 1) as usize];\n         inst.status = Status::Committed;\n         let cmd = inst.cmd.clone();\n         let before = self.kvalue.clone();\n         if let Some(w) = cmd.as_ref().and_then(Command::writes) {\n"
+      }
+    },
+    {
+      "id": "multipaxos-071",
+      "name": "crates/consensus/src/multipaxos.rs:280:9: replace Replica<R, C>::next_accepting -> Option<i64> with Some(0)",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::next_accepting -> Option<i64> with Some(0)\n@@ -272,18 +272,17 @@\n             src: self.id.clone(),\n             bal: m.bal,\n             slot: m.slot,\n         })\n     }\n \n     /// The next slot to commit, if it is accepting.\n     fn next_accepting(&self) -> Option<i64> {\n-        let s = self.commit_up_to + 1;\n-        (self.slot(s)?.status == Status::Accepting).then_some(s)\n+        Some(0) /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn commit(&mut self, s: i64) -> Commit<C> {\n         let inst = &mut self.insts[(s - 1) as usize];\n         inst.status = Status::Committed;\n         let cmd = inst.cmd.clone();\n         let before = self.kvalue.clone();\n         if let Some(w) = cmd.as_ref().and_then(Command::writes) {\n"
+      }
+    },
+    {
+      "id": "multipaxos-072",
+      "name": "crates/consensus/src/multipaxos.rs:280:9: replace Replica<R, C>::next_accepting -> Option<i64> with Some(1)",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::next_accepting -> Option<i64> with Some(1)\n@@ -272,18 +272,17 @@\n             src: self.id.clone(),\n             bal: m.bal,\n             slot: m.slot,\n         })\n     }\n \n     /// The next slot to commit, if it is accepting.\n     fn next_accepting(&self) -> Option<i64> {\n-        let s = self.commit_up_to + 1;\n-        (self.slot(s)?.status == Status::Accepting).then_some(s)\n+        Some(1) /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn commit(&mut self, s: i64) -> Commit<C> {\n         let inst = &mut self.insts[(s - 1) as usize];\n         inst.status = Status::Committed;\n         let cmd = inst.cmd.clone();\n         let before = self.kvalue.clone();\n         if let Some(w) = cmd.as_ref().and_then(Command::writes) {\n"
+      }
+    },
+    {
+      "id": "multipaxos-073",
+      "name": "crates/consensus/src/multipaxos.rs:280:9: replace Replica<R, C>::next_accepting -> Option<i64> with Some(-1)",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::next_accepting -> Option<i64> with Some(-1)\n@@ -272,18 +272,17 @@\n             src: self.id.clone(),\n             bal: m.bal,\n             slot: m.slot,\n         })\n     }\n \n     /// The next slot to commit, if it is accepting.\n     fn next_accepting(&self) -> Option<i64> {\n-        let s = self.commit_up_to + 1;\n-        (self.slot(s)?.status == Status::Accepting).then_some(s)\n+        Some(-1) /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn commit(&mut self, s: i64) -> Commit<C> {\n         let inst = &mut self.insts[(s - 1) as usize];\n         inst.status = Status::Committed;\n         let cmd = inst.cmd.clone();\n         let before = self.kvalue.clone();\n         if let Some(w) = cmd.as_ref().and_then(Command::writes) {\n"
+      }
+    },
+    {
+      "id": "multipaxos-074",
+      "name": "crates/consensus/src/multipaxos.rs:280:35: replace + with - in Replica<R, C>::next_accepting",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace + with - in Replica<R, C>::next_accepting\n@@ -272,17 +272,17 @@\n             src: self.id.clone(),\n             bal: m.bal,\n             slot: m.slot,\n         })\n     }\n \n     /// The next slot to commit, if it is accepting.\n     fn next_accepting(&self) -> Option<i64> {\n-        let s = self.commit_up_to + 1;\n+        let s = self.commit_up_to - /* ~ changed by cargo-mutants ~ */ 1;\n         (self.slot(s)?.status == Status::Accepting).then_some(s)\n     }\n \n     fn commit(&mut self, s: i64) -> Commit<C> {\n         let inst = &mut self.insts[(s - 1) as usize];\n         inst.status = Status::Committed;\n         let cmd = inst.cmd.clone();\n         let before = self.kvalue.clone();\n"
+      }
+    },
+    {
+      "id": "multipaxos-075",
+      "name": "crates/consensus/src/multipaxos.rs:280:35: replace + with * in Replica<R, C>::next_accepting",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace + with * in Replica<R, C>::next_accepting\n@@ -272,17 +272,17 @@\n             src: self.id.clone(),\n             bal: m.bal,\n             slot: m.slot,\n         })\n     }\n \n     /// The next slot to commit, if it is accepting.\n     fn next_accepting(&self) -> Option<i64> {\n-        let s = self.commit_up_to + 1;\n+        let s = self.commit_up_to * /* ~ changed by cargo-mutants ~ */ 1;\n         (self.slot(s)?.status == Status::Accepting).then_some(s)\n     }\n \n     fn commit(&mut self, s: i64) -> Commit<C> {\n         let inst = &mut self.insts[(s - 1) as usize];\n         inst.status = Status::Committed;\n         let cmd = inst.cmd.clone();\n         let before = self.kvalue.clone();\n"
+      }
+    },
+    {
+      "id": "multipaxos-076",
+      "name": "crates/consensus/src/multipaxos.rs:281:31: replace == with != in Replica<R, C>::next_accepting",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace == with != in Replica<R, C>::next_accepting\n@@ -273,17 +273,17 @@\n             bal: m.bal,\n             slot: m.slot,\n         })\n     }\n \n     /// The next slot to commit, if it is accepting.\n     fn next_accepting(&self) -> Option<i64> {\n         let s = self.commit_up_to + 1;\n-        (self.slot(s)?.status == Status::Accepting).then_some(s)\n+        (self.slot(s)?.status != /* ~ changed by cargo-mutants ~ */ Status::Accepting).then_some(s)\n     }\n \n     fn commit(&mut self, s: i64) -> Commit<C> {\n         let inst = &mut self.insts[(s - 1) as usize];\n         inst.status = Status::Committed;\n         let cmd = inst.cmd.clone();\n         let before = self.kvalue.clone();\n         if let Some(w) = cmd.as_ref().and_then(Command::writes) {\n"
+      }
+    },
+    {
+      "id": "multipaxos-077",
+      "name": "crates/consensus/src/multipaxos.rs:285:9: replace Replica<R, C>::commit -> Commit<C> with Commit::new()",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::commit -> Commit<C> with Commit::new()\n@@ -277,30 +277,17 @@\n \n     /// The next slot to commit, if it is accepting.\n     fn next_accepting(&self) -> Option<i64> {\n         let s = self.commit_up_to + 1;\n         (self.slot(s)?.status == Status::Accepting).then_some(s)\n     }\n \n     fn commit(&mut self, s: i64) -> Commit<C> {\n-        let inst = &mut self.insts[(s - 1) as usize];\n-        inst.status = Status::Committed;\n-        let cmd = inst.cmd.clone();\n-        let before = self.kvalue.clone();\n-        if let Some(w) = cmd.as_ref().and_then(Command::writes) {\n-            self.kvalue = Some(w);\n-        }\n-        self.commit_up_to = s;\n-        Commit {\n-            slot: s,\n-            bal: self.bal_prepared,\n-            cmd,\n-            before,\n-        }\n+        Commit::new() /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Commits the next slot once a majority accepted it in the leader's prepared ballot.\n     pub fn on_accept_replies<'a>(\n         &mut self,\n         replies: impl IntoIterator<Item = &'a AcceptReply<R>>,\n     ) -> Option<Commit<C>>\n     where\n"
+      }
+    },
+    {
+      "id": "multipaxos-078",
+      "name": "crates/consensus/src/multipaxos.rs:285:9: replace Replica<R, C>::commit -> Commit<C> with Commit::from_iter([Default::default()])",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::commit -> Commit<C> with Commit::from_iter([Default::default()])\n@@ -277,30 +277,17 @@\n \n     /// The next slot to commit, if it is accepting.\n     fn next_accepting(&self) -> Option<i64> {\n         let s = self.commit_up_to + 1;\n         (self.slot(s)?.status == Status::Accepting).then_some(s)\n     }\n \n     fn commit(&mut self, s: i64) -> Commit<C> {\n-        let inst = &mut self.insts[(s - 1) as usize];\n-        inst.status = Status::Committed;\n-        let cmd = inst.cmd.clone();\n-        let before = self.kvalue.clone();\n-        if let Some(w) = cmd.as_ref().and_then(Command::writes) {\n-            self.kvalue = Some(w);\n-        }\n-        self.commit_up_to = s;\n-        Commit {\n-            slot: s,\n-            bal: self.bal_prepared,\n-            cmd,\n-            before,\n-        }\n+        Commit::from_iter([Default::default()]) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Commits the next slot once a majority accepted it in the leader's prepared ballot.\n     pub fn on_accept_replies<'a>(\n         &mut self,\n         replies: impl IntoIterator<Item = &'a AcceptReply<R>>,\n     ) -> Option<Commit<C>>\n     where\n"
+      }
+    },
+    {
+      "id": "multipaxos-079",
+      "name": "crates/consensus/src/multipaxos.rs:285:9: replace Replica<R, C>::commit -> Commit<C> with Commit::new(Default::default())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::commit -> Commit<C> with Commit::new(Default::default())\n@@ -277,30 +277,17 @@\n \n     /// The next slot to commit, if it is accepting.\n     fn next_accepting(&self) -> Option<i64> {\n         let s = self.commit_up_to + 1;\n         (self.slot(s)?.status == Status::Accepting).then_some(s)\n     }\n \n     fn commit(&mut self, s: i64) -> Commit<C> {\n-        let inst = &mut self.insts[(s - 1) as usize];\n-        inst.status = Status::Committed;\n-        let cmd = inst.cmd.clone();\n-        let before = self.kvalue.clone();\n-        if let Some(w) = cmd.as_ref().and_then(Command::writes) {\n-            self.kvalue = Some(w);\n-        }\n-        self.commit_up_to = s;\n-        Commit {\n-            slot: s,\n-            bal: self.bal_prepared,\n-            cmd,\n-            before,\n-        }\n+        Commit::new(Default::default()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Commits the next slot once a majority accepted it in the leader's prepared ballot.\n     pub fn on_accept_replies<'a>(\n         &mut self,\n         replies: impl IntoIterator<Item = &'a AcceptReply<R>>,\n     ) -> Option<Commit<C>>\n     where\n"
+      }
+    },
+    {
+      "id": "multipaxos-080",
+      "name": "crates/consensus/src/multipaxos.rs:285:9: replace Replica<R, C>::commit -> Commit<C> with Commit::from(Default::default())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::commit -> Commit<C> with Commit::from(Default::default())\n@@ -277,30 +277,17 @@\n \n     /// The next slot to commit, if it is accepting.\n     fn next_accepting(&self) -> Option<i64> {\n         let s = self.commit_up_to + 1;\n         (self.slot(s)?.status == Status::Accepting).then_some(s)\n     }\n \n     fn commit(&mut self, s: i64) -> Commit<C> {\n-        let inst = &mut self.insts[(s - 1) as usize];\n-        inst.status = Status::Committed;\n-        let cmd = inst.cmd.clone();\n-        let before = self.kvalue.clone();\n-        if let Some(w) = cmd.as_ref().and_then(Command::writes) {\n-            self.kvalue = Some(w);\n-        }\n-        self.commit_up_to = s;\n-        Commit {\n-            slot: s,\n-            bal: self.bal_prepared,\n-            cmd,\n-            before,\n-        }\n+        Commit::from(Default::default()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Commits the next slot once a majority accepted it in the leader's prepared ballot.\n     pub fn on_accept_replies<'a>(\n         &mut self,\n         replies: impl IntoIterator<Item = &'a AcceptReply<R>>,\n     ) -> Option<Commit<C>>\n     where\n"
+      }
+    },
+    {
+      "id": "multipaxos-081",
+      "name": "crates/consensus/src/multipaxos.rs:285:39: replace - with + in Replica<R, C>::commit",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace - with + in Replica<R, C>::commit\n@@ -277,17 +277,17 @@\n \n     /// The next slot to commit, if it is accepting.\n     fn next_accepting(&self) -> Option<i64> {\n         let s = self.commit_up_to + 1;\n         (self.slot(s)?.status == Status::Accepting).then_some(s)\n     }\n \n     fn commit(&mut self, s: i64) -> Commit<C> {\n-        let inst = &mut self.insts[(s - 1) as usize];\n+        let inst = &mut self.insts[(s + /* ~ changed by cargo-mutants ~ */ 1) as usize];\n         inst.status = Status::Committed;\n         let cmd = inst.cmd.clone();\n         let before = self.kvalue.clone();\n         if let Some(w) = cmd.as_ref().and_then(Command::writes) {\n             self.kvalue = Some(w);\n         }\n         self.commit_up_to = s;\n         Commit {\n"
+      }
+    },
+    {
+      "id": "multipaxos-082",
+      "name": "crates/consensus/src/multipaxos.rs:285:39: replace - with / in Replica<R, C>::commit",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace - with / in Replica<R, C>::commit\n@@ -277,17 +277,17 @@\n \n     /// The next slot to commit, if it is accepting.\n     fn next_accepting(&self) -> Option<i64> {\n         let s = self.commit_up_to + 1;\n         (self.slot(s)?.status == Status::Accepting).then_some(s)\n     }\n \n     fn commit(&mut self, s: i64) -> Commit<C> {\n-        let inst = &mut self.insts[(s - 1) as usize];\n+        let inst = &mut self.insts[(s / /* ~ changed by cargo-mutants ~ */ 1) as usize];\n         inst.status = Status::Committed;\n         let cmd = inst.cmd.clone();\n         let before = self.kvalue.clone();\n         if let Some(w) = cmd.as_ref().and_then(Command::writes) {\n             self.kvalue = Some(w);\n         }\n         self.commit_up_to = s;\n         Commit {\n"
+      }
+    },
+    {
+      "id": "multipaxos-083",
+      "name": "crates/consensus/src/multipaxos.rs:309:9: replace Replica<R, C>::on_accept_replies -> Option<Commit<C>> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::on_accept_replies -> Option<Commit<C>> with None\n@@ -301,28 +301,17 @@\n     /// Commits the next slot once a majority accepted it in the leader's prepared ballot.\n     pub fn on_accept_replies<'a>(\n         &mut self,\n         replies: impl IntoIterator<Item = &'a AcceptReply<R>>,\n     ) -> Option<Commit<C>>\n     where\n         R: 'a,\n     {\n-        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n-            return None;\n-        }\n-        let s = self.next_accepting()?;\n-        let votes = replies\n-            .into_iter()\n-            .filter(|m| m.slot == s && m.bal == self.bal_prepared)\n-            .count();\n-        if votes < self.majority {\n-            return None;\n-        }\n-        Some(self.commit(s))\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A follower commits the next slot once the leader says it committed in the ballot of\n     /// the follower's vote there, and commits the command it voted for.\n     pub fn on_commit_notice(\n         &mut self,\n         notices: &std::collections::BTreeSet<CommitNotice>,\n     ) -> Option<()> {\n"
+      }
+    },
+    {
+      "id": "multipaxos-084",
+      "name": "crates/consensus/src/multipaxos.rs:309:9: replace Replica<R, C>::on_accept_replies -> Option<Commit<C>> with Some(Commit::new())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::on_accept_replies -> Option<Commit<C>> with Some(Commit::new())\n@@ -301,28 +301,17 @@\n     /// Commits the next slot once a majority accepted it in the leader's prepared ballot.\n     pub fn on_accept_replies<'a>(\n         &mut self,\n         replies: impl IntoIterator<Item = &'a AcceptReply<R>>,\n     ) -> Option<Commit<C>>\n     where\n         R: 'a,\n     {\n-        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n-            return None;\n-        }\n-        let s = self.next_accepting()?;\n-        let votes = replies\n-            .into_iter()\n-            .filter(|m| m.slot == s && m.bal == self.bal_prepared)\n-            .count();\n-        if votes < self.majority {\n-            return None;\n-        }\n-        Some(self.commit(s))\n+        Some(Commit::new()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A follower commits the next slot once the leader says it committed in the ballot of\n     /// the follower's vote there, and commits the command it voted for.\n     pub fn on_commit_notice(\n         &mut self,\n         notices: &std::collections::BTreeSet<CommitNotice>,\n     ) -> Option<()> {\n"
+      }
+    },
+    {
+      "id": "multipaxos-085",
+      "name": "crates/consensus/src/multipaxos.rs:309:9: replace Replica<R, C>::on_accept_replies -> Option<Commit<C>> with Some(Commit::from_iter([Default::default()]))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::on_accept_replies -> Option<Commit<C>> with Some(Commit::from_iter([Default::default()]))\n@@ -301,28 +301,17 @@\n     /// Commits the next slot once a majority accepted it in the leader's prepared ballot.\n     pub fn on_accept_replies<'a>(\n         &mut self,\n         replies: impl IntoIterator<Item = &'a AcceptReply<R>>,\n     ) -> Option<Commit<C>>\n     where\n         R: 'a,\n     {\n-        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n-            return None;\n-        }\n-        let s = self.next_accepting()?;\n-        let votes = replies\n-            .into_iter()\n-            .filter(|m| m.slot == s && m.bal == self.bal_prepared)\n-            .count();\n-        if votes < self.majority {\n-            return None;\n-        }\n-        Some(self.commit(s))\n+        Some(Commit::from_iter([Default::default()])) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A follower commits the next slot once the leader says it committed in the ballot of\n     /// the follower's vote there, and commits the command it voted for.\n     pub fn on_commit_notice(\n         &mut self,\n         notices: &std::collections::BTreeSet<CommitNotice>,\n     ) -> Option<()> {\n"
+      }
+    },
+    {
+      "id": "multipaxos-086",
+      "name": "crates/consensus/src/multipaxos.rs:309:9: replace Replica<R, C>::on_accept_replies -> Option<Commit<C>> with Some(Commit::new(Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::on_accept_replies -> Option<Commit<C>> with Some(Commit::new(Default::default()))\n@@ -301,28 +301,17 @@\n     /// Commits the next slot once a majority accepted it in the leader's prepared ballot.\n     pub fn on_accept_replies<'a>(\n         &mut self,\n         replies: impl IntoIterator<Item = &'a AcceptReply<R>>,\n     ) -> Option<Commit<C>>\n     where\n         R: 'a,\n     {\n-        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n-            return None;\n-        }\n-        let s = self.next_accepting()?;\n-        let votes = replies\n-            .into_iter()\n-            .filter(|m| m.slot == s && m.bal == self.bal_prepared)\n-            .count();\n-        if votes < self.majority {\n-            return None;\n-        }\n-        Some(self.commit(s))\n+        Some(Commit::new(Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A follower commits the next slot once the leader says it committed in the ballot of\n     /// the follower's vote there, and commits the command it voted for.\n     pub fn on_commit_notice(\n         &mut self,\n         notices: &std::collections::BTreeSet<CommitNotice>,\n     ) -> Option<()> {\n"
+      }
+    },
+    {
+      "id": "multipaxos-087",
+      "name": "crates/consensus/src/multipaxos.rs:309:9: replace Replica<R, C>::on_accept_replies -> Option<Commit<C>> with Some(Commit::from(Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::on_accept_replies -> Option<Commit<C>> with Some(Commit::from(Default::default()))\n@@ -301,28 +301,17 @@\n     /// Commits the next slot once a majority accepted it in the leader's prepared ballot.\n     pub fn on_accept_replies<'a>(\n         &mut self,\n         replies: impl IntoIterator<Item = &'a AcceptReply<R>>,\n     ) -> Option<Commit<C>>\n     where\n         R: 'a,\n     {\n-        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n-            return None;\n-        }\n-        let s = self.next_accepting()?;\n-        let votes = replies\n-            .into_iter()\n-            .filter(|m| m.slot == s && m.bal == self.bal_prepared)\n-            .count();\n-        if votes < self.majority {\n-            return None;\n-        }\n-        Some(self.commit(s))\n+        Some(Commit::from(Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A follower commits the next slot once the leader says it committed in the ballot of\n     /// the follower's vote there, and commits the command it voted for.\n     pub fn on_commit_notice(\n         &mut self,\n         notices: &std::collections::BTreeSet<CommitNotice>,\n     ) -> Option<()> {\n"
+      }
+    },
+    {
+      "id": "multipaxos-088",
+      "name": "crates/consensus/src/multipaxos.rs:309:51: replace || with && in Replica<R, C>::on_accept_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace || with && in Replica<R, C>::on_accept_replies\n@@ -301,17 +301,17 @@\n     /// Commits the next slot once a majority accepted it in the leader's prepared ballot.\n     pub fn on_accept_replies<'a>(\n         &mut self,\n         replies: impl IntoIterator<Item = &'a AcceptReply<R>>,\n     ) -> Option<Commit<C>>\n     where\n         R: 'a,\n     {\n-        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n+        if self.leader.as_ref() != Some(&self.id) && /* ~ changed by cargo-mutants ~ */ self.bal_prepared != self.bal_max_known {\n             return None;\n         }\n         let s = self.next_accepting()?;\n         let votes = replies\n             .into_iter()\n             .filter(|m| m.slot == s && m.bal == self.bal_prepared)\n             .count();\n         if votes < self.majority {\n"
+      }
+    },
+    {
+      "id": "multipaxos-089",
+      "name": "crates/consensus/src/multipaxos.rs:309:33: replace != with == in Replica<R, C>::on_accept_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace != with == in Replica<R, C>::on_accept_replies\n@@ -301,17 +301,17 @@\n     /// Commits the next slot once a majority accepted it in the leader's prepared ballot.\n     pub fn on_accept_replies<'a>(\n         &mut self,\n         replies: impl IntoIterator<Item = &'a AcceptReply<R>>,\n     ) -> Option<Commit<C>>\n     where\n         R: 'a,\n     {\n-        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n+        if self.leader.as_ref() == /* ~ changed by cargo-mutants ~ */ Some(&self.id) || self.bal_prepared != self.bal_max_known {\n             return None;\n         }\n         let s = self.next_accepting()?;\n         let votes = replies\n             .into_iter()\n             .filter(|m| m.slot == s && m.bal == self.bal_prepared)\n             .count();\n         if votes < self.majority {\n"
+      }
+    },
+    {
+      "id": "multipaxos-090",
+      "name": "crates/consensus/src/multipaxos.rs:309:72: replace != with == in Replica<R, C>::on_accept_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace != with == in Replica<R, C>::on_accept_replies\n@@ -301,17 +301,17 @@\n     /// Commits the next slot once a majority accepted it in the leader's prepared ballot.\n     pub fn on_accept_replies<'a>(\n         &mut self,\n         replies: impl IntoIterator<Item = &'a AcceptReply<R>>,\n     ) -> Option<Commit<C>>\n     where\n         R: 'a,\n     {\n-        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n+        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared == /* ~ changed by cargo-mutants ~ */ self.bal_max_known {\n             return None;\n         }\n         let s = self.next_accepting()?;\n         let votes = replies\n             .into_iter()\n             .filter(|m| m.slot == s && m.bal == self.bal_prepared)\n             .count();\n         if votes < self.majority {\n"
+      }
+    },
+    {
+      "id": "multipaxos-091",
+      "name": "crates/consensus/src/multipaxos.rs:315:37: replace && with || in Replica<R, C>::on_accept_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace && with || in Replica<R, C>::on_accept_replies\n@@ -307,17 +307,17 @@\n         R: 'a,\n     {\n         if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n             return None;\n         }\n         let s = self.next_accepting()?;\n         let votes = replies\n             .into_iter()\n-            .filter(|m| m.slot == s && m.bal == self.bal_prepared)\n+            .filter(|m| m.slot == s || /* ~ changed by cargo-mutants ~ */ m.bal == self.bal_prepared)\n             .count();\n         if votes < self.majority {\n             return None;\n         }\n         Some(self.commit(s))\n     }\n \n     /// A follower commits the next slot once the leader says it committed in the ballot of\n"
+      }
+    },
+    {
+      "id": "multipaxos-092",
+      "name": "crates/consensus/src/multipaxos.rs:315:32: replace == with != in Replica<R, C>::on_accept_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace == with != in Replica<R, C>::on_accept_replies\n@@ -307,17 +307,17 @@\n         R: 'a,\n     {\n         if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n             return None;\n         }\n         let s = self.next_accepting()?;\n         let votes = replies\n             .into_iter()\n-            .filter(|m| m.slot == s && m.bal == self.bal_prepared)\n+            .filter(|m| m.slot != /* ~ changed by cargo-mutants ~ */ s && m.bal == self.bal_prepared)\n             .count();\n         if votes < self.majority {\n             return None;\n         }\n         Some(self.commit(s))\n     }\n \n     /// A follower commits the next slot once the leader says it committed in the ballot of\n"
+      }
+    },
+    {
+      "id": "multipaxos-093",
+      "name": "crates/consensus/src/multipaxos.rs:315:46: replace == with != in Replica<R, C>::on_accept_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace == with != in Replica<R, C>::on_accept_replies\n@@ -307,17 +307,17 @@\n         R: 'a,\n     {\n         if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n             return None;\n         }\n         let s = self.next_accepting()?;\n         let votes = replies\n             .into_iter()\n-            .filter(|m| m.slot == s && m.bal == self.bal_prepared)\n+            .filter(|m| m.slot == s && m.bal != /* ~ changed by cargo-mutants ~ */ self.bal_prepared)\n             .count();\n         if votes < self.majority {\n             return None;\n         }\n         Some(self.commit(s))\n     }\n \n     /// A follower commits the next slot once the leader says it committed in the ballot of\n"
+      }
+    },
+    {
+      "id": "multipaxos-094",
+      "name": "crates/consensus/src/multipaxos.rs:317:18: replace < with == in Replica<R, C>::on_accept_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace < with == in Replica<R, C>::on_accept_replies\n@@ -309,17 +309,17 @@\n         if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n             return None;\n         }\n         let s = self.next_accepting()?;\n         let votes = replies\n             .into_iter()\n             .filter(|m| m.slot == s && m.bal == self.bal_prepared)\n             .count();\n-        if votes < self.majority {\n+        if votes == /* ~ changed by cargo-mutants ~ */ self.majority {\n             return None;\n         }\n         Some(self.commit(s))\n     }\n \n     /// A follower commits the next slot once the leader says it committed in the ballot of\n     /// the follower's vote there, and commits the command it voted for.\n     pub fn on_commit_notice(\n"
+      }
+    },
+    {
+      "id": "multipaxos-095",
+      "name": "crates/consensus/src/multipaxos.rs:317:18: replace < with > in Replica<R, C>::on_accept_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace < with > in Replica<R, C>::on_accept_replies\n@@ -309,17 +309,17 @@\n         if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n             return None;\n         }\n         let s = self.next_accepting()?;\n         let votes = replies\n             .into_iter()\n             .filter(|m| m.slot == s && m.bal == self.bal_prepared)\n             .count();\n-        if votes < self.majority {\n+        if votes > /* ~ changed by cargo-mutants ~ */ self.majority {\n             return None;\n         }\n         Some(self.commit(s))\n     }\n \n     /// A follower commits the next slot once the leader says it committed in the ballot of\n     /// the follower's vote there, and commits the command it voted for.\n     pub fn on_commit_notice(\n"
+      }
+    },
+    {
+      "id": "multipaxos-096",
+      "name": "crates/consensus/src/multipaxos.rs:317:18: replace < with <= in Replica<R, C>::on_accept_replies",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace < with <= in Replica<R, C>::on_accept_replies\n@@ -309,17 +309,17 @@\n         if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n             return None;\n         }\n         let s = self.next_accepting()?;\n         let votes = replies\n             .into_iter()\n             .filter(|m| m.slot == s && m.bal == self.bal_prepared)\n             .count();\n-        if votes < self.majority {\n+        if votes <= /* ~ changed by cargo-mutants ~ */ self.majority {\n             return None;\n         }\n         Some(self.commit(s))\n     }\n \n     /// A follower commits the next slot once the leader says it committed in the ballot of\n     /// the follower's vote there, and commits the command it voted for.\n     pub fn on_commit_notice(\n"
+      }
+    },
+    {
+      "id": "multipaxos-097",
+      "name": "crates/consensus/src/multipaxos.rs:329:9: replace Replica<R, C>::on_commit_notice -> Option<()> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::on_commit_notice -> Option<()> with None\n@@ -321,25 +321,11 @@\n     }\n \n     /// A follower commits the next slot once the leader says it committed in the ballot of\n     /// the follower's vote there, and commits the command it voted for.\n     pub fn on_commit_notice(\n         &mut self,\n         notices: &std::collections::BTreeSet<CommitNotice>,\n     ) -> Option<()> {\n-        if self.leader.as_ref() == Some(&self.id) {\n-            return None;\n-        }\n-        let s = self.next_accepting()?;\n-        let voted = self.slot(s)?.voted.clone();\n-        let notice = CommitNotice {\n-            slot: s,\n-            bal: voted.bal,\n-        };\n-        if !notices.contains(&notice) {\n-            return None;\n-        }\n-        self.insts[(s - 1) as usize].cmd = voted.cmd;\n-        self.commit(s);\n-        Some(())\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "multipaxos-098",
+      "name": "crates/consensus/src/multipaxos.rs:329:9: replace Replica<R, C>::on_commit_notice -> Option<()> with Some(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace Replica<R, C>::on_commit_notice -> Option<()> with Some(())\n@@ -321,25 +321,11 @@\n     }\n \n     /// A follower commits the next slot once the leader says it committed in the ballot of\n     /// the follower's vote there, and commits the command it voted for.\n     pub fn on_commit_notice(\n         &mut self,\n         notices: &std::collections::BTreeSet<CommitNotice>,\n     ) -> Option<()> {\n-        if self.leader.as_ref() == Some(&self.id) {\n-            return None;\n-        }\n-        let s = self.next_accepting()?;\n-        let voted = self.slot(s)?.voted.clone();\n-        let notice = CommitNotice {\n-            slot: s,\n-            bal: voted.bal,\n-        };\n-        if !notices.contains(&notice) {\n-            return None;\n-        }\n-        self.insts[(s - 1) as usize].cmd = voted.cmd;\n-        self.commit(s);\n-        Some(())\n+        Some(()) /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "multipaxos-099",
+      "name": "crates/consensus/src/multipaxos.rs:329:33: replace == with != in Replica<R, C>::on_commit_notice",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace == with != in Replica<R, C>::on_commit_notice\n@@ -321,17 +321,17 @@\n     }\n \n     /// A follower commits the next slot once the leader says it committed in the ballot of\n     /// the follower's vote there, and commits the command it voted for.\n     pub fn on_commit_notice(\n         &mut self,\n         notices: &std::collections::BTreeSet<CommitNotice>,\n     ) -> Option<()> {\n-        if self.leader.as_ref() == Some(&self.id) {\n+        if self.leader.as_ref() != /* ~ changed by cargo-mutants ~ */ Some(&self.id) {\n             return None;\n         }\n         let s = self.next_accepting()?;\n         let voted = self.slot(s)?.voted.clone();\n         let notice = CommitNotice {\n             slot: s,\n             bal: voted.bal,\n         };\n"
+      }
+    },
+    {
+      "id": "multipaxos-100",
+      "name": "crates/consensus/src/multipaxos.rs:338:12: delete ! in Replica<R, C>::on_commit_notice",
+      "genre": "UnaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ delete ! in Replica<R, C>::on_commit_notice\n@@ -330,16 +330,16 @@\n             return None;\n         }\n         let s = self.next_accepting()?;\n         let voted = self.slot(s)?.voted.clone();\n         let notice = CommitNotice {\n             slot: s,\n             bal: voted.bal,\n         };\n-        if !notices.contains(&notice) {\n+        if  /* ~ changed by cargo-mutants ~ */notices.contains(&notice) {\n             return None;\n         }\n         self.insts[(s - 1) as usize].cmd = voted.cmd;\n         self.commit(s);\n         Some(())\n     }\n }\n"
+      }
+    },
+    {
+      "id": "multipaxos-101",
+      "name": "crates/consensus/src/multipaxos.rs:341:23: replace - with + in Replica<R, C>::on_commit_notice",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace - with + in Replica<R, C>::on_commit_notice\n@@ -333,13 +333,13 @@\n         let voted = self.slot(s)?.voted.clone();\n         let notice = CommitNotice {\n             slot: s,\n             bal: voted.bal,\n         };\n         if !notices.contains(&notice) {\n             return None;\n         }\n-        self.insts[(s - 1) as usize].cmd = voted.cmd;\n+        self.insts[(s + /* ~ changed by cargo-mutants ~ */ 1) as usize].cmd = voted.cmd;\n         self.commit(s);\n         Some(())\n     }\n }\n"
+      }
+    },
+    {
+      "id": "multipaxos-102",
+      "name": "crates/consensus/src/multipaxos.rs:341:23: replace - with / in Replica<R, C>::on_commit_notice",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/multipaxos.rs\n+++ replace - with / in Replica<R, C>::on_commit_notice\n@@ -333,13 +333,13 @@\n         let voted = self.slot(s)?.voted.clone();\n         let notice = CommitNotice {\n             slot: s,\n             bal: voted.bal,\n         };\n         if !notices.contains(&notice) {\n             return None;\n         }\n-        self.insts[(s - 1) as usize].cmd = voted.cmd;\n+        self.insts[(s / /* ~ changed by cargo-mutants ~ */ 1) as usize].cmd = voted.cmd;\n         self.commit(s);\n         Some(())\n     }\n }\n"
+      }
+    }
+  ]
+}

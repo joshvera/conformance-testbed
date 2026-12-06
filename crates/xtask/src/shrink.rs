@@ -311,7 +311,12 @@ fn shrink(protocol: &Protocol, name: &str, only: &[String], pin: bool, plan: Pla
     let mut units: Vec<(String, Vec<&super::Mutant>)> = vec![];
     let mut unknown: Vec<String> = vec![];
     if only.is_empty() {
-        units.extend(protocol.mutants.iter().map(|m| (m.name.to_string(), vec![m])));
+        units.extend(
+            protocol
+                .mutants
+                .iter()
+                .map(|m| (m.name.to_string(), vec![m])),
+        );
     }
     for name in only {
         let ms: Vec<&super::Mutant> = name

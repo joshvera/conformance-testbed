@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use harness::{Input, Kind, Target, Verdict, Witness};
+use harness::{Applied, DriverError, Input, Kind, Target, Verdict, Witness};
 use serde_json::{Value, json};
 
 fn spec() -> PathBuf {
@@ -17,15 +17,15 @@ struct FirstIncTwice {
 }
 
 impl Target for FirstIncTwice {
-    fn apply(&mut self, input: &Input) -> Result<(), String> {
+    fn apply(&mut self, input: &Input) -> Result<Applied, DriverError> {
         assert_eq!(input.action, "State::inc");
         self.incs += 1;
         self.x += if self.incs == 1 { 2 } else { 1 };
-        Ok(())
+        Ok(Applied::Took)
     }
 
-    fn observe(&self) -> Value {
-        json!({"x": self.x})
+    fn observe(&self) -> Result<Value, DriverError> {
+        Ok(json!({"x": self.x}))
     }
 }
 

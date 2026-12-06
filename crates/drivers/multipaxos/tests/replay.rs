@@ -13,6 +13,7 @@ use std::path::PathBuf;
 use harness::{Input, Target, Verdict, Witness};
 use multipaxos_driver::MultiPaxos;
 use multipaxos_driver::generated::{Action, Driver, OMITTED, State, dispatch};
+use serde_json::Value;
 
 const MODEL: &str = "small";
 
@@ -24,13 +25,24 @@ fn spec() -> PathBuf {
 struct Impl(MultiPaxos);
 
 impl Target for Impl {
-    fn apply(&mut self, input: &Input) -> Result<(), String> {
-        let action = Action::from_step(&input.action, &input.args)?;
-        dispatch(&mut self.0, &action)
+    fn apply(&mut self, input: &Input) -> Result<harness::Applied, harness::DriverError> {
+        let action = Action::from_step(&input.action, &input.args).map_err(harness::DriverError)?;
+        Ok(
+            match dispatch(&mut self.0, &action).map_err(|e| harness::DriverError(e.0))? {
+                multipaxos_driver::generated::Applied::Took => harness::Applied::Took,
+                multipaxos_driver::generated::Applied::Refused(why) => {
+                    harness::Applied::Refused(why)
+                }
+                multipaxos_driver::generated::Applied::Unsupported(why) => {
+                    harness::Applied::Unsupported(why)
+                }
+            },
+        )
     }
 
-    fn observe(&self) -> serde_json::Value {
-        serde_json::to_value(self.0.observe()).unwrap()
+    fn observe(&self) -> Result<Value, harness::DriverError> {
+        let observed = self.0.observe().map_err(|e| harness::DriverError(e.0))?;
+        serde_json::to_value(observed).map_err(|e| harness::DriverError(e.to_string()))
     }
 }
 
