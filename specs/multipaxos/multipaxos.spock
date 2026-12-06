@@ -497,7 +497,8 @@ model small {
 // A third ballot: a leader can then hear of votes for one slot in two ballots, the only
 // states where the highest vote and the lowest differ. Too big to search whole here; tests
 // search it with a budget. It checks only type_ok: with three ballots, `linearizable` is
-// violated in 20 steps, which is not looked into yet.
+// violated in 20 steps, in the original TLA+ spec too (TLC): a commit notice carries only
+// the slot, so a stale leader can commit its own command over the chosen one.
 model three_ballots {
     ..small;
     const MAX_BALLOT = 3;

@@ -109,8 +109,9 @@ for an acceptor that voted once and then votes for another value), and on Multi-
   Multi-Paxos's `three_ballots` model (a third ballot, searched to 600,000 states, about
   5 minutes) reaches the `>=`-for-`<=` goal in 12 steps, and the tier **writes at 3
   ballots** catches `peak-lowest-vote` with it (run for that mutant only). With three
-  ballots the spec's `linearizable` invariant is violated in 20 steps, which is not looked
-  into yet; that model checks only `type_ok`.
+  ballots the spec's `linearizable` invariant is violated in 20 steps, as TLC finds in the
+  original TLA+ MultiPaxos-SMR too: a commit notice carries only the slot, so a stale
+  leader can commit its own command over the chosen one. That model checks only `type_ok`.
 - `lead-known-ballot`: the driver can't observe it (a known ballot always has a prepare,
   so the driver refuses it as taken).
 
