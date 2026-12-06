@@ -331,10 +331,11 @@ impl<R: Clone + Ord, C: Command> Replica<R, C> {
         }
         let s = self.next_accepting()?;
         let voted = self.slot(s)?.voted.clone();
-        if !notices.contains(&CommitNotice {
+        let notice = CommitNotice {
             slot: s,
             bal: voted.bal,
-        }) {
+        };
+        if !notices.contains(&notice) {
             return None;
         }
         self.insts[(s - 1) as usize].cmd = voted.cmd;

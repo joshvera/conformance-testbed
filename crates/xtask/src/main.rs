@@ -166,8 +166,8 @@ const MULTIPAXOS_MUTANTS: &[Mutant] = &[
         name: "refuse-later-notice",
         bug: "a follower refuses the commit notice of any slot after the first (a refusal the model forbids)",
         file: MULTIPAXOS,
-        from: "if !notices.contains(&CommitNotice { slot: s, bal: voted.bal }) {",
-        to: "if !notices.contains(&CommitNotice { slot: s, bal: voted.bal }) || s > 1 {",
+        from: "if !notices.contains(&notice) {",
+        to: "if !notices.contains(&notice) || s > 1 {",
     },
 ];
 
