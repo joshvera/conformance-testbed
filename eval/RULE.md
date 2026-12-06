@@ -26,6 +26,47 @@ Phase 2 engine:
 4. **Budget made visible.** The report gives each family's `T_f` per target (generation and
    replay seconds) and the extra default walks per seed that it buys.
 
+5. **Wrong-model arm (added Dec 6 22:20 UTC, on Josh's card, before any spec mutant
+   existed).** Implementation mutants ask whether a family catches wrong code. This arm asks
+   whether it catches a wrong *model*: an agent's Raft model that kept `votedFor` where the
+   code resets it was caught only by `--cover writes` (Spockular PR 5). Here the spec is
+   mutated and the implementation is not.
+   - **Targets:** the nine pooled targets plus Raft vote (raft-vote-testbed,
+     `specs/raft_vote.spock`, model `three`, measured clean like the others, with
+     `--threads 10`). Each target mutates one spec file: its cover model's file
+     (Paxos: `specs/paxos/paxos.spock`, not the specs it refines).
+   - **Spec mutants:** made by `cargo xtask eval spec-freeze TARGET`, inside the body of every
+     `action` except `init`, comments skipped. The operators are:
+     - `==` and `!=` swapped.
+     - `<` to `<=`, `<=` to `<`, `>` to `>=`, and `>=` to `>`.
+     - `&&` and `||` swapped.
+     - Binary `+` and `-` swapped.
+     - `true` and `false` swapped.
+     - `require E` to `require !(E)`, and a require deleted.
+     - One field of a `Self { ..self, ... }` update deleted, so the step keeps its old value.
+
+     Each mutant is a diff of the spec, frozen with an id `TARGET-spec-NNN` in
+     `eval/mutants/TARGET-spec.json` before any of them runs.
+   - **Which mutants count:** a spec mutant that doesn't load is `unviable`. One whose
+     `spock check` fails on the cover or walk model is `self-caught`: its own invariants or
+     refinement catch it, and no family can be generated from it. One whose cover and walk
+     models both reach the same number of distinct states with the same number of generated
+     transitions as the clean spec is `equivalent`. That pair of counts stands in for "same
+     reachable graph". These three kinds are reported and never count. The rest are
+     non-equivalent wrong models.
+   - **Runs:** for each spec mutant, every family is generated from the wrong model (`spock
+     check --cover F --cases`, as in measure) and replayed strictly against the unmodified
+     implementation, judged by the wrong model. The default walks the wrong model with the
+     same seeds and probes every input in every state, judged by the wrong model. A failing
+     replay or a panic kills. Budget charging, base budget, timeouts and triage are as for
+     implementation mutants, and use the clean measures (the wrong model's generation time is
+     not charged again).
+   - **Decision:** the same thresholds, applied to this arm on its own. The arm is sufficient
+     with at least 100 non-equivalent spec mutants over at least 5 targets. A family or write
+     operator stays if it is shortlisted on either arm. Otherwise a cut is proposed.
+   - **Seeded wrong models (reported, never counted):** the Spockular Raft model that keeps
+     `votedFor`, in `eval/mutants/raft-spec-seeded.json`.
+
 Disclosure for v3: this amendment was written after all of 3a's results were known. The
 case-file engine and raft-rs were chosen by the plan owner, not from kill data. Before this file was committed, the
 harness was smoke-measured on the clean Paxos and Multi-Paxos implementations with spock
