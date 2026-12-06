@@ -1,0 +1,51 @@
+{
+  "case": "31c38f0e25516359.json",
+  "differences": [
+    {
+      "path": "value",
+      "seen": 1,
+      "spec": 2
+    }
+  ],
+  "fields": [
+    "value"
+  ],
+  "found": {
+    "model": "small",
+    "probe_every": 1,
+    "seed": 1,
+    "spec": "specs/memref/memref.spock",
+    "steps": 60,
+    "strict": true,
+    "truncated": 14,
+    "variant": "best",
+    "walk": 60
+  },
+  "kind": "diverged",
+  "length": 5,
+  "pass": {
+    "edit": {
+      "deleted": [
+        3
+      ]
+    },
+    "file": "31c38f0e25516359.pass.json",
+    "one_edit": true
+  },
+  "probe": false,
+  "reliability": {
+    "case_failed": 3,
+    "pass_passed": 3,
+    "replays": 3
+  },
+  "signature": "Diverged State::incr_end whys={\"differs\"} fields={\"value\"}",
+  "trigger": {
+    "action": "State::incr_end",
+    "args": [
+      "p2"
+    ]
+  },
+  "whys": [
+    "differs"
+  ]
+}

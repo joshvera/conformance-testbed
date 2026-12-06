@@ -8,6 +8,8 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+pub mod eval;
+pub mod pin;
 pub mod shrink;
 
 use serde::Serialize;
@@ -46,7 +48,9 @@ pub struct Cover {
     /// tests still observe the implementation's own initial state.
     pub init: Value,
     pub witnesses: Vec<Witness>,
-    pub unreachable: Vec<String>,
+    /// Actions without a witness, each with why: unreachable, unreachable within the
+    /// model's constraints, or not reached within the budget.
+    pub missed: Vec<String>,
     /// The model's hidden actions, or `None` from a `spock` too old to report them.
     pub hidden: Option<Vec<String>>,
 }
@@ -111,17 +115,27 @@ pub fn cover(spec: &Path, model: &str) -> Result<Cover, String> {
             probe: None,
         })
         .collect();
-    let unreachable = coverage["unreachable"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|a| a.as_str().map(str::to_string))
-        .collect();
+    // Every action the search did not reach, whatever the reason: a budget stop or a
+    // constraint hides a goal as surely as an unreachable action does.
+    let mut missed = Vec::new();
+    for (key, why) in [
+        ("unreachable", "unreachable"),
+        ("unreachable_within_constraints", "unreachable within constraints"),
+        ("budget_exhausted", "not reached within the budget"),
+    ] {
+        missed.extend(
+            coverage[key]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|a| a.as_str().map(|a| format!("{a} ({why})"))),
+        );
+    }
     let init = coverage["actions"][0]["trace"][0]["state"].clone();
     Ok(Cover {
         init,
         witnesses,
-        unreachable,
+        missed,
         hidden: coverage
             .get("hidden")
             .and_then(Value::as_array)
@@ -157,6 +171,28 @@ pub fn seek(spec: &Path, model: &str) -> Result<Witness, String> {
     })
 }
 
+/// The goals of one `--cover` family that have a witness. Every goal's status is read: a
+/// status this harness doesn't know is an error, and a goal the budget cut off is an error
+/// unless the caller set a budget, so no goal drops out silently.
+fn reached<'a>(report: &'a Value, family: &str, budget: bool) -> Result<Vec<&'a Value>, String> {
+    let goals = report["coverage"][family]
+        .as_array()
+        .ok_or_else(|| format!("no coverage.{family} in {report}"))?;
+    let mut out = Vec::new();
+    for goal in goals {
+        match goal["status"].as_str() {
+            Some("reached") => out.push(goal),
+            Some("unreachable" | "unreachable_within_constraints" | "undefined") => {}
+            Some("budget_exhausted") if budget => {}
+            Some("budget_exhausted") => {
+                return Err(format!("a {family} goal was cut off by the search budget: {goal}"));
+            }
+            other => return Err(format!("unknown {family} goal status {other:?}: {goal}")),
+        }
+    }
+    Ok(out)
+}
+
 /// Runs `spock check --cover guards --json`: for each guard of an action `next` calls, a
 /// behavior to a state where that guard alone is false, and the input it then disables.
 /// Guards no call of `next` can make false alone are left out.
@@ -168,11 +204,8 @@ pub fn guards(spec: &Path, model: &str) -> Result<Vec<Witness>, String> {
             args: step["args"].clone(),
         })
     };
-    Ok(report["coverage"]["guards"]
-        .as_array()
-        .ok_or_else(|| format!("no coverage.guards in {report}"))?
-        .iter()
-        .filter(|g| g["status"] == "reached")
+    Ok(reached(&report, "guards", false)?
+        .into_iter()
         .map(|g| Witness {
             action: format!(
                 "{}#{}{}",
@@ -221,11 +254,8 @@ pub fn writes_within(
             args: step["args"].clone(),
         })
     };
-    Ok(report["coverage"]["writes"]
-        .as_array()
-        .ok_or_else(|| format!("no coverage.writes in {report}"))?
-        .iter()
-        .filter(|w| w["status"] == "reached")
+    Ok(reached(&report, "writes", max_distinct.is_some())?
+        .into_iter()
         .map(|w| Witness {
             action: format!(
                 "{}!{}",
@@ -238,41 +268,6 @@ pub fn writes_within(
                 .flatten()
                 .filter_map(input)
                 .chain(input(&w["input"]))
-                .collect(),
-            probe: None,
-        })
-        .collect())
-}
-
-/// Runs `spock check --cover values --json`: for each value of each `let` an action binds
-/// (a `Bool`, an atom, a range, an `Int` bounded by ranges and constants), a behavior to a
-/// state where the action is taken with the `let` at that value, ending in that input.
-pub fn values(spec: &Path, model: &str) -> Result<Vec<Witness>, String> {
-    let report = check_json(spec, &["--cover", "values", "--model", model])?;
-    let input = |step: &Value| {
-        Some(Input {
-            action: step["action"].as_str()?.to_string(),
-            args: step["args"].clone(),
-        })
-    };
-    Ok(report["coverage"]["values"]
-        .as_array()
-        .ok_or_else(|| format!("no coverage.values in {report}"))?
-        .iter()
-        .filter(|v| v["status"] == "reached")
-        .map(|v| Witness {
-            action: format!(
-                "{}${}={}",
-                v["action"].as_str().unwrap_or_default(),
-                v["let"].as_str().unwrap_or_default(),
-                v["value"].as_str().unwrap_or_default()
-            ),
-            inputs: v["trace"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(input)
-                .chain(input(&v["input"]))
                 .collect(),
             probe: None,
         })
@@ -396,6 +391,12 @@ pub struct Failure {
     pub whys: std::collections::BTreeSet<String>,
     /// The state fields the misses say differ, by their top-level name.
     pub fields: std::collections::BTreeSet<String>,
+    /// What differed, with values: `spock trace`'s differences at the trigger (`path`,
+    /// `seen`, `spec`), or for a refusal that changed state, each changed field before and
+    /// after. Recorded for the read; never part of the signature, since shrinking and
+    /// renaming change values.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub differences: Vec<Value>,
     /// For people: what happened, with values.
     pub detail: String,
 }
@@ -526,6 +527,8 @@ pub enum Traced {
         line: usize,
         whys: std::collections::BTreeSet<String>,
         fields: std::collections::BTreeSet<String>,
+        /// Each miss's differences, with values (`path`, `seen`, `spec`).
+        differences: Vec<Value>,
         report: String,
     },
     /// A behavior matches up to `line`, and `name` fails there.
@@ -630,7 +633,7 @@ pub fn replay_probing<T: Target>(
         strict_allowed(spec, model)?;
     }
     let mut run = Run::new(&target.observe()?);
-    let fail = |kind, at, trigger: &Input, probe, whys, fields, detail| {
+    let fail = |kind, at, trigger: &Input, probe, whys, fields, differences, detail| {
         Ok(Some(Verdict::Fail(Failure {
             kind,
             at,
@@ -638,6 +641,7 @@ pub fn replay_probing<T: Target>(
             probe,
             whys,
             fields,
+            differences,
             detail,
         })))
     };
@@ -663,6 +667,12 @@ pub fn replay_probing<T: Target>(
                         let after = t.observe()?;
                         if after != before {
                             let fields = changed_fields(&before, &after);
+                            let differences = fields
+                                .iter()
+                                .map(|f| {
+                                    serde_json::json!({"path": f, "before": before.get(f), "after": after.get(f)})
+                                })
+                                .collect();
                             let detail = format!(
                                 "refused {} {} after step {at} but changed its state",
                                 input.action, input.args
@@ -674,6 +684,7 @@ pub fn replay_probing<T: Target>(
                                 true,
                                 Default::default(),
                                 fields,
+                                differences,
                                 detail,
                             );
                         }
@@ -707,6 +718,7 @@ pub fn replay_probing<T: Target>(
                                         true,
                                         Default::default(),
                                         Default::default(),
+                                        vec![],
                                         detail,
                                     );
                                 }
@@ -723,6 +735,7 @@ pub fn replay_probing<T: Target>(
                     Traced::Diverges {
                         whys,
                         fields,
+                        differences,
                         report,
                         ..
                     } => {
@@ -741,7 +754,7 @@ pub fn replay_probing<T: Target>(
                                 "refuses"
                             }
                         );
-                        return fail(kind, at, input, true, whys, fields, detail);
+                        return fail(kind, at, input, true, whys, fields, differences, detail);
                     }
                     Traced::Violated { name, report, .. } => {
                         let detail = format!(
@@ -755,6 +768,7 @@ pub fn replay_probing<T: Target>(
                             true,
                             Default::default(),
                             Default::default(),
+                            vec![],
                             detail,
                         );
                     }
@@ -779,6 +793,7 @@ pub fn replay_probing<T: Target>(
                     false,
                     Default::default(),
                     Default::default(),
+                    vec![],
                     detail,
                 )
                 .map(Option::unwrap);
@@ -806,19 +821,21 @@ pub fn replay_probing<T: Target>(
 /// The verdict on a run of `inputs` that `spock trace` judged `traced`: a failure's trigger is
 /// the input of the line it names.
 pub fn judge(inputs: &[Input], traced: Traced) -> Verdict {
-    let (kind, line, whys, fields, report) = match traced {
+    let (kind, line, whys, fields, differences, report) = match traced {
         Traced::Matches { .. } => return Verdict::Pass,
         Traced::Diverges {
             line,
             whys,
             fields,
+            differences,
             report,
-        } => (Kind::Diverged, line, whys, fields, report),
+        } => (Kind::Diverged, line, whys, fields, differences, report),
         Traced::Violated { name, line, report } => (
             Kind::Violated(name),
             line,
             Default::default(),
             Default::default(),
+            vec![],
             report,
         ),
     };
@@ -835,6 +852,7 @@ pub fn judge(inputs: &[Input], traced: Traced) -> Verdict {
         probe: false,
         whys,
         fields,
+        differences,
         detail: report,
     })
 }
@@ -913,7 +931,7 @@ pub fn trace(spec: &Path, model: &str, run: &Run) -> Result<Traced, String> {
                 .iter()
                 .filter_map(|m| m["why"]["kind"].as_str().map(str::to_string))
                 .collect();
-            let fields = misses
+            let differences: Vec<Value> = misses
                 .iter()
                 .flat_map(|m| {
                     m["why"]["differences"]
@@ -921,12 +939,16 @@ pub fn trace(spec: &Path, model: &str, run: &Run) -> Result<Traced, String> {
                         .cloned()
                         .unwrap_or_default()
                 })
+                .collect();
+            let fields = differences
+                .iter()
                 .filter_map(|d| d["path"].as_str().map(top_field))
                 .collect();
             Ok(Traced::Diverges {
                 line,
                 whys,
                 fields,
+                differences,
                 report: text(),
             })
         }
@@ -936,5 +958,35 @@ pub fn trace(spec: &Path, model: &str, run: &Run) -> Result<Traced, String> {
             report: text(),
         }),
         (code, _) => Err(format!("spock trace exited {code:?}: {}", text())),
+    }
+}
+
+#[cfg(test)]
+mod goal_status_tests {
+    use super::reached;
+    use serde_json::json;
+
+    fn report(statuses: &[&str]) -> serde_json::Value {
+        let goals: Vec<_> = statuses.iter().map(|s| json!({"status": s})).collect();
+        json!({"coverage": {"guards": goals}})
+    }
+
+    #[test]
+    fn only_reached_goals_have_witnesses() {
+        let r = report(&["reached", "unreachable", "unreachable_within_constraints", "reached"]);
+        assert_eq!(reached(&r, "guards", false).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn a_goal_the_budget_cut_off_is_an_error_without_a_budget() {
+        let r = report(&["reached", "budget_exhausted"]);
+        assert!(reached(&r, "guards", false).is_err());
+        assert_eq!(reached(&r, "guards", true).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn an_unknown_status_is_an_error() {
+        assert!(reached(&report(&["maybe"]), "guards", false).is_err());
+        assert!(reached(&json!({"coverage": {}}), "guards", false).is_err());
     }
 }

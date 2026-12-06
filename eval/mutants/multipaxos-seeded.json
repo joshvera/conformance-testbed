@@ -1,0 +1,129 @@
+{
+  "protocol": "multipaxos",
+  "tool": "cargo xtask mutants (hand-seeded)",
+  "source_commit": "112975be879dfc9f3edac6756abf7af341e54779",
+  "file": "crates/consensus/src/multipaxos.rs",
+  "mutants": [
+    {
+      "id": "multipaxos-seeded-prepare-on-equal",
+      "name": "prepare-on-equal: a replica answers a prepare in the ballot it already knows",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "if m.bal <= self.bal_max_known {",
+        "to": "if m.bal < self.bal_max_known {"
+      }
+    },
+    {
+      "id": "multipaxos-seeded-prepare-keeps-accepting",
+      "name": "prepare-keeps-accepting: a new ballot leaves accepting slots accepting instead of preparing them again",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "            if inst.status == Status::Accepting {\n                inst.status = Status::Preparing;",
+        "to": "            if false {\n                inst.status = Status::Preparing;"
+      }
+    },
+    {
+      "id": "multipaxos-seeded-prepare-minority",
+      "name": "prepare-minority: a leader's ballot is prepared once any reply arrives",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "if prs.len() < self.majority {",
+        "to": "if prs.is_empty() {"
+      }
+    },
+    {
+      "id": "multipaxos-seeded-peak-lowest-vote",
+      "name": "peak-lowest-vote: a new leader re-proposes the lowest-ballot vote it hears of, not the highest",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": ".max_by_key(|v| v.bal)",
+        "to": ".min_by_key(|v| v.bal)"
+      }
+    },
+    {
+      "id": "multipaxos-seeded-forget-voted-slot",
+      "name": "forget-voted-slot: a new leader doesn't re-propose an empty slot that a reply voted in",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "|| (inst.status == Status::Empty && peak.is_some());",
+        "to": ";"
+      }
+    },
+    {
+      "id": "multipaxos-seeded-propose-unprepared",
+      "name": "propose-unprepared: a leader takes a request before its ballot is prepared",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n            return None;\n        }\n        let i",
+        "to": "        if self.leader.as_ref() != Some(&self.id) {\n            return None;\n        }\n        let i"
+      }
+    },
+    {
+      "id": "multipaxos-seeded-propose-duplicate",
+      "name": "propose-duplicate: a leader proposes a pending command that is already in a slot",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": ".find(|c| !self.insts.iter().any(|i| i.cmd.as_ref() == Some(c)))?",
+        "to": ".next()?"
+      }
+    },
+    {
+      "id": "multipaxos-seeded-accept-below-known",
+      "name": "accept-below-known: a replica votes for an accept in a ballot below one it knows",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "if m.bal < self.bal_max_known || m.bal <= voted {",
+        "to": "if m.bal <= voted {"
+      }
+    },
+    {
+      "id": "multipaxos-seeded-commit-minority",
+      "name": "commit-minority: a leader commits a slot once any replica accepted it",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "if votes < self.majority {",
+        "to": "if votes == 0 {"
+      }
+    },
+    {
+      "id": "multipaxos-seeded-ack-new-value",
+      "name": "ack-new-value: the client is told the value after its command, not before",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "        let before = self.kvalue.clone();\n        if let Some(w) = cmd.as_ref().and_then(Command::writes) {\n            self.kvalue = Some(w);\n        }",
+        "to": "        if let Some(w) = cmd.as_ref().and_then(Command::writes) {\n            self.kvalue = Some(w);\n        }\n        let before = self.kvalue.clone();"
+      }
+    },
+    {
+      "id": "multipaxos-seeded-refuse-later-notice",
+      "name": "refuse-later-notice: a follower refuses the commit notice of any slot after the first (a refusal the model forbids)",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "if !notices.contains(&notice) {",
+        "to": "if !notices.contains(&notice) || s > 1 {"
+      }
+    }
+  ]
+}

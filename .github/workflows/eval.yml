@@ -1,0 +1,181 @@
+# The evidence program, run 3a (eval/RULE.md): `cargo xtask eval` on GitHub's runners.
+#
+# Dispatch with stage=measure first (clean implementation: freezes each family's witnesses and
+# times the default tier), commit what it uploads to eval/, then dispatch stage=run (every
+# mutant of the frozen sets, sharded), commit eval/runs/, and run `cargo xtask eval report`.
+# Both stages read the spock build at `spock_ref`; the rule's numbers hold only for one build.
+#
+# From a branch, where a dispatch can't reach it: a push that changes eval/dispatch.json
+# ({"stage": ..., "spock_ref": ..., "raft_ref": ...}) starts the same run.
+name: Eval
+
+on:
+  push:
+    branches-ignore: [main]
+    paths: [eval/dispatch.json]
+  workflow_dispatch:
+    inputs:
+      stage:
+        type: choice
+        options: [measure, run, seeded]
+        default: run
+      spock_ref:
+        description: joshvera/spock commit to build
+        default: 29aafd168ecec03ec38676c3f18f161478192969
+      raft_ref:
+        description: joshvera/raft-vote-testbed ref
+        default: main
+
+env:
+  CARGO_TERM_COLOR: never
+
+jobs:
+  config:
+    runs-on: ubuntu-24.04
+    outputs:
+      stage: ${{ steps.c.outputs.stage }}
+      spock_ref: ${{ steps.c.outputs.spock_ref }}
+      raft_ref: ${{ steps.c.outputs.raft_ref }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        env:
+          STAGE: ${{ inputs.stage }}
+          SPOCK_REF: ${{ inputs.spock_ref }}
+          RAFT_REF: ${{ inputs.raft_ref }}
+        run: |
+          if [ -z "$STAGE" ]; then
+            STAGE=$(jq -r .stage eval/dispatch.json)
+            SPOCK_REF=$(jq -r .spock_ref eval/dispatch.json)
+            RAFT_REF=$(jq -r .raft_ref eval/dispatch.json)
+          fi
+          case "$STAGE" in measure|run|seeded) ;; *) echo "unknown stage $STAGE"; exit 1;; esac
+          { echo "stage=$STAGE"; echo "spock_ref=$SPOCK_REF"; echo "raft_ref=$RAFT_REF"; } >> "$GITHUB_OUTPUT"
+
+  spock:
+    needs: config
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: joshvera/spock
+          ref: ${{ needs.config.outputs.spock_ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: spock-${{ needs.config.outputs.spock_ref }}
+      - run: cargo build --release --locked -p spock-cli
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spock
+          path: target/release/spock
+          retention-days: 7
+
+  measure:
+    if: needs.config.outputs.stage == 'measure'
+    needs: [config, spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        protocol: [paxos, multipaxos, raft]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: conformance-testbed
+      - uses: actions/checkout@v4
+        with:
+          repository: joshvera/raft-vote-testbed
+          ref: ${{ needs.config.outputs.raft_ref }}
+          path: raft-vote-testbed
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/download-artifact@v4
+        with:
+          name: spock
+          path: bin
+      - run: chmod +x bin/spock && echo "SPOCK_BIN=$PWD/bin/spock" >> "$GITHUB_ENV"
+      - working-directory: conformance-testbed
+        run: cargo xtask eval measure ${{ matrix.protocol }} --raft-root ../raft-vote-testbed
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: measure-${{ matrix.protocol }}
+          path: |
+            conformance-testbed/eval/measure
+            conformance-testbed/eval/witnesses
+
+  run:
+    if: needs.config.outputs.stage == 'run' || needs.config.outputs.stage == 'seeded'
+    needs: [config, spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { protocol: paxos, shard: "1/4" }
+          - { protocol: paxos, shard: "2/4" }
+          - { protocol: paxos, shard: "3/4" }
+          - { protocol: paxos, shard: "4/4" }
+          - { protocol: raft, shard: "1/8" }
+          - { protocol: raft, shard: "2/8" }
+          - { protocol: raft, shard: "3/8" }
+          - { protocol: raft, shard: "4/8" }
+          - { protocol: raft, shard: "5/8" }
+          - { protocol: raft, shard: "6/8" }
+          - { protocol: raft, shard: "7/8" }
+          - { protocol: raft, shard: "8/8" }
+          - { protocol: multipaxos, shard: "1/26" }
+          - { protocol: multipaxos, shard: "2/26" }
+          - { protocol: multipaxos, shard: "3/26" }
+          - { protocol: multipaxos, shard: "4/26" }
+          - { protocol: multipaxos, shard: "5/26" }
+          - { protocol: multipaxos, shard: "6/26" }
+          - { protocol: multipaxos, shard: "7/26" }
+          - { protocol: multipaxos, shard: "8/26" }
+          - { protocol: multipaxos, shard: "9/26" }
+          - { protocol: multipaxos, shard: "10/26" }
+          - { protocol: multipaxos, shard: "11/26" }
+          - { protocol: multipaxos, shard: "12/26" }
+          - { protocol: multipaxos, shard: "13/26" }
+          - { protocol: multipaxos, shard: "14/26" }
+          - { protocol: multipaxos, shard: "15/26" }
+          - { protocol: multipaxos, shard: "16/26" }
+          - { protocol: multipaxos, shard: "17/26" }
+          - { protocol: multipaxos, shard: "18/26" }
+          - { protocol: multipaxos, shard: "19/26" }
+          - { protocol: multipaxos, shard: "20/26" }
+          - { protocol: multipaxos, shard: "21/26" }
+          - { protocol: multipaxos, shard: "22/26" }
+          - { protocol: multipaxos, shard: "23/26" }
+          - { protocol: multipaxos, shard: "24/26" }
+          - { protocol: multipaxos, shard: "25/26" }
+          - { protocol: multipaxos, shard: "26/26" }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: conformance-testbed
+      - uses: actions/checkout@v4
+        with:
+          repository: joshvera/raft-vote-testbed
+          ref: ${{ needs.config.outputs.raft_ref }}
+          path: raft-vote-testbed
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/download-artifact@v4
+        with:
+          name: spock
+          path: bin
+      - run: chmod +x bin/spock && echo "SPOCK_BIN=$PWD/bin/spock" >> "$GITHUB_ENV"
+      - working-directory: conformance-testbed
+        run: >-
+          cargo xtask eval run ${{ matrix.protocol }} --raft-root ../raft-vote-testbed
+          --set ${{ needs.config.outputs.stage == 'seeded' && 'seeded' || 'machine' }}
+          --shard ${{ matrix.shard }}
+      - if: always()
+        run: echo "SHARD=$(echo '${{ matrix.shard }}' | tr / of)" >> "$GITHUB_ENV"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runs-${{ matrix.protocol }}-${{ env.SHARD }}
+          path: conformance-testbed/eval/runs

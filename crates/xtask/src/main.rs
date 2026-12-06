@@ -11,6 +11,7 @@
 //! driver's refusals test, and prints the refusal arms' metrics (see `refusals.rs`). With
 //! `--fold` it only folds the records already in `target/refusals`.
 
+mod eval;
 mod refusals;
 
 use std::path::{Path, PathBuf};
@@ -207,7 +208,6 @@ const MULTIPAXOS_TIERS: &[(&str, &str)] = &[
         "guards + writes, strict",
         "every_write_witness_conforms_strictly",
     ),
-    ("+ values, strict", "every_value_witness_conforms_strictly"),
     (
         "writes at 3 ballots",
         "every_write_witness_conforms_strictly_at_three_ballots",
@@ -471,33 +471,40 @@ fn median(mut xs: Vec<f64>) -> f64 {
     }
 }
 
+/// Runs a driver's ignored `shrink_walks` test with `env`, and reads the records it wrote.
+fn shrink_walks(package: &str, out: &Path, env: &[(&str, String)]) -> Vec<serde_json::Value> {
+    let status = Command::new(env!("CARGO"))
+        .args(["test", "--quiet", "-p", package, "--test", "replay"])
+        .args(["--", "--ignored", "--exact", "shrink_walks", "--nocapture"])
+        .env("SHRINK_OUT", out)
+        .envs(env.iter().map(|(k, v)| (*k, v)))
+        .current_dir(root())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .expect("run cargo test");
+    assert!(status.success(), "shrink_walks failed to run");
+    let text = std::fs::read_to_string(out).expect("read the records");
+    text.lines()
+        .map(|l| serde_json::from_str(l).expect("a JSON record"))
+        .collect()
+}
+
 /// `cargo xtask shrink`: per mutant, the walk tier's verdict and each variant's shrinking.
-fn shrink(protocol: &Protocol, name: &str, only: &[String]) -> ExitCode {
+/// With `--pin`, each bug is also shrunk once with `best` and pinned under
+/// `target/shrink/PROTOCOL/pins/MUTANT/` ([`harness::pin`]).
+fn shrink(protocol: &Protocol, name: &str, only: &[String], pin: bool) -> ExitCode {
     let dir = root().join("target/shrink").join(name);
     std::fs::create_dir_all(&dir).expect("create target/shrink");
-    let run = |out: &Path| {
-        let status = Command::new(env!("CARGO"))
-            .args([
-                "test",
-                "--quiet",
-                "-p",
-                protocol.package,
-                "--test",
-                "replay",
-            ])
-            .args(["--", "--ignored", "--exact", "shrink_walks", "--nocapture"])
-            .env("SHRINK_OUT", out)
-            .current_dir(root())
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .status()
-            .expect("run cargo test");
-        assert!(status.success(), "shrink_walks failed to run");
-        let text = std::fs::read_to_string(out).expect("read the records");
-        text.lines()
-            .map(|l| serde_json::from_str(l).expect("a JSON record"))
-            .collect::<Vec<serde_json::Value>>()
+    let pins = |mutant: &str| -> Vec<(&str, String)> {
+        if pin {
+            let d = dir.join("pins").join(mutant);
+            vec![("SHRINK_PINS", d.to_string_lossy().to_string())]
+        } else {
+            vec![]
+        }
     };
+    let run = |out: &Path, env: &[(&str, String)]| shrink_walks(protocol.package, out, env);
     let shortest = |out: &Path| -> String {
         let status = Command::new(env!("CARGO"))
             .args([
@@ -528,7 +535,7 @@ fn shrink(protocol: &Protocol, name: &str, only: &[String]) -> ExitCode {
             .as_u64()
             .map_or_else(|| format!("none up to {}", r["max"]), |n| n.to_string())
     };
-    let base = run(&dir.join("none.jsonl"));
+    let base = run(&dir.join("none.jsonl"), &[]);
     let false_alarms = base
         .iter()
         .filter(|r| r["kind"] == "walk" && !r["signature"].is_null())
@@ -538,9 +545,10 @@ fn shrink(protocol: &Protocol, name: &str, only: &[String]) -> ExitCode {
         base.len()
     );
     println!(
-        "| mutant | walks failing | variant | walk | truncated | shrunk (median, min-max) | shortest | candidates | trace calls | seconds | other bug rejected | passing neighbour |"
+        "| mutant | walks failing | variant | walk | truncated | shrunk (median, min-max) | distinct cases | shortest | candidates | trace calls | seconds | other bug rejected | passing neighbour |"
     );
-    println!("|---|---|---|---|---|---|---|---|---|---|---|---|");
+    println!("|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+    let mut pinned = vec![];
     let (mut caught, mut total) = (0, 0);
     for m in protocol.mutants {
         if !only.is_empty() && !only.iter().any(|n| n == m.name) {
@@ -549,7 +557,7 @@ fn shrink(protocol: &Protocol, name: &str, only: &[String]) -> ExitCode {
         total += 1;
         let (records, least) = {
             let _restore = mutate(m);
-            let records = run(&dir.join(format!("{}.jsonl", m.name)));
+            let records = run(&dir.join(format!("{}.jsonl", m.name)), &pins(m.name));
             let least = if protocol.shortest {
                 shortest(&dir.join(format!("{}.shortest.jsonl", m.name)))
             } else {
@@ -557,12 +565,40 @@ fn shrink(protocol: &Protocol, name: &str, only: &[String]) -> ExitCode {
             };
             (records, least)
         };
+        for r in records.iter().filter(|r| r["kind"] == "pin") {
+            pinned.push(match r["error"].as_str() {
+                Some(e) => format!("{}: seed {}: error: {e}", m.name, r["seed"]),
+                None => format!(
+                    "{}: seed {}: {} inputs, {}/{} ({})",
+                    m.name,
+                    r["seed"],
+                    r["length"],
+                    r["pin"]["dir"].as_str().unwrap_or_default(),
+                    r["pin"]["hash"].as_str().unwrap_or_default(),
+                    r["pin"]["files"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .map(|f| format!(
+                            "{} {}",
+                            f["file"]
+                                .as_str()
+                                .unwrap_or_default()
+                                .split_once('.')
+                                .map_or("", |x| x.1),
+                            f["wrote"].as_str().unwrap_or_default()
+                        ))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+            });
+        }
         let walks: Vec<_> = records.iter().filter(|r| r["kind"] == "walk").collect();
         let failing = walks.iter().filter(|r| !r["signature"].is_null()).count();
         caught += usize::from(failing > 0);
         if failing == 0 {
             println!(
-                "| {} | 0 of {} | | | | | {least} | | | | | |",
+                "| {} | 0 of {} | | | | | | {least} | | | | | |",
                 m.name,
                 walks.len()
             );
@@ -594,8 +630,14 @@ fn shrink(protocol: &Protocol, name: &str, only: &[String]) -> ExitCode {
                 .filter_map(|r| r["stats"]["other_bug"].as_u64())
                 .sum();
             let pass = rs.iter().filter(|r| !r["pass"].is_null()).count();
+            // Canonical repros (TSTL's measure): how many different texts the cases shrank to.
+            let distinct = rs
+                .iter()
+                .map(|r| r["case"].to_string())
+                .collect::<std::collections::BTreeSet<_>>()
+                .len();
             println!(
-                "| {} | {failing} of {} | {v}{} | {} | {} | {} ({}-{}) | {least} | {} | {} | {:.1} | {other} | {pass} of {} |",
+                "| {} | {failing} of {} | {v}{} | {} | {} | {} ({}-{}) | {distinct} | {least} | {} | {} | {:.1} | {other} | {pass} of {} |",
                 m.name,
                 walks.len(),
                 if errors > 0 {
@@ -616,87 +658,356 @@ fn shrink(protocol: &Protocol, name: &str, only: &[String]) -> ExitCode {
         }
     }
     println!("\nwalks: {caught} of {total} mutants caught");
+    if pin {
+        println!("\npinned under {}:", dir.join("pins").display());
+        for p in pinned {
+            println!("- {p}");
+        }
+    }
     ExitCode::SUCCESS
 }
 
+/// The walk settings a protocol's golden pins are found with: the seeds tried for each
+/// mutant (the first failing walk is pinned), and the probing.
+fn golden_settings(name: &str) -> Vec<(&'static str, String)> {
+    let (seeds, probe_every) = match name {
+        "paxos" => ("1..11", "3"),
+        // Strict probes over Multi-Paxos's 144 inputs cost about 30 s a state probed, so
+        // probe only the first and last states.
+        "multipaxos" => ("1..4", "1000"),
+        _ => ("1..21", "1"),
+    };
+    vec![
+        ("SHRINK_SEEDS", seeds.to_string()),
+        ("SHRINK_PROBE_EVERY", probe_every.to_string()),
+        ("SHRINK_STRICT", "1".to_string()),
+        ("SHRINK_STEPS", "60".to_string()),
+        ("SHRINK_VARIANTS", String::new()),
+        ("SHRINK_PIN_MAX", "1".to_string()),
+    ]
+}
+
+/// `cargo xtask pin PROTOCOL`: walks the model against the implementation as it is (no
+/// mutant), and pins each bug it finds, shrunk with `best`, under the driver's `pins/`, to be
+/// committed with the fix. `SHRINK_*` in the environment override the golden settings.
+fn pin(protocol: &Protocol, name: &str) -> ExitCode {
+    let dir = root().join("crates/drivers").join(name).join("pins");
+    let scratch = root().join("target/shrink").join(name);
+    std::fs::create_dir_all(&scratch).expect("create target/shrink");
+    let mut env: Vec<(&str, String)> = golden_settings(name)
+        .into_iter()
+        .filter(|(k, _)| *k != "SHRINK_PIN_MAX" && std::env::var_os(k).is_none())
+        .collect();
+    env.push(("SHRINK_PINS", dir.to_string_lossy().to_string()));
+    let records = shrink_walks(protocol.package, &scratch.join("pin.jsonl"), &env);
+    let walks = records.iter().filter(|r| r["kind"] == "walk").count();
+    let failing = records
+        .iter()
+        .filter(|r| r["kind"] == "walk" && !r["signature"].is_null())
+        .count();
+    println!("{failing} of {walks} walks fail");
+    let mut errors = 0;
+    for r in records.iter().filter(|r| r["kind"] == "pin") {
+        match r["error"].as_str() {
+            Some(e) => {
+                errors += 1;
+                println!("- seed {}: error: {e}", r["seed"]);
+            }
+            None => println!(
+                "- seed {}: {} inputs, {}/{}: {}",
+                r["seed"],
+                r["length"],
+                r["pin"]["dir"].as_str().unwrap_or_default(),
+                r["pin"]["hash"].as_str().unwrap_or_default(),
+                r["pin"]["files"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|f| f["wrote"].as_str().unwrap_or_default().to_string())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        }
+    }
+    if errors > 0 {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
+/// Every file under `dir`, by path relative to it, with its bytes.
+fn files(dir: &Path) -> std::collections::BTreeMap<PathBuf, Vec<u8>> {
+    let mut out = std::collections::BTreeMap::new();
+    let mut dirs = vec![dir.to_path_buf()];
+    while let Some(d) = dirs.pop() {
+        for entry in std::fs::read_dir(&d).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                dirs.push(path);
+            } else {
+                let bytes = std::fs::read(&path).expect("read a pin");
+                out.insert(path.strip_prefix(dir).unwrap().to_path_buf(), bytes);
+            }
+        }
+    }
+    out
+}
+
+/// `cargo xtask golden [write|check]`: one pinned case per mutant under
+/// `crates/xtask/golden/PROTOCOL/MUTANT/`, a test of the shrinker.
+///
+/// `write` seeds each mutant, walks with [`golden_settings`], and pins the first failing walk's
+/// bug, shrunk with `best`, never overwriting a file. `check` seeds each mutant that has a
+/// golden pin and checks two things: the pin's case still fails with its read's signature and
+/// its passing input passes (`pinned_cases_show_their_bug`), and shrinking the same walk again
+/// (the seed in the read) writes the same files, byte for byte. Without mutants the golden pins
+/// are regression cases that must pass (`golden_pins_pass`, in `cargo test`).
+fn golden(protocol: &Protocol, name: &str, write: bool, only: &[String]) -> ExitCode {
+    let golden = root().join("crates/xtask/golden").join(name);
+    let scratch = root().join("target/golden").join(name);
+    let _ = std::fs::remove_dir_all(&scratch);
+    std::fs::create_dir_all(&scratch).expect("create target/golden");
+    let mut failures = 0;
+    for m in protocol.mutants {
+        if !only.is_empty() && !only.iter().any(|n| n == m.name) {
+            continue;
+        }
+        let dir = golden.join(m.name);
+        let started = std::time::Instant::now();
+        if write {
+            let _restore = mutate(m);
+            let mut env = golden_settings(name);
+            env.push(("SHRINK_PINS", dir.to_string_lossy().to_string()));
+            let records = shrink_walks(
+                protocol.package,
+                &scratch.join(format!("{}.jsonl", m.name)),
+                &env,
+            );
+            let pins: Vec<_> = records.iter().filter(|r| r["kind"] == "pin").collect();
+            match pins.first() {
+                None => println!("{}: no failing walk, no golden pin", m.name),
+                Some(r) if !r["error"].is_null() => {
+                    failures += 1;
+                    println!("{}: error: {}", m.name, r["error"]);
+                }
+                Some(r) => println!(
+                    "{}: seed {}, {} inputs: {}/{} {} ({:.0} s)",
+                    m.name,
+                    r["seed"],
+                    r["length"],
+                    r["pin"]["dir"].as_str().unwrap_or_default(),
+                    r["pin"]["hash"].as_str().unwrap_or_default(),
+                    r["pin"]["files"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .map(|f| f["wrote"].as_str().unwrap_or_default().to_string())
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                    started.elapsed().as_secs_f64()
+                ),
+            }
+            continue;
+        }
+        let expected = files(&dir);
+        let Some(seed) = expected
+            .iter()
+            .filter(|(p, _)| p.to_string_lossy().ends_with(".read.json"))
+            .filter_map(|(_, b)| serde_json::from_slice::<serde_json::Value>(b).ok())
+            .find_map(|r| r["found"]["seed"].as_u64())
+        else {
+            println!("{}: no golden pin", m.name);
+            continue;
+        };
+        let _restore = mutate(m);
+        // The pin still shows the bug, and its passing input passes.
+        let out = Command::new(env!("CARGO"))
+            .args([
+                "test",
+                "--quiet",
+                "-p",
+                protocol.package,
+                "--test",
+                "replay",
+            ])
+            .args([
+                "--",
+                "--ignored",
+                "--exact",
+                "pinned_cases_show_their_bug",
+                "--nocapture",
+            ])
+            .env("SHRINK_PINS", &dir)
+            .current_dir(root())
+            .output()
+            .expect("run cargo test");
+        let replays = out.status.success();
+        // Shrinking the same walk again pins the same files.
+        let again = scratch.join(m.name);
+        let mut env = golden_settings(name);
+        env.retain(|(k, _)| *k != "SHRINK_SEEDS");
+        env.push(("SHRINK_SEEDS", format!("{seed}..{}", seed + 1)));
+        env.push(("SHRINK_PINS", again.to_string_lossy().to_string()));
+        shrink_walks(
+            protocol.package,
+            &scratch.join(format!("{}.jsonl", m.name)),
+            &env,
+        );
+        let got = files(&again);
+        let same = got == expected;
+        let ok = replays && same;
+        failures += usize::from(!ok);
+        println!(
+            "{}: {} ({:.0} s){}{}",
+            m.name,
+            if ok { "ok" } else { "FAIL" },
+            started.elapsed().as_secs_f64(),
+            if replays {
+                String::new()
+            } else {
+                format!(
+                    "; the pin doesn't replay as its read says:\n{}",
+                    String::from_utf8_lossy(&out.stderr)
+                )
+            },
+            if same {
+                String::new()
+            } else {
+                let differ: Vec<String> = expected
+                    .keys()
+                    .chain(got.keys())
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .into_iter()
+                    .filter(|k| expected.get(*k) != got.get(*k))
+                    .map(|k| k.display().to_string())
+                    .collect();
+                format!(
+                    "; shrinking again pins other files: {} (new ones in {})",
+                    differ.join(", "),
+                    again.display()
+                )
+            }
+        );
+    }
+    if failures > 0 {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
+/// A protocol by name (Paxos when none).
+fn protocol(name: Option<&str>) -> Option<(Protocol, &'static str)> {
+    Some(match name {
+        None | Some("paxos") => (
+            Protocol {
+                package: "paxos-driver",
+                mutants: PAXOS_MUTANTS,
+                tiers: PAXOS_TIERS,
+                shortest: false,
+            },
+            "paxos",
+        ),
+        Some("multipaxos") => (
+            Protocol {
+                package: "multipaxos-driver",
+                mutants: MULTIPAXOS_MUTANTS,
+                tiers: MULTIPAXOS_TIERS,
+                shortest: false,
+            },
+            "multipaxos",
+        ),
+        Some("inbox") => (
+            Protocol {
+                package: "inbox-driver",
+                mutants: INBOX_MUTANTS,
+                tiers: INBOX_TIERS,
+                shortest: false,
+            },
+            "inbox",
+        ),
+        Some("ring") => (
+            Protocol {
+                package: "ring-driver",
+                mutants: RING_MUTANTS,
+                tiers: RING_TIERS,
+                shortest: false,
+            },
+            "ring",
+        ),
+        Some("memref") => (
+            Protocol {
+                package: "memref-driver",
+                mutants: MEMREF_MUTANTS,
+                tiers: BENCH_TIERS,
+                shortest: true,
+            },
+            "memref",
+        ),
+        Some("unrelated") => (
+            Protocol {
+                package: "unrelated-driver",
+                mutants: UNRELATED_MUTANTS,
+                tiers: BENCH_TIERS,
+                shortest: true,
+            },
+            "unrelated",
+        ),
+        Some("circbuf") => (
+            Protocol {
+                package: "circbuf-driver",
+                mutants: CIRCBUF_MUTANTS,
+                tiers: BENCH_TIERS,
+                shortest: true,
+            },
+            "circbuf",
+        ),
+        _ => return None,
+    })
+}
+
+const USAGE: &str = "usage: cargo xtask shrink [--pin] [PROTOCOL [MUTANT...]]
+       cargo xtask golden [write|check] [PROTOCOL [MUTANT...]]
+       cargo xtask pin PROTOCOL
+       cargo xtask refusals
+       cargo xtask mutants [PROTOCOL [MUTANT...]]
+PROTOCOL: paxos|multipaxos|inbox|ring|circbuf|memref|unrelated";
+
 fn main() -> ExitCode {
+    if std::env::args().nth(1).as_deref() == Some("eval") {
+        return eval::main();
+    }
     if std::env::args().nth(1).as_deref() == Some("refusals") {
         return refusals::main();
     }
-    if std::env::args().nth(1).as_deref() == Some("shrink") {
-        let (protocol, name) = match std::env::args().nth(2).as_deref() {
-            None | Some("paxos") => (
-                Protocol {
-                    package: "paxos-driver",
-                    mutants: PAXOS_MUTANTS,
-                    tiers: PAXOS_TIERS,
-                    shortest: false,
-                },
-                "paxos",
-            ),
-            Some("multipaxos") => (
-                Protocol {
-                    package: "multipaxos-driver",
-                    mutants: MULTIPAXOS_MUTANTS,
-                    tiers: MULTIPAXOS_TIERS,
-                    shortest: false,
-                },
-                "multipaxos",
-            ),
-            Some("inbox") => (
-                Protocol {
-                    package: "inbox-driver",
-                    mutants: INBOX_MUTANTS,
-                    tiers: INBOX_TIERS,
-                    shortest: false,
-                },
-                "inbox",
-            ),
-            Some("ring") => (
-                Protocol {
-                    package: "ring-driver",
-                    mutants: RING_MUTANTS,
-                    tiers: RING_TIERS,
-                    shortest: false,
-                },
-                "ring",
-            ),
-            Some("memref") => (
-                Protocol {
-                    package: "memref-driver",
-                    mutants: MEMREF_MUTANTS,
-                    tiers: BENCH_TIERS,
-                    shortest: true,
-                },
-                "memref",
-            ),
-            Some("unrelated") => (
-                Protocol {
-                    package: "unrelated-driver",
-                    mutants: UNRELATED_MUTANTS,
-                    tiers: BENCH_TIERS,
-                    shortest: true,
-                },
-                "unrelated",
-            ),
-            Some("circbuf") => (
-                Protocol {
-                    package: "circbuf-driver",
-                    mutants: CIRCBUF_MUTANTS,
-                    tiers: BENCH_TIERS,
-                    shortest: true,
-                },
-                "circbuf",
-            ),
-            Some(other) => {
-                eprintln!(
-                    "unknown protocol {other}; usage: cargo xtask shrink [paxos|multipaxos|inbox|ring|circbuf|memref|unrelated [MUTANT...]]"
-                );
-                return ExitCode::from(2);
-            }
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if let Some("shrink" | "golden" | "pin") = args.first().map(String::as_str) {
+        let pin = args.iter().any(|a| a == "--pin");
+        let mut rest: Vec<&str> = args[1..]
+            .iter()
+            .map(String::as_str)
+            .filter(|a| *a != "--pin")
+            .collect();
+        let golden = args[0] == "golden";
+        let mode = if golden && matches!(rest.first(), Some(&"write" | &"check")) {
+            rest.remove(0)
+        } else {
+            "check"
         };
-        let only: Vec<String> = std::env::args().skip(3).collect();
-        return shrink(&protocol, name, &only);
+        let Some((protocol, name)) = protocol(rest.first().copied()) else {
+            eprintln!("{USAGE}");
+            return ExitCode::from(2);
+        };
+        let only: Vec<String> = rest.iter().skip(1).map(|s| s.to_string()).collect();
+        if args[0] == "pin" {
+            return self::pin(&protocol, name);
+        }
+        return if golden {
+            self::golden(&protocol, name, mode == "write", &only)
+        } else {
+            shrink(&protocol, name, &only, pin)
+        };
     }
     let protocol = match (
         std::env::args().nth(1).as_deref(),

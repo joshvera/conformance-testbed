@@ -1,0 +1,408 @@
+{
+  "protocol": "paxos",
+  "tool": "cargo-mutants 27.1.0",
+  "source_commit": "112975be879dfc9f3edac6756abf7af341e54779",
+  "file": "crates/consensus/src/paxos.rs",
+  "mutants": [
+    {
+      "id": "paxos-000",
+      "name": "crates/consensus/src/paxos.rs:12:26: delete -",
+      "genre": "UnaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ delete -\n@@ -4,17 +4,17 @@\n //!\n //! `-1` stands for \"no ballot\", as in the spec.\n \n use std::collections::BTreeSet;\n \n pub type Ballot = i64;\n \n /// A ballot an acceptor joined or voted in, or `NONE`.\n-pub const NONE: Ballot = -1;\n+pub const NONE: Ballot =  /* ~ changed by cargo-mutants ~ */1;\n \n /// Phase 1b: an acceptor's promise in ballot `bal`, with its last vote.\n #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]\n pub struct Promise<A, V> {\n     pub acc: A,\n     pub bal: Ballot,\n     pub mbal: Ballot,\n     pub mval: Option<V>,\n"
+      }
+    },
+    {
+      "id": "paxos-001",
+      "name": "crates/consensus/src/paxos.rs:58:9: replace Acceptor<A, V>::max_bal -> Ballot with Default::default()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace Acceptor<A, V>::max_bal -> Ballot with Default::default()\n@@ -50,17 +50,17 @@\n             max_bal: NONE,\n             max_vbal: NONE,\n             max_val: None,\n         }\n     }\n \n     /// The highest ballot this acceptor joined.\n     pub fn max_bal(&self) -> Ballot {\n-        self.max_bal\n+        Default::default() /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The ballot of this acceptor's last vote, or `NONE`.\n     pub fn max_vbal(&self) -> Ballot {\n         self.max_vbal\n     }\n \n     /// The value of this acceptor's last vote.\n"
+      }
+    },
+    {
+      "id": "paxos-002",
+      "name": "crates/consensus/src/paxos.rs:63:9: replace Acceptor<A, V>::max_vbal -> Ballot with Default::default()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace Acceptor<A, V>::max_vbal -> Ballot with Default::default()\n@@ -55,17 +55,17 @@\n \n     /// The highest ballot this acceptor joined.\n     pub fn max_bal(&self) -> Ballot {\n         self.max_bal\n     }\n \n     /// The ballot of this acceptor's last vote, or `NONE`.\n     pub fn max_vbal(&self) -> Ballot {\n-        self.max_vbal\n+        Default::default() /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The value of this acceptor's last vote.\n     pub fn max_val(&self) -> Option<&V> {\n         self.max_val.as_ref()\n     }\n \n     /// Phase 1b: join ballot `bal` if it is higher than any joined, promising with the last\n"
+      }
+    },
+    {
+      "id": "paxos-003",
+      "name": "crates/consensus/src/paxos.rs:68:9: replace Acceptor<A, V>::max_val -> Option<&V> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace Acceptor<A, V>::max_val -> Option<&V> with None\n@@ -60,17 +60,17 @@\n \n     /// The ballot of this acceptor's last vote, or `NONE`.\n     pub fn max_vbal(&self) -> Ballot {\n         self.max_vbal\n     }\n \n     /// The value of this acceptor's last vote.\n     pub fn max_val(&self) -> Option<&V> {\n-        self.max_val.as_ref()\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Phase 1b: join ballot `bal` if it is higher than any joined, promising with the last\n     /// vote. `None` refuses.\n     pub fn on_prepare(&mut self, bal: Ballot) -> Option<Promise<A, V>> {\n         if bal <= self.max_bal {\n             return None;\n         }\n"
+      }
+    },
+    {
+      "id": "paxos-004",
+      "name": "crates/consensus/src/paxos.rs:68:9: replace Acceptor<A, V>::max_val -> Option<&V> with Some(Box::leak(Box::new(Default::default())))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace Acceptor<A, V>::max_val -> Option<&V> with Some(Box::leak(Box::new(Default::default())))\n@@ -60,17 +60,17 @@\n \n     /// The ballot of this acceptor's last vote, or `NONE`.\n     pub fn max_vbal(&self) -> Ballot {\n         self.max_vbal\n     }\n \n     /// The value of this acceptor's last vote.\n     pub fn max_val(&self) -> Option<&V> {\n-        self.max_val.as_ref()\n+        Some(Box::leak(Box::new(Default::default()))) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Phase 1b: join ballot `bal` if it is higher than any joined, promising with the last\n     /// vote. `None` refuses.\n     pub fn on_prepare(&mut self, bal: Ballot) -> Option<Promise<A, V>> {\n         if bal <= self.max_bal {\n             return None;\n         }\n"
+      }
+    },
+    {
+      "id": "paxos-005",
+      "name": "crates/consensus/src/paxos.rs:74:9: replace Acceptor<A, V>::on_prepare -> Option<Promise<A, V>> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace Acceptor<A, V>::on_prepare -> Option<Promise<A, V>> with None\n@@ -66,26 +66,17 @@\n     /// The value of this acceptor's last vote.\n     pub fn max_val(&self) -> Option<&V> {\n         self.max_val.as_ref()\n     }\n \n     /// Phase 1b: join ballot `bal` if it is higher than any joined, promising with the last\n     /// vote. `None` refuses.\n     pub fn on_prepare(&mut self, bal: Ballot) -> Option<Promise<A, V>> {\n-        if bal <= self.max_bal {\n-            return None;\n-        }\n-        self.max_bal = bal;\n-        Some(Promise {\n-            acc: self.id.clone(),\n-            bal,\n-            mbal: self.max_vbal,\n-            mval: self.max_val.clone(),\n-        })\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Phase 2b: vote for `accept` unless a higher ballot was joined. `None` refuses.\n     pub fn on_accept(&mut self, accept: &Accept<V>) -> Option<Accepted<A, V>> {\n         if accept.bal < self.max_bal {\n             return None;\n         }\n         self.max_bal = accept.bal;\n"
+      }
+    },
+    {
+      "id": "paxos-006",
+      "name": "crates/consensus/src/paxos.rs:74:9: replace Acceptor<A, V>::on_prepare -> Option<Promise<A, V>> with Some(Default::default())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace Acceptor<A, V>::on_prepare -> Option<Promise<A, V>> with Some(Default::default())\n@@ -66,26 +66,17 @@\n     /// The value of this acceptor's last vote.\n     pub fn max_val(&self) -> Option<&V> {\n         self.max_val.as_ref()\n     }\n \n     /// Phase 1b: join ballot `bal` if it is higher than any joined, promising with the last\n     /// vote. `None` refuses.\n     pub fn on_prepare(&mut self, bal: Ballot) -> Option<Promise<A, V>> {\n-        if bal <= self.max_bal {\n-            return None;\n-        }\n-        self.max_bal = bal;\n-        Some(Promise {\n-            acc: self.id.clone(),\n-            bal,\n-            mbal: self.max_vbal,\n-            mval: self.max_val.clone(),\n-        })\n+        Some(Default::default()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Phase 2b: vote for `accept` unless a higher ballot was joined. `None` refuses.\n     pub fn on_accept(&mut self, accept: &Accept<V>) -> Option<Accepted<A, V>> {\n         if accept.bal < self.max_bal {\n             return None;\n         }\n         self.max_bal = accept.bal;\n"
+      }
+    },
+    {
+      "id": "paxos-007",
+      "name": "crates/consensus/src/paxos.rs:74:16: replace <= with > in Acceptor<A, V>::on_prepare",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace <= with > in Acceptor<A, V>::on_prepare\n@@ -66,17 +66,17 @@\n     /// The value of this acceptor's last vote.\n     pub fn max_val(&self) -> Option<&V> {\n         self.max_val.as_ref()\n     }\n \n     /// Phase 1b: join ballot `bal` if it is higher than any joined, promising with the last\n     /// vote. `None` refuses.\n     pub fn on_prepare(&mut self, bal: Ballot) -> Option<Promise<A, V>> {\n-        if bal <= self.max_bal {\n+        if bal > /* ~ changed by cargo-mutants ~ */ self.max_bal {\n             return None;\n         }\n         self.max_bal = bal;\n         Some(Promise {\n             acc: self.id.clone(),\n             bal,\n             mbal: self.max_vbal,\n             mval: self.max_val.clone(),\n"
+      }
+    },
+    {
+      "id": "paxos-008",
+      "name": "crates/consensus/src/paxos.rs:88:9: replace Acceptor<A, V>::on_accept -> Option<Accepted<A, V>> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace Acceptor<A, V>::on_accept -> Option<Accepted<A, V>> with None\n@@ -80,27 +80,17 @@\n             bal,\n             mbal: self.max_vbal,\n             mval: self.max_val.clone(),\n         })\n     }\n \n     /// Phase 2b: vote for `accept` unless a higher ballot was joined. `None` refuses.\n     pub fn on_accept(&mut self, accept: &Accept<V>) -> Option<Accepted<A, V>> {\n-        if accept.bal < self.max_bal {\n-            return None;\n-        }\n-        self.max_bal = accept.bal;\n-        self.max_vbal = accept.bal;\n-        self.max_val = Some(accept.val.clone());\n-        Some(Accepted {\n-            acc: self.id.clone(),\n-            bal: accept.bal,\n-            val: accept.val.clone(),\n-        })\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n /// Every majority of `acceptors`: any two share an acceptor.\n pub fn majorities<A: Ord + Clone>(acceptors: &[A]) -> Vec<BTreeSet<A>> {\n     let n = acceptors.len();\n     (0u32..1 << n)\n         .filter(|bits| (bits.count_ones() as usize) * 2 > n)\n"
+      }
+    },
+    {
+      "id": "paxos-009",
+      "name": "crates/consensus/src/paxos.rs:88:9: replace Acceptor<A, V>::on_accept -> Option<Accepted<A, V>> with Some(Default::default())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace Acceptor<A, V>::on_accept -> Option<Accepted<A, V>> with Some(Default::default())\n@@ -80,27 +80,17 @@\n             bal,\n             mbal: self.max_vbal,\n             mval: self.max_val.clone(),\n         })\n     }\n \n     /// Phase 2b: vote for `accept` unless a higher ballot was joined. `None` refuses.\n     pub fn on_accept(&mut self, accept: &Accept<V>) -> Option<Accepted<A, V>> {\n-        if accept.bal < self.max_bal {\n-            return None;\n-        }\n-        self.max_bal = accept.bal;\n-        self.max_vbal = accept.bal;\n-        self.max_val = Some(accept.val.clone());\n-        Some(Accepted {\n-            acc: self.id.clone(),\n-            bal: accept.bal,\n-            val: accept.val.clone(),\n-        })\n+        Some(Default::default()) /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n /// Every majority of `acceptors`: any two share an acceptor.\n pub fn majorities<A: Ord + Clone>(acceptors: &[A]) -> Vec<BTreeSet<A>> {\n     let n = acceptors.len();\n     (0u32..1 << n)\n         .filter(|bits| (bits.count_ones() as usize) * 2 > n)\n"
+      }
+    },
+    {
+      "id": "paxos-010",
+      "name": "crates/consensus/src/paxos.rs:88:23: replace < with == in Acceptor<A, V>::on_accept",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace < with == in Acceptor<A, V>::on_accept\n@@ -80,17 +80,17 @@\n             bal,\n             mbal: self.max_vbal,\n             mval: self.max_val.clone(),\n         })\n     }\n \n     /// Phase 2b: vote for `accept` unless a higher ballot was joined. `None` refuses.\n     pub fn on_accept(&mut self, accept: &Accept<V>) -> Option<Accepted<A, V>> {\n-        if accept.bal < self.max_bal {\n+        if accept.bal == /* ~ changed by cargo-mutants ~ */ self.max_bal {\n             return None;\n         }\n         self.max_bal = accept.bal;\n         self.max_vbal = accept.bal;\n         self.max_val = Some(accept.val.clone());\n         Some(Accepted {\n             acc: self.id.clone(),\n             bal: accept.bal,\n"
+      }
+    },
+    {
+      "id": "paxos-011",
+      "name": "crates/consensus/src/paxos.rs:88:23: replace < with > in Acceptor<A, V>::on_accept",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace < with > in Acceptor<A, V>::on_accept\n@@ -80,17 +80,17 @@\n             bal,\n             mbal: self.max_vbal,\n             mval: self.max_val.clone(),\n         })\n     }\n \n     /// Phase 2b: vote for `accept` unless a higher ballot was joined. `None` refuses.\n     pub fn on_accept(&mut self, accept: &Accept<V>) -> Option<Accepted<A, V>> {\n-        if accept.bal < self.max_bal {\n+        if accept.bal > /* ~ changed by cargo-mutants ~ */ self.max_bal {\n             return None;\n         }\n         self.max_bal = accept.bal;\n         self.max_vbal = accept.bal;\n         self.max_val = Some(accept.val.clone());\n         Some(Accepted {\n             acc: self.id.clone(),\n             bal: accept.bal,\n"
+      }
+    },
+    {
+      "id": "paxos-012",
+      "name": "crates/consensus/src/paxos.rs:88:23: replace < with <= in Acceptor<A, V>::on_accept",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace < with <= in Acceptor<A, V>::on_accept\n@@ -80,17 +80,17 @@\n             bal,\n             mbal: self.max_vbal,\n             mval: self.max_val.clone(),\n         })\n     }\n \n     /// Phase 2b: vote for `accept` unless a higher ballot was joined. `None` refuses.\n     pub fn on_accept(&mut self, accept: &Accept<V>) -> Option<Accepted<A, V>> {\n-        if accept.bal < self.max_bal {\n+        if accept.bal <= /* ~ changed by cargo-mutants ~ */ self.max_bal {\n             return None;\n         }\n         self.max_bal = accept.bal;\n         self.max_vbal = accept.bal;\n         self.max_val = Some(accept.val.clone());\n         Some(Accepted {\n             acc: self.id.clone(),\n             bal: accept.bal,\n"
+      }
+    },
+    {
+      "id": "paxos-013",
+      "name": "crates/consensus/src/paxos.rs:104:5: replace majorities -> Vec<BTreeSet<A>> with vec![]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace majorities -> Vec<BTreeSet<A>> with vec![]\n@@ -96,26 +96,17 @@\n             bal: accept.bal,\n             val: accept.val.clone(),\n         })\n     }\n }\n \n /// Every majority of `acceptors`: any two share an acceptor.\n pub fn majorities<A: Ord + Clone>(acceptors: &[A]) -> Vec<BTreeSet<A>> {\n-    let n = acceptors.len();\n-    (0u32..1 << n)\n-        .filter(|bits| (bits.count_ones() as usize) * 2 > n)\n-        .map(|bits| {\n-            (0..n)\n-                .filter(|i| bits & (1 << i) != 0)\n-                .map(|i| acceptors[i].clone())\n-                .collect()\n-        })\n-        .collect()\n+    vec![] /* ~ changed by cargo-mutants ~ */\n }\n \n /// The leaders of all ballots: a ballot's leader proposes at most once.\n #[derive(Clone, Debug)]\n pub struct Proposer<A> {\n     quorums: Vec<BTreeSet<A>>,\n     proposed: BTreeSet<Ballot>,\n }\n"
+      }
+    },
+    {
+      "id": "paxos-014",
+      "name": "crates/consensus/src/paxos.rs:104:5: replace majorities -> Vec<BTreeSet<A>> with vec![BTreeSet::new()]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace majorities -> Vec<BTreeSet<A>> with vec![BTreeSet::new()]\n@@ -96,26 +96,17 @@\n             bal: accept.bal,\n             val: accept.val.clone(),\n         })\n     }\n }\n \n /// Every majority of `acceptors`: any two share an acceptor.\n pub fn majorities<A: Ord + Clone>(acceptors: &[A]) -> Vec<BTreeSet<A>> {\n-    let n = acceptors.len();\n-    (0u32..1 << n)\n-        .filter(|bits| (bits.count_ones() as usize) * 2 > n)\n-        .map(|bits| {\n-            (0..n)\n-                .filter(|i| bits & (1 << i) != 0)\n-                .map(|i| acceptors[i].clone())\n-                .collect()\n-        })\n-        .collect()\n+    vec![BTreeSet::new()] /* ~ changed by cargo-mutants ~ */\n }\n \n /// The leaders of all ballots: a ballot's leader proposes at most once.\n #[derive(Clone, Debug)]\n pub struct Proposer<A> {\n     quorums: Vec<BTreeSet<A>>,\n     proposed: BTreeSet<Ballot>,\n }\n"
+      }
+    },
+    {
+      "id": "paxos-015",
+      "name": "crates/consensus/src/paxos.rs:104:5: replace majorities -> Vec<BTreeSet<A>> with vec![BTreeSet::from_iter([Default::default()])]",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace majorities -> Vec<BTreeSet<A>> with vec![BTreeSet::from_iter([Default::default()])]\n@@ -96,26 +96,17 @@\n             bal: accept.bal,\n             val: accept.val.clone(),\n         })\n     }\n }\n \n /// Every majority of `acceptors`: any two share an acceptor.\n pub fn majorities<A: Ord + Clone>(acceptors: &[A]) -> Vec<BTreeSet<A>> {\n-    let n = acceptors.len();\n-    (0u32..1 << n)\n-        .filter(|bits| (bits.count_ones() as usize) * 2 > n)\n-        .map(|bits| {\n-            (0..n)\n-                .filter(|i| bits & (1 << i) != 0)\n-                .map(|i| acceptors[i].clone())\n-                .collect()\n-        })\n-        .collect()\n+    vec![BTreeSet::from_iter([Default::default()])] /* ~ changed by cargo-mutants ~ */\n }\n \n /// The leaders of all ballots: a ballot's leader proposes at most once.\n #[derive(Clone, Debug)]\n pub struct Proposer<A> {\n     quorums: Vec<BTreeSet<A>>,\n     proposed: BTreeSet<Ballot>,\n }\n"
+      }
+    },
+    {
+      "id": "paxos-016",
+      "name": "crates/consensus/src/paxos.rs:105:14: replace << with >> in majorities",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace << with >> in majorities\n@@ -97,17 +97,17 @@\n             val: accept.val.clone(),\n         })\n     }\n }\n \n /// Every majority of `acceptors`: any two share an acceptor.\n pub fn majorities<A: Ord + Clone>(acceptors: &[A]) -> Vec<BTreeSet<A>> {\n     let n = acceptors.len();\n-    (0u32..1 << n)\n+    (0u32..1 >> /* ~ changed by cargo-mutants ~ */ n)\n         .filter(|bits| (bits.count_ones() as usize) * 2 > n)\n         .map(|bits| {\n             (0..n)\n                 .filter(|i| bits & (1 << i) != 0)\n                 .map(|i| acceptors[i].clone())\n                 .collect()\n         })\n         .collect()\n"
+      }
+    },
+    {
+      "id": "paxos-017",
+      "name": "crates/consensus/src/paxos.rs:106:57: replace > with == in majorities",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace > with == in majorities\n@@ -98,17 +98,17 @@\n         })\n     }\n }\n \n /// Every majority of `acceptors`: any two share an acceptor.\n pub fn majorities<A: Ord + Clone>(acceptors: &[A]) -> Vec<BTreeSet<A>> {\n     let n = acceptors.len();\n     (0u32..1 << n)\n-        .filter(|bits| (bits.count_ones() as usize) * 2 > n)\n+        .filter(|bits| (bits.count_ones() as usize) * 2 == /* ~ changed by cargo-mutants ~ */ n)\n         .map(|bits| {\n             (0..n)\n                 .filter(|i| bits & (1 << i) != 0)\n                 .map(|i| acceptors[i].clone())\n                 .collect()\n         })\n         .collect()\n }\n"
+      }
+    },
+    {
+      "id": "paxos-018",
+      "name": "crates/consensus/src/paxos.rs:106:57: replace > with < in majorities",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace > with < in majorities\n@@ -98,17 +98,17 @@\n         })\n     }\n }\n \n /// Every majority of `acceptors`: any two share an acceptor.\n pub fn majorities<A: Ord + Clone>(acceptors: &[A]) -> Vec<BTreeSet<A>> {\n     let n = acceptors.len();\n     (0u32..1 << n)\n-        .filter(|bits| (bits.count_ones() as usize) * 2 > n)\n+        .filter(|bits| (bits.count_ones() as usize) * 2 < /* ~ changed by cargo-mutants ~ */ n)\n         .map(|bits| {\n             (0..n)\n                 .filter(|i| bits & (1 << i) != 0)\n                 .map(|i| acceptors[i].clone())\n                 .collect()\n         })\n         .collect()\n }\n"
+      }
+    },
+    {
+      "id": "paxos-019",
+      "name": "crates/consensus/src/paxos.rs:106:57: replace > with >= in majorities",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace > with >= in majorities\n@@ -98,17 +98,17 @@\n         })\n     }\n }\n \n /// Every majority of `acceptors`: any two share an acceptor.\n pub fn majorities<A: Ord + Clone>(acceptors: &[A]) -> Vec<BTreeSet<A>> {\n     let n = acceptors.len();\n     (0u32..1 << n)\n-        .filter(|bits| (bits.count_ones() as usize) * 2 > n)\n+        .filter(|bits| (bits.count_ones() as usize) * 2 >= /* ~ changed by cargo-mutants ~ */ n)\n         .map(|bits| {\n             (0..n)\n                 .filter(|i| bits & (1 << i) != 0)\n                 .map(|i| acceptors[i].clone())\n                 .collect()\n         })\n         .collect()\n }\n"
+      }
+    },
+    {
+      "id": "paxos-020",
+      "name": "crates/consensus/src/paxos.rs:106:53: replace * with + in majorities",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace * with + in majorities\n@@ -98,17 +98,17 @@\n         })\n     }\n }\n \n /// Every majority of `acceptors`: any two share an acceptor.\n pub fn majorities<A: Ord + Clone>(acceptors: &[A]) -> Vec<BTreeSet<A>> {\n     let n = acceptors.len();\n     (0u32..1 << n)\n-        .filter(|bits| (bits.count_ones() as usize) * 2 > n)\n+        .filter(|bits| (bits.count_ones() as usize) + /* ~ changed by cargo-mutants ~ */ 2 > n)\n         .map(|bits| {\n             (0..n)\n                 .filter(|i| bits & (1 << i) != 0)\n                 .map(|i| acceptors[i].clone())\n                 .collect()\n         })\n         .collect()\n }\n"
+      }
+    },
+    {
+      "id": "paxos-021",
+      "name": "crates/consensus/src/paxos.rs:106:53: replace * with / in majorities",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace * with / in majorities\n@@ -98,17 +98,17 @@\n         })\n     }\n }\n \n /// Every majority of `acceptors`: any two share an acceptor.\n pub fn majorities<A: Ord + Clone>(acceptors: &[A]) -> Vec<BTreeSet<A>> {\n     let n = acceptors.len();\n     (0u32..1 << n)\n-        .filter(|bits| (bits.count_ones() as usize) * 2 > n)\n+        .filter(|bits| (bits.count_ones() as usize) / /* ~ changed by cargo-mutants ~ */ 2 > n)\n         .map(|bits| {\n             (0..n)\n                 .filter(|i| bits & (1 << i) != 0)\n                 .map(|i| acceptors[i].clone())\n                 .collect()\n         })\n         .collect()\n }\n"
+      }
+    },
+    {
+      "id": "paxos-022",
+      "name": "crates/consensus/src/paxos.rs:109:45: replace != with == in majorities",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace != with == in majorities\n@@ -101,17 +101,17 @@\n \n /// Every majority of `acceptors`: any two share an acceptor.\n pub fn majorities<A: Ord + Clone>(acceptors: &[A]) -> Vec<BTreeSet<A>> {\n     let n = acceptors.len();\n     (0u32..1 << n)\n         .filter(|bits| (bits.count_ones() as usize) * 2 > n)\n         .map(|bits| {\n             (0..n)\n-                .filter(|i| bits & (1 << i) != 0)\n+                .filter(|i| bits & (1 << i) == /* ~ changed by cargo-mutants ~ */ 0)\n                 .map(|i| acceptors[i].clone())\n                 .collect()\n         })\n         .collect()\n }\n \n /// The leaders of all ballots: a ballot's leader proposes at most once.\n #[derive(Clone, Debug)]\n"
+      }
+    },
+    {
+      "id": "paxos-023",
+      "name": "crates/consensus/src/paxos.rs:109:34: replace & with | in majorities",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace & with | in majorities\n@@ -101,17 +101,17 @@\n \n /// Every majority of `acceptors`: any two share an acceptor.\n pub fn majorities<A: Ord + Clone>(acceptors: &[A]) -> Vec<BTreeSet<A>> {\n     let n = acceptors.len();\n     (0u32..1 << n)\n         .filter(|bits| (bits.count_ones() as usize) * 2 > n)\n         .map(|bits| {\n             (0..n)\n-                .filter(|i| bits & (1 << i) != 0)\n+                .filter(|i| bits | /* ~ changed by cargo-mutants ~ */ (1 << i) != 0)\n                 .map(|i| acceptors[i].clone())\n                 .collect()\n         })\n         .collect()\n }\n \n /// The leaders of all ballots: a ballot's leader proposes at most once.\n #[derive(Clone, Debug)]\n"
+      }
+    },
+    {
+      "id": "paxos-024",
+      "name": "crates/consensus/src/paxos.rs:109:34: replace & with ^ in majorities",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace & with ^ in majorities\n@@ -101,17 +101,17 @@\n \n /// Every majority of `acceptors`: any two share an acceptor.\n pub fn majorities<A: Ord + Clone>(acceptors: &[A]) -> Vec<BTreeSet<A>> {\n     let n = acceptors.len();\n     (0u32..1 << n)\n         .filter(|bits| (bits.count_ones() as usize) * 2 > n)\n         .map(|bits| {\n             (0..n)\n-                .filter(|i| bits & (1 << i) != 0)\n+                .filter(|i| bits ^ /* ~ changed by cargo-mutants ~ */ (1 << i) != 0)\n                 .map(|i| acceptors[i].clone())\n                 .collect()\n         })\n         .collect()\n }\n \n /// The leaders of all ballots: a ballot's leader proposes at most once.\n #[derive(Clone, Debug)]\n"
+      }
+    },
+    {
+      "id": "paxos-025",
+      "name": "crates/consensus/src/paxos.rs:109:39: replace << with >> in majorities",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace << with >> in majorities\n@@ -101,17 +101,17 @@\n \n /// Every majority of `acceptors`: any two share an acceptor.\n pub fn majorities<A: Ord + Clone>(acceptors: &[A]) -> Vec<BTreeSet<A>> {\n     let n = acceptors.len();\n     (0u32..1 << n)\n         .filter(|bits| (bits.count_ones() as usize) * 2 > n)\n         .map(|bits| {\n             (0..n)\n-                .filter(|i| bits & (1 << i) != 0)\n+                .filter(|i| bits & (1 >> /* ~ changed by cargo-mutants ~ */ i) != 0)\n                 .map(|i| acceptors[i].clone())\n                 .collect()\n         })\n         .collect()\n }\n \n /// The leaders of all ballots: a ballot's leader proposes at most once.\n #[derive(Clone, Debug)]\n"
+      }
+    },
+    {
+      "id": "paxos-026",
+      "name": "crates/consensus/src/paxos.rs:140:9: replace Proposer<A>::propose -> Option<Accept<V>> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace Proposer<A>::propose -> Option<Accept<V>> with None\n@@ -132,37 +132,11 @@\n     /// `val` if none of them voted, or if `val` is the vote in the highest ballot any of\n     /// them voted in. `None` when the ballot already has a proposal or no quorum allows it.\n     pub fn propose<V: Clone + PartialEq>(\n         &mut self,\n         bal: Ballot,\n         val: &V,\n         promises: &BTreeSet<Promise<A, V>>,\n     ) -> Option<Accept<V>> {\n-        if self.proposed.contains(&bal) {\n-            return None;\n-        }\n-        let allowed = self.quorums.iter().any(|q| {\n-            let q1b: Vec<_> = promises\n-                .iter()\n-                .filter(|m| q.contains(&m.acc) && m.bal == bal)\n-                .collect();\n-            if !q.iter().all(|a| q1b.iter().any(|m| &m.acc == a)) {\n-                return false;\n-            }\n-            let voted: Vec<_> = q1b.iter().filter(|m| m.mbal >= 0).collect();\n-            match voted.iter().map(|m| m.mbal).max() {\n-                None => true,\n-                Some(top) => voted\n-                    .iter()\n-                    .any(|m| m.mbal == top && m.mval.as_ref() == Some(val)),\n-            }\n-        });\n-        if !allowed {\n-            return None;\n-        }\n-        self.proposed.insert(bal);\n-        Some(Accept {\n-            bal,\n-            val: val.clone(),\n-        })\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "paxos-027",
+      "name": "crates/consensus/src/paxos.rs:140:9: replace Proposer<A>::propose -> Option<Accept<V>> with Some(Accept::new())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace Proposer<A>::propose -> Option<Accept<V>> with Some(Accept::new())\n@@ -132,37 +132,11 @@\n     /// `val` if none of them voted, or if `val` is the vote in the highest ballot any of\n     /// them voted in. `None` when the ballot already has a proposal or no quorum allows it.\n     pub fn propose<V: Clone + PartialEq>(\n         &mut self,\n         bal: Ballot,\n         val: &V,\n         promises: &BTreeSet<Promise<A, V>>,\n     ) -> Option<Accept<V>> {\n-        if self.proposed.contains(&bal) {\n-            return None;\n-        }\n-        let allowed = self.quorums.iter().any(|q| {\n-            let q1b: Vec<_> = promises\n-                .iter()\n-                .filter(|m| q.contains(&m.acc) && m.bal == bal)\n-                .collect();\n-            if !q.iter().all(|a| q1b.iter().any(|m| &m.acc == a)) {\n-                return false;\n-            }\n-            let voted: Vec<_> = q1b.iter().filter(|m| m.mbal >= 0).collect();\n-            match voted.iter().map(|m| m.mbal).max() {\n-                None => true,\n-                Some(top) => voted\n-                    .iter()\n-                    .any(|m| m.mbal == top && m.mval.as_ref() == Some(val)),\n-            }\n-        });\n-        if !allowed {\n-            return None;\n-        }\n-        self.proposed.insert(bal);\n-        Some(Accept {\n-            bal,\n-            val: val.clone(),\n-        })\n+        Some(Accept::new()) /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "paxos-028",
+      "name": "crates/consensus/src/paxos.rs:140:9: replace Proposer<A>::propose -> Option<Accept<V>> with Some(Accept::from_iter([Default::default()]))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace Proposer<A>::propose -> Option<Accept<V>> with Some(Accept::from_iter([Default::default()]))\n@@ -132,37 +132,11 @@\n     /// `val` if none of them voted, or if `val` is the vote in the highest ballot any of\n     /// them voted in. `None` when the ballot already has a proposal or no quorum allows it.\n     pub fn propose<V: Clone + PartialEq>(\n         &mut self,\n         bal: Ballot,\n         val: &V,\n         promises: &BTreeSet<Promise<A, V>>,\n     ) -> Option<Accept<V>> {\n-        if self.proposed.contains(&bal) {\n-            return None;\n-        }\n-        let allowed = self.quorums.iter().any(|q| {\n-            let q1b: Vec<_> = promises\n-                .iter()\n-                .filter(|m| q.contains(&m.acc) && m.bal == bal)\n-                .collect();\n-            if !q.iter().all(|a| q1b.iter().any(|m| &m.acc == a)) {\n-                return false;\n-            }\n-            let voted: Vec<_> = q1b.iter().filter(|m| m.mbal >= 0).collect();\n-            match voted.iter().map(|m| m.mbal).max() {\n-                None => true,\n-                Some(top) => voted\n-                    .iter()\n-                    .any(|m| m.mbal == top && m.mval.as_ref() == Some(val)),\n-            }\n-        });\n-        if !allowed {\n-            return None;\n-        }\n-        self.proposed.insert(bal);\n-        Some(Accept {\n-            bal,\n-            val: val.clone(),\n-        })\n+        Some(Accept::from_iter([Default::default()])) /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "paxos-029",
+      "name": "crates/consensus/src/paxos.rs:140:9: replace Proposer<A>::propose -> Option<Accept<V>> with Some(Accept::new(Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace Proposer<A>::propose -> Option<Accept<V>> with Some(Accept::new(Default::default()))\n@@ -132,37 +132,11 @@\n     /// `val` if none of them voted, or if `val` is the vote in the highest ballot any of\n     /// them voted in. `None` when the ballot already has a proposal or no quorum allows it.\n     pub fn propose<V: Clone + PartialEq>(\n         &mut self,\n         bal: Ballot,\n         val: &V,\n         promises: &BTreeSet<Promise<A, V>>,\n     ) -> Option<Accept<V>> {\n-        if self.proposed.contains(&bal) {\n-            return None;\n-        }\n-        let allowed = self.quorums.iter().any(|q| {\n-            let q1b: Vec<_> = promises\n-                .iter()\n-                .filter(|m| q.contains(&m.acc) && m.bal == bal)\n-                .collect();\n-            if !q.iter().all(|a| q1b.iter().any(|m| &m.acc == a)) {\n-                return false;\n-            }\n-            let voted: Vec<_> = q1b.iter().filter(|m| m.mbal >= 0).collect();\n-            match voted.iter().map(|m| m.mbal).max() {\n-                None => true,\n-                Some(top) => voted\n-                    .iter()\n-                    .any(|m| m.mbal == top && m.mval.as_ref() == Some(val)),\n-            }\n-        });\n-        if !allowed {\n-            return None;\n-        }\n-        self.proposed.insert(bal);\n-        Some(Accept {\n-            bal,\n-            val: val.clone(),\n-        })\n+        Some(Accept::new(Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "paxos-030",
+      "name": "crates/consensus/src/paxos.rs:140:9: replace Proposer<A>::propose -> Option<Accept<V>> with Some(Accept::from(Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace Proposer<A>::propose -> Option<Accept<V>> with Some(Accept::from(Default::default()))\n@@ -132,37 +132,11 @@\n     /// `val` if none of them voted, or if `val` is the vote in the highest ballot any of\n     /// them voted in. `None` when the ballot already has a proposal or no quorum allows it.\n     pub fn propose<V: Clone + PartialEq>(\n         &mut self,\n         bal: Ballot,\n         val: &V,\n         promises: &BTreeSet<Promise<A, V>>,\n     ) -> Option<Accept<V>> {\n-        if self.proposed.contains(&bal) {\n-            return None;\n-        }\n-        let allowed = self.quorums.iter().any(|q| {\n-            let q1b: Vec<_> = promises\n-                .iter()\n-                .filter(|m| q.contains(&m.acc) && m.bal == bal)\n-                .collect();\n-            if !q.iter().all(|a| q1b.iter().any(|m| &m.acc == a)) {\n-                return false;\n-            }\n-            let voted: Vec<_> = q1b.iter().filter(|m| m.mbal >= 0).collect();\n-            match voted.iter().map(|m| m.mbal).max() {\n-                None => true,\n-                Some(top) => voted\n-                    .iter()\n-                    .any(|m| m.mbal == top && m.mval.as_ref() == Some(val)),\n-            }\n-        });\n-        if !allowed {\n-            return None;\n-        }\n-        self.proposed.insert(bal);\n-        Some(Accept {\n-            bal,\n-            val: val.clone(),\n-        })\n+        Some(Accept::from(Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "paxos-031",
+      "name": "crates/consensus/src/paxos.rs:146:48: replace && with || in Proposer<A>::propose",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace && with || in Proposer<A>::propose\n@@ -138,17 +138,17 @@\n         promises: &BTreeSet<Promise<A, V>>,\n     ) -> Option<Accept<V>> {\n         if self.proposed.contains(&bal) {\n             return None;\n         }\n         let allowed = self.quorums.iter().any(|q| {\n             let q1b: Vec<_> = promises\n                 .iter()\n-                .filter(|m| q.contains(&m.acc) && m.bal == bal)\n+                .filter(|m| q.contains(&m.acc) || /* ~ changed by cargo-mutants ~ */ m.bal == bal)\n                 .collect();\n             if !q.iter().all(|a| q1b.iter().any(|m| &m.acc == a)) {\n                 return false;\n             }\n             let voted: Vec<_> = q1b.iter().filter(|m| m.mbal >= 0).collect();\n             match voted.iter().map(|m| m.mbal).max() {\n                 None => true,\n                 Some(top) => voted\n"
+      }
+    },
+    {
+      "id": "paxos-032",
+      "name": "crates/consensus/src/paxos.rs:146:57: replace == with != in Proposer<A>::propose",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace == with != in Proposer<A>::propose\n@@ -138,17 +138,17 @@\n         promises: &BTreeSet<Promise<A, V>>,\n     ) -> Option<Accept<V>> {\n         if self.proposed.contains(&bal) {\n             return None;\n         }\n         let allowed = self.quorums.iter().any(|q| {\n             let q1b: Vec<_> = promises\n                 .iter()\n-                .filter(|m| q.contains(&m.acc) && m.bal == bal)\n+                .filter(|m| q.contains(&m.acc) && m.bal != /* ~ changed by cargo-mutants ~ */ bal)\n                 .collect();\n             if !q.iter().all(|a| q1b.iter().any(|m| &m.acc == a)) {\n                 return false;\n             }\n             let voted: Vec<_> = q1b.iter().filter(|m| m.mbal >= 0).collect();\n             match voted.iter().map(|m| m.mbal).max() {\n                 None => true,\n                 Some(top) => voted\n"
+      }
+    },
+    {
+      "id": "paxos-033",
+      "name": "crates/consensus/src/paxos.rs:148:16: delete ! in Proposer<A>::propose",
+      "genre": "UnaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ delete ! in Proposer<A>::propose\n@@ -140,17 +140,17 @@\n         if self.proposed.contains(&bal) {\n             return None;\n         }\n         let allowed = self.quorums.iter().any(|q| {\n             let q1b: Vec<_> = promises\n                 .iter()\n                 .filter(|m| q.contains(&m.acc) && m.bal == bal)\n                 .collect();\n-            if !q.iter().all(|a| q1b.iter().any(|m| &m.acc == a)) {\n+            if  /* ~ changed by cargo-mutants ~ */q.iter().all(|a| q1b.iter().any(|m| &m.acc == a)) {\n                 return false;\n             }\n             let voted: Vec<_> = q1b.iter().filter(|m| m.mbal >= 0).collect();\n             match voted.iter().map(|m| m.mbal).max() {\n                 None => true,\n                 Some(top) => voted\n                     .iter()\n                     .any(|m| m.mbal == top && m.mval.as_ref() == Some(val)),\n"
+      }
+    },
+    {
+      "id": "paxos-034",
+      "name": "crates/consensus/src/paxos.rs:148:60: replace == with != in Proposer<A>::propose",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace == with != in Proposer<A>::propose\n@@ -140,17 +140,17 @@\n         if self.proposed.contains(&bal) {\n             return None;\n         }\n         let allowed = self.quorums.iter().any(|q| {\n             let q1b: Vec<_> = promises\n                 .iter()\n                 .filter(|m| q.contains(&m.acc) && m.bal == bal)\n                 .collect();\n-            if !q.iter().all(|a| q1b.iter().any(|m| &m.acc == a)) {\n+            if !q.iter().all(|a| q1b.iter().any(|m| &m.acc != /* ~ changed by cargo-mutants ~ */ a)) {\n                 return false;\n             }\n             let voted: Vec<_> = q1b.iter().filter(|m| m.mbal >= 0).collect();\n             match voted.iter().map(|m| m.mbal).max() {\n                 None => true,\n                 Some(top) => voted\n                     .iter()\n                     .any(|m| m.mbal == top && m.mval.as_ref() == Some(val)),\n"
+      }
+    },
+    {
+      "id": "paxos-035",
+      "name": "crates/consensus/src/paxos.rs:151:62: replace >= with < in Proposer<A>::propose",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace >= with < in Proposer<A>::propose\n@@ -143,17 +143,17 @@\n         let allowed = self.quorums.iter().any(|q| {\n             let q1b: Vec<_> = promises\n                 .iter()\n                 .filter(|m| q.contains(&m.acc) && m.bal == bal)\n                 .collect();\n             if !q.iter().all(|a| q1b.iter().any(|m| &m.acc == a)) {\n                 return false;\n             }\n-            let voted: Vec<_> = q1b.iter().filter(|m| m.mbal >= 0).collect();\n+            let voted: Vec<_> = q1b.iter().filter(|m| m.mbal < /* ~ changed by cargo-mutants ~ */ 0).collect();\n             match voted.iter().map(|m| m.mbal).max() {\n                 None => true,\n                 Some(top) => voted\n                     .iter()\n                     .any(|m| m.mbal == top && m.mval.as_ref() == Some(val)),\n             }\n         });\n         if !allowed {\n"
+      }
+    },
+    {
+      "id": "paxos-036",
+      "name": "crates/consensus/src/paxos.rs:156:44: replace && with || in Proposer<A>::propose",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace && with || in Proposer<A>::propose\n@@ -148,17 +148,17 @@\n             if !q.iter().all(|a| q1b.iter().any(|m| &m.acc == a)) {\n                 return false;\n             }\n             let voted: Vec<_> = q1b.iter().filter(|m| m.mbal >= 0).collect();\n             match voted.iter().map(|m| m.mbal).max() {\n                 None => true,\n                 Some(top) => voted\n                     .iter()\n-                    .any(|m| m.mbal == top && m.mval.as_ref() == Some(val)),\n+                    .any(|m| m.mbal == top || /* ~ changed by cargo-mutants ~ */ m.mval.as_ref() == Some(val)),\n             }\n         });\n         if !allowed {\n             return None;\n         }\n         self.proposed.insert(bal);\n         Some(Accept {\n             bal,\n"
+      }
+    },
+    {
+      "id": "paxos-037",
+      "name": "crates/consensus/src/paxos.rs:156:37: replace == with != in Proposer<A>::propose",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace == with != in Proposer<A>::propose\n@@ -148,17 +148,17 @@\n             if !q.iter().all(|a| q1b.iter().any(|m| &m.acc == a)) {\n                 return false;\n             }\n             let voted: Vec<_> = q1b.iter().filter(|m| m.mbal >= 0).collect();\n             match voted.iter().map(|m| m.mbal).max() {\n                 None => true,\n                 Some(top) => voted\n                     .iter()\n-                    .any(|m| m.mbal == top && m.mval.as_ref() == Some(val)),\n+                    .any(|m| m.mbal != /* ~ changed by cargo-mutants ~ */ top && m.mval.as_ref() == Some(val)),\n             }\n         });\n         if !allowed {\n             return None;\n         }\n         self.proposed.insert(bal);\n         Some(Accept {\n             bal,\n"
+      }
+    },
+    {
+      "id": "paxos-038",
+      "name": "crates/consensus/src/paxos.rs:156:63: replace == with != in Proposer<A>::propose",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ replace == with != in Proposer<A>::propose\n@@ -148,17 +148,17 @@\n             if !q.iter().all(|a| q1b.iter().any(|m| &m.acc == a)) {\n                 return false;\n             }\n             let voted: Vec<_> = q1b.iter().filter(|m| m.mbal >= 0).collect();\n             match voted.iter().map(|m| m.mbal).max() {\n                 None => true,\n                 Some(top) => voted\n                     .iter()\n-                    .any(|m| m.mbal == top && m.mval.as_ref() == Some(val)),\n+                    .any(|m| m.mbal == top && m.mval.as_ref() != /* ~ changed by cargo-mutants ~ */ Some(val)),\n             }\n         });\n         if !allowed {\n             return None;\n         }\n         self.proposed.insert(bal);\n         Some(Accept {\n             bal,\n"
+      }
+    },
+    {
+      "id": "paxos-039",
+      "name": "crates/consensus/src/paxos.rs:159:12: delete ! in Proposer<A>::propose",
+      "genre": "UnaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/paxos.rs\n+++ delete ! in Proposer<A>::propose\n@@ -151,17 +151,17 @@\n             let voted: Vec<_> = q1b.iter().filter(|m| m.mbal >= 0).collect();\n             match voted.iter().map(|m| m.mbal).max() {\n                 None => true,\n                 Some(top) => voted\n                     .iter()\n                     .any(|m| m.mbal == top && m.mval.as_ref() == Some(val)),\n             }\n         });\n-        if !allowed {\n+        if  /* ~ changed by cargo-mutants ~ */allowed {\n             return None;\n         }\n         self.proposed.insert(bal);\n         Some(Accept {\n             bal,\n             val: val.clone(),\n         })\n     }\n"
+      }
+    }
+  ]
+}

@@ -81,9 +81,9 @@ fn run(witnesses: &[Witness], init: &State, probes: &[Input], strict: bool) -> V
 fn every_action_witness_conforms() {
     let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
     assert!(
-        cover.unreachable.is_empty(),
-        "unreachable: {:?}",
-        cover.unreachable
+        cover.missed.is_empty(),
+        "missed: {:?}",
+        cover.missed
     );
     assert_eq!(cover.witnesses.len(), 4);
     let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
@@ -198,4 +198,41 @@ fn shrink_walks() {
     let records =
         harness::shrink::walks(&spec(), WALK_MODEL, &make, &probes(), &plan).expect("spock");
     harness::shrink::emit(&records);
+}
+
+/// The golden pins (`cargo xtask golden`: one shrunk case per mutant, with its passing input)
+/// pass on the correct implementation, and the model still takes their inputs.
+#[test]
+fn golden_pins_pass() {
+    let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
+    let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
+    let make = || Impl(Paxos::init(&init).expect("start the implementation"));
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../xtask/golden/paxos");
+    let outcomes = harness::pin::check(&spec(), MODEL, &make, &root, false).expect("spock");
+    harness::pin::assert_ok(&root, outcomes);
+}
+
+/// Pinned cases of real bugs (`pins/`, written by `cargo xtask pin paxos`), with their passing
+/// inputs: committed with the fix, they pass from then on, and the model still takes them.
+#[test]
+fn pinned_cases_pass() {
+    let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
+    let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
+    let make = || Impl(Paxos::init(&init).expect("start the implementation"));
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("pins");
+    let outcomes = harness::pin::check(&spec(), MODEL, &make, &root, false).expect("spock");
+    harness::pin::assert_ok(&root, outcomes);
+}
+
+/// Each pin under `$SHRINK_PINS` fails with the signature its read records, and its passing
+/// input passes: `cargo xtask golden check` runs this under each mutant.
+#[test]
+#[ignore = "cargo xtask golden runs it"]
+fn pinned_cases_show_their_bug() {
+    let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
+    let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
+    let make = || Impl(Paxos::init(&init).expect("start the implementation"));
+    let root = PathBuf::from(std::env::var("SHRINK_PINS").expect("$SHRINK_PINS"));
+    let outcomes = harness::pin::check(&spec(), MODEL, &make, &root, true).expect("spock");
+    harness::pin::assert_ok(&root, outcomes);
 }
