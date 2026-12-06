@@ -306,14 +306,37 @@ fn shrink(protocol: &Protocol, name: &str, only: &[String], pin: bool, plan: Pla
     let shortest = shortest_lengths(name);
     let mut pinned = vec![];
     let (mut caught, mut total) = (0, 0);
-    for m in protocol.mutants {
-        if !only.is_empty() && !only.iter().any(|n| n == m.name) {
+    // Each mutant named (or all), and `A+B` names several seeded together, as two bugs in
+    // one implementation.
+    let mut units: Vec<(String, Vec<&super::Mutant>)> = vec![];
+    let mut unknown: Vec<String> = vec![];
+    if only.is_empty() {
+        units.extend(protocol.mutants.iter().map(|m| (m.name.to_string(), vec![m])));
+    }
+    for name in only {
+        let ms: Vec<&super::Mutant> = name
+            .split('+')
+            .filter_map(|n| protocol.mutants.iter().find(|m| m.name == n))
+            .collect();
+        if ms.len() != name.split('+').count() {
+            unknown.push(format!("unknown mutant in `{name}`"));
             continue;
         }
+        units.push((name.clone(), ms));
+    }
+    for (label, ms) in &units {
         total += 1;
         let records = {
-            let _restore = mutate(m);
-            run(&dir.join(format!("{}.jsonl", m.name)), Some(m.name))
+            // Restored last to first, so two mutants of one file restore its original.
+            let mut guards: Vec<_> = ms.iter().map(|m| mutate(m)).collect();
+            let records = run(&dir.join(format!("{label}.jsonl")), Some(label.as_str()));
+            while let Some(g) = guards.pop() {
+                drop(g);
+            }
+            records
+        };
+        let m = Mutant {
+            name: label.as_str(),
         };
         let least = shortest
             .get(m.name)
@@ -403,6 +426,7 @@ fn shrink(protocol: &Protocol, name: &str, only: &[String], pin: bool, plan: Pla
             println!("- {p}");
         }
     }
+    failed.extend(unknown);
     if !failed.is_empty() {
         eprintln!("\n{} failures:", failed.len());
         for f in &failed {
@@ -413,6 +437,11 @@ fn shrink(protocol: &Protocol, name: &str, only: &[String], pin: bool, plan: Pla
 }
 
 /// What each written pin file was: created, the same, or kept.
+/// A mutant's name, or several joined by `+`, in the table.
+struct Mutant<'a> {
+    name: &'a str,
+}
+
 fn wrote(pin: &Value) -> String {
     pin["files"]
         .as_array()

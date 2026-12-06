@@ -117,23 +117,34 @@ for an acceptor that voted once and then votes for another value), and on Multi-
 
 ## Shrinking failing walks
 
-`spock walk` (fork branch `shrink`) prints a seeded random walk through a model. The walk
+`spock walk` prints a seeded random walk through a model. The walk
 tier replays walks against the implementation, with every input probed strictly every few
 states, and `harness::shrink` cuts a failing walk down to a short input that shows the same
 bug and is still a behavior of the model. Each candidate is first replayed in the model alone
 (an inputs-only `spock trace`); only a candidate the model takes goes to the implementation,
-and it is kept only if the failure has the same signature: kind, trigger action, miss kinds
-and the top-level fields that differ. Values and line numbers aren't compared.
+and it is kept only if the failure has the same signature (`harness::Signature`): kind,
+trigger action, miss kinds and the top-level fields that differ, serialized as fixed JSON.
+Values and line numbers aren't compared. A candidate that fails with another signature isn't
+kept as this case, but the first of each other signature is kept as a slipped case: recorded,
+and pinned as a bug of its own.
 
-    SPOCK_BIN=../spock/target/release/spock cargo xtask shrink [paxos|multipaxos|inbox [MUTANT...]]
+    SPOCK_BIN=../spock/target/release/spock cargo xtask shrink [FLAGS] [PROTOCOL [MUTANT...]]
 
-`SHRINK_SEEDS=1..11`, `SHRINK_MAX=5` (failing walks shrunk per mutant),
-`SHRINK_PROBE_EVERY=3` and `SHRINK_VARIANTS` configure it. `SHRINK_VARIANTS` defaults to `jump`
-(see "Jumping to a model state"), the shrinker for everyday use; a case about to be pinned is
-shrunk with `best`, once per bug. The tables below name the variants they compare, and
-`SHRINK_VARIANTS=all` runs every one. Records
-go to `target/shrink/PROTOCOL/MUTANT.jsonl`, each with the shrunk case as a pinned case and,
-when the last pass met one, a passing input one deletion away.
+Flags: `--seeds 1..11`, `--steps 60`, `--max 5` (failing walks shrunk per mutant),
+`--probe-every 3`, `--no-strict`, `--variant delete|jump|best` (repeatable or comma-separated),
+`--pin`, `--pin-max N`, `--reliability N`, `--reach-max N`, `--model NAME`, `--debug`. An unknown
+flag or value is an error. The flags reach the driver's test as one JSON plan in
+`$SHRINK_PLAN`, which refuses unknown fields; no other variable configures the shrinker.
+`cargo xtask shrink` exits nonzero when a run, shrink or pin fails.
+
+There is one default variant, **`delete`**: delete one input at a time from the back until a
+pass deletes none. `jump` (the model jump, below) is opt-in: on Paxos and Multi-Paxos it gave
+`delete`'s lengths at about 1.6 times the cost. `best` (`delete`, and `delete` repairing, the
+shorter kept, then normalized) is what a case about to be pinned is shrunk with, once per bug.
+`ddmin`, the `repair` variant, `best_jump`, `jump_normalize` and the `state` jump goal were
+compared below and removed (5/5 plan, Phase 5); the tables keep their results. Records go to
+`target/shrink/PROTOCOL/MUTANT.jsonl`, each with the shrunk case as a pinned case and, when
+the last pass met one, a passing input one deletion away.
 
 Paxos, walks of `three_ballots` (10 seeds, probes every 3rd state), up to 5 failing walks shrunk
 per mutant. Medians; "reference" is the shortest generated witness that catches the mutant
@@ -328,11 +339,10 @@ each on `small`) make it 3.1 s against 1.9 s.
 26 steps, and none takes a leader through votes for one slot in two ballots. That is a gap in
 what walks generate, which the writes tier at three ballots already fills (12 steps).
 
-    SHRINK_VARIANTS=delete,jump SHRINK_JUMP_GOALS=state,rest SHRINK_REACH_MAX=500000 cargo xtask shrink inbox
+    cargo xtask shrink --variant delete,jump --reach-max 500000 inbox
 
-`SHRINK_JUMP_GOALS` picks the goals (default both, one `spock reach` each per jump);
-`SHRINK_REACH_MAX` caps each search's distinct states, and places it didn't reach are
-skipped.
+`--reach-max` caps each search's distinct states (`spock reach` exits 17 then), and places it
+didn't reach are skipped. Only the `rest` goal is left.
 
 ### Pinned shrunk cases
 
@@ -363,7 +373,7 @@ passing input `repair` met, which can drop several inputs (deleting one disabled
 and its read says `"one_edit": false`. A case with no passing input at all is pinned without one.
 
     SPOCK_BIN=... cargo xtask shrink --pin inbox            # pins under target/shrink/inbox/pins/MUTANT/
-    SPOCK_BIN=... cargo xtask golden write|check [PROTOCOL [MUTANT...]]
+    SPOCK_BIN=... cargo xtask golden write|check|shortest [PROTOCOL [MUTANT...]]
 
 Pins of real bugs go in each driver's `pins/` folder, committed with the fix: `cargo xtask pin
 PROTOCOL` walks the implementation as it is and pins each bug it finds there, and
@@ -373,8 +383,12 @@ folders are empty: no testbed has a real bug yet.
 Mutant pins are evaluation output, except one **golden pin** per mutant under
 `crates/xtask/golden/PROTOCOL/MUTANT/`, which tests the shrinker. `cargo xtask golden check`
 seeds each mutant and checks that its pin still fails with the signature its read records,
-that its passing input passes (`pinned_cases_show_their_bug`), and that shrinking the same
-walk again writes the same files byte for byte. Without mutants the golden pins are regression
+that its passing input passes (`pinned_cases_show_their_bug`), that shrinking the same
+walk again writes the same files byte for byte, and that the default variant shrinks that
+walk to the length and signature `crates/xtask/golden/PROTOCOL/lengths.json` records. A
+shrunk length below the ground truth in `crates/xtask/golden/shortest.json` (the shortest
+failing input, by breadth-first search; `cargo xtask golden shortest` refreshes it where a
+driver has `shortest_failing`) fails too. Without mutants the golden pins are regression
 cases: `golden_pins_pass` (in `cargo test`) replays every one and its passing input on the
 correct implementation and checks the model still takes their inputs.
 
@@ -477,10 +491,11 @@ the observed runs with `vitest-spock`'s `checkTrace`. Its mutants score as the R
 
 ## Running
 
-Needs a `spock` built from the `shrink` branch of
+Needs a `spock` built from the `test-generation` branch of
 [joshvera/spock](https://github.com/joshvera/spock) (`--cover actions|guards|conditions`,
-`types --lang rust`, `walk`, and `types --driver` from its `types-ts-driver` branch), on the `PATH` or as `$SPOCK_BIN`. Reports are cached in the system's
-temporary directory by binary, spec and arguments.
+`types --lang rust`, `walk`, `reach` and `types --driver`), on the `PATH` or as
+`$SPOCK_BIN`. Reports are cached in the system's temporary directory by binary, arguments,
+and the text of every `.spock` file in the spec's folder.
 
     SPOCK_BIN=../spock/target/release/spock cargo test
     SPOCK_BIN=../spock/target/release/spock cargo xtask mutants [paxos|multipaxos|inbox [MUTANT...]]
