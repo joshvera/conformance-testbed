@@ -1,0 +1,56 @@
+{
+  "family": "actions",
+  "model": "small",
+  "gen_seconds": 1.314948958,
+  "witnesses": [
+    {
+      "id": "State::admit",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_ok",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_fails",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_fails",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

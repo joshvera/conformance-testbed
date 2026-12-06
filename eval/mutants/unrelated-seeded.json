@@ -1,0 +1,19 @@
+{
+  "protocol": "unrelated",
+  "tool": "cargo xtask mutants (hand-seeded)",
+  "source_commit": "aff932646694e5640bebb94c131ea4328037b108",
+  "file": "crates/consensus/src/unrelated.rs",
+  "mutants": [
+    {
+      "id": "unrelated-seeded-check-after-all-three",
+      "name": "check-after-all-three: `check` fails once add_a, f and unrelated were all called",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "        Ok(())\n    }\n\n    pub fn added",
+        "to": "        if self.called_f && self.called_unrelated && !self.added.is_empty() {\n            return Err(\"all three were called\".to_string());\n        }\n        Ok(())\n    }\n\n    pub fn added"
+      }
+    }
+  ]
+}

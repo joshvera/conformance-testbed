@@ -1,0 +1,188 @@
+{
+  "protocol": "memref",
+  "tool": "cargo-mutants 27.1.0",
+  "source_commit": "aff932646694e5640bebb94c131ea4328037b108",
+  "file": "crates/consensus/src/memref.rs",
+  "mutants": [
+    {
+      "id": "memref-000",
+      "name": "crates/consensus/src/memref.rs:36:9: replace Cell<P>::write with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/memref.rs\n+++ replace Cell<P>::write with ()\n@@ -28,17 +28,17 @@\n         Cell {\n             value: 0,\n             reads: BTreeMap::new(),\n             started: 0,\n         }\n     }\n \n     pub fn write(&mut self, x: i64) {\n-        self.value = x;\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Starts `p`'s increment, returning what it read; None when `p` has one in flight.\n     pub fn incr_start(&mut self, p: &P) -> Option<i64> {\n         if self.reads.contains_key(p) {\n             return None;\n         }\n         self.reads.insert(p.clone(), self.value);\n"
+      }
+    },
+    {
+      "id": "memref-001",
+      "name": "crates/consensus/src/memref.rs:41:9: replace Cell<P>::incr_start -> Option<i64> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/memref.rs\n+++ replace Cell<P>::incr_start -> Option<i64> with None\n@@ -33,22 +33,17 @@\n     }\n \n     pub fn write(&mut self, x: i64) {\n         self.value = x;\n     }\n \n     /// Starts `p`'s increment, returning what it read; None when `p` has one in flight.\n     pub fn incr_start(&mut self, p: &P) -> Option<i64> {\n-        if self.reads.contains_key(p) {\n-            return None;\n-        }\n-        self.reads.insert(p.clone(), self.value);\n-        self.started += 1;\n-        Some(self.value)\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Ends `p`'s increment; None when `p` has none in flight.\n     pub fn incr_end(&mut self, p: &P) -> Option<()> {\n         self.reads.remove(p)?;\n         self.value += 1;\n         Some(())\n     }\n"
+      }
+    },
+    {
+      "id": "memref-002",
+      "name": "crates/consensus/src/memref.rs:41:9: replace Cell<P>::incr_start -> Option<i64> with Some(0)",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/memref.rs\n+++ replace Cell<P>::incr_start -> Option<i64> with Some(0)\n@@ -33,22 +33,17 @@\n     }\n \n     pub fn write(&mut self, x: i64) {\n         self.value = x;\n     }\n \n     /// Starts `p`'s increment, returning what it read; None when `p` has one in flight.\n     pub fn incr_start(&mut self, p: &P) -> Option<i64> {\n-        if self.reads.contains_key(p) {\n-            return None;\n-        }\n-        self.reads.insert(p.clone(), self.value);\n-        self.started += 1;\n-        Some(self.value)\n+        Some(0) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Ends `p`'s increment; None when `p` has none in flight.\n     pub fn incr_end(&mut self, p: &P) -> Option<()> {\n         self.reads.remove(p)?;\n         self.value += 1;\n         Some(())\n     }\n"
+      }
+    },
+    {
+      "id": "memref-003",
+      "name": "crates/consensus/src/memref.rs:41:9: replace Cell<P>::incr_start -> Option<i64> with Some(1)",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/memref.rs\n+++ replace Cell<P>::incr_start -> Option<i64> with Some(1)\n@@ -33,22 +33,17 @@\n     }\n \n     pub fn write(&mut self, x: i64) {\n         self.value = x;\n     }\n \n     /// Starts `p`'s increment, returning what it read; None when `p` has one in flight.\n     pub fn incr_start(&mut self, p: &P) -> Option<i64> {\n-        if self.reads.contains_key(p) {\n-            return None;\n-        }\n-        self.reads.insert(p.clone(), self.value);\n-        self.started += 1;\n-        Some(self.value)\n+        Some(1) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Ends `p`'s increment; None when `p` has none in flight.\n     pub fn incr_end(&mut self, p: &P) -> Option<()> {\n         self.reads.remove(p)?;\n         self.value += 1;\n         Some(())\n     }\n"
+      }
+    },
+    {
+      "id": "memref-004",
+      "name": "crates/consensus/src/memref.rs:41:9: replace Cell<P>::incr_start -> Option<i64> with Some(-1)",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/memref.rs\n+++ replace Cell<P>::incr_start -> Option<i64> with Some(-1)\n@@ -33,22 +33,17 @@\n     }\n \n     pub fn write(&mut self, x: i64) {\n         self.value = x;\n     }\n \n     /// Starts `p`'s increment, returning what it read; None when `p` has one in flight.\n     pub fn incr_start(&mut self, p: &P) -> Option<i64> {\n-        if self.reads.contains_key(p) {\n-            return None;\n-        }\n-        self.reads.insert(p.clone(), self.value);\n-        self.started += 1;\n-        Some(self.value)\n+        Some(-1) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Ends `p`'s increment; None when `p` has none in flight.\n     pub fn incr_end(&mut self, p: &P) -> Option<()> {\n         self.reads.remove(p)?;\n         self.value += 1;\n         Some(())\n     }\n"
+      }
+    },
+    {
+      "id": "memref-005",
+      "name": "crates/consensus/src/memref.rs:45:22: replace += with -= in Cell<P>::incr_start",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/memref.rs\n+++ replace += with -= in Cell<P>::incr_start\n@@ -37,17 +37,17 @@\n     }\n \n     /// Starts `p`'s increment, returning what it read; None when `p` has one in flight.\n     pub fn incr_start(&mut self, p: &P) -> Option<i64> {\n         if self.reads.contains_key(p) {\n             return None;\n         }\n         self.reads.insert(p.clone(), self.value);\n-        self.started += 1;\n+        self.started -= /* ~ changed by cargo-mutants ~ */ 1;\n         Some(self.value)\n     }\n \n     /// Ends `p`'s increment; None when `p` has none in flight.\n     pub fn incr_end(&mut self, p: &P) -> Option<()> {\n         self.reads.remove(p)?;\n         self.value += 1;\n         Some(())\n"
+      }
+    },
+    {
+      "id": "memref-006",
+      "name": "crates/consensus/src/memref.rs:45:22: replace += with *= in Cell<P>::incr_start",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/memref.rs\n+++ replace += with *= in Cell<P>::incr_start\n@@ -37,17 +37,17 @@\n     }\n \n     /// Starts `p`'s increment, returning what it read; None when `p` has one in flight.\n     pub fn incr_start(&mut self, p: &P) -> Option<i64> {\n         if self.reads.contains_key(p) {\n             return None;\n         }\n         self.reads.insert(p.clone(), self.value);\n-        self.started += 1;\n+        self.started *= /* ~ changed by cargo-mutants ~ */ 1;\n         Some(self.value)\n     }\n \n     /// Ends `p`'s increment; None when `p` has none in flight.\n     pub fn incr_end(&mut self, p: &P) -> Option<()> {\n         self.reads.remove(p)?;\n         self.value += 1;\n         Some(())\n"
+      }
+    },
+    {
+      "id": "memref-007",
+      "name": "crates/consensus/src/memref.rs:51:9: replace Cell<P>::incr_end -> Option<()> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/memref.rs\n+++ replace Cell<P>::incr_end -> Option<()> with None\n@@ -43,19 +43,17 @@\n         }\n         self.reads.insert(p.clone(), self.value);\n         self.started += 1;\n         Some(self.value)\n     }\n \n     /// Ends `p`'s increment; None when `p` has none in flight.\n     pub fn incr_end(&mut self, p: &P) -> Option<()> {\n-        self.reads.remove(p)?;\n-        self.value += 1;\n-        Some(())\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn value(&self) -> i64 {\n         self.value\n     }\n \n     /// The processes with an increment in flight.\n     pub fn in_flight(&self) -> impl Iterator<Item = &P> {\n"
+      }
+    },
+    {
+      "id": "memref-008",
+      "name": "crates/consensus/src/memref.rs:51:9: replace Cell<P>::incr_end -> Option<()> with Some(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/memref.rs\n+++ replace Cell<P>::incr_end -> Option<()> with Some(())\n@@ -43,19 +43,17 @@\n         }\n         self.reads.insert(p.clone(), self.value);\n         self.started += 1;\n         Some(self.value)\n     }\n \n     /// Ends `p`'s increment; None when `p` has none in flight.\n     pub fn incr_end(&mut self, p: &P) -> Option<()> {\n-        self.reads.remove(p)?;\n-        self.value += 1;\n-        Some(())\n+        Some(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn value(&self) -> i64 {\n         self.value\n     }\n \n     /// The processes with an increment in flight.\n     pub fn in_flight(&self) -> impl Iterator<Item = &P> {\n"
+      }
+    },
+    {
+      "id": "memref-009",
+      "name": "crates/consensus/src/memref.rs:52:20: replace += with -= in Cell<P>::incr_end",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/memref.rs\n+++ replace += with -= in Cell<P>::incr_end\n@@ -44,17 +44,17 @@\n         self.reads.insert(p.clone(), self.value);\n         self.started += 1;\n         Some(self.value)\n     }\n \n     /// Ends `p`'s increment; None when `p` has none in flight.\n     pub fn incr_end(&mut self, p: &P) -> Option<()> {\n         self.reads.remove(p)?;\n-        self.value += 1;\n+        self.value -= /* ~ changed by cargo-mutants ~ */ 1;\n         Some(())\n     }\n \n     pub fn value(&self) -> i64 {\n         self.value\n     }\n \n     /// The processes with an increment in flight.\n"
+      }
+    },
+    {
+      "id": "memref-010",
+      "name": "crates/consensus/src/memref.rs:52:20: replace += with *= in Cell<P>::incr_end",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/memref.rs\n+++ replace += with *= in Cell<P>::incr_end\n@@ -44,17 +44,17 @@\n         self.reads.insert(p.clone(), self.value);\n         self.started += 1;\n         Some(self.value)\n     }\n \n     /// Ends `p`'s increment; None when `p` has none in flight.\n     pub fn incr_end(&mut self, p: &P) -> Option<()> {\n         self.reads.remove(p)?;\n-        self.value += 1;\n+        self.value *= /* ~ changed by cargo-mutants ~ */ 1;\n         Some(())\n     }\n \n     pub fn value(&self) -> i64 {\n         self.value\n     }\n \n     /// The processes with an increment in flight.\n"
+      }
+    },
+    {
+      "id": "memref-011",
+      "name": "crates/consensus/src/memref.rs:57:9: replace Cell<P>::value -> i64 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/memref.rs\n+++ replace Cell<P>::value -> i64 with 0\n@@ -49,17 +49,17 @@\n     /// Ends `p`'s increment; None when `p` has none in flight.\n     pub fn incr_end(&mut self, p: &P) -> Option<()> {\n         self.reads.remove(p)?;\n         self.value += 1;\n         Some(())\n     }\n \n     pub fn value(&self) -> i64 {\n-        self.value\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The processes with an increment in flight.\n     pub fn in_flight(&self) -> impl Iterator<Item = &P> {\n         self.reads.keys()\n     }\n \n     /// How many increments started.\n"
+      }
+    },
+    {
+      "id": "memref-012",
+      "name": "crates/consensus/src/memref.rs:57:9: replace Cell<P>::value -> i64 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/memref.rs\n+++ replace Cell<P>::value -> i64 with 1\n@@ -49,17 +49,17 @@\n     /// Ends `p`'s increment; None when `p` has none in flight.\n     pub fn incr_end(&mut self, p: &P) -> Option<()> {\n         self.reads.remove(p)?;\n         self.value += 1;\n         Some(())\n     }\n \n     pub fn value(&self) -> i64 {\n-        self.value\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The processes with an increment in flight.\n     pub fn in_flight(&self) -> impl Iterator<Item = &P> {\n         self.reads.keys()\n     }\n \n     /// How many increments started.\n"
+      }
+    },
+    {
+      "id": "memref-013",
+      "name": "crates/consensus/src/memref.rs:57:9: replace Cell<P>::value -> i64 with -1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/memref.rs\n+++ replace Cell<P>::value -> i64 with -1\n@@ -49,17 +49,17 @@\n     /// Ends `p`'s increment; None when `p` has none in flight.\n     pub fn incr_end(&mut self, p: &P) -> Option<()> {\n         self.reads.remove(p)?;\n         self.value += 1;\n         Some(())\n     }\n \n     pub fn value(&self) -> i64 {\n-        self.value\n+        -1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The processes with an increment in flight.\n     pub fn in_flight(&self) -> impl Iterator<Item = &P> {\n         self.reads.keys()\n     }\n \n     /// How many increments started.\n"
+      }
+    },
+    {
+      "id": "memref-014",
+      "name": "crates/consensus/src/memref.rs:62:9: replace Cell<P>::in_flight -> impl Iterator<Item =&P> with ::std::iter::empty()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/memref.rs\n+++ replace Cell<P>::in_flight -> impl Iterator<Item =&P> with ::std::iter::empty()\n@@ -54,16 +54,16 @@\n     }\n \n     pub fn value(&self) -> i64 {\n         self.value\n     }\n \n     /// The processes with an increment in flight.\n     pub fn in_flight(&self) -> impl Iterator<Item = &P> {\n-        self.reads.keys()\n+        ::std::iter::empty() /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// How many increments started.\n     pub fn started(&self) -> u32 {\n         self.started\n     }\n }\n"
+      }
+    },
+    {
+      "id": "memref-015",
+      "name": "crates/consensus/src/memref.rs:62:9: replace Cell<P>::in_flight -> impl Iterator<Item =&P> with ::std::iter::once(Box::leak(Box::new(Default::default())))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/memref.rs\n+++ replace Cell<P>::in_flight -> impl Iterator<Item =&P> with ::std::iter::once(Box::leak(Box::new(Default::default())))\n@@ -54,16 +54,16 @@\n     }\n \n     pub fn value(&self) -> i64 {\n         self.value\n     }\n \n     /// The processes with an increment in flight.\n     pub fn in_flight(&self) -> impl Iterator<Item = &P> {\n-        self.reads.keys()\n+        ::std::iter::once(Box::leak(Box::new(Default::default()))) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// How many increments started.\n     pub fn started(&self) -> u32 {\n         self.started\n     }\n }\n"
+      }
+    },
+    {
+      "id": "memref-016",
+      "name": "crates/consensus/src/memref.rs:67:9: replace Cell<P>::started -> u32 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/memref.rs\n+++ replace Cell<P>::started -> u32 with 0\n@@ -59,11 +59,11 @@\n \n     /// The processes with an increment in flight.\n     pub fn in_flight(&self) -> impl Iterator<Item = &P> {\n         self.reads.keys()\n     }\n \n     /// How many increments started.\n     pub fn started(&self) -> u32 {\n-        self.started\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "memref-017",
+      "name": "crates/consensus/src/memref.rs:67:9: replace Cell<P>::started -> u32 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/memref.rs\n+++ replace Cell<P>::started -> u32 with 1\n@@ -59,11 +59,11 @@\n \n     /// The processes with an increment in flight.\n     pub fn in_flight(&self) -> impl Iterator<Item = &P> {\n         self.reads.keys()\n     }\n \n     /// How many increments started.\n     pub fn started(&self) -> u32 {\n-        self.started\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    }
+  ]
+}

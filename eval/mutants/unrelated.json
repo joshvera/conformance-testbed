@@ -1,0 +1,148 @@
+{
+  "protocol": "unrelated",
+  "tool": "cargo-mutants 27.1.0",
+  "source_commit": "aff932646694e5640bebb94c131ea4328037b108",
+  "file": "crates/consensus/src/unrelated.rs",
+  "mutants": [
+    {
+      "id": "unrelated-000",
+      "name": "crates/consensus/src/unrelated.rs:16:9: replace Calls::add_a with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/unrelated.rs\n+++ replace Calls::add_a with ()\n@@ -8,17 +8,17 @@\n pub struct Calls {\n     added: BTreeSet<i64>,\n     called_f: bool,\n     called_unrelated: bool,\n }\n \n impl Calls {\n     pub fn add_a(&mut self, a: i64) {\n-        self.added.insert(a);\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Uses `v` from the bundle; None when it isn't there.\n     pub fn f(&mut self, v: i64) -> Option<()> {\n         if !self.added.contains(&v) {\n             return None;\n         }\n         self.called_f = true;\n"
+      }
+    },
+    {
+      "id": "unrelated-001",
+      "name": "crates/consensus/src/unrelated.rs:21:9: replace Calls::f -> Option<()> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/unrelated.rs\n+++ replace Calls::f -> Option<()> with None\n@@ -13,21 +13,17 @@\n \n impl Calls {\n     pub fn add_a(&mut self, a: i64) {\n         self.added.insert(a);\n     }\n \n     /// Uses `v` from the bundle; None when it isn't there.\n     pub fn f(&mut self, v: i64) -> Option<()> {\n-        if !self.added.contains(&v) {\n-            return None;\n-        }\n-        self.called_f = true;\n-        Some(())\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// None until something was added.\n     pub fn unrelated(&mut self, _value: i64) -> Option<()> {\n         if self.added.is_empty() {\n             return None;\n         }\n         self.called_unrelated = true;\n"
+      }
+    },
+    {
+      "id": "unrelated-002",
+      "name": "crates/consensus/src/unrelated.rs:21:9: replace Calls::f -> Option<()> with Some(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/unrelated.rs\n+++ replace Calls::f -> Option<()> with Some(())\n@@ -13,21 +13,17 @@\n \n impl Calls {\n     pub fn add_a(&mut self, a: i64) {\n         self.added.insert(a);\n     }\n \n     /// Uses `v` from the bundle; None when it isn't there.\n     pub fn f(&mut self, v: i64) -> Option<()> {\n-        if !self.added.contains(&v) {\n-            return None;\n-        }\n-        self.called_f = true;\n-        Some(())\n+        Some(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// None until something was added.\n     pub fn unrelated(&mut self, _value: i64) -> Option<()> {\n         if self.added.is_empty() {\n             return None;\n         }\n         self.called_unrelated = true;\n"
+      }
+    },
+    {
+      "id": "unrelated-003",
+      "name": "crates/consensus/src/unrelated.rs:21:12: delete ! in Calls::f",
+      "genre": "UnaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/unrelated.rs\n+++ delete ! in Calls::f\n@@ -13,17 +13,17 @@\n \n impl Calls {\n     pub fn add_a(&mut self, a: i64) {\n         self.added.insert(a);\n     }\n \n     /// Uses `v` from the bundle; None when it isn't there.\n     pub fn f(&mut self, v: i64) -> Option<()> {\n-        if !self.added.contains(&v) {\n+        if  /* ~ changed by cargo-mutants ~ */self.added.contains(&v) {\n             return None;\n         }\n         self.called_f = true;\n         Some(())\n     }\n \n     /// None until something was added.\n     pub fn unrelated(&mut self, _value: i64) -> Option<()> {\n"
+      }
+    },
+    {
+      "id": "unrelated-004",
+      "name": "crates/consensus/src/unrelated.rs:30:9: replace Calls::unrelated -> Option<()> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/unrelated.rs\n+++ replace Calls::unrelated -> Option<()> with None\n@@ -22,21 +22,17 @@\n             return None;\n         }\n         self.called_f = true;\n         Some(())\n     }\n \n     /// None until something was added.\n     pub fn unrelated(&mut self, _value: i64) -> Option<()> {\n-        if self.added.is_empty() {\n-            return None;\n-        }\n-        self.called_unrelated = true;\n-        Some(())\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The source's `invariant` rule, which may always run.\n     pub fn check(&self) -> Result<(), String> {\n         Ok(())\n     }\n \n     pub fn added(&self) -> &BTreeSet<i64> {\n"
+      }
+    },
+    {
+      "id": "unrelated-005",
+      "name": "crates/consensus/src/unrelated.rs:30:9: replace Calls::unrelated -> Option<()> with Some(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/unrelated.rs\n+++ replace Calls::unrelated -> Option<()> with Some(())\n@@ -22,21 +22,17 @@\n             return None;\n         }\n         self.called_f = true;\n         Some(())\n     }\n \n     /// None until something was added.\n     pub fn unrelated(&mut self, _value: i64) -> Option<()> {\n-        if self.added.is_empty() {\n-            return None;\n-        }\n-        self.called_unrelated = true;\n-        Some(())\n+        Some(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The source's `invariant` rule, which may always run.\n     pub fn check(&self) -> Result<(), String> {\n         Ok(())\n     }\n \n     pub fn added(&self) -> &BTreeSet<i64> {\n"
+      }
+    },
+    {
+      "id": "unrelated-006",
+      "name": "crates/consensus/src/unrelated.rs:43:9: replace Calls::added -> &BTreeSet<i64> with Box::leak(Box::new(BTreeSet::new()))",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/unrelated.rs\n+++ replace Calls::added -> &BTreeSet<i64> with Box::leak(Box::new(BTreeSet::new()))\n@@ -35,17 +35,17 @@\n     }\n \n     /// The source's `invariant` rule, which may always run.\n     pub fn check(&self) -> Result<(), String> {\n         Ok(())\n     }\n \n     pub fn added(&self) -> &BTreeSet<i64> {\n-        &self.added\n+        Box::leak(Box::new(BTreeSet::new())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn called_f(&self) -> bool {\n         self.called_f\n     }\n \n     pub fn called_unrelated(&self) -> bool {\n         self.called_unrelated\n"
+      }
+    },
+    {
+      "id": "unrelated-007",
+      "name": "crates/consensus/src/unrelated.rs:43:9: replace Calls::added -> &BTreeSet<i64> with Box::leak(Box::new(BTreeSet::from_iter([0])))",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/unrelated.rs\n+++ replace Calls::added -> &BTreeSet<i64> with Box::leak(Box::new(BTreeSet::from_iter([0])))\n@@ -35,17 +35,17 @@\n     }\n \n     /// The source's `invariant` rule, which may always run.\n     pub fn check(&self) -> Result<(), String> {\n         Ok(())\n     }\n \n     pub fn added(&self) -> &BTreeSet<i64> {\n-        &self.added\n+        Box::leak(Box::new(BTreeSet::from_iter([0]))) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn called_f(&self) -> bool {\n         self.called_f\n     }\n \n     pub fn called_unrelated(&self) -> bool {\n         self.called_unrelated\n"
+      }
+    },
+    {
+      "id": "unrelated-008",
+      "name": "crates/consensus/src/unrelated.rs:43:9: replace Calls::added -> &BTreeSet<i64> with Box::leak(Box::new(BTreeSet::from_iter([1])))",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/unrelated.rs\n+++ replace Calls::added -> &BTreeSet<i64> with Box::leak(Box::new(BTreeSet::from_iter([1])))\n@@ -35,17 +35,17 @@\n     }\n \n     /// The source's `invariant` rule, which may always run.\n     pub fn check(&self) -> Result<(), String> {\n         Ok(())\n     }\n \n     pub fn added(&self) -> &BTreeSet<i64> {\n-        &self.added\n+        Box::leak(Box::new(BTreeSet::from_iter([1]))) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn called_f(&self) -> bool {\n         self.called_f\n     }\n \n     pub fn called_unrelated(&self) -> bool {\n         self.called_unrelated\n"
+      }
+    },
+    {
+      "id": "unrelated-009",
+      "name": "crates/consensus/src/unrelated.rs:43:9: replace Calls::added -> &BTreeSet<i64> with Box::leak(Box::new(BTreeSet::from_iter([-1])))",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/unrelated.rs\n+++ replace Calls::added -> &BTreeSet<i64> with Box::leak(Box::new(BTreeSet::from_iter([-1])))\n@@ -35,17 +35,17 @@\n     }\n \n     /// The source's `invariant` rule, which may always run.\n     pub fn check(&self) -> Result<(), String> {\n         Ok(())\n     }\n \n     pub fn added(&self) -> &BTreeSet<i64> {\n-        &self.added\n+        Box::leak(Box::new(BTreeSet::from_iter([-1]))) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn called_f(&self) -> bool {\n         self.called_f\n     }\n \n     pub fn called_unrelated(&self) -> bool {\n         self.called_unrelated\n"
+      }
+    },
+    {
+      "id": "unrelated-010",
+      "name": "crates/consensus/src/unrelated.rs:47:9: replace Calls::called_f -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/unrelated.rs\n+++ replace Calls::called_f -> bool with true\n@@ -39,15 +39,15 @@\n         Ok(())\n     }\n \n     pub fn added(&self) -> &BTreeSet<i64> {\n         &self.added\n     }\n \n     pub fn called_f(&self) -> bool {\n-        self.called_f\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn called_unrelated(&self) -> bool {\n         self.called_unrelated\n     }\n }\n"
+      }
+    },
+    {
+      "id": "unrelated-011",
+      "name": "crates/consensus/src/unrelated.rs:47:9: replace Calls::called_f -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/unrelated.rs\n+++ replace Calls::called_f -> bool with false\n@@ -39,15 +39,15 @@\n         Ok(())\n     }\n \n     pub fn added(&self) -> &BTreeSet<i64> {\n         &self.added\n     }\n \n     pub fn called_f(&self) -> bool {\n-        self.called_f\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn called_unrelated(&self) -> bool {\n         self.called_unrelated\n     }\n }\n"
+      }
+    },
+    {
+      "id": "unrelated-012",
+      "name": "crates/consensus/src/unrelated.rs:51:9: replace Calls::called_unrelated -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/unrelated.rs\n+++ replace Calls::called_unrelated -> bool with true\n@@ -43,11 +43,11 @@\n         &self.added\n     }\n \n     pub fn called_f(&self) -> bool {\n         self.called_f\n     }\n \n     pub fn called_unrelated(&self) -> bool {\n-        self.called_unrelated\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "unrelated-013",
+      "name": "crates/consensus/src/unrelated.rs:51:9: replace Calls::called_unrelated -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/unrelated.rs\n+++ replace Calls::called_unrelated -> bool with false\n@@ -43,11 +43,11 @@\n         &self.added\n     }\n \n     pub fn called_f(&self) -> bool {\n         self.called_f\n     }\n \n     pub fn called_unrelated(&self) -> bool {\n-        self.called_unrelated\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    }
+  ]
+}

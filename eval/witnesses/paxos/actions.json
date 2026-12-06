@@ -1,0 +1,118 @@
+{
+  "family": "actions",
+  "model": "three_acceptors",
+  "gen_seconds": 0.057495791,
+  "witnesses": [
+    {
+      "id": "State::phase1a",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase1b",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase2a",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a2",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase2b",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a2",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        },
+        {
+          "action": "State::phase2b",
+          "args": [
+            "a1",
+            {
+              "bal": 0,
+              "val": "v1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

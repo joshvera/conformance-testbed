@@ -1,0 +1,211 @@
+{
+  "family": "guards",
+  "model": "three_acceptors",
+  "gen_seconds": 0.184161916,
+  "witnesses": [
+    {
+      "id": "State::phase1b#2",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::phase1b",
+        "args": [
+          "a1",
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::phase2a#1",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a2",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::phase2a",
+        "args": [
+          0,
+          "v1"
+        ]
+      }
+    },
+    {
+      "id": "State::phase2a#2",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::phase2a",
+        "args": [
+          0,
+          "v1"
+        ]
+      }
+    },
+    {
+      "id": "State::phase2a#3",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1a",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            1
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a2",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        },
+        {
+          "action": "State::phase2b",
+          "args": [
+            "a2",
+            {
+              "bal": 0,
+              "val": "v1"
+            }
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a2",
+            1
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::phase2a",
+        "args": [
+          1,
+          "v2"
+        ]
+      }
+    },
+    {
+      "id": "State::phase2b#2",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1a",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            1
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a2",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::phase2b",
+        "args": [
+          "a1",
+          {
+            "bal": 0,
+            "val": "v1"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,573 @@
+{
+  "family": "writes",
+  "model": "small",
+  "gen_seconds": 17.119007625,
+  "witnesses": [
+    {
+      "id": "State::admit!1",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::admit!2",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::admit!3",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_ok!1",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_ok!2",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_ok!3",
+      "group": "writes:branch",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_ok!4",
+      "group": "writes:branch",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_ok!6",
+      "group": "writes:flip",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_ok!7",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_ok!8",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_ok!9",
+      "group": "writes:branch",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_ok!10",
+      "group": "writes:branch",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_ok!11",
+      "group": "writes:drop-condition",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_ok!13",
+      "group": "writes:boundary",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_ok!14",
+      "group": "writes:flip",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_ok!15",
+      "group": "writes:boundary",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_ok!16",
+      "group": "writes:flip",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_fails!1",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_fails",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_fails!2",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_fails",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_fails!3",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_fails",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_fails!4",
+      "group": "writes:branch",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_fails",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_fails!5",
+      "group": "writes:branch",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_fails",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_fails!6",
+      "group": "writes:drop-condition",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_fails",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_fails!8",
+      "group": "writes:boundary",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_fails",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_fails!9",
+      "group": "writes:flip",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_fails",
+          "args": [
+            2
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_fails!10",
+      "group": "writes:boundary",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_fails",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_fails!11",
+      "group": "writes:flip",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_fails",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_fails!12",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_fails",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::poll_fails",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

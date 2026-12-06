@@ -1,0 +1,162 @@
+// From joshvera/spock specs/key_value_store.spock (test-generation 29aafd1), with add, update
+// and remove as steps of their own instead of calls of one `write`. A test reads
+// the store, the open transactions, and each one's snapshot, writes and missed writes.
+//
+// A key-value store with snapshot isolation: each transaction works on a snapshot of the
+// store, and closing it merges its writes unless another transaction wrote one of the same
+// keys since the snapshot. A port of tlaplus/Examples specifications/KeyValueStore/
+// KeyValueStore.tla with MCKVSSafetySmall.cfg and MCKVSSafetyMedium.cfg, whose symmetry of
+// transactions is `symmetry = [TxId]`. TypeInvariant is the declared types.
+
+type Key;
+
+type Val;
+
+type TxId;
+
+struct State {
+    // None is TLA+'s NoVal.
+    store: Map<Key, Option<Val>>,
+    // The open transactions.
+    tx: Set<TxId>,
+    snapshot_store: Map<TxId, Map<Key, Option<Val>>>,
+    // The keys each transaction wrote, and those it missed others writing.
+    written: Map<TxId, Set<Key>>,
+    missed: Map<TxId, Set<Key>>,
+}
+
+fn empty_store() -> Map<Key, Option<Val>> {
+    { k -> None for k: Key }
+}
+
+impl State {
+    action init() -> State {
+        State {
+            store: empty_store(),
+            tx: {},
+            snapshot_store: { t -> empty_store() for t: TxId },
+            written: { t -> {} for t: TxId },
+            missed: { t -> {} for t: TxId },
+        }
+    }
+
+    action open_tx(self, t: TxId) -> State {
+        require !(t in self.tx);
+        Self {
+            ..self,
+            tx: self.tx | {t},
+            snapshot_store: self.snapshot_store.update(t, self.store),
+        }
+    }
+
+    // Each write is its own step (not a call of a shared `write` action), so a test names
+    // the operation it drives.
+    action add(self, t: TxId, k: Key, v: Val) -> State {
+        require self.snapshot_store[t][k] == None;
+        Self {
+            ..self,
+            snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, Some(v))),
+            written: self.written.update(t, self.written[t] | {k}),
+        }
+    }
+
+    action update(self, t: TxId, k: Key, v: Val) -> State {
+        require self.snapshot_store[t][k] != None && self.snapshot_store[t][k] != Some(v);
+        Self {
+            ..self,
+            snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, Some(v))),
+            written: self.written.update(t, self.written[t] | {k}),
+        }
+    }
+
+    action remove(self, t: TxId, k: Key) -> State {
+        require self.snapshot_store[t][k] != None;
+        Self {
+            ..self,
+            snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, None)),
+            written: self.written.update(t, self.written[t] | {k}),
+        }
+    }
+
+    // Close a transaction without merging its writes.
+    action rollback_tx(self, t: TxId) -> State {
+        Self {
+            ..self,
+            tx: self.tx - {t},
+            snapshot_store: self.snapshot_store.update(t, empty_store()),
+            written: self.written.update(t, {}),
+            missed: self.missed.update(t, {}),
+        }
+    }
+
+    // Close a transaction and merge its writes, unless one conflicts with a write it missed.
+    action close_tx(self, t: TxId) -> State {
+        require (self.missed[t] & self.written[t]).is_empty();
+        let open = self.tx - {t};
+        Self {
+            ..self,
+            store: {
+                k -> if k in self.written[t] { self.snapshot_store[t][k] } else { self.store[k] }
+                for k: Key
+            },
+            tx: open,
+            missed: {
+                u -> if u in open { self.missed[u] | self.written[t] } else { {} } for u: TxId
+            },
+            snapshot_store: self.snapshot_store.update(t, empty_store()),
+            written: self.written.update(t, {}),
+        }
+    }
+
+    action next(self) -> State {
+        any {
+            any t: TxId { self.open_tx(t) },
+            any t in self.tx {
+                any {
+                    any k: Key, v: Val { self.add(t, k, v) },
+                    any k: Key, v: Val { self.update(t, k, v) },
+                    any k: Key { self.remove(t, k) },
+                    self.rollback_tx(t),
+                    self.close_tx(t),
+                }
+            },
+        }
+    }
+
+    fn tx_lifecycle(self) -> Bool {
+        // A key that differs from the snapshot and that the transaction didn't write is one
+        // whose write it missed.
+        all t in self.tx {
+            all k: Key {
+                self.store[k] != self.snapshot_store[t][k] && !(k in self.written[t])
+                    ==> k in self.missed[t]
+            }
+        }
+            // Closed transactions are cleaned up.
+            && all t: TxId {
+                t in self.tx
+                    || (self.snapshot_store[t] == empty_store()
+                        && self.written[t].is_empty()
+                        && self.missed[t].is_empty())
+            }
+    }
+}
+
+model small {
+    type Key = {k1, k2};
+    type Val = {v1, v2};
+    type TxId = {t1, t2, t3};
+    init = State::init;
+    next = State::next;
+    invariants = [State::tx_lifecycle];
+}
+
+model medium {
+    type Key = {k1, k2, k3};
+    type Val = {v1, v2, v3};
+    type TxId = {t1, t2};
+    init = State::init;
+    next = State::next;
+    invariants = [State::tx_lifecycle];
+    symmetry = [TxId];
+}

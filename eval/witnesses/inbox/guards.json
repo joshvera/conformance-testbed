@@ -1,0 +1,177 @@
+{
+  "family": "guards",
+  "model": "small",
+  "gen_seconds": 2.539785458,
+  "witnesses": [
+    {
+      "id": "State::admit#1",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::admit",
+        "args": [
+          "t1"
+        ]
+      }
+    },
+    {
+      "id": "State::poll_ok#1",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::poll_ok",
+        "args": []
+      }
+    },
+    {
+      "id": "State::poll_fails#1",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::poll_fails",
+        "args": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "State::poll_fails#2",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_fails",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::poll_fails",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::poll_fails",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::poll_fails",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::poll_fails",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::poll_fails",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::poll_fails",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::poll_fails",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::poll_fails",
+        "args": [
+          1
+        ]
+      }
+    }
+  ]
+}

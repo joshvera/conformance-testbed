@@ -1,0 +1,236 @@
+{
+  "family": "writes",
+  "model": "small",
+  "gen_seconds": 0.03619525,
+  "witnesses": [
+    {
+      "id": "State::put!1",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::new",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::put",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::put!2",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::new",
+          "args": [
+            2
+          ]
+        },
+        {
+          "action": "State::put",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::put",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::put!3",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::new",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::put",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::get",
+          "args": []
+        },
+        {
+          "action": "State::put",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::put!4",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::new",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::put",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::get",
+          "args": []
+        },
+        {
+          "action": "State::put",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::put!5",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::new",
+          "args": [
+            2
+          ]
+        },
+        {
+          "action": "State::put",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::put",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::get!1",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::new",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::put",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::get",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::get!2",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::new",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::put",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::get",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::get!3",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::new",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::put",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::get",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::get!4",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::new",
+          "args": [
+            2
+          ]
+        },
+        {
+          "action": "State::put",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::put",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::get",
+          "args": []
+        },
+        {
+          "action": "State::get",
+          "args": []
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

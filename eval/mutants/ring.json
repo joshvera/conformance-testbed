@@ -1,0 +1,348 @@
+{
+  "protocol": "ring",
+  "tool": "cargo-mutants 27.1.0",
+  "source_commit": "aff932646694e5640bebb94c131ea4328037b108",
+  "file": "crates/consensus/src/ring.rs",
+  "mutants": [
+    {
+      "id": "ring-000",
+      "name": "crates/consensus/src/ring.rs:26:9: replace Ring::capacity -> usize with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace Ring::capacity -> usize with 0\n@@ -18,17 +18,17 @@\n             cap,\n             top: 0,\n             bot: 0,\n             arr: vec![0; cap + 1],\n         }\n     }\n \n     pub fn capacity(&self) -> usize {\n-        self.cap\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// How many items the buffer holds.\n     pub fn len(&self) -> i64 {\n         let (i, j, n) = (self.top as i64, self.bot as i64, self.arr.len() as i64);\n         (i - j).rem_euclid(n)\n     }\n \n"
+      }
+    },
+    {
+      "id": "ring-001",
+      "name": "crates/consensus/src/ring.rs:26:9: replace Ring::capacity -> usize with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace Ring::capacity -> usize with 1\n@@ -18,17 +18,17 @@\n             cap,\n             top: 0,\n             bot: 0,\n             arr: vec![0; cap + 1],\n         }\n     }\n \n     pub fn capacity(&self) -> usize {\n-        self.cap\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// How many items the buffer holds.\n     pub fn len(&self) -> i64 {\n         let (i, j, n) = (self.top as i64, self.bot as i64, self.arr.len() as i64);\n         (i - j).rem_euclid(n)\n     }\n \n"
+      }
+    },
+    {
+      "id": "ring-002",
+      "name": "crates/consensus/src/ring.rs:31:9: replace Ring::len -> i64 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace Ring::len -> i64 with 0\n@@ -23,18 +23,17 @@\n     }\n \n     pub fn capacity(&self) -> usize {\n         self.cap\n     }\n \n     /// How many items the buffer holds.\n     pub fn len(&self) -> i64 {\n-        let (i, j, n) = (self.top as i64, self.bot as i64, self.arr.len() as i64);\n-        (i - j).rem_euclid(n)\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn is_empty(&self) -> bool {\n         self.len() == 0\n     }\n \n     /// Puts `x` at the top; false when the buffer is full.\n     pub fn put(&mut self, x: i64) -> bool {\n"
+      }
+    },
+    {
+      "id": "ring-003",
+      "name": "crates/consensus/src/ring.rs:31:9: replace Ring::len -> i64 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace Ring::len -> i64 with 1\n@@ -23,18 +23,17 @@\n     }\n \n     pub fn capacity(&self) -> usize {\n         self.cap\n     }\n \n     /// How many items the buffer holds.\n     pub fn len(&self) -> i64 {\n-        let (i, j, n) = (self.top as i64, self.bot as i64, self.arr.len() as i64);\n-        (i - j).rem_euclid(n)\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn is_empty(&self) -> bool {\n         self.len() == 0\n     }\n \n     /// Puts `x` at the top; false when the buffer is full.\n     pub fn put(&mut self, x: i64) -> bool {\n"
+      }
+    },
+    {
+      "id": "ring-004",
+      "name": "crates/consensus/src/ring.rs:31:9: replace Ring::len -> i64 with -1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace Ring::len -> i64 with -1\n@@ -23,18 +23,17 @@\n     }\n \n     pub fn capacity(&self) -> usize {\n         self.cap\n     }\n \n     /// How many items the buffer holds.\n     pub fn len(&self) -> i64 {\n-        let (i, j, n) = (self.top as i64, self.bot as i64, self.arr.len() as i64);\n-        (i - j).rem_euclid(n)\n+        -1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn is_empty(&self) -> bool {\n         self.len() == 0\n     }\n \n     /// Puts `x` at the top; false when the buffer is full.\n     pub fn put(&mut self, x: i64) -> bool {\n"
+      }
+    },
+    {
+      "id": "ring-005",
+      "name": "crates/consensus/src/ring.rs:32:12: replace - with + in Ring::len",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace - with + in Ring::len\n@@ -24,17 +24,17 @@\n \n     pub fn capacity(&self) -> usize {\n         self.cap\n     }\n \n     /// How many items the buffer holds.\n     pub fn len(&self) -> i64 {\n         let (i, j, n) = (self.top as i64, self.bot as i64, self.arr.len() as i64);\n-        (i - j).rem_euclid(n)\n+        (i + /* ~ changed by cargo-mutants ~ */ j).rem_euclid(n)\n     }\n \n     pub fn is_empty(&self) -> bool {\n         self.len() == 0\n     }\n \n     /// Puts `x` at the top; false when the buffer is full.\n     pub fn put(&mut self, x: i64) -> bool {\n"
+      }
+    },
+    {
+      "id": "ring-006",
+      "name": "crates/consensus/src/ring.rs:32:12: replace - with / in Ring::len",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace - with / in Ring::len\n@@ -24,17 +24,17 @@\n \n     pub fn capacity(&self) -> usize {\n         self.cap\n     }\n \n     /// How many items the buffer holds.\n     pub fn len(&self) -> i64 {\n         let (i, j, n) = (self.top as i64, self.bot as i64, self.arr.len() as i64);\n-        (i - j).rem_euclid(n)\n+        (i / /* ~ changed by cargo-mutants ~ */ j).rem_euclid(n)\n     }\n \n     pub fn is_empty(&self) -> bool {\n         self.len() == 0\n     }\n \n     /// Puts `x` at the top; false when the buffer is full.\n     pub fn put(&mut self, x: i64) -> bool {\n"
+      }
+    },
+    {
+      "id": "ring-007",
+      "name": "crates/consensus/src/ring.rs:36:9: replace Ring::is_empty -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace Ring::is_empty -> bool with true\n@@ -28,17 +28,17 @@\n \n     /// How many items the buffer holds.\n     pub fn len(&self) -> i64 {\n         let (i, j, n) = (self.top as i64, self.bot as i64, self.arr.len() as i64);\n         (i - j).rem_euclid(n)\n     }\n \n     pub fn is_empty(&self) -> bool {\n-        self.len() == 0\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Puts `x` at the top; false when the buffer is full.\n     pub fn put(&mut self, x: i64) -> bool {\n         if self.len() >= self.cap as i64 {\n             return false;\n         }\n         self.arr[self.top] = x;\n"
+      }
+    },
+    {
+      "id": "ring-008",
+      "name": "crates/consensus/src/ring.rs:36:9: replace Ring::is_empty -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace Ring::is_empty -> bool with false\n@@ -28,17 +28,17 @@\n \n     /// How many items the buffer holds.\n     pub fn len(&self) -> i64 {\n         let (i, j, n) = (self.top as i64, self.bot as i64, self.arr.len() as i64);\n         (i - j).rem_euclid(n)\n     }\n \n     pub fn is_empty(&self) -> bool {\n-        self.len() == 0\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Puts `x` at the top; false when the buffer is full.\n     pub fn put(&mut self, x: i64) -> bool {\n         if self.len() >= self.cap as i64 {\n             return false;\n         }\n         self.arr[self.top] = x;\n"
+      }
+    },
+    {
+      "id": "ring-009",
+      "name": "crates/consensus/src/ring.rs:36:20: replace == with != in Ring::is_empty",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace == with != in Ring::is_empty\n@@ -28,17 +28,17 @@\n \n     /// How many items the buffer holds.\n     pub fn len(&self) -> i64 {\n         let (i, j, n) = (self.top as i64, self.bot as i64, self.arr.len() as i64);\n         (i - j).rem_euclid(n)\n     }\n \n     pub fn is_empty(&self) -> bool {\n-        self.len() == 0\n+        self.len() != /* ~ changed by cargo-mutants ~ */ 0\n     }\n \n     /// Puts `x` at the top; false when the buffer is full.\n     pub fn put(&mut self, x: i64) -> bool {\n         if self.len() >= self.cap as i64 {\n             return false;\n         }\n         self.arr[self.top] = x;\n"
+      }
+    },
+    {
+      "id": "ring-010",
+      "name": "crates/consensus/src/ring.rs:41:9: replace Ring::put -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace Ring::put -> bool with true\n@@ -33,22 +33,17 @@\n     }\n \n     pub fn is_empty(&self) -> bool {\n         self.len() == 0\n     }\n \n     /// Puts `x` at the top; false when the buffer is full.\n     pub fn put(&mut self, x: i64) -> bool {\n-        if self.len() >= self.cap as i64 {\n-            return false;\n-        }\n-        self.arr[self.top] = x;\n-        self.top = (self.top + 1) % self.arr.len();\n-        true\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Takes the item at the bottom; None when the buffer is empty.\n     pub fn get(&mut self) -> Option<i64> {\n         if self.len() <= 0 {\n             return None;\n         }\n         let y = self.arr[self.bot];\n"
+      }
+    },
+    {
+      "id": "ring-011",
+      "name": "crates/consensus/src/ring.rs:41:9: replace Ring::put -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace Ring::put -> bool with false\n@@ -33,22 +33,17 @@\n     }\n \n     pub fn is_empty(&self) -> bool {\n         self.len() == 0\n     }\n \n     /// Puts `x` at the top; false when the buffer is full.\n     pub fn put(&mut self, x: i64) -> bool {\n-        if self.len() >= self.cap as i64 {\n-            return false;\n-        }\n-        self.arr[self.top] = x;\n-        self.top = (self.top + 1) % self.arr.len();\n-        true\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Takes the item at the bottom; None when the buffer is empty.\n     pub fn get(&mut self) -> Option<i64> {\n         if self.len() <= 0 {\n             return None;\n         }\n         let y = self.arr[self.bot];\n"
+      }
+    },
+    {
+      "id": "ring-012",
+      "name": "crates/consensus/src/ring.rs:41:23: replace >= with < in Ring::put",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace >= with < in Ring::put\n@@ -33,17 +33,17 @@\n     }\n \n     pub fn is_empty(&self) -> bool {\n         self.len() == 0\n     }\n \n     /// Puts `x` at the top; false when the buffer is full.\n     pub fn put(&mut self, x: i64) -> bool {\n-        if self.len() >= self.cap as i64 {\n+        if self.len() < /* ~ changed by cargo-mutants ~ */ self.cap as i64 {\n             return false;\n         }\n         self.arr[self.top] = x;\n         self.top = (self.top + 1) % self.arr.len();\n         true\n     }\n \n     /// Takes the item at the bottom; None when the buffer is empty.\n"
+      }
+    },
+    {
+      "id": "ring-013",
+      "name": "crates/consensus/src/ring.rs:45:35: replace % with / in Ring::put",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace % with / in Ring::put\n@@ -37,17 +37,17 @@\n     }\n \n     /// Puts `x` at the top; false when the buffer is full.\n     pub fn put(&mut self, x: i64) -> bool {\n         if self.len() >= self.cap as i64 {\n             return false;\n         }\n         self.arr[self.top] = x;\n-        self.top = (self.top + 1) % self.arr.len();\n+        self.top = (self.top + 1) / /* ~ changed by cargo-mutants ~ */ self.arr.len();\n         true\n     }\n \n     /// Takes the item at the bottom; None when the buffer is empty.\n     pub fn get(&mut self) -> Option<i64> {\n         if self.len() <= 0 {\n             return None;\n         }\n"
+      }
+    },
+    {
+      "id": "ring-014",
+      "name": "crates/consensus/src/ring.rs:45:35: replace % with + in Ring::put",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace % with + in Ring::put\n@@ -37,17 +37,17 @@\n     }\n \n     /// Puts `x` at the top; false when the buffer is full.\n     pub fn put(&mut self, x: i64) -> bool {\n         if self.len() >= self.cap as i64 {\n             return false;\n         }\n         self.arr[self.top] = x;\n-        self.top = (self.top + 1) % self.arr.len();\n+        self.top = (self.top + 1) + /* ~ changed by cargo-mutants ~ */ self.arr.len();\n         true\n     }\n \n     /// Takes the item at the bottom; None when the buffer is empty.\n     pub fn get(&mut self) -> Option<i64> {\n         if self.len() <= 0 {\n             return None;\n         }\n"
+      }
+    },
+    {
+      "id": "ring-015",
+      "name": "crates/consensus/src/ring.rs:45:30: replace + with - in Ring::put",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace + with - in Ring::put\n@@ -37,17 +37,17 @@\n     }\n \n     /// Puts `x` at the top; false when the buffer is full.\n     pub fn put(&mut self, x: i64) -> bool {\n         if self.len() >= self.cap as i64 {\n             return false;\n         }\n         self.arr[self.top] = x;\n-        self.top = (self.top + 1) % self.arr.len();\n+        self.top = (self.top - /* ~ changed by cargo-mutants ~ */ 1) % self.arr.len();\n         true\n     }\n \n     /// Takes the item at the bottom; None when the buffer is empty.\n     pub fn get(&mut self) -> Option<i64> {\n         if self.len() <= 0 {\n             return None;\n         }\n"
+      }
+    },
+    {
+      "id": "ring-016",
+      "name": "crates/consensus/src/ring.rs:45:30: replace + with * in Ring::put",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace + with * in Ring::put\n@@ -37,17 +37,17 @@\n     }\n \n     /// Puts `x` at the top; false when the buffer is full.\n     pub fn put(&mut self, x: i64) -> bool {\n         if self.len() >= self.cap as i64 {\n             return false;\n         }\n         self.arr[self.top] = x;\n-        self.top = (self.top + 1) % self.arr.len();\n+        self.top = (self.top * /* ~ changed by cargo-mutants ~ */ 1) % self.arr.len();\n         true\n     }\n \n     /// Takes the item at the bottom; None when the buffer is empty.\n     pub fn get(&mut self) -> Option<i64> {\n         if self.len() <= 0 {\n             return None;\n         }\n"
+      }
+    },
+    {
+      "id": "ring-017",
+      "name": "crates/consensus/src/ring.rs:51:9: replace Ring::get -> Option<i64> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace Ring::get -> Option<i64> with None\n@@ -43,22 +43,17 @@\n         }\n         self.arr[self.top] = x;\n         self.top = (self.top + 1) % self.arr.len();\n         true\n     }\n \n     /// Takes the item at the bottom; None when the buffer is empty.\n     pub fn get(&mut self) -> Option<i64> {\n-        if self.len() <= 0 {\n-            return None;\n-        }\n-        let y = self.arr[self.bot];\n-        self.bot = (self.bot + 1) % self.arr.len();\n-        Some(y)\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The items from the bottom, as many as `len` says.\n     pub fn items(&self) -> Vec<i64> {\n         (0..self.len().max(0) as usize)\n             .map(|k| self.arr[(self.bot + k) % self.arr.len()])\n             .collect()\n     }\n"
+      }
+    },
+    {
+      "id": "ring-018",
+      "name": "crates/consensus/src/ring.rs:51:9: replace Ring::get -> Option<i64> with Some(0)",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace Ring::get -> Option<i64> with Some(0)\n@@ -43,22 +43,17 @@\n         }\n         self.arr[self.top] = x;\n         self.top = (self.top + 1) % self.arr.len();\n         true\n     }\n \n     /// Takes the item at the bottom; None when the buffer is empty.\n     pub fn get(&mut self) -> Option<i64> {\n-        if self.len() <= 0 {\n-            return None;\n-        }\n-        let y = self.arr[self.bot];\n-        self.bot = (self.bot + 1) % self.arr.len();\n-        Some(y)\n+        Some(0) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The items from the bottom, as many as `len` says.\n     pub fn items(&self) -> Vec<i64> {\n         (0..self.len().max(0) as usize)\n             .map(|k| self.arr[(self.bot + k) % self.arr.len()])\n             .collect()\n     }\n"
+      }
+    },
+    {
+      "id": "ring-019",
+      "name": "crates/consensus/src/ring.rs:51:9: replace Ring::get -> Option<i64> with Some(1)",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace Ring::get -> Option<i64> with Some(1)\n@@ -43,22 +43,17 @@\n         }\n         self.arr[self.top] = x;\n         self.top = (self.top + 1) % self.arr.len();\n         true\n     }\n \n     /// Takes the item at the bottom; None when the buffer is empty.\n     pub fn get(&mut self) -> Option<i64> {\n-        if self.len() <= 0 {\n-            return None;\n-        }\n-        let y = self.arr[self.bot];\n-        self.bot = (self.bot + 1) % self.arr.len();\n-        Some(y)\n+        Some(1) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The items from the bottom, as many as `len` says.\n     pub fn items(&self) -> Vec<i64> {\n         (0..self.len().max(0) as usize)\n             .map(|k| self.arr[(self.bot + k) % self.arr.len()])\n             .collect()\n     }\n"
+      }
+    },
+    {
+      "id": "ring-020",
+      "name": "crates/consensus/src/ring.rs:51:9: replace Ring::get -> Option<i64> with Some(-1)",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace Ring::get -> Option<i64> with Some(-1)\n@@ -43,22 +43,17 @@\n         }\n         self.arr[self.top] = x;\n         self.top = (self.top + 1) % self.arr.len();\n         true\n     }\n \n     /// Takes the item at the bottom; None when the buffer is empty.\n     pub fn get(&mut self) -> Option<i64> {\n-        if self.len() <= 0 {\n-            return None;\n-        }\n-        let y = self.arr[self.bot];\n-        self.bot = (self.bot + 1) % self.arr.len();\n-        Some(y)\n+        Some(-1) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The items from the bottom, as many as `len` says.\n     pub fn items(&self) -> Vec<i64> {\n         (0..self.len().max(0) as usize)\n             .map(|k| self.arr[(self.bot + k) % self.arr.len()])\n             .collect()\n     }\n"
+      }
+    },
+    {
+      "id": "ring-021",
+      "name": "crates/consensus/src/ring.rs:51:23: replace <= with > in Ring::get",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace <= with > in Ring::get\n@@ -43,17 +43,17 @@\n         }\n         self.arr[self.top] = x;\n         self.top = (self.top + 1) % self.arr.len();\n         true\n     }\n \n     /// Takes the item at the bottom; None when the buffer is empty.\n     pub fn get(&mut self) -> Option<i64> {\n-        if self.len() <= 0 {\n+        if self.len() > /* ~ changed by cargo-mutants ~ */ 0 {\n             return None;\n         }\n         let y = self.arr[self.bot];\n         self.bot = (self.bot + 1) % self.arr.len();\n         Some(y)\n     }\n \n     /// The items from the bottom, as many as `len` says.\n"
+      }
+    },
+    {
+      "id": "ring-022",
+      "name": "crates/consensus/src/ring.rs:55:35: replace % with / in Ring::get",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace % with / in Ring::get\n@@ -47,17 +47,17 @@\n     }\n \n     /// Takes the item at the bottom; None when the buffer is empty.\n     pub fn get(&mut self) -> Option<i64> {\n         if self.len() <= 0 {\n             return None;\n         }\n         let y = self.arr[self.bot];\n-        self.bot = (self.bot + 1) % self.arr.len();\n+        self.bot = (self.bot + 1) / /* ~ changed by cargo-mutants ~ */ self.arr.len();\n         Some(y)\n     }\n \n     /// The items from the bottom, as many as `len` says.\n     pub fn items(&self) -> Vec<i64> {\n         (0..self.len().max(0) as usize)\n             .map(|k| self.arr[(self.bot + k) % self.arr.len()])\n             .collect()\n"
+      }
+    },
+    {
+      "id": "ring-023",
+      "name": "crates/consensus/src/ring.rs:55:35: replace % with + in Ring::get",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace % with + in Ring::get\n@@ -47,17 +47,17 @@\n     }\n \n     /// Takes the item at the bottom; None when the buffer is empty.\n     pub fn get(&mut self) -> Option<i64> {\n         if self.len() <= 0 {\n             return None;\n         }\n         let y = self.arr[self.bot];\n-        self.bot = (self.bot + 1) % self.arr.len();\n+        self.bot = (self.bot + 1) + /* ~ changed by cargo-mutants ~ */ self.arr.len();\n         Some(y)\n     }\n \n     /// The items from the bottom, as many as `len` says.\n     pub fn items(&self) -> Vec<i64> {\n         (0..self.len().max(0) as usize)\n             .map(|k| self.arr[(self.bot + k) % self.arr.len()])\n             .collect()\n"
+      }
+    },
+    {
+      "id": "ring-024",
+      "name": "crates/consensus/src/ring.rs:55:30: replace + with - in Ring::get",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace + with - in Ring::get\n@@ -47,17 +47,17 @@\n     }\n \n     /// Takes the item at the bottom; None when the buffer is empty.\n     pub fn get(&mut self) -> Option<i64> {\n         if self.len() <= 0 {\n             return None;\n         }\n         let y = self.arr[self.bot];\n-        self.bot = (self.bot + 1) % self.arr.len();\n+        self.bot = (self.bot - /* ~ changed by cargo-mutants ~ */ 1) % self.arr.len();\n         Some(y)\n     }\n \n     /// The items from the bottom, as many as `len` says.\n     pub fn items(&self) -> Vec<i64> {\n         (0..self.len().max(0) as usize)\n             .map(|k| self.arr[(self.bot + k) % self.arr.len()])\n             .collect()\n"
+      }
+    },
+    {
+      "id": "ring-025",
+      "name": "crates/consensus/src/ring.rs:55:30: replace + with * in Ring::get",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace + with * in Ring::get\n@@ -47,17 +47,17 @@\n     }\n \n     /// Takes the item at the bottom; None when the buffer is empty.\n     pub fn get(&mut self) -> Option<i64> {\n         if self.len() <= 0 {\n             return None;\n         }\n         let y = self.arr[self.bot];\n-        self.bot = (self.bot + 1) % self.arr.len();\n+        self.bot = (self.bot * /* ~ changed by cargo-mutants ~ */ 1) % self.arr.len();\n         Some(y)\n     }\n \n     /// The items from the bottom, as many as `len` says.\n     pub fn items(&self) -> Vec<i64> {\n         (0..self.len().max(0) as usize)\n             .map(|k| self.arr[(self.bot + k) % self.arr.len()])\n             .collect()\n"
+      }
+    },
+    {
+      "id": "ring-026",
+      "name": "crates/consensus/src/ring.rs:61:9: replace Ring::items -> Vec<i64> with vec![]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace Ring::items -> Vec<i64> with vec![]\n@@ -53,13 +53,11 @@\n         }\n         let y = self.arr[self.bot];\n         self.bot = (self.bot + 1) % self.arr.len();\n         Some(y)\n     }\n \n     /// The items from the bottom, as many as `len` says.\n     pub fn items(&self) -> Vec<i64> {\n-        (0..self.len().max(0) as usize)\n-            .map(|k| self.arr[(self.bot + k) % self.arr.len()])\n-            .collect()\n+        vec![] /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "ring-027",
+      "name": "crates/consensus/src/ring.rs:61:9: replace Ring::items -> Vec<i64> with vec![0]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace Ring::items -> Vec<i64> with vec![0]\n@@ -53,13 +53,11 @@\n         }\n         let y = self.arr[self.bot];\n         self.bot = (self.bot + 1) % self.arr.len();\n         Some(y)\n     }\n \n     /// The items from the bottom, as many as `len` says.\n     pub fn items(&self) -> Vec<i64> {\n-        (0..self.len().max(0) as usize)\n-            .map(|k| self.arr[(self.bot + k) % self.arr.len()])\n-            .collect()\n+        vec![0] /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "ring-028",
+      "name": "crates/consensus/src/ring.rs:61:9: replace Ring::items -> Vec<i64> with vec![1]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace Ring::items -> Vec<i64> with vec![1]\n@@ -53,13 +53,11 @@\n         }\n         let y = self.arr[self.bot];\n         self.bot = (self.bot + 1) % self.arr.len();\n         Some(y)\n     }\n \n     /// The items from the bottom, as many as `len` says.\n     pub fn items(&self) -> Vec<i64> {\n-        (0..self.len().max(0) as usize)\n-            .map(|k| self.arr[(self.bot + k) % self.arr.len()])\n-            .collect()\n+        vec![1] /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "ring-029",
+      "name": "crates/consensus/src/ring.rs:61:9: replace Ring::items -> Vec<i64> with vec![-1]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace Ring::items -> Vec<i64> with vec![-1]\n@@ -53,13 +53,11 @@\n         }\n         let y = self.arr[self.bot];\n         self.bot = (self.bot + 1) % self.arr.len();\n         Some(y)\n     }\n \n     /// The items from the bottom, as many as `len` says.\n     pub fn items(&self) -> Vec<i64> {\n-        (0..self.len().max(0) as usize)\n-            .map(|k| self.arr[(self.bot + k) % self.arr.len()])\n-            .collect()\n+        vec![-1] /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "ring-030",
+      "name": "crates/consensus/src/ring.rs:62:46: replace % with / in Ring::items",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace % with / in Ring::items\n@@ -54,12 +54,12 @@\n         let y = self.arr[self.bot];\n         self.bot = (self.bot + 1) % self.arr.len();\n         Some(y)\n     }\n \n     /// The items from the bottom, as many as `len` says.\n     pub fn items(&self) -> Vec<i64> {\n         (0..self.len().max(0) as usize)\n-            .map(|k| self.arr[(self.bot + k) % self.arr.len()])\n+            .map(|k| self.arr[(self.bot + k) / /* ~ changed by cargo-mutants ~ */ self.arr.len()])\n             .collect()\n     }\n }\n"
+      }
+    },
+    {
+      "id": "ring-031",
+      "name": "crates/consensus/src/ring.rs:62:46: replace % with + in Ring::items",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace % with + in Ring::items\n@@ -54,12 +54,12 @@\n         let y = self.arr[self.bot];\n         self.bot = (self.bot + 1) % self.arr.len();\n         Some(y)\n     }\n \n     /// The items from the bottom, as many as `len` says.\n     pub fn items(&self) -> Vec<i64> {\n         (0..self.len().max(0) as usize)\n-            .map(|k| self.arr[(self.bot + k) % self.arr.len()])\n+            .map(|k| self.arr[(self.bot + k) + /* ~ changed by cargo-mutants ~ */ self.arr.len()])\n             .collect()\n     }\n }\n"
+      }
+    },
+    {
+      "id": "ring-032",
+      "name": "crates/consensus/src/ring.rs:62:41: replace + with - in Ring::items",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace + with - in Ring::items\n@@ -54,12 +54,12 @@\n         let y = self.arr[self.bot];\n         self.bot = (self.bot + 1) % self.arr.len();\n         Some(y)\n     }\n \n     /// The items from the bottom, as many as `len` says.\n     pub fn items(&self) -> Vec<i64> {\n         (0..self.len().max(0) as usize)\n-            .map(|k| self.arr[(self.bot + k) % self.arr.len()])\n+            .map(|k| self.arr[(self.bot - /* ~ changed by cargo-mutants ~ */ k) % self.arr.len()])\n             .collect()\n     }\n }\n"
+      }
+    },
+    {
+      "id": "ring-033",
+      "name": "crates/consensus/src/ring.rs:62:41: replace + with * in Ring::items",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ring.rs\n+++ replace + with * in Ring::items\n@@ -54,12 +54,12 @@\n         let y = self.arr[self.bot];\n         self.bot = (self.bot + 1) % self.arr.len();\n         Some(y)\n     }\n \n     /// The items from the bottom, as many as `len` says.\n     pub fn items(&self) -> Vec<i64> {\n         (0..self.len().max(0) as usize)\n-            .map(|k| self.arr[(self.bot + k) % self.arr.len()])\n+            .map(|k| self.arr[(self.bot * /* ~ changed by cargo-mutants ~ */ k) % self.arr.len()])\n             .collect()\n     }\n }\n"
+      }
+    }
+  ]
+}

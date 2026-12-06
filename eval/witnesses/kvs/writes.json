@@ -1,0 +1,1638 @@
+{
+  "family": "writes",
+  "model": "small",
+  "gen_seconds": 89.988026958,
+  "witnesses": [
+    {
+      "id": "State::open_tx!1",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::open_tx!2",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::open_tx!3",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::open_tx!5",
+      "group": "writes:drop-set-op",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::open_tx!6",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::open_tx!7",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::add!1",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::add!3",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::add!4",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k2",
+            "v1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::add!5",
+      "group": "writes:drop-set-op",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::add!6",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k2",
+            "v1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::update!1",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::update",
+          "args": [
+            "t1",
+            "k1",
+            "v2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::update!2",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::update",
+          "args": [
+            "t1",
+            "k1",
+            "v2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::update!3",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::update",
+          "args": [
+            "t1",
+            "k1",
+            "v2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::update!4",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k2",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::update",
+          "args": [
+            "t1",
+            "k1",
+            "v2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::update!5",
+      "group": "writes:drop-set-op",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::update",
+          "args": [
+            "t1",
+            "k1",
+            "v2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::update!6",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k2",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::update",
+          "args": [
+            "t1",
+            "k1",
+            "v2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::remove!1",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::remove",
+          "args": [
+            "t1",
+            "k1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::remove!2",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::remove",
+          "args": [
+            "t1",
+            "k1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::remove!3",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::remove",
+          "args": [
+            "t1",
+            "k1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::remove!4",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k2",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::remove",
+          "args": [
+            "t1",
+            "k1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::remove!5",
+      "group": "writes:drop-set-op",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::remove",
+          "args": [
+            "t1",
+            "k1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::remove!6",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k2",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::remove",
+          "args": [
+            "t1",
+            "k1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rollback_tx!1",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::rollback_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rollback_tx!2",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::rollback_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rollback_tx!3",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::rollback_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rollback_tx!4",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::rollback_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rollback_tx!5",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::rollback_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rollback_tx!6",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::rollback_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rollback_tx!7",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t2"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::rollback_tx",
+          "args": [
+            "t2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rollback_tx!8",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t2"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::rollback_tx",
+          "args": [
+            "t2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rollback_tx!9",
+      "group": "writes:drop-set-op",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::rollback_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rollback_tx!10",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t2"
+          ]
+        },
+        {
+          "action": "State::rollback_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx!1",
+      "group": "writes:drop-set-op",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx!2",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t2"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx!3",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx!4",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t2"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t2",
+            "k2",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx!5",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx!6",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx!7",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t2"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx!8",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t2"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx!9",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx!10",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx!11",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx!12",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx!13",
+      "group": "writes:branch",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t2"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx!14",
+      "group": "writes:branch",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx!15",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx!16",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx!17",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t2"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx!18",
+      "group": "writes:branch",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx!19",
+      "group": "writes:branch",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t2"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx!20",
+      "group": "writes:drop-set-op",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t2"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx!21",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t2"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t3"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx!22",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t2"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
+}
