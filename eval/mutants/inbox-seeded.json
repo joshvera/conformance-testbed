@@ -1,0 +1,63 @@
+{
+  "protocol": "inbox",
+  "tool": "cargo xtask mutants (hand-seeded)",
+  "source_commit": "aff932646694e5640bebb94c131ea4328037b108",
+  "file": "crates/consensus/src/inbox.rs",
+  "mutants": [
+    {
+      "id": "inbox-seeded-window-too-small",
+      "name": "window-too-small: each task remembers one row fewer than a poll can serve again",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "tasks: Tasks::new(batch),",
+        "to": "tasks: Tasks::new(batch - 1),"
+      }
+    },
+    {
+      "id": "inbox-seeded-lookup-skips-last-slot",
+      "name": "lookup-skips-last-slot: the duplicate check looks at every slot of the ring but the last",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "self.slots.iter().any(|s| *s == Some(row))",
+        "to": "self.slots[..self.slots.len() - 1].iter().any(|s| *s == Some(row))"
+      }
+    },
+    {
+      "id": "inbox-seeded-ring-wraps-to-one",
+      "name": "ring-wraps-to-one: the ring wraps to its second slot, so the first keeps its row forever",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "self.next = (self.next + 1) % self.slots.len();",
+        "to": "self.next = if self.next + 1 == self.slots.len() { 1 } else { self.next + 1 };"
+      }
+    },
+    {
+      "id": "inbox-seeded-remember-duplicates",
+      "name": "remember-duplicates: a dropped duplicate is remembered again, pushing a newer row out of the window",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "if window.contains(row) {\n            return false;\n        }\n        window.remember(row);",
+        "to": "let seen = window.contains(row);\n        window.remember(row);\n        if seen {\n            return false;\n        }"
+      }
+    },
+    {
+      "id": "inbox-seeded-ack-whole-batch",
+      "name": "ack-whole-batch: a poll acks a whole batch even when it served fewer rows",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "self.cursor = served.end;",
+        "to": "self.cursor = served.start + self.batch;"
+      }
+    }
+  ]
+}

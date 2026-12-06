@@ -1,0 +1,150 @@
+{
+  "family": "guards",
+  "model": "small",
+  "gen_seconds": 0.056618125,
+  "witnesses": [
+    {
+      "id": "State::snd_new_value#1",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::snd_new_value",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::snd_new_value#2",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::re_snd_msg",
+          "args": []
+        },
+        {
+          "action": "State::rcv_msg",
+          "args": []
+        },
+        {
+          "action": "State::re_snd_msg",
+          "args": []
+        },
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::rcv_ack",
+          "args": []
+        }
+      ],
+      "probe": {
+        "action": "State::snd_new_value",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::re_snd_msg#1",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::re_snd_msg",
+        "args": []
+      }
+    },
+    {
+      "id": "State::re_snd_msg#2",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::re_snd_msg",
+          "args": []
+        }
+      ],
+      "probe": {
+        "action": "State::re_snd_msg",
+        "args": []
+      }
+    },
+    {
+      "id": "State::rcv_msg#1",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::rcv_msg",
+        "args": []
+      }
+    },
+    {
+      "id": "State::snd_ack#1",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::snd_ack",
+          "args": []
+        }
+      ],
+      "probe": {
+        "action": "State::snd_ack",
+        "args": []
+      }
+    },
+    {
+      "id": "State::rcv_ack#1",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::rcv_ack",
+        "args": []
+      }
+    },
+    {
+      "id": "State::lose_msg#1",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::lose_msg",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::lose_ack#1",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::lose_ack",
+        "args": [
+          0
+        ]
+      }
+    }
+  ]
+}

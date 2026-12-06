@@ -28,12 +28,18 @@ use crate::Mutant as Seeded;
 /// The pre-registered parameters (eval/RULE.md). Flags may change them only for a smoke run;
 /// a run with other values is refused by `report`.
 pub const SEEDS: u64 = 10;
-pub const WALKS: u32 = 4;
+pub const WALKS: u32 = 10;
 pub const STEPS: u32 = 60;
-pub const MIN_MUTANTS: usize = 50;
-pub const FAMILY_KILLS: usize = 2;
-pub const FAMILY_PROTOCOLS: usize = 2;
+/// The pool must hold this many compiling mutants over at least `MIN_TARGETS` targets.
+pub const MIN_MUTANTS: usize = 200;
+pub const MIN_TARGETS: usize = 8;
+/// A family: this many counted kills in the pool, from at least `FAMILY_TARGETS` targets,
+/// none supplying more than half.
+pub const FAMILY_KILLS: usize = 4;
+pub const FAMILY_TARGETS: usize = 3;
+/// A write operator: this many counted kills from at least `OPERATOR_TARGETS` targets.
 pub const OPERATOR_KILLS: usize = 2;
+pub const OPERATOR_TARGETS: usize = 2;
 /// A mutant's run may take this many times its clean cost, plus `TIMEOUT_SLACK`.
 pub const TIMEOUT_FACTOR: f64 = 5.0;
 pub const TIMEOUT_SLACK: Duration = Duration::from_secs(300);
@@ -112,6 +118,44 @@ pub enum Protocol {
     Paxos,
     Multipaxos,
     Raft,
+    Ring,
+    Circbuf,
+    Inbox,
+    Memref,
+    Unrelated,
+    Abp,
+    TwoPhase,
+    Kvs,
+}
+
+impl Protocol {
+    /// Whether the target is in the pool that decides (Multi-Paxos and Raft only confirm).
+    pub fn pooled(self) -> bool {
+        !matches!(self, Protocol::Multipaxos | Protocol::Raft)
+    }
+
+    /// The tier the report groups counted kills by, from the cover model's state count.
+    pub fn tier(self) -> &'static str {
+        match self {
+            Protocol::Paxos => "medium",
+            Protocol::Inbox | Protocol::Kvs | Protocol::Multipaxos | Protocol::Raft => "large",
+            _ => "small",
+        }
+    }
+
+    pub const ALL: [Protocol; 11] = [
+        Protocol::Paxos,
+        Protocol::Multipaxos,
+        Protocol::Raft,
+        Protocol::Ring,
+        Protocol::Circbuf,
+        Protocol::Inbox,
+        Protocol::Memref,
+        Protocol::Unrelated,
+        Protocol::Abp,
+        Protocol::TwoPhase,
+        Protocol::Kvs,
+    ];
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
@@ -128,6 +172,14 @@ impl Protocol {
             Protocol::Paxos => "paxos",
             Protocol::Multipaxos => "multipaxos",
             Protocol::Raft => "raft",
+            Protocol::Ring => "ring",
+            Protocol::Circbuf => "circbuf",
+            Protocol::Inbox => "inbox",
+            Protocol::Memref => "memref",
+            Protocol::Unrelated => "unrelated",
+            Protocol::Abp => "abp",
+            Protocol::TwoPhase => "two_phase",
+            Protocol::Kvs => "kvs",
         }
     }
 
@@ -147,6 +199,14 @@ impl Protocol {
             Protocol::Paxos => ("crates/consensus/src/paxos.rs", "consensus"),
             Protocol::Multipaxos => ("crates/consensus/src/multipaxos.rs", "consensus"),
             Protocol::Raft => ("crates/raft/src/lib.rs", "raft"),
+            Protocol::Ring => ("crates/consensus/src/ring.rs", "consensus"),
+            Protocol::Circbuf => ("crates/consensus/src/circbuf.rs", "consensus"),
+            Protocol::Inbox => ("crates/consensus/src/inbox.rs", "consensus"),
+            Protocol::Memref => ("crates/consensus/src/memref.rs", "consensus"),
+            Protocol::Unrelated => ("crates/consensus/src/unrelated.rs", "consensus"),
+            Protocol::Abp => ("crates/consensus/src/abp.rs", "consensus"),
+            Protocol::TwoPhase => ("crates/consensus/src/two_phase.rs", "consensus"),
+            Protocol::Kvs => ("crates/consensus/src/kvs.rs", "consensus"),
         }
     }
 
@@ -156,6 +216,14 @@ impl Protocol {
             Protocol::Paxos => "paxos-driver",
             Protocol::Multipaxos => "multipaxos-driver",
             Protocol::Raft => "raft-driver",
+            Protocol::Ring => "ring-driver",
+            Protocol::Circbuf => "circbuf-driver",
+            Protocol::Inbox => "inbox-driver",
+            Protocol::Memref => "memref-driver",
+            Protocol::Unrelated => "unrelated-driver",
+            Protocol::Abp => "abp-driver",
+            Protocol::TwoPhase => "two-phase-driver",
+            Protocol::Kvs => "kvs-driver",
         }
     }
 }
@@ -227,7 +295,12 @@ fn seeded(p: Protocol) -> &'static [Seeded] {
     match p {
         Protocol::Paxos => crate::PAXOS_MUTANTS,
         Protocol::Multipaxos => crate::MULTIPAXOS_MUTANTS,
-        Protocol::Raft => &[],
+        Protocol::Ring => crate::RING_MUTANTS,
+        Protocol::Inbox => crate::INBOX_MUTANTS,
+        Protocol::Circbuf => crate::CIRCBUF_MUTANTS,
+        Protocol::Memref => crate::MEMREF_MUTANTS,
+        Protocol::Unrelated => crate::UNRELATED_MUTANTS,
+        Protocol::Raft | Protocol::Abp | Protocol::TwoPhase | Protocol::Kvs => &[],
     }
 }
 
@@ -311,14 +384,10 @@ fn freeze(p: Protocol, roots: &Roots) -> ExitCode {
     };
     write_json(&set_path(p, Set::Machine), &set);
     println!(
-        "{}: {} mutants, {viable} compile: {}",
+        "{}: {} mutants, {viable} compile ({})",
         p.name(),
         set.mutants.len(),
-        if viable >= MIN_MUTANTS {
-            "sufficient"
-        } else {
-            "insufficient (fewer than 50): reported, never decides"
-        }
+        if p.pooled() { "pooled" } else { "confirmation only" }
     );
     let seeded: Vec<FrozenMutant> = seeded(p)
         .iter()
@@ -526,8 +595,9 @@ fn measure(p: Protocol, roots: &Roots, seeds: u64, walks: u32) -> ExitCode {
     let alarms: Vec<&Value> = records
         .iter()
         .filter(|r| {
-            matches!(r["kind"].as_str(), Some("witness" | "walk"))
-                && r["result"]["outcome"] != "pass"
+            (matches!(r["kind"].as_str(), Some("witness" | "walk"))
+                && r["result"]["outcome"] != "pass")
+                || (r["kind"] == "family" && !r["error"].is_null())
         })
         .collect();
     for a in &alarms {
@@ -847,7 +917,8 @@ fn report() -> ExitCode {
     let mut counted: BTreeMap<String, BTreeMap<Protocol, Vec<String>>> = BTreeMap::new();
     let mut pending: Vec<String> = vec![];
     let mut sufficient: BTreeMap<Protocol, bool> = BTreeMap::new();
-    for p in [Protocol::Paxos, Protocol::Multipaxos, Protocol::Raft] {
+    let (mut pool_mutants, mut pool_targets) = (0, 0);
+    for p in Protocol::ALL {
         let path = set_path(p, Set::Machine);
         if !path.exists() {
             continue;
@@ -873,7 +944,11 @@ fn report() -> ExitCode {
             .max()
             .map_or(0, |m| m as u32 + 1);
         let viable = set.mutants.iter().filter(|m| m.viable).count();
-        sufficient.insert(p, viable >= MIN_MUTANTS);
+        sufficient.insert(p, p.pooled());
+        if p.pooled() {
+            pool_mutants += viable;
+            pool_targets += 1;
+        }
         if seeds.len() as u64 != SEEDS || base != WALKS {
             writeln!(md, "**{}: measured with {} seeds x {base} walks, not the pre-registered {SEEDS} x {WALKS}; nothing below counts.**\n", p.name(), seeds.len()).unwrap();
             sufficient.insert(p, false);
@@ -881,11 +956,12 @@ fn report() -> ExitCode {
         writeln!(md, "## {}\n", p.name()).unwrap();
         writeln!(
             md,
-            "{} mutants from {} at {}, {viable} compile: {}. Default: {} seeds x {base} walks of up to {STEPS} steps, strict, every input probed in every state; one walk {:.1}s.\n",
+            "{} mutants from {} at {}, {viable} compile; {} tier, {}. Default: {} seeds x {base} walks of up to {STEPS} steps, strict, every input probed in every state; one walk {:.1}s.\n",
             set.mutants.len(),
             set.tool,
             &set.source_commit[..set.source_commit.len().min(7)],
-            if viable >= MIN_MUTANTS { "sufficient" } else { "**insufficient**, reported only" },
+            p.tier(),
+            if p.pooled() { "pooled" } else { "confirmation only" },
             seeds.len(),
             budget.walk
         )
@@ -969,7 +1045,7 @@ fn report() -> ExitCode {
         }
         writeln!(md).unwrap();
     }
-    for p in [Protocol::Paxos, Protocol::Multipaxos, Protocol::Raft] {
+    for p in Protocol::ALL {
         let path = set_path(p, Set::Seeded);
         if !path.exists() {
             continue;
@@ -1009,41 +1085,61 @@ fn report() -> ExitCode {
     pending.sort();
     pending.dedup();
     writeln!(md, "## Shortlist (the rule)\n").unwrap();
+    let pool_ok = pool_mutants >= MIN_MUTANTS && pool_targets >= MIN_TARGETS;
     writeln!(
         md,
-        "| family or operator | counted kills per protocol | verdict |\n|---|---|---|"
+        "Pool: {pool_mutants} compiling mutants over {pool_targets} targets ({}).\n",
+        if pool_ok { "sufficient" } else { "**insufficient: nothing is shortlisted**" }
+    )
+    .unwrap();
+    writeln!(
+        md,
+        "| family or operator | counted kills per target | small / medium / large | confirmation (Multi-Paxos, Raft) | verdict |\n|---|---|---|---|---|"
     )
     .unwrap();
     let mut groups: BTreeSet<String> = FAMILIES.iter().map(|s| s.to_string()).collect();
     groups.extend(counted.keys().cloned());
     for g in groups {
         let per = counted.get(&g).cloned().unwrap_or_default();
-        let decisive: Vec<(&Protocol, &Vec<String>)> = per
+        let pooled: Vec<(&Protocol, &Vec<String>)> = per
             .iter()
-            .filter(|(p, _)| sufficient.get(p) == Some(&true))
+            .filter(|(p, ks)| sufficient.get(p) == Some(&true) && !ks.is_empty())
             .collect();
-        let verdict = if g.starts_with("writes:") {
-            let n: usize = decisive.iter().map(|(_, ks)| ks.len()).sum();
-            if n >= OPERATOR_KILLS {
-                "shortlisted"
+        let total: usize = pooled.iter().map(|(_, ks)| ks.len()).sum();
+        let most = pooled.iter().map(|(_, ks)| ks.len()).max().unwrap_or(0);
+        let shortlisted = pool_ok
+            && if g.starts_with("writes:") {
+                total >= OPERATOR_KILLS && pooled.len() >= OPERATOR_TARGETS
             } else {
-                "not shortlisted"
-            }
-        } else if decisive
-            .iter()
-            .filter(|(_, ks)| ks.len() >= FAMILY_KILLS)
-            .count()
-            >= FAMILY_PROTOCOLS
-        {
-            "shortlisted"
-        } else {
-            "not shortlisted"
+                total >= FAMILY_KILLS && pooled.len() >= FAMILY_TARGETS && 2 * most <= total
+            };
+        let by_tier = |tier: &str| -> usize {
+            pooled
+                .iter()
+                .filter(|(p, _)| p.tier() == tier)
+                .map(|(_, ks)| ks.len())
+                .sum()
         };
-        let cells: Vec<String> = per
+        let cells: Vec<String> = pooled
             .iter()
             .map(|(p, ks)| format!("{} {}", p.name(), ks.len()))
             .collect();
-        writeln!(md, "| {g} | {} | {verdict} |", cells.join(", ")).unwrap();
+        let confirm: Vec<String> = per
+            .iter()
+            .filter(|(p, _)| !p.pooled())
+            .map(|(p, ks)| format!("{} {}", p.name(), ks.len()))
+            .collect();
+        writeln!(
+            md,
+            "| {g} | {} | {} / {} / {} | {} | {} |",
+            cells.join(", "),
+            by_tier("small"),
+            by_tier("medium"),
+            by_tier("large"),
+            confirm.join(", "),
+            if shortlisted { "shortlisted" } else { "not shortlisted" }
+        )
+        .unwrap();
     }
     if !pending.is_empty() {
         writeln!(

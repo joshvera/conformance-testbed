@@ -1,0 +1,30 @@
+{
+  "protocol": "memref",
+  "tool": "cargo xtask mutants (hand-seeded)",
+  "source_commit": "aff932646694e5640bebb94c131ea4328037b108",
+  "file": "crates/consensus/src/memref.rs",
+  "mutants": [
+    {
+      "id": "memref-seeded-logic",
+      "name": "logic: a write of 5 to 10 stores one more",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "        self.value = x;",
+        "to": "        self.value = if (5..=10).contains(&x) { x + 1 } else { x };"
+      }
+    },
+    {
+      "id": "memref-seeded-race",
+      "name": "race: an increment writes what it read at its start plus one, losing an overlapping increment",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "        self.reads.remove(p)?;\n        self.value += 1;",
+        "to": "        let read = self.reads.remove(p)?;\n        self.value = read + 1;"
+      }
+    }
+  ]
+}

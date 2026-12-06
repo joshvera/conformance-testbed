@@ -1,0 +1,318 @@
+{
+  "protocol": "circbuf",
+  "tool": "cargo-mutants 27.1.0",
+  "source_commit": "aff932646694e5640bebb94c131ea4328037b108",
+  "file": "crates/consensus/src/circbuf.rs",
+  "mutants": [
+    {
+      "id": "circbuf-000",
+      "name": "crates/consensus/src/circbuf.rs:26:9: replace Buffer::size -> i64 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace Buffer::size -> i64 with 0\n@@ -18,17 +18,17 @@\n         Buffer {\n             top: 0,\n             bot: 0,\n             cells: vec![0; capacity + 1],\n         }\n     }\n \n     fn size(&self) -> i64 {\n-        self.cells.len() as i64\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Adds `x` at the back. The caller must not put into a full buffer.\n     pub fn put(&mut self, x: i64) {\n         self.cells[self.top as usize] = x;\n         self.top = (self.top + 1) % self.size();\n     }\n \n"
+      }
+    },
+    {
+      "id": "circbuf-001",
+      "name": "crates/consensus/src/circbuf.rs:26:9: replace Buffer::size -> i64 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace Buffer::size -> i64 with 1\n@@ -18,17 +18,17 @@\n         Buffer {\n             top: 0,\n             bot: 0,\n             cells: vec![0; capacity + 1],\n         }\n     }\n \n     fn size(&self) -> i64 {\n-        self.cells.len() as i64\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Adds `x` at the back. The caller must not put into a full buffer.\n     pub fn put(&mut self, x: i64) {\n         self.cells[self.top as usize] = x;\n         self.top = (self.top + 1) % self.size();\n     }\n \n"
+      }
+    },
+    {
+      "id": "circbuf-002",
+      "name": "crates/consensus/src/circbuf.rs:26:9: replace Buffer::size -> i64 with -1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace Buffer::size -> i64 with -1\n@@ -18,17 +18,17 @@\n         Buffer {\n             top: 0,\n             bot: 0,\n             cells: vec![0; capacity + 1],\n         }\n     }\n \n     fn size(&self) -> i64 {\n-        self.cells.len() as i64\n+        -1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Adds `x` at the back. The caller must not put into a full buffer.\n     pub fn put(&mut self, x: i64) {\n         self.cells[self.top as usize] = x;\n         self.top = (self.top + 1) % self.size();\n     }\n \n"
+      }
+    },
+    {
+      "id": "circbuf-003",
+      "name": "crates/consensus/src/circbuf.rs:31:9: replace Buffer::put with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace Buffer::put with ()\n@@ -23,18 +23,17 @@\n     }\n \n     fn size(&self) -> i64 {\n         self.cells.len() as i64\n     }\n \n     /// Adds `x` at the back. The caller must not put into a full buffer.\n     pub fn put(&mut self, x: i64) {\n-        self.cells[self.top as usize] = x;\n-        self.top = (self.top + 1) % self.size();\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Takes the value at the front. The caller must not get from an empty buffer.\n     pub fn get(&mut self) -> i64 {\n         let y = self.cells[self.bot as usize];\n         self.bot = (self.bot + 1) % self.size();\n         y\n     }\n"
+      }
+    },
+    {
+      "id": "circbuf-004",
+      "name": "crates/consensus/src/circbuf.rs:32:35: replace % with / in Buffer::put",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace % with / in Buffer::put\n@@ -24,17 +24,17 @@\n \n     fn size(&self) -> i64 {\n         self.cells.len() as i64\n     }\n \n     /// Adds `x` at the back. The caller must not put into a full buffer.\n     pub fn put(&mut self, x: i64) {\n         self.cells[self.top as usize] = x;\n-        self.top = (self.top + 1) % self.size();\n+        self.top = (self.top + 1) / /* ~ changed by cargo-mutants ~ */ self.size();\n     }\n \n     /// Takes the value at the front. The caller must not get from an empty buffer.\n     pub fn get(&mut self) -> i64 {\n         let y = self.cells[self.bot as usize];\n         self.bot = (self.bot + 1) % self.size();\n         y\n     }\n"
+      }
+    },
+    {
+      "id": "circbuf-005",
+      "name": "crates/consensus/src/circbuf.rs:32:35: replace % with + in Buffer::put",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace % with + in Buffer::put\n@@ -24,17 +24,17 @@\n \n     fn size(&self) -> i64 {\n         self.cells.len() as i64\n     }\n \n     /// Adds `x` at the back. The caller must not put into a full buffer.\n     pub fn put(&mut self, x: i64) {\n         self.cells[self.top as usize] = x;\n-        self.top = (self.top + 1) % self.size();\n+        self.top = (self.top + 1) + /* ~ changed by cargo-mutants ~ */ self.size();\n     }\n \n     /// Takes the value at the front. The caller must not get from an empty buffer.\n     pub fn get(&mut self) -> i64 {\n         let y = self.cells[self.bot as usize];\n         self.bot = (self.bot + 1) % self.size();\n         y\n     }\n"
+      }
+    },
+    {
+      "id": "circbuf-006",
+      "name": "crates/consensus/src/circbuf.rs:32:30: replace + with - in Buffer::put",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace + with - in Buffer::put\n@@ -24,17 +24,17 @@\n \n     fn size(&self) -> i64 {\n         self.cells.len() as i64\n     }\n \n     /// Adds `x` at the back. The caller must not put into a full buffer.\n     pub fn put(&mut self, x: i64) {\n         self.cells[self.top as usize] = x;\n-        self.top = (self.top + 1) % self.size();\n+        self.top = (self.top - /* ~ changed by cargo-mutants ~ */ 1) % self.size();\n     }\n \n     /// Takes the value at the front. The caller must not get from an empty buffer.\n     pub fn get(&mut self) -> i64 {\n         let y = self.cells[self.bot as usize];\n         self.bot = (self.bot + 1) % self.size();\n         y\n     }\n"
+      }
+    },
+    {
+      "id": "circbuf-007",
+      "name": "crates/consensus/src/circbuf.rs:32:30: replace + with * in Buffer::put",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace + with * in Buffer::put\n@@ -24,17 +24,17 @@\n \n     fn size(&self) -> i64 {\n         self.cells.len() as i64\n     }\n \n     /// Adds `x` at the back. The caller must not put into a full buffer.\n     pub fn put(&mut self, x: i64) {\n         self.cells[self.top as usize] = x;\n-        self.top = (self.top + 1) % self.size();\n+        self.top = (self.top * /* ~ changed by cargo-mutants ~ */ 1) % self.size();\n     }\n \n     /// Takes the value at the front. The caller must not get from an empty buffer.\n     pub fn get(&mut self) -> i64 {\n         let y = self.cells[self.bot as usize];\n         self.bot = (self.bot + 1) % self.size();\n         y\n     }\n"
+      }
+    },
+    {
+      "id": "circbuf-008",
+      "name": "crates/consensus/src/circbuf.rs:37:9: replace Buffer::get -> i64 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace Buffer::get -> i64 with 0\n@@ -29,19 +29,17 @@\n     /// Adds `x` at the back. The caller must not put into a full buffer.\n     pub fn put(&mut self, x: i64) {\n         self.cells[self.top as usize] = x;\n         self.top = (self.top + 1) % self.size();\n     }\n \n     /// Takes the value at the front. The caller must not get from an empty buffer.\n     pub fn get(&mut self) -> i64 {\n-        let y = self.cells[self.bot as usize];\n-        self.bot = (self.bot + 1) % self.size();\n-        y\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// How many values the buffer holds.\n     pub fn len(&self) -> i64 {\n         (self.top - self.bot).rem_euclid(self.size())\n     }\n \n     pub fn is_empty(&self) -> bool {\n"
+      }
+    },
+    {
+      "id": "circbuf-009",
+      "name": "crates/consensus/src/circbuf.rs:37:9: replace Buffer::get -> i64 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace Buffer::get -> i64 with 1\n@@ -29,19 +29,17 @@\n     /// Adds `x` at the back. The caller must not put into a full buffer.\n     pub fn put(&mut self, x: i64) {\n         self.cells[self.top as usize] = x;\n         self.top = (self.top + 1) % self.size();\n     }\n \n     /// Takes the value at the front. The caller must not get from an empty buffer.\n     pub fn get(&mut self) -> i64 {\n-        let y = self.cells[self.bot as usize];\n-        self.bot = (self.bot + 1) % self.size();\n-        y\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// How many values the buffer holds.\n     pub fn len(&self) -> i64 {\n         (self.top - self.bot).rem_euclid(self.size())\n     }\n \n     pub fn is_empty(&self) -> bool {\n"
+      }
+    },
+    {
+      "id": "circbuf-010",
+      "name": "crates/consensus/src/circbuf.rs:37:9: replace Buffer::get -> i64 with -1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace Buffer::get -> i64 with -1\n@@ -29,19 +29,17 @@\n     /// Adds `x` at the back. The caller must not put into a full buffer.\n     pub fn put(&mut self, x: i64) {\n         self.cells[self.top as usize] = x;\n         self.top = (self.top + 1) % self.size();\n     }\n \n     /// Takes the value at the front. The caller must not get from an empty buffer.\n     pub fn get(&mut self) -> i64 {\n-        let y = self.cells[self.bot as usize];\n-        self.bot = (self.bot + 1) % self.size();\n-        y\n+        -1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// How many values the buffer holds.\n     pub fn len(&self) -> i64 {\n         (self.top - self.bot).rem_euclid(self.size())\n     }\n \n     pub fn is_empty(&self) -> bool {\n"
+      }
+    },
+    {
+      "id": "circbuf-011",
+      "name": "crates/consensus/src/circbuf.rs:38:35: replace % with / in Buffer::get",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace % with / in Buffer::get\n@@ -30,17 +30,17 @@\n     pub fn put(&mut self, x: i64) {\n         self.cells[self.top as usize] = x;\n         self.top = (self.top + 1) % self.size();\n     }\n \n     /// Takes the value at the front. The caller must not get from an empty buffer.\n     pub fn get(&mut self) -> i64 {\n         let y = self.cells[self.bot as usize];\n-        self.bot = (self.bot + 1) % self.size();\n+        self.bot = (self.bot + 1) / /* ~ changed by cargo-mutants ~ */ self.size();\n         y\n     }\n \n     /// How many values the buffer holds.\n     pub fn len(&self) -> i64 {\n         (self.top - self.bot).rem_euclid(self.size())\n     }\n \n"
+      }
+    },
+    {
+      "id": "circbuf-012",
+      "name": "crates/consensus/src/circbuf.rs:38:35: replace % with + in Buffer::get",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace % with + in Buffer::get\n@@ -30,17 +30,17 @@\n     pub fn put(&mut self, x: i64) {\n         self.cells[self.top as usize] = x;\n         self.top = (self.top + 1) % self.size();\n     }\n \n     /// Takes the value at the front. The caller must not get from an empty buffer.\n     pub fn get(&mut self) -> i64 {\n         let y = self.cells[self.bot as usize];\n-        self.bot = (self.bot + 1) % self.size();\n+        self.bot = (self.bot + 1) + /* ~ changed by cargo-mutants ~ */ self.size();\n         y\n     }\n \n     /// How many values the buffer holds.\n     pub fn len(&self) -> i64 {\n         (self.top - self.bot).rem_euclid(self.size())\n     }\n \n"
+      }
+    },
+    {
+      "id": "circbuf-013",
+      "name": "crates/consensus/src/circbuf.rs:38:30: replace + with - in Buffer::get",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace + with - in Buffer::get\n@@ -30,17 +30,17 @@\n     pub fn put(&mut self, x: i64) {\n         self.cells[self.top as usize] = x;\n         self.top = (self.top + 1) % self.size();\n     }\n \n     /// Takes the value at the front. The caller must not get from an empty buffer.\n     pub fn get(&mut self) -> i64 {\n         let y = self.cells[self.bot as usize];\n-        self.bot = (self.bot + 1) % self.size();\n+        self.bot = (self.bot - /* ~ changed by cargo-mutants ~ */ 1) % self.size();\n         y\n     }\n \n     /// How many values the buffer holds.\n     pub fn len(&self) -> i64 {\n         (self.top - self.bot).rem_euclid(self.size())\n     }\n \n"
+      }
+    },
+    {
+      "id": "circbuf-014",
+      "name": "crates/consensus/src/circbuf.rs:38:30: replace + with * in Buffer::get",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace + with * in Buffer::get\n@@ -30,17 +30,17 @@\n     pub fn put(&mut self, x: i64) {\n         self.cells[self.top as usize] = x;\n         self.top = (self.top + 1) % self.size();\n     }\n \n     /// Takes the value at the front. The caller must not get from an empty buffer.\n     pub fn get(&mut self) -> i64 {\n         let y = self.cells[self.bot as usize];\n-        self.bot = (self.bot + 1) % self.size();\n+        self.bot = (self.bot * /* ~ changed by cargo-mutants ~ */ 1) % self.size();\n         y\n     }\n \n     /// How many values the buffer holds.\n     pub fn len(&self) -> i64 {\n         (self.top - self.bot).rem_euclid(self.size())\n     }\n \n"
+      }
+    },
+    {
+      "id": "circbuf-015",
+      "name": "crates/consensus/src/circbuf.rs:44:9: replace Buffer::len -> i64 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace Buffer::len -> i64 with 0\n@@ -36,17 +36,17 @@\n     pub fn get(&mut self) -> i64 {\n         let y = self.cells[self.bot as usize];\n         self.bot = (self.bot + 1) % self.size();\n         y\n     }\n \n     /// How many values the buffer holds.\n     pub fn len(&self) -> i64 {\n-        (self.top - self.bot).rem_euclid(self.size())\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn is_empty(&self) -> bool {\n         self.len() == 0\n     }\n \n     /// The values held, front first, as far as `len` says there are any.\n     pub fn contents(&self) -> Vec<i64> {\n"
+      }
+    },
+    {
+      "id": "circbuf-016",
+      "name": "crates/consensus/src/circbuf.rs:44:9: replace Buffer::len -> i64 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace Buffer::len -> i64 with 1\n@@ -36,17 +36,17 @@\n     pub fn get(&mut self) -> i64 {\n         let y = self.cells[self.bot as usize];\n         self.bot = (self.bot + 1) % self.size();\n         y\n     }\n \n     /// How many values the buffer holds.\n     pub fn len(&self) -> i64 {\n-        (self.top - self.bot).rem_euclid(self.size())\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn is_empty(&self) -> bool {\n         self.len() == 0\n     }\n \n     /// The values held, front first, as far as `len` says there are any.\n     pub fn contents(&self) -> Vec<i64> {\n"
+      }
+    },
+    {
+      "id": "circbuf-017",
+      "name": "crates/consensus/src/circbuf.rs:44:9: replace Buffer::len -> i64 with -1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace Buffer::len -> i64 with -1\n@@ -36,17 +36,17 @@\n     pub fn get(&mut self) -> i64 {\n         let y = self.cells[self.bot as usize];\n         self.bot = (self.bot + 1) % self.size();\n         y\n     }\n \n     /// How many values the buffer holds.\n     pub fn len(&self) -> i64 {\n-        (self.top - self.bot).rem_euclid(self.size())\n+        -1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn is_empty(&self) -> bool {\n         self.len() == 0\n     }\n \n     /// The values held, front first, as far as `len` says there are any.\n     pub fn contents(&self) -> Vec<i64> {\n"
+      }
+    },
+    {
+      "id": "circbuf-018",
+      "name": "crates/consensus/src/circbuf.rs:44:19: replace - with + in Buffer::len",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace - with + in Buffer::len\n@@ -36,17 +36,17 @@\n     pub fn get(&mut self) -> i64 {\n         let y = self.cells[self.bot as usize];\n         self.bot = (self.bot + 1) % self.size();\n         y\n     }\n \n     /// How many values the buffer holds.\n     pub fn len(&self) -> i64 {\n-        (self.top - self.bot).rem_euclid(self.size())\n+        (self.top + /* ~ changed by cargo-mutants ~ */ self.bot).rem_euclid(self.size())\n     }\n \n     pub fn is_empty(&self) -> bool {\n         self.len() == 0\n     }\n \n     /// The values held, front first, as far as `len` says there are any.\n     pub fn contents(&self) -> Vec<i64> {\n"
+      }
+    },
+    {
+      "id": "circbuf-019",
+      "name": "crates/consensus/src/circbuf.rs:44:19: replace - with / in Buffer::len",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace - with / in Buffer::len\n@@ -36,17 +36,17 @@\n     pub fn get(&mut self) -> i64 {\n         let y = self.cells[self.bot as usize];\n         self.bot = (self.bot + 1) % self.size();\n         y\n     }\n \n     /// How many values the buffer holds.\n     pub fn len(&self) -> i64 {\n-        (self.top - self.bot).rem_euclid(self.size())\n+        (self.top / /* ~ changed by cargo-mutants ~ */ self.bot).rem_euclid(self.size())\n     }\n \n     pub fn is_empty(&self) -> bool {\n         self.len() == 0\n     }\n \n     /// The values held, front first, as far as `len` says there are any.\n     pub fn contents(&self) -> Vec<i64> {\n"
+      }
+    },
+    {
+      "id": "circbuf-020",
+      "name": "crates/consensus/src/circbuf.rs:48:9: replace Buffer::is_empty -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace Buffer::is_empty -> bool with true\n@@ -40,17 +40,17 @@\n     }\n \n     /// How many values the buffer holds.\n     pub fn len(&self) -> i64 {\n         (self.top - self.bot).rem_euclid(self.size())\n     }\n \n     pub fn is_empty(&self) -> bool {\n-        self.len() == 0\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The values held, front first, as far as `len` says there are any.\n     pub fn contents(&self) -> Vec<i64> {\n         (0..self.len().max(0))\n             .map(|k| self.cells[((self.bot + k) % self.size()) as usize])\n             .collect()\n     }\n"
+      }
+    },
+    {
+      "id": "circbuf-021",
+      "name": "crates/consensus/src/circbuf.rs:48:9: replace Buffer::is_empty -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace Buffer::is_empty -> bool with false\n@@ -40,17 +40,17 @@\n     }\n \n     /// How many values the buffer holds.\n     pub fn len(&self) -> i64 {\n         (self.top - self.bot).rem_euclid(self.size())\n     }\n \n     pub fn is_empty(&self) -> bool {\n-        self.len() == 0\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The values held, front first, as far as `len` says there are any.\n     pub fn contents(&self) -> Vec<i64> {\n         (0..self.len().max(0))\n             .map(|k| self.cells[((self.bot + k) % self.size()) as usize])\n             .collect()\n     }\n"
+      }
+    },
+    {
+      "id": "circbuf-022",
+      "name": "crates/consensus/src/circbuf.rs:48:20: replace == with != in Buffer::is_empty",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace == with != in Buffer::is_empty\n@@ -40,17 +40,17 @@\n     }\n \n     /// How many values the buffer holds.\n     pub fn len(&self) -> i64 {\n         (self.top - self.bot).rem_euclid(self.size())\n     }\n \n     pub fn is_empty(&self) -> bool {\n-        self.len() == 0\n+        self.len() != /* ~ changed by cargo-mutants ~ */ 0\n     }\n \n     /// The values held, front first, as far as `len` says there are any.\n     pub fn contents(&self) -> Vec<i64> {\n         (0..self.len().max(0))\n             .map(|k| self.cells[((self.bot + k) % self.size()) as usize])\n             .collect()\n     }\n"
+      }
+    },
+    {
+      "id": "circbuf-023",
+      "name": "crates/consensus/src/circbuf.rs:53:9: replace Buffer::contents -> Vec<i64> with vec![]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace Buffer::contents -> Vec<i64> with vec![]\n@@ -45,13 +45,11 @@\n     }\n \n     pub fn is_empty(&self) -> bool {\n         self.len() == 0\n     }\n \n     /// The values held, front first, as far as `len` says there are any.\n     pub fn contents(&self) -> Vec<i64> {\n-        (0..self.len().max(0))\n-            .map(|k| self.cells[((self.bot + k) % self.size()) as usize])\n-            .collect()\n+        vec![] /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "circbuf-024",
+      "name": "crates/consensus/src/circbuf.rs:53:9: replace Buffer::contents -> Vec<i64> with vec![0]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace Buffer::contents -> Vec<i64> with vec![0]\n@@ -45,13 +45,11 @@\n     }\n \n     pub fn is_empty(&self) -> bool {\n         self.len() == 0\n     }\n \n     /// The values held, front first, as far as `len` says there are any.\n     pub fn contents(&self) -> Vec<i64> {\n-        (0..self.len().max(0))\n-            .map(|k| self.cells[((self.bot + k) % self.size()) as usize])\n-            .collect()\n+        vec![0] /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "circbuf-025",
+      "name": "crates/consensus/src/circbuf.rs:53:9: replace Buffer::contents -> Vec<i64> with vec![1]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace Buffer::contents -> Vec<i64> with vec![1]\n@@ -45,13 +45,11 @@\n     }\n \n     pub fn is_empty(&self) -> bool {\n         self.len() == 0\n     }\n \n     /// The values held, front first, as far as `len` says there are any.\n     pub fn contents(&self) -> Vec<i64> {\n-        (0..self.len().max(0))\n-            .map(|k| self.cells[((self.bot + k) % self.size()) as usize])\n-            .collect()\n+        vec![1] /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "circbuf-026",
+      "name": "crates/consensus/src/circbuf.rs:53:9: replace Buffer::contents -> Vec<i64> with vec![-1]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace Buffer::contents -> Vec<i64> with vec![-1]\n@@ -45,13 +45,11 @@\n     }\n \n     pub fn is_empty(&self) -> bool {\n         self.len() == 0\n     }\n \n     /// The values held, front first, as far as `len` says there are any.\n     pub fn contents(&self) -> Vec<i64> {\n-        (0..self.len().max(0))\n-            .map(|k| self.cells[((self.bot + k) % self.size()) as usize])\n-            .collect()\n+        vec![-1] /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "circbuf-027",
+      "name": "crates/consensus/src/circbuf.rs:54:49: replace % with / in Buffer::contents",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace % with / in Buffer::contents\n@@ -46,12 +46,12 @@\n \n     pub fn is_empty(&self) -> bool {\n         self.len() == 0\n     }\n \n     /// The values held, front first, as far as `len` says there are any.\n     pub fn contents(&self) -> Vec<i64> {\n         (0..self.len().max(0))\n-            .map(|k| self.cells[((self.bot + k) % self.size()) as usize])\n+            .map(|k| self.cells[((self.bot + k) / /* ~ changed by cargo-mutants ~ */ self.size()) as usize])\n             .collect()\n     }\n }\n"
+      }
+    },
+    {
+      "id": "circbuf-028",
+      "name": "crates/consensus/src/circbuf.rs:54:49: replace % with + in Buffer::contents",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace % with + in Buffer::contents\n@@ -46,12 +46,12 @@\n \n     pub fn is_empty(&self) -> bool {\n         self.len() == 0\n     }\n \n     /// The values held, front first, as far as `len` says there are any.\n     pub fn contents(&self) -> Vec<i64> {\n         (0..self.len().max(0))\n-            .map(|k| self.cells[((self.bot + k) % self.size()) as usize])\n+            .map(|k| self.cells[((self.bot + k) + /* ~ changed by cargo-mutants ~ */ self.size()) as usize])\n             .collect()\n     }\n }\n"
+      }
+    },
+    {
+      "id": "circbuf-029",
+      "name": "crates/consensus/src/circbuf.rs:54:44: replace + with - in Buffer::contents",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace + with - in Buffer::contents\n@@ -46,12 +46,12 @@\n \n     pub fn is_empty(&self) -> bool {\n         self.len() == 0\n     }\n \n     /// The values held, front first, as far as `len` says there are any.\n     pub fn contents(&self) -> Vec<i64> {\n         (0..self.len().max(0))\n-            .map(|k| self.cells[((self.bot + k) % self.size()) as usize])\n+            .map(|k| self.cells[((self.bot - /* ~ changed by cargo-mutants ~ */ k) % self.size()) as usize])\n             .collect()\n     }\n }\n"
+      }
+    },
+    {
+      "id": "circbuf-030",
+      "name": "crates/consensus/src/circbuf.rs:54:44: replace + with * in Buffer::contents",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/circbuf.rs\n+++ replace + with * in Buffer::contents\n@@ -46,12 +46,12 @@\n \n     pub fn is_empty(&self) -> bool {\n         self.len() == 0\n     }\n \n     /// The values held, front first, as far as `len` says there are any.\n     pub fn contents(&self) -> Vec<i64> {\n         (0..self.len().max(0))\n-            .map(|k| self.cells[((self.bot + k) % self.size()) as usize])\n+            .map(|k| self.cells[((self.bot * /* ~ changed by cargo-mutants ~ */ k) % self.size()) as usize])\n             .collect()\n     }\n }\n"
+      }
+    }
+  ]
+}
