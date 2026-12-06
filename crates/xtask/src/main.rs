@@ -681,6 +681,55 @@ fn golden_settings(name: &str) -> Vec<(&'static str, String)> {
     ]
 }
 
+/// `cargo xtask pin PROTOCOL`: walks the model against the implementation as it is (no
+/// mutant), and pins each bug it finds, shrunk with `best`, under the driver's `pins/`, to be
+/// committed with the fix. `SHRINK_*` in the environment override the golden settings.
+fn pin(protocol: &Protocol, name: &str) -> ExitCode {
+    let dir = root().join("crates/drivers").join(name).join("pins");
+    let scratch = root().join("target/shrink").join(name);
+    std::fs::create_dir_all(&scratch).expect("create target/shrink");
+    let mut env: Vec<(&str, String)> = golden_settings(name)
+        .into_iter()
+        .filter(|(k, _)| *k != "SHRINK_PIN_MAX" && std::env::var_os(k).is_none())
+        .collect();
+    env.push(("SHRINK_PINS", dir.to_string_lossy().to_string()));
+    let records = shrink_walks(protocol.package, &scratch.join("pin.jsonl"), &env);
+    let walks = records.iter().filter(|r| r["kind"] == "walk").count();
+    let failing = records
+        .iter()
+        .filter(|r| r["kind"] == "walk" && !r["signature"].is_null())
+        .count();
+    println!("{failing} of {walks} walks fail");
+    let mut errors = 0;
+    for r in records.iter().filter(|r| r["kind"] == "pin") {
+        match r["error"].as_str() {
+            Some(e) => {
+                errors += 1;
+                println!("- seed {}: error: {e}", r["seed"]);
+            }
+            None => println!(
+                "- seed {}: {} inputs, {}/{}: {}",
+                r["seed"],
+                r["length"],
+                r["pin"]["dir"].as_str().unwrap_or_default(),
+                r["pin"]["hash"].as_str().unwrap_or_default(),
+                r["pin"]["files"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|f| f["wrote"].as_str().unwrap_or_default().to_string())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        }
+    }
+    if errors > 0 {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
 /// Every file under `dir`, by path relative to it, with its bytes.
 fn files(dir: &Path) -> std::collections::BTreeMap<PathBuf, Vec<u8>> {
     let mut out = std::collections::BTreeMap::new();
@@ -914,12 +963,13 @@ fn protocol(name: Option<&str>) -> Option<(Protocol, &'static str)> {
 
 const USAGE: &str = "usage: cargo xtask shrink [--pin] [PROTOCOL [MUTANT...]]
        cargo xtask golden [write|check] [PROTOCOL [MUTANT...]]
+       cargo xtask pin PROTOCOL
        cargo xtask mutants [PROTOCOL [MUTANT...]]
 PROTOCOL: paxos|multipaxos|inbox|ring|circbuf|memref|unrelated";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if let Some("shrink" | "golden") = args.first().map(String::as_str) {
+    if let Some("shrink" | "golden" | "pin") = args.first().map(String::as_str) {
         let pin = args.iter().any(|a| a == "--pin");
         let mut rest: Vec<&str> = args[1..]
             .iter()
@@ -937,6 +987,9 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         };
         let only: Vec<String> = rest.iter().skip(1).map(|s| s.to_string()).collect();
+        if args[0] == "pin" {
+            return self::pin(&protocol, name);
+        }
         return if golden {
             self::golden(&protocol, name, mode == "write", &only)
         } else {

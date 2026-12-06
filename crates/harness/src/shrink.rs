@@ -664,10 +664,18 @@ impl<'a, T: Target> Shrinker<'a, T> {
         let mut shrunk = n.shrink(case, failure)?;
         stats.add(&shrunk.stats);
         stats.before_normalizing = Some(best.case.len());
-        // The passing neighbour must be near this case, not the one before normalizing.
-        if shrunk.pass.is_none() {
+        // The passing input should be one edit from this case: a deletion or a replacement.
+        // `repair`'s neighbour can drop several inputs (deleting one disabled the trigger);
+        // it stays only when no one-edit neighbour passes.
+        let one_edit = |p: &Option<Vec<Input>>| {
+            p.as_ref()
+                .is_some_and(|p| crate::pin::one_edit(&shrunk.case.steps_with_trigger(), p))
+        };
+        if !one_edit(&shrunk.pass) {
             let mut p = Shrinker::new(spec, model, make, strict, Variant::Delete, &shrunk.failure);
-            shrunk.pass = p.nearest_pass(&shrunk.case, alternatives)?;
+            if let Some(found) = p.nearest_pass(&shrunk.case, alternatives)? {
+                shrunk.pass = Some(found);
+            }
             stats.add(&p.stats);
         }
         stats.seconds = started.elapsed().as_secs_f64();

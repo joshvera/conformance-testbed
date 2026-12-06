@@ -140,6 +140,12 @@ pub fn edit(case: &[Input], pass: &[Input]) -> Value {
     }
 }
 
+/// Whether `pass` is one edit from `case`: one input deleted, or one replaced.
+pub fn one_edit(case: &[Input], pass: &[Input]) -> bool {
+    let e = edit(case, pass);
+    e.get("replaced").is_some() || e["deleted"].as_array().is_some_and(|d| d.len() == 1)
+}
+
 /// The read: what the shrunk case shows that its passing input doesn't, and where it came
 /// from. `found` is the caller's: spec, model, seed and walk settings. `reliability` is how
 /// many of `replays` fresh replays failed with the signature (case) and passed (pass).
@@ -165,6 +171,8 @@ pub fn read(
         "pass": shrunk.pass.as_ref().map(|p| json!({
             "file": format!("{hash}.pass.json"),
             "edit": edit(&shrunk.case.steps_with_trigger(), p),
+            // Else the closest `repair` met: no input one edit away passes.
+            "one_edit": one_edit(&shrunk.case.steps_with_trigger(), p),
         })),
         "found": found,
         "reliability": {
@@ -488,6 +496,8 @@ mod tests {
             json!({"replaced": 1, "with": {"action": "y", "args": [9]}})
         );
         assert_eq!(edit(&a, &[input("q", 0)]), json!({"other": true}));
+        assert!(one_edit(&a, &a[1..]) && one_edit(&a, &b));
+        assert!(!one_edit(&a, &a[2..]) && !one_edit(&a, &a));
     }
 
     #[test]

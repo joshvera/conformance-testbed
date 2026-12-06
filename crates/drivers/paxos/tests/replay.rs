@@ -203,6 +203,18 @@ fn golden_pins_pass() {
     harness::pin::assert_ok(&root, outcomes);
 }
 
+/// Pinned cases of real bugs (`pins/`, written by `cargo xtask pin paxos`), with their passing
+/// inputs: committed with the fix, they pass from then on, and the model still takes them.
+#[test]
+fn pinned_cases_pass() {
+    let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
+    let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
+    let make = || Impl(Paxos::init(&init).expect("start the implementation"));
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("pins");
+    let outcomes = harness::pin::check(&spec(), MODEL, &make, &root, false).expect("spock");
+    harness::pin::assert_ok(&root, outcomes);
+}
+
 /// Each pin under `$SHRINK_PINS` fails with the signature its read records, and its passing
 /// input passes: `cargo xtask golden check` runs this under each mutant.
 #[test]
