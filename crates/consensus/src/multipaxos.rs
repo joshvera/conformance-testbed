@@ -63,11 +63,20 @@ pub struct AcceptReply<R> {
     pub slot: i64,
 }
 
-/// A slot the leader committed: its command, and the value the key had before it, which the
-/// client is told.
+/// A leader's word that a slot committed, with the ballot its command was chosen in: a
+/// follower commits only the command it voted for in that ballot.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct CommitNotice {
+    pub slot: i64,
+    pub bal: i64,
+}
+
+/// A slot the leader committed: its command, the ballot it was chosen in, and the value the
+/// key had before it, which the client is told.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Commit<C: Command> {
     pub slot: i64,
+    pub bal: i64,
     pub cmd: Option<C>,
     pub before: Option<C::Value>,
 }
@@ -283,6 +292,7 @@ impl<R: Clone + Ord, C: Command> Replica<R, C> {
         self.commit_up_to = s;
         Commit {
             slot: s,
+            bal: self.bal_prepared,
             cmd,
             before,
         }
@@ -310,15 +320,25 @@ impl<R: Clone + Ord, C: Command> Replica<R, C> {
         Some(self.commit(s))
     }
 
-    /// A follower commits the next slot once the leader says it committed.
-    pub fn on_commit_notice(&mut self, notices: &std::collections::BTreeSet<i64>) -> Option<()> {
+    /// A follower commits the next slot once the leader says it committed in the ballot of
+    /// the follower's vote there, and commits the command it voted for.
+    pub fn on_commit_notice(
+        &mut self,
+        notices: &std::collections::BTreeSet<CommitNotice>,
+    ) -> Option<()> {
         if self.leader.as_ref() == Some(&self.id) {
             return None;
         }
         let s = self.next_accepting()?;
-        if !notices.contains(&s) {
+        let voted = self.slot(s)?.voted.clone();
+        let notice = CommitNotice {
+            slot: s,
+            bal: voted.bal,
+        };
+        if !notices.contains(&notice) {
             return None;
         }
+        self.insts[(s - 1) as usize].cmd = voted.cmd;
         self.commit(s);
         Some(())
     }

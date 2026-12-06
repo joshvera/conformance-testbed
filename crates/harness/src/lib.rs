@@ -118,9 +118,15 @@ pub fn cover(spec: &Path, model: &str) -> Result<Cover, String> {
         init,
         witnesses,
         unreachable,
-        hidden: coverage.get("hidden").and_then(Value::as_array).map(|names| {
-            names.iter().filter_map(|n| n.as_str().map(str::to_string)).collect()
-        }),
+        hidden: coverage
+            .get("hidden")
+            .and_then(Value::as_array)
+            .map(|names| {
+                names
+                    .iter()
+                    .filter_map(|n| n.as_str().map(str::to_string))
+                    .collect()
+            }),
     })
 }
 
@@ -290,7 +296,29 @@ pub trait Target: Clone {
 /// a match means "enabled in some state the run could be in", too weak to fail a test on. So
 /// strict mode refuses to run on a model with hidden actions, or when `spock` can't say.
 pub fn strict_allowed(spec: &Path, model: &str) -> Result<(), String> {
-    match cover(spec, model)?.hidden {
+    // The hidden actions are the model's, not the search's: a search of one state lists
+    // them, which a model too big to search whole (three ballots) needs.
+    let report = check_json(
+        spec,
+        &[
+            "--cover",
+            "actions",
+            "--max-distinct",
+            "1",
+            "--model",
+            model,
+        ],
+    )?;
+    let hidden = report["coverage"]
+        .get("hidden")
+        .and_then(Value::as_array)
+        .map(|names| {
+            names
+                .iter()
+                .filter_map(|n| n.as_str().map(str::to_string))
+                .collect::<Vec<_>>()
+        });
+    match hidden {
         None => Err(format!(
             "strict mode needs `spock check --cover actions` to list the model's hidden \
              actions, and {} doesn't; use a newer test-generation build",

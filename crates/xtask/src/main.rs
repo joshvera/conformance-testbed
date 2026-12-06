@@ -180,8 +180,8 @@ const MULTIPAXOS_MUTANTS: &[Mutant] = &[
         name: "refuse-later-notice",
         bug: "a follower refuses the commit notice of any slot after the first (a refusal the model forbids)",
         file: MULTIPAXOS,
-        from: "if !notices.contains(&s) {",
-        to: "if !notices.contains(&s) || s > 1 {",
+        from: "if !notices.contains(&notice) {",
+        to: "if !notices.contains(&notice) || s > 1 {",
     },
 ];
 
@@ -193,7 +193,10 @@ const MULTIPAXOS_TIERS: &[(&str, &str)] = &[
         "+ all probes",
         "every_guard_witness_conforms_strictly_under_probes",
     ),
-    ("guards + writes, strict", "every_write_witness_conforms_strictly"),
+    (
+        "guards + writes, strict",
+        "every_write_witness_conforms_strictly",
+    ),
     (
         "writes at 3 ballots",
         "every_write_witness_conforms_strictly_at_three_ballots",
@@ -236,7 +239,10 @@ const PAXOS_TIERS: &[(&str, &str)] = &[
         "+ all probes",
         "every_guard_witness_conforms_strictly_under_probes",
     ),
-    ("guards + writes, strict", "every_write_witness_conforms_strictly"),
+    (
+        "guards + writes, strict",
+        "every_write_witness_conforms_strictly",
+    ),
 ];
 
 /// Runs one replay test; true when it passes, so the mutant survives, and the witnesses

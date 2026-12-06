@@ -12,9 +12,7 @@ use std::path::PathBuf;
 
 use harness::{Input, Target, Verdict, Witness};
 use multipaxos_driver::MultiPaxos;
-use multipaxos_driver::generated::{
-    Action, Driver, OMITTED, State, dispatch,
-};
+use multipaxos_driver::generated::{Action, Driver, OMITTED, State, dispatch};
 
 const MODEL: &str = "small";
 
@@ -38,7 +36,10 @@ impl Target for Impl {
 
 /// Every input of `small`: each action with each argument its types allow.
 fn probes() -> Vec<Input> {
-    assert!(OMITTED.is_empty(), "some actions have no finite input list: {OMITTED:?}");
+    assert!(
+        OMITTED.is_empty(),
+        "some actions have no finite input list: {OMITTED:?}"
+    );
     Action::all()
         .iter()
         .map(|a| Input {
