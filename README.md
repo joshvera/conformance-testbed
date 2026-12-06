@@ -170,6 +170,26 @@ it keeps `delete`'s 11 to 12 inputs and takes 128 s a case against 2 s, as the m
 inputs. So `delete` stays the default, and `best` is for a case about to be pinned, once per
 bug, where a shorter and canonical text is worth a couple of minutes.
 
+Circular buffer (`specs/ring/`), after John Hughes's "Testing the hard stuff and staying
+sane" as quickcheck-state-machine's `test/CircularBuffer.hs` adapts it: its four bugs have
+published shortest counterexamples, so this table has a known answer. The test reads the
+buffer after every step, so each shortest case is the published one without its final
+`len` call; `shortest_failure` (an ignored test) confirms each by trying every input up to 6
+long. Generated tiers: actions 1 of 4, guards strict under all probes 3 of 4 (not
+`still-bad-rem`). Walks of `small` (40 seeds, 60 steps, probes every state, strict), 5
+failing walks shrunk per mutant; median (min-max):
+
+| mutant | walks failing | cut at trigger | `delete` | `ddmin` | `repair` | `best` | shortest (published) |
+|---|---|---|---|---|---|---|---|
+| no-size-check | 40 of 40 | 12 (6-16) | 5 (3-7) | 4 (3-5) | 3 (3-4) | 3 (3-3) | 3: `new(1) put put` (4) |
+| full-is-empty | 40 of 40 | 3 (2-4) | 3 (2-3) | 3 (2-3) | 3 (2-3) | 2 (2-2) | 2: `new(1) put` (3) |
+| bad-rem | 35 of 40 | 17 (4-55) | 6 (4-6) | 6 (4-6) | 4 (4-5) | 4 (4-4) | 4: `new(1) put get put` (5) |
+| still-bad-rem | 27 of 40 | 29 (11-55) | 6 (5-6) | 6 (5-6) | 5 (5-6) | 5 (5-5) | 5: `new(2) put get put put` (6) |
+
+`best` reaches the shortest case on all 20 walks, in 0.3 to 1.4 s, with arguments
+normalized to the published ones (`put(0)`, the smallest capacity that shows the bug).
+`repair` alone gets 11 of 20 there, `delete` and `ddmin` 7 of 20.
+
 ## TypeScript
 
 `ts/` is the Paxos loop again in TypeScript: a port of `crates/consensus`'s Paxos, a driver
@@ -206,5 +226,6 @@ temporary directory by binary, spec and arguments.
 - `crates/drivers/paxos`: the Paxos driver and its replay tests.
 - `specs/multipaxos/`, `crates/drivers/multipaxos`: the same for Multi-Paxos.
 - `specs/inbox/`, `crates/drivers/inbox`: the inbox poller (`consensus::inbox`).
+- `specs/ring/`, `crates/drivers/ring`: the circular buffer (`consensus::ring`).
 - `crates/xtask`: `cargo xtask mutants` and `cargo xtask shrink`.
 - `ts/`: the Paxos port, its generated TypeScript driver, and Vitest replay tests.

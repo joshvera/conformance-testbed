@@ -1,8 +1,8 @@
-//! `cargo xtask shrink [paxos|multipaxos|inbox] [MUTANT...]`: seeds each bug, walks the model at
+//! `cargo xtask shrink [paxos|multipaxos|inbox|ring] [MUTANT...]`: seeds each bug, walks the model at
 //! random, replays the walks, and shrinks the failing ones with each variant of
 //! `harness::shrink`, writing `target/shrink/PROTOCOL/MUTANT.jsonl` and a table.
 //!
-//! `cargo xtask mutants [paxos|multipaxos|inbox]`: seeds each known bug of a protocol into
+//! `cargo xtask mutants [paxos|multipaxos|inbox|ring]`: seeds each known bug of a protocol into
 //! `crates/consensus`, runs its replay tests, and prints which bugs the model-generated tests
 //! catch. Each file is restored after
 //! its run, also when the run fails.
@@ -240,6 +240,49 @@ const INBOX_TIERS: &[(&str, &str)] = &[
     ),
 ];
 
+const RING: &str = "crates/consensus/src/ring.rs";
+
+/// The four bugs of Hughes's circular buffer (quickcheck-state-machine's
+/// test/CircularBuffer.hs), each seeded alone.
+const RING_MUTANTS: &[Mutant] = &[
+    Mutant {
+        name: "no-size-check",
+        bug: "a put into a full buffer is taken and overwrites the oldest item (NoSizeCheck)",
+        file: RING,
+        from: "if self.len() >= self.cap as i64 {",
+        to: "if self.len() > self.cap as i64 {",
+    },
+    Mutant {
+        name: "full-is-empty",
+        bug: "the array has no spare cell, so a full buffer looks empty (FullIsEmpty)",
+        file: RING,
+        from: "arr: vec![0; cap + 1],",
+        to: "arr: vec![0; cap],",
+    },
+    Mutant {
+        name: "bad-rem",
+        bug: "the length uses a remainder that is negative after the top wraps (BadRem)",
+        file: RING,
+        from: "(i - j).rem_euclid(n)",
+        to: "(i - j) % n",
+    },
+    Mutant {
+        name: "still-bad-rem",
+        bug: "the length takes the absolute value of that remainder (StillBadRem)",
+        file: RING,
+        from: "(i - j).rem_euclid(n)",
+        to: "((i - j) % n).abs()",
+    },
+];
+
+const RING_TIERS: &[(&str, &str)] = &[
+    ("actions", "every_action_witness_conforms"),
+    (
+        "guards, strict, all probes",
+        "every_guard_witness_conforms_strictly_under_probes",
+    ),
+];
+
 /// Puts a file back when dropped.
 struct Restore {
     path: PathBuf,
@@ -457,9 +500,17 @@ fn main() -> ExitCode {
                 },
                 "inbox",
             ),
+            Some("ring") => (
+                Protocol {
+                    package: "ring-driver",
+                    mutants: RING_MUTANTS,
+                    tiers: RING_TIERS,
+                },
+                "ring",
+            ),
             Some(other) => {
                 eprintln!(
-                    "unknown protocol {other}; usage: cargo xtask shrink [paxos|multipaxos|inbox [MUTANT...]]"
+                    "unknown protocol {other}; usage: cargo xtask shrink [paxos|multipaxos|inbox|ring [MUTANT...]]"
                 );
                 return ExitCode::from(2);
             }
@@ -486,8 +537,13 @@ fn main() -> ExitCode {
             mutants: INBOX_MUTANTS,
             tiers: INBOX_TIERS,
         },
+        (Some("mutants"), Some("ring")) => Protocol {
+            package: "ring-driver",
+            mutants: RING_MUTANTS,
+            tiers: RING_TIERS,
+        },
         _ => {
-            eprintln!("usage: cargo xtask mutants [paxos|multipaxos|inbox [MUTANT...]]");
+            eprintln!("usage: cargo xtask mutants [paxos|multipaxos|inbox|ring [MUTANT...]]");
             return ExitCode::from(2);
         }
     };

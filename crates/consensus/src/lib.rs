@@ -5,3 +5,4 @@
 pub mod inbox;
 pub mod multipaxos;
 pub mod paxos;
+pub mod ring;
