@@ -1,20 +1,74 @@
 //! A driver for `consensus::multipaxos` against `specs/multipaxos/multipaxos.spock`'s `small`.
 //!
 //! `generated.rs` is `spock types specs/multipaxos/multipaxos.spock --model small --lang rust`
-//! (a test checks it is current). The driver plays the network and the client: it holds the
-//! messages ever sent, the client's pending requests and what the client saw, and delivers
-//! what each step names. It observes the replicas by asking them, never from the model.
+//! (a test checks it is current). The driver plays the environment (module `environment`):
+//! the network, which holds the messages ever sent, the ballot numbers leaders draw, and the
+//! client, with its pending requests and what it saw. Every refusal the environment doesn't
+//! make comes from the implementation. It observes the replicas by asking them, never from
+//! the model.
 
 #[rustfmt::skip]
 pub mod generated;
 
-use std::collections::BTreeSet;
-
 use consensus::multipaxos as mp;
+use environment::Environment;
 use generated::{
-    Accept, AcceptReply, Command, Event, Inst, Map, Node, Observation, Prepare, PrepareReply,
-    Replica, SpockOption, State, Status, Vote, Write,
+    Accept, AcceptReply, Applied, Command, DriverError, Event, Inst, Map, Node, Observation,
+    Prepare, PrepareReply, Replica, SpockOption, State, Status, Vote, Write,
 };
+
+/// What the model assumes of the world around the replicas, which the driver plays and the
+/// implementation can't check: a message is delivered only once sent, and no two leaders
+/// draw the same ballot (the spec's `!any m in self.prepares { m.bal == b }`, standing for
+/// ballots partitioned among replicas). Refusals here are the environment's, made before the
+/// implementation sees the input; the model refuses the same inputs.
+pub mod environment {
+    use std::collections::BTreeSet;
+
+    use super::generated::{
+        Accept, AcceptReply, Command, CommitNotice, Event, Prepare, PrepareReply,
+    };
+
+    #[derive(Clone, Default)]
+    pub struct Environment {
+        pub prepares: BTreeSet<Prepare>,
+        pub prepare_replies: BTreeSet<PrepareReply>,
+        pub accepts: BTreeSet<Accept>,
+        pub accept_replies: BTreeSet<AcceptReply>,
+        pub commit_notices: BTreeSet<CommitNotice>,
+        /// The client's requests not yet committed.
+        pub pending: Vec<Command>,
+        /// What the client saw, each event once.
+        pub observed: Vec<Event>,
+    }
+
+    impl Environment {
+        /// Why no leader may draw ballot `b`, if none may: a prepare for it was sent.
+        pub fn ballot_taken(&self, b: i64) -> Option<String> {
+            self.prepares
+                .iter()
+                .any(|m| m.bal == b)
+                .then(|| format!("ballot {b} is taken"))
+        }
+
+        /// Why `m` can't be delivered, if it can't.
+        pub fn undeliverable_prepare(&self, m: &Prepare) -> Option<String> {
+            (!self.prepares.contains(m)).then(|| format!("no prepare {m:?} to deliver"))
+        }
+
+        /// Why `m` can't be delivered, if it can't.
+        pub fn undeliverable_accept(&self, m: &Accept) -> Option<String> {
+            (!self.accepts.contains(m)).then(|| format!("no accept {m:?} to deliver"))
+        }
+
+        /// The client saw `e`, once.
+        pub fn see(&mut self, e: Event) {
+            if !self.observed.contains(&e) {
+                self.observed.push(e);
+            }
+        }
+    }
+}
 
 impl mp::Command for Command {
     type Value = Write;
@@ -31,13 +85,7 @@ type Impl = mp::Replica<Replica, Command>;
 #[derive(Clone)]
 pub struct MultiPaxos {
     replicas: Vec<Impl>,
-    prepares: BTreeSet<Prepare>,
-    prepare_replies: BTreeSet<PrepareReply>,
-    accepts: BTreeSet<Accept>,
-    accept_replies: BTreeSet<AcceptReply>,
-    commit_notices: BTreeSet<generated::CommitNotice>,
-    pending: Vec<Command>,
-    observed: Vec<Event>,
+    env: Environment,
 }
 
 fn opt<T>(o: SpockOption<T>) -> Option<T> {
@@ -108,25 +156,21 @@ fn accept_reply_out(m: mp::AcceptReply<Replica>) -> AcceptReply {
 }
 
 impl MultiPaxos {
-    fn replica(&mut self, r: &Replica) -> Result<&mut Impl, String> {
+    /// A replica the model names; any other is the driver's error.
+    fn replica(&mut self, r: &Replica) -> Result<&mut Impl, DriverError> {
         self.replicas
             .iter_mut()
             .find(|x| &x.id == r)
-            .ok_or_else(|| format!("no replica {r:?}"))
-    }
-
-    /// The client saw `e`, once.
-    fn see(&mut self, e: Event) {
-        if !self.observed.contains(&e) {
-            self.observed.push(e);
-        }
+            .ok_or_else(|| DriverError(format!("no replica {r:?}")))
     }
 }
 
-impl generated::Driver for MultiPaxos {
-    type Error = String;
+fn refused(why: String) -> Result<Applied, DriverError> {
+    Ok(Applied::Refused(why))
+}
 
-    fn init(state: &State) -> Result<Self, String> {
+impl generated::Driver for MultiPaxos {
+    fn init(state: &State) -> Result<Self, DriverError> {
         let ids: Vec<Replica> = state.node.0.keys().cloned().collect();
         let slots = state.pending.len();
         Ok(MultiPaxos {
@@ -134,73 +178,66 @@ impl generated::Driver for MultiPaxos {
                 .iter()
                 .map(|r| mp::Replica::new(r.clone(), ids.len(), slots))
                 .collect(),
-            prepares: BTreeSet::new(),
-            prepare_replies: BTreeSet::new(),
-            accepts: BTreeSet::new(),
-            accept_replies: BTreeSet::new(),
-            commit_notices: BTreeSet::new(),
-            pending: state.pending.clone(),
-            observed: vec![],
+            env: Environment {
+                pending: state.pending.clone(),
+                ..Environment::default()
+            },
         })
     }
 
-    fn become_leader(&mut self, r: Replica, b: i64) -> Result<(), String> {
-        if self.prepares.iter().any(|m| m.bal == b) {
-            return Err(format!("ballot {b} is taken"));
+    fn become_leader(&mut self, r: Replica, b: i64) -> Result<Applied, DriverError> {
+        if let Some(why) = self.env.ballot_taken(b) {
+            return refused(why);
         }
-        let (prepare, reply) = self
-            .replica(&r)?
-            .become_leader(b)
-            .ok_or_else(|| format!("{r:?} refused to lead ballot {b}"))?;
-        self.prepares.insert(Prepare {
+        let Some((prepare, reply)) = self.replica(&r)?.become_leader(b) else {
+            return refused(format!("{r:?} refused to lead ballot {b}"));
+        };
+        self.env.prepares.insert(Prepare {
             src: prepare.src,
             bal: prepare.bal,
         });
-        self.prepare_replies.insert(reply_out(reply));
-        Ok(())
+        self.env.prepare_replies.insert(reply_out(reply));
+        Ok(Applied::Took)
     }
 
-    fn handle_prepare(&mut self, r: Replica, m: Prepare) -> Result<(), String> {
-        if !self.prepares.contains(&m) {
-            return Err(format!("no prepare {m:?} to deliver"));
+    fn handle_prepare(&mut self, r: Replica, m: Prepare) -> Result<Applied, DriverError> {
+        if let Some(why) = self.env.undeliverable_prepare(&m) {
+            return refused(why);
         }
         let prepare = mp::Prepare {
             src: m.src.clone(),
             bal: m.bal,
         };
-        let reply = self
-            .replica(&r)?
-            .on_prepare(&prepare)
-            .ok_or_else(|| format!("{r:?} refused {m:?}"))?;
-        self.prepare_replies.insert(reply_out(reply));
-        Ok(())
+        let Some(reply) = self.replica(&r)?.on_prepare(&prepare) else {
+            return refused(format!("{r:?} refused {m:?}"));
+        };
+        self.env.prepare_replies.insert(reply_out(reply));
+        Ok(Applied::Took)
     }
 
-    fn handle_prepare_replies(&mut self, r: Replica) -> Result<(), String> {
-        let replies: Vec<_> = self.prepare_replies.iter().map(reply_in).collect();
-        let accepts = self
-            .replica(&r)?
-            .on_prepare_replies(&replies)
-            .ok_or_else(|| format!("{r:?} can't prepare its ballot"))?;
-        self.accepts.extend(accepts.into_iter().map(accept_out));
-        Ok(())
+    fn handle_prepare_replies(&mut self, r: Replica) -> Result<Applied, DriverError> {
+        let replies: Vec<_> = self.env.prepare_replies.iter().map(reply_in).collect();
+        let Some(accepts) = self.replica(&r)?.on_prepare_replies(&replies) else {
+            return refused(format!("{r:?} can't prepare its ballot"));
+        };
+        self.env.accepts.extend(accepts.into_iter().map(accept_out));
+        Ok(Applied::Took)
     }
 
-    fn take_new_request(&mut self, r: Replica) -> Result<(), String> {
-        let pending = self.pending.clone();
-        let (accept, reply, c) = self
-            .replica(&r)?
-            .take_request(&pending)
-            .ok_or_else(|| format!("{r:?} took no request"))?;
-        self.accepts.insert(accept_out(accept));
-        self.accept_replies.insert(accept_reply_out(reply));
-        self.see(Event::Req { cmd: Box::new(c) });
-        Ok(())
+    fn take_new_request(&mut self, r: Replica) -> Result<Applied, DriverError> {
+        let pending = self.env.pending.clone();
+        let Some((accept, reply, c)) = self.replica(&r)?.take_request(&pending) else {
+            return refused(format!("{r:?} took no request"));
+        };
+        self.env.accepts.insert(accept_out(accept));
+        self.env.accept_replies.insert(accept_reply_out(reply));
+        self.env.see(Event::Req { cmd: Box::new(c) });
+        Ok(Applied::Took)
     }
 
-    fn handle_accept(&mut self, r: Replica, m: Accept) -> Result<(), String> {
-        if !self.accepts.contains(&m) {
-            return Err(format!("no accept {m:?} to deliver"));
+    fn handle_accept(&mut self, r: Replica, m: Accept) -> Result<Applied, DriverError> {
+        if let Some(why) = self.env.undeliverable_accept(&m) {
+            return refused(why);
         }
         let accept = mp::Accept {
             src: m.src.clone(),
@@ -208,36 +245,40 @@ impl generated::Driver for MultiPaxos {
             slot: m.slot,
             cmd: opt(m.cmd.clone()),
         };
-        let reply = self
-            .replica(&r)?
-            .on_accept(&accept)
-            .ok_or_else(|| format!("{r:?} refused {m:?}"))?;
-        self.accept_replies.insert(accept_reply_out(reply));
-        Ok(())
+        let Some(reply) = self.replica(&r)?.on_accept(&accept) else {
+            return refused(format!("{r:?} refused {m:?}"));
+        };
+        self.env.accept_replies.insert(accept_reply_out(reply));
+        Ok(Applied::Took)
     }
 
-    fn handle_accept_replies(&mut self, r: Replica) -> Result<(), String> {
-        let replies: Vec<_> = self.accept_replies.iter().map(accept_reply_in).collect();
-        let commit = self
-            .replica(&r)?
-            .on_accept_replies(&replies)
-            .ok_or_else(|| format!("{r:?} committed nothing"))?;
+    fn handle_accept_replies(&mut self, r: Replica) -> Result<Applied, DriverError> {
+        let replies: Vec<_> = self
+            .env
+            .accept_replies
+            .iter()
+            .map(accept_reply_in)
+            .collect();
+        let Some(commit) = self.replica(&r)?.on_accept_replies(&replies) else {
+            return refused(format!("{r:?} committed nothing"));
+        };
         if let Some(c) = &commit.cmd {
-            self.pending.retain(|p| p != c);
+            self.env.pending.retain(|p| p != c);
         }
-        self.see(Event::Ack {
+        self.env.see(Event::Ack {
             cmd: commit.cmd.into(),
             val: commit.before.into(),
         });
-        self.commit_notices.insert(generated::CommitNotice {
+        self.env.commit_notices.insert(generated::CommitNotice {
             slot: commit.slot,
             bal: commit.bal,
         });
-        Ok(())
+        Ok(Applied::Took)
     }
 
-    fn handle_commit_notice(&mut self, r: Replica) -> Result<(), String> {
+    fn handle_commit_notice(&mut self, r: Replica) -> Result<Applied, DriverError> {
         let notices = self
+            .env
             .commit_notices
             .iter()
             .map(|n| mp::CommitNotice {
@@ -245,12 +286,13 @@ impl generated::Driver for MultiPaxos {
                 bal: n.bal,
             })
             .collect();
-        self.replica(&r)?
-            .on_commit_notice(&notices)
-            .ok_or_else(|| format!("{r:?} committed nothing"))
+        match self.replica(&r)?.on_commit_notice(&notices) {
+            Some(()) => Ok(Applied::Took),
+            None => refused(format!("{r:?} committed nothing")),
+        }
     }
 
-    fn observe(&self) -> Observation {
+    fn observe(&self) -> Result<Observation, DriverError> {
         let status = |s: mp::Status| match s {
             mp::Status::Empty => Status::Empty,
             mp::Status::Preparing => Status::Preparing,
@@ -285,15 +327,16 @@ impl generated::Driver for MultiPaxos {
                 (x.id.clone(), node)
             })
             .collect();
-        Observation {
-            prepares: Some(self.prepares.clone()),
-            prepare_replies: Some(self.prepare_replies.clone()),
-            accepts: Some(self.accepts.clone()),
-            accept_replies: Some(self.accept_replies.clone()),
-            commit_notices: Some(self.commit_notices.clone()),
+        let env = &self.env;
+        Ok(Observation {
+            prepares: Some(env.prepares.clone()),
+            prepare_replies: Some(env.prepare_replies.clone()),
+            accepts: Some(env.accepts.clone()),
+            accept_replies: Some(env.accept_replies.clone()),
+            commit_notices: Some(env.commit_notices.clone()),
             node: Some(node),
-            pending: Some(self.pending.clone()),
-            observed: Some(self.observed.clone()),
-        }
+            pending: Some(env.pending.clone()),
+            observed: Some(env.observed.clone()),
+        })
     }
 }

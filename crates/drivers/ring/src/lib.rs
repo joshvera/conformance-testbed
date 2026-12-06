@@ -8,7 +8,7 @@
 pub mod generated;
 
 use consensus::ring::Ring;
-use generated::{Observation, State};
+use generated::{Applied, DriverError, Observation, State};
 
 #[derive(Clone, Default)]
 pub struct Buffer {
@@ -17,43 +17,47 @@ pub struct Buffer {
 }
 
 impl generated::Driver for Buffer {
-    type Error = String;
-
-    fn init(_: &State) -> Result<Self, String> {
+    fn init(_: &State) -> Result<Self, DriverError> {
         Ok(Buffer {
             ring: None,
             out: -1,
         })
     }
 
-    fn new(&mut self, n: i64) -> Result<(), String> {
-        self.ring = Some(Ring::new(
-            usize::try_from(n).map_err(|_| format!("n = {n}"))?,
-        ));
+    fn new(&mut self, n: i64) -> Result<Applied, DriverError> {
+        let n = usize::try_from(n).map_err(|_| DriverError(format!("n = {n}")))?;
+        self.ring = Some(Ring::new(n));
         self.out = -1;
-        Ok(())
+        Ok(Applied::Took)
     }
 
-    fn put(&mut self, x: i64) -> Result<(), String> {
-        let ring = self.ring.as_mut().ok_or("no buffer")?;
+    fn put(&mut self, x: i64) -> Result<Applied, DriverError> {
+        let Some(ring) = self.ring.as_mut() else {
+            return Ok(Applied::Refused("no buffer".into()));
+        };
         if !ring.put(x) {
-            return Err("the buffer is full".into());
+            return Ok(Applied::Refused("the buffer is full".into()));
         }
         self.out = -1;
-        Ok(())
+        Ok(Applied::Took)
     }
 
-    fn get(&mut self) -> Result<(), String> {
-        let ring = self.ring.as_mut().ok_or("no buffer")?;
-        self.out = ring.get().ok_or("the buffer is empty")?;
-        Ok(())
+    fn get(&mut self) -> Result<Applied, DriverError> {
+        let Some(ring) = self.ring.as_mut() else {
+            return Ok(Applied::Refused("no buffer".into()));
+        };
+        let Some(out) = ring.get() else {
+            return Ok(Applied::Refused("the buffer is empty".into()));
+        };
+        self.out = out;
+        Ok(Applied::Took)
     }
 
-    fn observe(&self) -> Observation {
-        Observation {
+    fn observe(&self) -> Result<Observation, DriverError> {
+        Ok(Observation {
             cap: Some(self.ring.as_ref().map_or(0, |r| r.capacity() as i64)),
             items: Some(self.ring.as_ref().map_or(vec![], |r| r.items())),
             out: Some(self.out),
-        }
+        })
     }
 }

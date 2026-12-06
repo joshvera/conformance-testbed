@@ -224,7 +224,13 @@ fn replay_with<T: Target>(
             signature: f.signature(),
             at: f.at,
         },
-        Ok(Err(message)) => Outcome::Error { message },
+        // The driver can't run the witness: nothing is judged.
+        Ok(Ok(v @ Verdict::Unsupported { .. })) => Outcome::Error {
+            message: v.to_string(),
+        },
+        Ok(Err(e)) => Outcome::Error {
+            message: e.to_string(),
+        },
         Err(p) => panic_outcome(p),
     }
 }
