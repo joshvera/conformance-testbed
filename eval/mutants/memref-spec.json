@@ -1,0 +1,258 @@
+{
+  "protocol": "memref",
+  "tool": "cargo xtask eval spec-freeze (spock 0.13.0)",
+  "source_commit": "152e01b1874516424d7850d71f5f531a9fa98074",
+  "file": "specs/memref/memref.spock",
+  "mutants": [
+    {
+      "id": "memref-spec-000",
+      "name": "line 37: require negated in create",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -34,7 +34,7 @@\n     }\n \n     action create(self) -> State {\n-        require !self.made;\n+        require !(!self.made);\n         Self { ..self, made: true }\n     }\n \n"
+      }
+    },
+    {
+      "id": "memref-spec-001",
+      "name": "line 37: require deleted in create",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -34,7 +34,6 @@\n     }\n \n     action create(self) -> State {\n-        require !self.made;\n         Self { ..self, made: true }\n     }\n \n"
+      }
+    },
+    {
+      "id": "memref-spec-002",
+      "name": "line 38: `made` keeps its old value in create",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -35,7 +35,7 @@\n \n     action create(self) -> State {\n         require !self.made;\n-        Self { ..self, made: true }\n+        Self { ..self }\n     }\n \n     action write(self, x: Val) -> State {\n"
+      }
+    },
+    {
+      "id": "memref-spec-003",
+      "name": "line 38: `true` to `false` in create",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -35,7 +35,7 @@\n \n     action create(self) -> State {\n         require !self.made;\n-        Self { ..self, made: true }\n+        Self { ..self, made: false }\n     }\n \n     action write(self, x: Val) -> State {\n"
+      }
+    },
+    {
+      "id": "memref-spec-004",
+      "name": "line 42: require negated in write",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -39,7 +39,7 @@\n     }\n \n     action write(self, x: Val) -> State {\n-        require self.made;\n+        require !(self.made);\n         require self.busy.is_empty();\n         Self { ..self, value: x }\n     }\n"
+      }
+    },
+    {
+      "id": "memref-spec-005",
+      "name": "line 42: require deleted in write",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -39,7 +39,6 @@\n     }\n \n     action write(self, x: Val) -> State {\n-        require self.made;\n         require self.busy.is_empty();\n         Self { ..self, value: x }\n     }\n"
+      }
+    },
+    {
+      "id": "memref-spec-006",
+      "name": "line 43: require negated in write",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -40,7 +40,7 @@\n \n     action write(self, x: Val) -> State {\n         require self.made;\n-        require self.busy.is_empty();\n+        require !(self.busy.is_empty());\n         Self { ..self, value: x }\n     }\n \n"
+      }
+    },
+    {
+      "id": "memref-spec-007",
+      "name": "line 43: require deleted in write",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -40,7 +40,6 @@\n \n     action write(self, x: Val) -> State {\n         require self.made;\n-        require self.busy.is_empty();\n         Self { ..self, value: x }\n     }\n \n"
+      }
+    },
+    {
+      "id": "memref-spec-008",
+      "name": "line 44: `value` keeps its old value in write",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -41,7 +41,7 @@\n     action write(self, x: Val) -> State {\n         require self.made;\n         require self.busy.is_empty();\n-        Self { ..self, value: x }\n+        Self { ..self }\n     }\n \n     action incr_start(self, p: Proc) -> State {\n"
+      }
+    },
+    {
+      "id": "memref-spec-009",
+      "name": "line 48: require negated in incr_start",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -45,7 +45,7 @@\n     }\n \n     action incr_start(self, p: Proc) -> State {\n-        require self.made;\n+        require !(self.made);\n         require !(p in self.busy);\n         require self.incrs < MAX_INCRS;\n         Self { ..self, busy: self.busy | {p}, incrs: self.incrs + 1 }\n"
+      }
+    },
+    {
+      "id": "memref-spec-010",
+      "name": "line 48: require deleted in incr_start",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -45,7 +45,6 @@\n     }\n \n     action incr_start(self, p: Proc) -> State {\n-        require self.made;\n         require !(p in self.busy);\n         require self.incrs < MAX_INCRS;\n         Self { ..self, busy: self.busy | {p}, incrs: self.incrs + 1 }\n"
+      }
+    },
+    {
+      "id": "memref-spec-011",
+      "name": "line 49: require negated in incr_start",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -46,7 +46,7 @@\n \n     action incr_start(self, p: Proc) -> State {\n         require self.made;\n-        require !(p in self.busy);\n+        require !(!(p in self.busy));\n         require self.incrs < MAX_INCRS;\n         Self { ..self, busy: self.busy | {p}, incrs: self.incrs + 1 }\n     }\n"
+      }
+    },
+    {
+      "id": "memref-spec-012",
+      "name": "line 49: require deleted in incr_start",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -46,7 +46,6 @@\n \n     action incr_start(self, p: Proc) -> State {\n         require self.made;\n-        require !(p in self.busy);\n         require self.incrs < MAX_INCRS;\n         Self { ..self, busy: self.busy | {p}, incrs: self.incrs + 1 }\n     }\n"
+      }
+    },
+    {
+      "id": "memref-spec-013",
+      "name": "line 50: require negated in incr_start",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -47,7 +47,7 @@\n     action incr_start(self, p: Proc) -> State {\n         require self.made;\n         require !(p in self.busy);\n-        require self.incrs < MAX_INCRS;\n+        require !(self.incrs < MAX_INCRS);\n         Self { ..self, busy: self.busy | {p}, incrs: self.incrs + 1 }\n     }\n \n"
+      }
+    },
+    {
+      "id": "memref-spec-014",
+      "name": "line 50: require deleted in incr_start",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -47,7 +47,6 @@\n     action incr_start(self, p: Proc) -> State {\n         require self.made;\n         require !(p in self.busy);\n-        require self.incrs < MAX_INCRS;\n         Self { ..self, busy: self.busy | {p}, incrs: self.incrs + 1 }\n     }\n \n"
+      }
+    },
+    {
+      "id": "memref-spec-015",
+      "name": "line 50: `<` to `<=` in incr_start",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -47,7 +47,7 @@\n     action incr_start(self, p: Proc) -> State {\n         require self.made;\n         require !(p in self.busy);\n-        require self.incrs < MAX_INCRS;\n+        require self.incrs <= MAX_INCRS;\n         Self { ..self, busy: self.busy | {p}, incrs: self.incrs + 1 }\n     }\n \n"
+      }
+    },
+    {
+      "id": "memref-spec-016",
+      "name": "line 51: `busy` keeps its old value in incr_start",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -48,7 +48,7 @@\n         require self.made;\n         require !(p in self.busy);\n         require self.incrs < MAX_INCRS;\n-        Self { ..self, busy: self.busy | {p}, incrs: self.incrs + 1 }\n+        Self { ..self, incrs: self.incrs + 1 }\n     }\n \n     action incr_end(self, p: Proc) -> State {\n"
+      }
+    },
+    {
+      "id": "memref-spec-017",
+      "name": "line 51: `incrs` keeps its old value in incr_start",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -48,7 +48,7 @@\n         require self.made;\n         require !(p in self.busy);\n         require self.incrs < MAX_INCRS;\n-        Self { ..self, busy: self.busy | {p}, incrs: self.incrs + 1 }\n+        Self { ..self, busy: self.busy | {p} }\n     }\n \n     action incr_end(self, p: Proc) -> State {\n"
+      }
+    },
+    {
+      "id": "memref-spec-018",
+      "name": "line 51: `+` to `-` in incr_start",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -48,7 +48,7 @@\n         require self.made;\n         require !(p in self.busy);\n         require self.incrs < MAX_INCRS;\n-        Self { ..self, busy: self.busy | {p}, incrs: self.incrs + 1 }\n+        Self { ..self, busy: self.busy | {p}, incrs: self.incrs - 1 }\n     }\n \n     action incr_end(self, p: Proc) -> State {\n"
+      }
+    },
+    {
+      "id": "memref-spec-019",
+      "name": "line 55: require negated in incr_end",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -52,7 +52,7 @@\n     }\n \n     action incr_end(self, p: Proc) -> State {\n-        require p in self.busy;\n+        require !(p in self.busy);\n         Self { ..self, busy: self.busy - {p}, value: self.value + 1 }\n     }\n \n"
+      }
+    },
+    {
+      "id": "memref-spec-020",
+      "name": "line 55: require deleted in incr_end",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -52,7 +52,6 @@\n     }\n \n     action incr_end(self, p: Proc) -> State {\n-        require p in self.busy;\n         Self { ..self, busy: self.busy - {p}, value: self.value + 1 }\n     }\n \n"
+      }
+    },
+    {
+      "id": "memref-spec-021",
+      "name": "line 56: `busy` keeps its old value in incr_end",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -53,7 +53,7 @@\n \n     action incr_end(self, p: Proc) -> State {\n         require p in self.busy;\n-        Self { ..self, busy: self.busy - {p}, value: self.value + 1 }\n+        Self { ..self, value: self.value + 1 }\n     }\n \n     action next(self) -> State {\n"
+      }
+    },
+    {
+      "id": "memref-spec-022",
+      "name": "line 56: `value` keeps its old value in incr_end",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -53,7 +53,7 @@\n \n     action incr_end(self, p: Proc) -> State {\n         require p in self.busy;\n-        Self { ..self, busy: self.busy - {p}, value: self.value + 1 }\n+        Self { ..self, busy: self.busy - {p} }\n     }\n \n     action next(self) -> State {\n"
+      }
+    },
+    {
+      "id": "memref-spec-023",
+      "name": "line 56: `-` to `+` in incr_end",
+      "genre": "unviable",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -53,7 +53,7 @@\n \n     action incr_end(self, p: Proc) -> State {\n         require p in self.busy;\n-        Self { ..self, busy: self.busy - {p}, value: self.value + 1 }\n+        Self { ..self, busy: self.busy + {p}, value: self.value + 1 }\n     }\n \n     action next(self) -> State {\n"
+      }
+    },
+    {
+      "id": "memref-spec-024",
+      "name": "line 56: `+` to `-` in incr_end",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/memref/memref.spock\n+++ b/specs/memref/memref.spock\n@@ -53,7 +53,7 @@\n \n     action incr_end(self, p: Proc) -> State {\n         require p in self.busy;\n-        Self { ..self, busy: self.busy - {p}, value: self.value + 1 }\n+        Self { ..self, busy: self.busy - {p}, value: self.value - 1 }\n     }\n \n     action next(self) -> State {\n"
+      }
+    }
+  ]
+}

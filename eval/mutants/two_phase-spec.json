@@ -1,0 +1,338 @@
+{
+  "protocol": "two_phase",
+  "tool": "cargo xtask eval spec-freeze (spock 0.13.0)",
+  "source_commit": "152e01b1874516424d7850d71f5f531a9fa98074",
+  "file": "specs/two_phase/two_phase.spock",
+  "mutants": [
+    {
+      "id": "two_phase-spec-000",
+      "name": "line 34: require negated in tm_rcv_prepared",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -31,7 +31,7 @@\n     }\n \n     action tm_rcv_prepared(self, rm: RM) -> State {\n-        require self.tm_state == Init && PreparedMsg { rm } in self.msgs;\n+        require !(self.tm_state == Init && PreparedMsg { rm } in self.msgs);\n         Self { ..self, tm_prepared: self.tm_prepared | {rm} }\n     }\n \n"
+      }
+    },
+    {
+      "id": "two_phase-spec-001",
+      "name": "line 34: require deleted in tm_rcv_prepared",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -31,7 +31,6 @@\n     }\n \n     action tm_rcv_prepared(self, rm: RM) -> State {\n-        require self.tm_state == Init && PreparedMsg { rm } in self.msgs;\n         Self { ..self, tm_prepared: self.tm_prepared | {rm} }\n     }\n \n"
+      }
+    },
+    {
+      "id": "two_phase-spec-002",
+      "name": "line 34: `==` to `!=` in tm_rcv_prepared",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -31,7 +31,7 @@\n     }\n \n     action tm_rcv_prepared(self, rm: RM) -> State {\n-        require self.tm_state == Init && PreparedMsg { rm } in self.msgs;\n+        require self.tm_state != Init && PreparedMsg { rm } in self.msgs;\n         Self { ..self, tm_prepared: self.tm_prepared | {rm} }\n     }\n \n"
+      }
+    },
+    {
+      "id": "two_phase-spec-003",
+      "name": "line 34: `&&` to `||` in tm_rcv_prepared",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -31,7 +31,7 @@\n     }\n \n     action tm_rcv_prepared(self, rm: RM) -> State {\n-        require self.tm_state == Init && PreparedMsg { rm } in self.msgs;\n+        require self.tm_state == Init || PreparedMsg { rm } in self.msgs;\n         Self { ..self, tm_prepared: self.tm_prepared | {rm} }\n     }\n \n"
+      }
+    },
+    {
+      "id": "two_phase-spec-004",
+      "name": "line 35: `tm_prepared` keeps its old value in tm_rcv_prepared",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -32,7 +32,7 @@\n \n     action tm_rcv_prepared(self, rm: RM) -> State {\n         require self.tm_state == Init && PreparedMsg { rm } in self.msgs;\n-        Self { ..self, tm_prepared: self.tm_prepared | {rm} }\n+        Self { ..self }\n     }\n \n     action tm_commit(self) -> State {\n"
+      }
+    },
+    {
+      "id": "two_phase-spec-005",
+      "name": "line 39: require negated in tm_commit",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -36,7 +36,7 @@\n     }\n \n     action tm_commit(self) -> State {\n-        require self.tm_state == Init && all rm: RM { rm in self.tm_prepared };\n+        require !(self.tm_state == Init && all rm: RM { rm in self.tm_prepared });\n         Self { ..self, tm_state: Done { committed: true }, msgs: self.msgs | {Commit} }\n     }\n \n"
+      }
+    },
+    {
+      "id": "two_phase-spec-006",
+      "name": "line 39: require deleted in tm_commit",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -36,7 +36,6 @@\n     }\n \n     action tm_commit(self) -> State {\n-        require self.tm_state == Init && all rm: RM { rm in self.tm_prepared };\n         Self { ..self, tm_state: Done { committed: true }, msgs: self.msgs | {Commit} }\n     }\n \n"
+      }
+    },
+    {
+      "id": "two_phase-spec-007",
+      "name": "line 39: `==` to `!=` in tm_commit",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -36,7 +36,7 @@\n     }\n \n     action tm_commit(self) -> State {\n-        require self.tm_state == Init && all rm: RM { rm in self.tm_prepared };\n+        require self.tm_state != Init && all rm: RM { rm in self.tm_prepared };\n         Self { ..self, tm_state: Done { committed: true }, msgs: self.msgs | {Commit} }\n     }\n \n"
+      }
+    },
+    {
+      "id": "two_phase-spec-008",
+      "name": "line 39: `&&` to `||` in tm_commit",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -36,7 +36,7 @@\n     }\n \n     action tm_commit(self) -> State {\n-        require self.tm_state == Init && all rm: RM { rm in self.tm_prepared };\n+        require self.tm_state == Init || all rm: RM { rm in self.tm_prepared };\n         Self { ..self, tm_state: Done { committed: true }, msgs: self.msgs | {Commit} }\n     }\n \n"
+      }
+    },
+    {
+      "id": "two_phase-spec-009",
+      "name": "line 40: `tm_state` keeps its old value in tm_commit",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -37,7 +37,7 @@\n \n     action tm_commit(self) -> State {\n         require self.tm_state == Init && all rm: RM { rm in self.tm_prepared };\n-        Self { ..self, tm_state: Done { committed: true }, msgs: self.msgs | {Commit} }\n+        Self { ..self, msgs: self.msgs | {Commit} }\n     }\n \n     action tm_abort(self) -> State {\n"
+      }
+    },
+    {
+      "id": "two_phase-spec-010",
+      "name": "line 40: `msgs` keeps its old value in tm_commit",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -37,7 +37,7 @@\n \n     action tm_commit(self) -> State {\n         require self.tm_state == Init && all rm: RM { rm in self.tm_prepared };\n-        Self { ..self, tm_state: Done { committed: true }, msgs: self.msgs | {Commit} }\n+        Self { ..self, tm_state: Done { committed: true } }\n     }\n \n     action tm_abort(self) -> State {\n"
+      }
+    },
+    {
+      "id": "two_phase-spec-011",
+      "name": "line 40: `true` to `false` in tm_commit",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -37,7 +37,7 @@\n \n     action tm_commit(self) -> State {\n         require self.tm_state == Init && all rm: RM { rm in self.tm_prepared };\n-        Self { ..self, tm_state: Done { committed: true }, msgs: self.msgs | {Commit} }\n+        Self { ..self, tm_state: Done { committed: false }, msgs: self.msgs | {Commit} }\n     }\n \n     action tm_abort(self) -> State {\n"
+      }
+    },
+    {
+      "id": "two_phase-spec-012",
+      "name": "line 44: require negated in tm_abort",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -41,7 +41,7 @@\n     }\n \n     action tm_abort(self) -> State {\n-        require self.tm_state == Init;\n+        require !(self.tm_state == Init);\n         Self { ..self, tm_state: Done { committed: false }, msgs: self.msgs | {Abort} }\n     }\n \n"
+      }
+    },
+    {
+      "id": "two_phase-spec-013",
+      "name": "line 44: require deleted in tm_abort",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -41,7 +41,6 @@\n     }\n \n     action tm_abort(self) -> State {\n-        require self.tm_state == Init;\n         Self { ..self, tm_state: Done { committed: false }, msgs: self.msgs | {Abort} }\n     }\n \n"
+      }
+    },
+    {
+      "id": "two_phase-spec-014",
+      "name": "line 44: `==` to `!=` in tm_abort",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -41,7 +41,7 @@\n     }\n \n     action tm_abort(self) -> State {\n-        require self.tm_state == Init;\n+        require self.tm_state != Init;\n         Self { ..self, tm_state: Done { committed: false }, msgs: self.msgs | {Abort} }\n     }\n \n"
+      }
+    },
+    {
+      "id": "two_phase-spec-015",
+      "name": "line 45: `tm_state` keeps its old value in tm_abort",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -42,7 +42,7 @@\n \n     action tm_abort(self) -> State {\n         require self.tm_state == Init;\n-        Self { ..self, tm_state: Done { committed: false }, msgs: self.msgs | {Abort} }\n+        Self { ..self, msgs: self.msgs | {Abort} }\n     }\n \n     action rm_prepare(self, rm: RM) -> State {\n"
+      }
+    },
+    {
+      "id": "two_phase-spec-016",
+      "name": "line 45: `msgs` keeps its old value in tm_abort",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -42,7 +42,7 @@\n \n     action tm_abort(self) -> State {\n         require self.tm_state == Init;\n-        Self { ..self, tm_state: Done { committed: false }, msgs: self.msgs | {Abort} }\n+        Self { ..self, tm_state: Done { committed: false } }\n     }\n \n     action rm_prepare(self, rm: RM) -> State {\n"
+      }
+    },
+    {
+      "id": "two_phase-spec-017",
+      "name": "line 45: `false` to `true` in tm_abort",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -42,7 +42,7 @@\n \n     action tm_abort(self) -> State {\n         require self.tm_state == Init;\n-        Self { ..self, tm_state: Done { committed: false }, msgs: self.msgs | {Abort} }\n+        Self { ..self, tm_state: Done { committed: true }, msgs: self.msgs | {Abort} }\n     }\n \n     action rm_prepare(self, rm: RM) -> State {\n"
+      }
+    },
+    {
+      "id": "two_phase-spec-018",
+      "name": "line 49: require negated in rm_prepare",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -46,7 +46,7 @@\n     }\n \n     action rm_prepare(self, rm: RM) -> State {\n-        require self.rm_state[rm] == Working;\n+        require !(self.rm_state[rm] == Working);\n         Self {\n             ..self,\n             rm_state: self.rm_state.update(rm, Prepared),\n"
+      }
+    },
+    {
+      "id": "two_phase-spec-019",
+      "name": "line 49: require deleted in rm_prepare",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -46,7 +46,6 @@\n     }\n \n     action rm_prepare(self, rm: RM) -> State {\n-        require self.rm_state[rm] == Working;\n         Self {\n             ..self,\n             rm_state: self.rm_state.update(rm, Prepared),\n"
+      }
+    },
+    {
+      "id": "two_phase-spec-020",
+      "name": "line 49: `==` to `!=` in rm_prepare",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -46,7 +46,7 @@\n     }\n \n     action rm_prepare(self, rm: RM) -> State {\n-        require self.rm_state[rm] == Working;\n+        require self.rm_state[rm] != Working;\n         Self {\n             ..self,\n             rm_state: self.rm_state.update(rm, Prepared),\n"
+      }
+    },
+    {
+      "id": "two_phase-spec-021",
+      "name": "line 52: `rm_state` keeps its old value in rm_prepare",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -49,7 +49,6 @@\n         require self.rm_state[rm] == Working;\n         Self {\n             ..self,\n-            rm_state: self.rm_state.update(rm, Prepared),\n             msgs: self.msgs | {PreparedMsg { rm }},\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "two_phase-spec-022",
+      "name": "line 53: `msgs` keeps its old value in rm_prepare",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -50,7 +50,6 @@\n         Self {\n             ..self,\n             rm_state: self.rm_state.update(rm, Prepared),\n-            msgs: self.msgs | {PreparedMsg { rm }},\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "two_phase-spec-023",
+      "name": "line 58: require negated in rm_choose_to_abort",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -55,7 +55,7 @@\n     }\n \n     action rm_choose_to_abort(self, rm: RM) -> State {\n-        require self.rm_state[rm] == Working;\n+        require !(self.rm_state[rm] == Working);\n         Self { ..self, rm_state: self.rm_state.update(rm, Aborted) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "two_phase-spec-024",
+      "name": "line 58: require deleted in rm_choose_to_abort",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -55,7 +55,6 @@\n     }\n \n     action rm_choose_to_abort(self, rm: RM) -> State {\n-        require self.rm_state[rm] == Working;\n         Self { ..self, rm_state: self.rm_state.update(rm, Aborted) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "two_phase-spec-025",
+      "name": "line 58: `==` to `!=` in rm_choose_to_abort",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -55,7 +55,7 @@\n     }\n \n     action rm_choose_to_abort(self, rm: RM) -> State {\n-        require self.rm_state[rm] == Working;\n+        require self.rm_state[rm] != Working;\n         Self { ..self, rm_state: self.rm_state.update(rm, Aborted) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "two_phase-spec-026",
+      "name": "line 59: `rm_state` keeps its old value in rm_choose_to_abort",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -56,7 +56,7 @@\n \n     action rm_choose_to_abort(self, rm: RM) -> State {\n         require self.rm_state[rm] == Working;\n-        Self { ..self, rm_state: self.rm_state.update(rm, Aborted) }\n+        Self { ..self }\n     }\n \n     action rm_rcv_commit(self, rm: RM) -> State {\n"
+      }
+    },
+    {
+      "id": "two_phase-spec-027",
+      "name": "line 63: require negated in rm_rcv_commit",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -60,7 +60,7 @@\n     }\n \n     action rm_rcv_commit(self, rm: RM) -> State {\n-        require Commit in self.msgs;\n+        require !(Commit in self.msgs);\n         Self { ..self, rm_state: self.rm_state.update(rm, Committed) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "two_phase-spec-028",
+      "name": "line 63: require deleted in rm_rcv_commit",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -60,7 +60,6 @@\n     }\n \n     action rm_rcv_commit(self, rm: RM) -> State {\n-        require Commit in self.msgs;\n         Self { ..self, rm_state: self.rm_state.update(rm, Committed) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "two_phase-spec-029",
+      "name": "line 64: `rm_state` keeps its old value in rm_rcv_commit",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -61,7 +61,7 @@\n \n     action rm_rcv_commit(self, rm: RM) -> State {\n         require Commit in self.msgs;\n-        Self { ..self, rm_state: self.rm_state.update(rm, Committed) }\n+        Self { ..self }\n     }\n \n     action rm_rcv_abort(self, rm: RM) -> State {\n"
+      }
+    },
+    {
+      "id": "two_phase-spec-030",
+      "name": "line 68: require negated in rm_rcv_abort",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -65,7 +65,7 @@\n     }\n \n     action rm_rcv_abort(self, rm: RM) -> State {\n-        require Abort in self.msgs;\n+        require !(Abort in self.msgs);\n         Self { ..self, rm_state: self.rm_state.update(rm, Aborted) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "two_phase-spec-031",
+      "name": "line 68: require deleted in rm_rcv_abort",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -65,7 +65,6 @@\n     }\n \n     action rm_rcv_abort(self, rm: RM) -> State {\n-        require Abort in self.msgs;\n         Self { ..self, rm_state: self.rm_state.update(rm, Aborted) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "two_phase-spec-032",
+      "name": "line 69: `rm_state` keeps its old value in rm_rcv_abort",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/two_phase/two_phase.spock\n+++ b/specs/two_phase/two_phase.spock\n@@ -66,7 +66,7 @@\n \n     action rm_rcv_abort(self, rm: RM) -> State {\n         require Abort in self.msgs;\n-        Self { ..self, rm_state: self.rm_state.update(rm, Aborted) }\n+        Self { ..self }\n     }\n \n     action next(self) -> State {\n"
+      }
+    }
+  ]
+}

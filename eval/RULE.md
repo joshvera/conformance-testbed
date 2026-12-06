@@ -51,8 +51,15 @@ Phase 2 engine:
      `spock check` fails on the cover or walk model is `self-caught`: its own invariants or
      refinement catch it, and no family can be generated from it. One whose cover and walk
      models both reach the same number of distinct states with the same number of generated
-     transitions as the clean spec is `equivalent`. That pair of counts stands in for "same
-     reachable graph". These three kinds are reported and never count. The rest are
+     transitions as the clean spec is `same-counts`. One whose state space passes ten times the clean model's
+     distinct states (at least 10,000) is `unbounded`: no family can be generated from it.
+     *(Added before any spec mutant ran: deleting a ring buffer's capacity check grows the
+     model without bound.)* *(Amended before any spec mutant ran: an earlier
+     version dropped these as equivalent. A spot check found 20 such mutants, and several
+     plainly change the transitions, such as `abp-spec-008`, whose sender skips a push that
+     its resend makes anyway. Equal counts don't prove an equal graph. So `same-counts`
+     mutants run like wrong models. A truly equivalent one can't be killed, and with no
+     denominators in the rule it changes no count. The report lists them apart.)* Unviable, self-caught and unbounded mutants are reported and never count. The rest are
      non-equivalent wrong models.
    - **Runs:** for each spec mutant, every family is generated from the wrong model (`spock
      check --cover F --cases`, as in measure) and replayed strictly against the unmodified
@@ -62,10 +69,16 @@ Phase 2 engine:
      implementation mutants, and use the clean measures (the wrong model's generation time is
      not charged again).
    - **Decision:** the same thresholds, applied to this arm on its own. The arm is sufficient
-     with at least 100 non-equivalent spec mutants over at least 5 targets. A family or write
+     with at least 100 spec mutants run over at least 5 targets. A family or write
      operator stays if it is shortlisted on either arm. Otherwise a cut is proposed.
-   - **Seeded wrong models (reported, never counted):** the Spockular Raft model that keeps
-     `votedFor`, in `eval/mutants/raft-spec-seeded.json`.
+   - **Seeded wrong models:** the Spockular Raft model that keeps the vote (its closest
+     one-line form in `raft_vote.spock`, `vote` left out of `replicate`'s update) turned out
+     to be the same change as `raft-spec-072`, which the mutator made by itself. It counts as
+     that machine spec mutant, and the report names it; there is no separate seeded set.
+   - **Frozen sets:** 149 wrong models plus 20 same-counts mutants over 10 targets; the wrong models are (ring 7, circbuf 3, unrelated 9,
+     memref 17, abp 20, two-phase commit 9, Paxos 11, inbox 15, KV store 16, Raft vote 42),
+     in `eval/mutants/*-spec.json`. Before they were committed, one spec mutant
+     (`ring-spec-006`) was run once as a harness smoke test, and its output was deleted.
 
 Disclosure for v3: this amendment was written after all of 3a's results were known. The
 case-file engine and raft-rs were chosen by the plan owner, not from kill data. Before this file was committed, the

@@ -1,0 +1,98 @@
+{
+  "protocol": "unrelated",
+  "tool": "cargo xtask eval spec-freeze (spock 0.13.0)",
+  "source_commit": "152e01b1874516424d7850d71f5f531a9fa98074",
+  "file": "specs/unrelated/unrelated.spock",
+  "mutants": [
+    {
+      "id": "unrelated-spec-000",
+      "name": "line 33: `added` keeps its old value in add_a",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/unrelated/unrelated.spock\n+++ b/specs/unrelated/unrelated.spock\n@@ -30,7 +30,7 @@\n     }\n \n     action add_a(self, a: Val) -> State {\n-        Self { ..self, added: self.added | {a} }\n+        Self { ..self }\n     }\n \n     action f(self, v: Val) -> State {\n"
+      }
+    },
+    {
+      "id": "unrelated-spec-001",
+      "name": "line 37: require negated in f",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/unrelated/unrelated.spock\n+++ b/specs/unrelated/unrelated.spock\n@@ -34,7 +34,7 @@\n     }\n \n     action f(self, v: Val) -> State {\n-        require v in self.added;\n+        require !(v in self.added);\n         Self { ..self, called_f: true }\n     }\n \n"
+      }
+    },
+    {
+      "id": "unrelated-spec-002",
+      "name": "line 37: require deleted in f",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/unrelated/unrelated.spock\n+++ b/specs/unrelated/unrelated.spock\n@@ -34,7 +34,6 @@\n     }\n \n     action f(self, v: Val) -> State {\n-        require v in self.added;\n         Self { ..self, called_f: true }\n     }\n \n"
+      }
+    },
+    {
+      "id": "unrelated-spec-003",
+      "name": "line 38: `called_f` keeps its old value in f",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/unrelated/unrelated.spock\n+++ b/specs/unrelated/unrelated.spock\n@@ -35,7 +35,7 @@\n \n     action f(self, v: Val) -> State {\n         require v in self.added;\n-        Self { ..self, called_f: true }\n+        Self { ..self }\n     }\n \n     action unrelated(self, value: Val) -> State {\n"
+      }
+    },
+    {
+      "id": "unrelated-spec-004",
+      "name": "line 38: `true` to `false` in f",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/unrelated/unrelated.spock\n+++ b/specs/unrelated/unrelated.spock\n@@ -35,7 +35,7 @@\n \n     action f(self, v: Val) -> State {\n         require v in self.added;\n-        Self { ..self, called_f: true }\n+        Self { ..self, called_f: false }\n     }\n \n     action unrelated(self, value: Val) -> State {\n"
+      }
+    },
+    {
+      "id": "unrelated-spec-005",
+      "name": "line 42: require negated in unrelated",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/unrelated/unrelated.spock\n+++ b/specs/unrelated/unrelated.spock\n@@ -39,7 +39,7 @@\n     }\n \n     action unrelated(self, value: Val) -> State {\n-        require !self.added.is_empty();\n+        require !(!self.added.is_empty());\n         Self { ..self, called_unrelated: true }\n     }\n \n"
+      }
+    },
+    {
+      "id": "unrelated-spec-006",
+      "name": "line 42: require deleted in unrelated",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/unrelated/unrelated.spock\n+++ b/specs/unrelated/unrelated.spock\n@@ -39,7 +39,6 @@\n     }\n \n     action unrelated(self, value: Val) -> State {\n-        require !self.added.is_empty();\n         Self { ..self, called_unrelated: true }\n     }\n \n"
+      }
+    },
+    {
+      "id": "unrelated-spec-007",
+      "name": "line 43: `called_unrelated` keeps its old value in unrelated",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/unrelated/unrelated.spock\n+++ b/specs/unrelated/unrelated.spock\n@@ -40,7 +40,7 @@\n \n     action unrelated(self, value: Val) -> State {\n         require !self.added.is_empty();\n-        Self { ..self, called_unrelated: true }\n+        Self { ..self }\n     }\n \n     action check(self) -> State {\n"
+      }
+    },
+    {
+      "id": "unrelated-spec-008",
+      "name": "line 43: `true` to `false` in unrelated",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/unrelated/unrelated.spock\n+++ b/specs/unrelated/unrelated.spock\n@@ -40,7 +40,7 @@\n \n     action unrelated(self, value: Val) -> State {\n         require !self.added.is_empty();\n-        Self { ..self, called_unrelated: true }\n+        Self { ..self, called_unrelated: false }\n     }\n \n     action check(self) -> State {\n"
+      }
+    }
+  ]
+}
