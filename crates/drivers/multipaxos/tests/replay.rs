@@ -13,7 +13,7 @@ use std::path::PathBuf;
 use harness::{Input, Target, Verdict, Witness};
 use multipaxos_driver::MultiPaxos;
 use multipaxos_driver::generated::{
-    Accept, Action, Command, Driver, Prepare, Read, Replica, SpockOption, State, Write, dispatch,
+    Action, Driver, OMITTED, State, dispatch,
 };
 
 const MODEL: &str = "small";
@@ -38,43 +38,9 @@ impl Target for Impl {
 
 /// Every input of `small`: each action with each argument its types allow.
 fn probes() -> Vec<Input> {
-    let replicas = [Replica::S1, Replica::S2, Replica::S3];
-    let ballots = [1, 2];
-    let slots = [1, 2];
-    let cmds = [Command::Put(Write::W1), Command::Get(Read::R1)];
-    let mut all = vec![];
-    for r in &replicas {
-        let r = || r.clone();
-        for b in ballots {
-            all.push(Action::BecomeLeader { r: r(), b });
-            for src in &replicas {
-                all.push(Action::HandlePrepare {
-                    r: r(),
-                    m: Prepare {
-                        src: src.clone(),
-                        bal: b,
-                    },
-                });
-                for slot in slots {
-                    for c in &cmds {
-                        let cmd = SpockOption::Some(c.clone());
-                        let m = Accept {
-                            src: src.clone(),
-                            bal: b,
-                            slot,
-                            cmd,
-                        };
-                        all.push(Action::HandleAccept { r: r(), m });
-                    }
-                }
-            }
-        }
-        all.push(Action::HandlePrepareReplies { r: r() });
-        all.push(Action::TakeNewRequest { r: r() });
-        all.push(Action::HandleAcceptReplies { r: r() });
-        all.push(Action::HandleCommitNotice { r: r() });
-    }
-    all.iter()
+    assert!(OMITTED.is_empty(), "some actions have no finite input list: {OMITTED:?}");
+    Action::all()
+        .iter()
         .map(|a| Input {
             action: a.name().to_string(),
             args: a.args(),
