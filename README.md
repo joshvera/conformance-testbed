@@ -133,11 +133,28 @@ elected in ballot 2, both slots accepted at s3, and s3's notices for slot 1 and 
 passing input one deletion away comes with it. Strict probes over Multi-Paxos's 144 inputs are
 the cost: about 30 s a walk.
 
+## TypeScript
+
+`ts/` is the Paxos loop again in TypeScript: a port of `crates/consensus`'s Paxos, a driver
+against `spock types --driver` (an `Action` union, an async `Driver`, `dispatch`,
+`Action.all()`), and Vitest tests that replay `--cover actions|guards` behaviors and check
+the observed runs with `vitest-spock`'s `checkTrace`. Its mutants score as the Rust ones do:
+
+| tier | caught |
+|---|---|
+| action witnesses | 1 of 9 |
+| guard witnesses, strict | 8 of 9 |
+| + every input of `Action.all()` probed | 9 of 9 |
+
+    cd ts && bun install
+    SPOCK_BIN=../../spock/target/release/spock npx vitest run
+    SPOCK_BIN=../../spock/target/release/spock npm run mutants
+
 ## Running
 
 Needs a `spock` built from the `shrink` branch of
 [joshvera/spock](https://github.com/joshvera/spock) (`--cover actions|guards|conditions`,
-`types --lang rust`, `walk`), on the `PATH` or as `$SPOCK_BIN`. Reports are cached in the system's
+`types --lang rust`, `walk`, and `types --driver` from its `types-ts-driver` branch), on the `PATH` or as `$SPOCK_BIN`. Reports are cached in the system's
 temporary directory by binary, spec and arguments.
 
     SPOCK_BIN=../spock/target/release/spock cargo test
@@ -152,3 +169,4 @@ temporary directory by binary, spec and arguments.
 - `crates/drivers/paxos`: the Paxos driver and its replay tests.
 - `specs/multipaxos/`, `crates/drivers/multipaxos`: the same for Multi-Paxos.
 - `crates/xtask`: `cargo xtask mutants`.
+- `ts/`: the Paxos port, its generated TypeScript driver, and Vitest replay tests.
