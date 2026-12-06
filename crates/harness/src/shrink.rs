@@ -133,6 +133,20 @@ impl Variant {
     pub fn parse(name: &str) -> Option<Variant> {
         Variant::ALL.into_iter().find(|v| v.name() == name)
     }
+
+    /// The variants a `SHRINK_VARIANTS` value names: a comma-separated list of names, or
+    /// `all` for every variant, to compare them.
+    pub fn parse_list(names: &str) -> Vec<Variant> {
+        if names.trim() == "all" {
+            return Variant::ALL.to_vec();
+        }
+        names.split(',').filter_map(|n| Variant::parse(n.trim())).collect()
+    }
+
+    /// The shrinker a test uses unless told otherwise: `jump` reaches the shortest case
+    /// nearly twice as often as `delete`, for the same number of candidates. A case about to
+    /// be pinned is shrunk with `best` instead, once per bug.
+    pub const DEFAULT: Variant = Variant::Jump;
 }
 
 /// What shrinking a case cost and found.
@@ -875,9 +889,9 @@ pub struct Plan {
 
 impl Plan {
     /// The plan from the environment: `SHRINK_SEEDS=1..41`, `SHRINK_STEPS=60`,
-    /// `SHRINK_MAX=5`, `SHRINK_VARIANTS=truncate,delete,ddmin,repair,best`, `SHRINK_PROBE_EVERY=1`,
-    /// `SHRINK_STRICT=1`; and to pin, `SHRINK_PINS=DIR`, `SHRINK_PIN_MAX` (no limit),
-    /// `SHRINK_RELIABILITY=3`. An empty `SHRINK_VARIANTS` only pins.
+    /// `SHRINK_MAX=5`, `SHRINK_VARIANTS=jump` ([`Variant::DEFAULT`]; `all` compares every
+    /// variant), `SHRINK_PROBE_EVERY=1`, `SHRINK_STRICT=1`; and to pin, `SHRINK_PINS=DIR`,
+    /// `SHRINK_PIN_MAX` (no limit), `SHRINK_RELIABILITY=3`. An empty `SHRINK_VARIANTS` only pins.
     pub fn from_env() -> Plan {
         let var = |name: &str| std::env::var(name).ok();
         let seeds = var("SHRINK_SEEDS")
@@ -887,8 +901,8 @@ impl Plan {
             })
             .unwrap_or(1..41);
         let variants = var("SHRINK_VARIANTS")
-            .map(|v| v.split(',').filter_map(Variant::parse).collect())
-            .unwrap_or_else(|| Variant::ALL.to_vec());
+            .map(|v| Variant::parse_list(&v))
+            .unwrap_or_else(|| vec![Variant::DEFAULT]);
         Plan {
             seeds,
             steps: var("SHRINK_STEPS")
@@ -1209,5 +1223,17 @@ pub fn emit(records: &[Value]) {
     match std::env::var_os("SHRINK_OUT") {
         Some(path) => std::fs::write(&path, lines).expect("write $SHRINK_OUT"),
         None => eprint!("{lines}"),
+    }
+}
+
+#[cfg(test)]
+mod variant_tests {
+    use super::Variant;
+
+    #[test]
+    fn jump_is_the_default_and_all_names_every_variant() {
+        assert_eq!(Variant::DEFAULT, Variant::Jump);
+        assert_eq!(Variant::parse_list("all"), Variant::ALL.to_vec());
+        assert_eq!(Variant::parse_list("delete, best"), vec![Variant::Delete, Variant::Best]);
     }
 }
