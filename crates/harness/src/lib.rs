@@ -242,6 +242,41 @@ pub fn writes_within(
         .collect())
 }
 
+/// Runs `spock check --cover values --json`: for each value of each `let` an action binds
+/// (a `Bool`, an atom, a range, an `Int` bounded by ranges and constants), a behavior to a
+/// state where the action is taken with the `let` at that value, ending in that input.
+pub fn values(spec: &Path, model: &str) -> Result<Vec<Witness>, String> {
+    let report = check_json(spec, &["--cover", "values", "--model", model])?;
+    let input = |step: &Value| {
+        Some(Input {
+            action: step["action"].as_str()?.to_string(),
+            args: step["args"].clone(),
+        })
+    };
+    Ok(report["coverage"]["values"]
+        .as_array()
+        .ok_or_else(|| format!("no coverage.values in {report}"))?
+        .iter()
+        .filter(|v| v["status"] == "reached")
+        .map(|v| Witness {
+            action: format!(
+                "{}${}={}",
+                v["action"].as_str().unwrap_or_default(),
+                v["let"].as_str().unwrap_or_default(),
+                v["value"].as_str().unwrap_or_default()
+            ),
+            inputs: v["trace"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(input)
+                .chain(input(&v["input"]))
+                .collect(),
+            probe: None,
+        })
+        .collect())
+}
+
 /// A run's observations: the initial one, then one after each step.
 #[derive(Clone, Debug, Default)]
 pub struct Run {
