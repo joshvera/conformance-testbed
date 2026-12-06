@@ -1,0 +1,380 @@
+{
+  "family": "writes",
+  "model": "small",
+  "gen_seconds": 0.138616333,
+  "witnesses": [
+    {
+      "id": "State::create#15d07dc90cb8",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::write#7b34b30a3cdd",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::write",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::write#a73acb7986f8",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::write",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::write",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_start#18a74e19f67d",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_start#ff3599cb3e70",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_start#52d3c9c0aa9d",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_start#b78eb834b496",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_start#ca88f8e830d5",
+      "group": "writes:left side only",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_start#ff34e4a37370",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_start#649b054f5bb4",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_end#03fcb92f13a2",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_end",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_end#5eff43406f35",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_end",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_end#ae1aa53d92aa",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_end",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_end#d0a791a59992",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::write",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_end",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_end#dce750416307",
+      "group": "writes:left side only",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_end",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_end#c766a66e8056",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p2"
+          ]
+        },
+        {
+          "action": "State::incr_end",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_end#45638876ac14",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::write",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_end",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

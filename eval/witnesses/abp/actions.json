@@ -1,0 +1,116 @@
+{
+  "family": "actions",
+  "model": "small",
+  "gen_seconds": 0.053686333,
+  "witnesses": [
+    {
+      "id": "State::snd_new_value#97c4f30154d6",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::re_snd_msg#0836e29e8a56",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::re_snd_msg",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rcv_msg#b66dab203710",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::rcv_msg",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::snd_ack#4a9574588155",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::snd_ack",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rcv_ack#33d8c771316f",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::rcv_ack",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::lose_msg#012f40d0dc31",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::lose_msg",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::lose_ack#9f703d6ad314",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::lose_ack",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

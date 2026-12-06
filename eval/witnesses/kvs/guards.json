@@ -1,0 +1,166 @@
+{
+  "family": "guards",
+  "model": "small",
+  "gen_seconds": 6.301650625,
+  "witnesses": [
+    {
+      "id": "State::open_tx#898f199a2a2c",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::open_tx",
+        "args": [
+          "t1"
+        ]
+      }
+    },
+    {
+      "id": "State::add#fba475733c6f",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::add",
+        "args": [
+          "t1",
+          "k1",
+          "v1"
+        ]
+      }
+    },
+    {
+      "id": "State::update#a2e0dc4d78ee",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::update",
+        "args": [
+          "t1",
+          "k1",
+          "v1"
+        ]
+      }
+    },
+    {
+      "id": "State::update#ad2d9ee4f797",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::update",
+        "args": [
+          "t1",
+          "k1",
+          "v1"
+        ]
+      }
+    },
+    {
+      "id": "State::remove#dbb637000f18",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::remove",
+        "args": [
+          "t1",
+          "k1"
+        ]
+      }
+    },
+    {
+      "id": "State::close_tx#9226abdd0931",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t2"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t2",
+            "k1",
+            "v1"
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::close_tx",
+        "args": [
+          "t2"
+        ]
+      }
+    }
+  ]
+}

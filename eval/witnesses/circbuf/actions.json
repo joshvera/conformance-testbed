@@ -1,0 +1,62 @@
+{
+  "family": "actions",
+  "model": "small",
+  "gen_seconds": 0.040407667,
+  "witnesses": [
+    {
+      "id": "State::new#29377cfa4471",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::new",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::put#a2283f429f71",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::new",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::put",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::get#cce9dfb81e98",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::new",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::put",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::get",
+          "args": []
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

@@ -1,0 +1,156 @@
+{
+  "family": "guards",
+  "model": "small",
+  "gen_seconds": 0.075664167,
+  "witnesses": [
+    {
+      "id": "State::create#ccd7213101e4",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        }
+      ],
+      "probe": {
+        "action": "State::create",
+        "args": []
+      }
+    },
+    {
+      "id": "State::write#e579ef50a1a3",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::write",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::write#8aa621468c81",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::write",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::incr_start#4a0627c5c7f4",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::incr_start",
+        "args": [
+          "p1"
+        ]
+      }
+    },
+    {
+      "id": "State::incr_start#c79c7a6f1513",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::incr_start",
+        "args": [
+          "p1"
+        ]
+      }
+    },
+    {
+      "id": "State::incr_start#b7b47bbc4d71",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p2"
+          ]
+        },
+        {
+          "action": "State::incr_end",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_end",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_end",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::incr_start",
+        "args": [
+          "p1"
+        ]
+      }
+    },
+    {
+      "id": "State::incr_end#6b27ca39fa5d",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::incr_end",
+        "args": [
+          "p1"
+        ]
+      }
+    }
+  ]
+}

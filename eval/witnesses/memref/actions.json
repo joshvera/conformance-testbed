@@ -1,0 +1,75 @@
+{
+  "family": "actions",
+  "model": "small",
+  "gen_seconds": 0.048239125,
+  "witnesses": [
+    {
+      "id": "State::create#1d442152ff3a",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::write#cdc48ea574e7",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::write",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_start#31db98cef5f0",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_end#cebd2b9703bb",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_end",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

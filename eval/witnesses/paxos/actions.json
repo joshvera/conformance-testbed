@@ -1,0 +1,118 @@
+{
+  "family": "actions",
+  "model": "three_acceptors",
+  "gen_seconds": 0.066001833,
+  "witnesses": [
+    {
+      "id": "State::phase1a#81766556019a",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase1b#78ccaa55fcb1",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase2a#0865475d27a0",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a2",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase2b#ee68d65d18e8",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a2",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        },
+        {
+          "action": "State::phase2b",
+          "args": [
+            "a1",
+            {
+              "bal": 0,
+              "val": "v1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

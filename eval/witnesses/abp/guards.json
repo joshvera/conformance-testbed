@@ -1,0 +1,150 @@
+{
+  "family": "guards",
+  "model": "small",
+  "gen_seconds": 0.10179525,
+  "witnesses": [
+    {
+      "id": "State::snd_new_value#eea745aaf465",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::snd_new_value",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::snd_new_value#ce6c6df3a6bd",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::re_snd_msg",
+          "args": []
+        },
+        {
+          "action": "State::rcv_msg",
+          "args": []
+        },
+        {
+          "action": "State::re_snd_msg",
+          "args": []
+        },
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::rcv_ack",
+          "args": []
+        }
+      ],
+      "probe": {
+        "action": "State::snd_new_value",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::re_snd_msg#5b72990f207f",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::re_snd_msg",
+        "args": []
+      }
+    },
+    {
+      "id": "State::re_snd_msg#88e2b24cf719",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::re_snd_msg",
+          "args": []
+        }
+      ],
+      "probe": {
+        "action": "State::re_snd_msg",
+        "args": []
+      }
+    },
+    {
+      "id": "State::rcv_msg#69fedcb1b0e5",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::rcv_msg",
+        "args": []
+      }
+    },
+    {
+      "id": "State::snd_ack#acc98f2b7eed",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::snd_ack",
+          "args": []
+        }
+      ],
+      "probe": {
+        "action": "State::snd_ack",
+        "args": []
+      }
+    },
+    {
+      "id": "State::rcv_ack#fb3c045d36af",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::rcv_ack",
+        "args": []
+      }
+    },
+    {
+      "id": "State::lose_msg#1765edd41e56",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::lose_msg",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::lose_ack#8c8e243013e7",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::lose_ack",
+        "args": [
+          0
+        ]
+      }
+    }
+  ]
+}

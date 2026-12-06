@@ -1,0 +1,51 @@
+{
+  "family": "guards",
+  "model": "small",
+  "gen_seconds": 0.045937625,
+  "witnesses": [
+    {
+      "id": "State::put#b09036ba10da",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::put",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::put#d293f376ff36",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::new",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::put",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::put",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::get#d2a3cd073962",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::get",
+        "args": []
+      }
+    }
+  ]
+}

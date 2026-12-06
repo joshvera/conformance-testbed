@@ -1,0 +1,109 @@
+{
+  "family": "writes",
+  "model": "small",
+  "gen_seconds": 0.068199167,
+  "witnesses": [
+    {
+      "id": "State::add_a#25ede114360d",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::add_a",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::add_a#74f5ff1616a0",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::add_a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::add_a",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::add_a#e1aaa1270178",
+      "group": "writes:left side only",
+      "inputs": [
+        {
+          "action": "State::add_a",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::add_a#5b72cb3f22fa",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::add_a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::add_a",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::f#71631e35fe6e",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::add_a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::f",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::unrelated#634b8a07d928",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::add_a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::unrelated",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

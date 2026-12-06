@@ -1,0 +1,641 @@
+{
+  "family": "writes",
+  "model": "three_rms",
+  "gen_seconds": 0.196971292,
+  "witnesses": [
+    {
+      "id": "State::tm_rcv_prepared#a3520f349a02",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::tm_rcv_prepared#b11377f48a19",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r2"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::tm_rcv_prepared#1c3f8797a853",
+      "group": "writes:left side only",
+      "inputs": [
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::tm_rcv_prepared#b25188a70587",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r2"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::tm_commit#2c2d18b72a82",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r2"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r2"
+          ]
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r3"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r3"
+          ]
+        },
+        {
+          "action": "State::tm_commit",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::tm_commit#5975d58870b5",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r2"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r2"
+          ]
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r3"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r3"
+          ]
+        },
+        {
+          "action": "State::tm_commit",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::tm_commit#668ea33321c1",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r2"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r2"
+          ]
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r3"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r3"
+          ]
+        },
+        {
+          "action": "State::tm_commit",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::tm_commit#2024d8c71832",
+      "group": "writes:left side only",
+      "inputs": [
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r2"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r2"
+          ]
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r3"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r3"
+          ]
+        },
+        {
+          "action": "State::tm_commit",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::tm_commit#c980e81a7841",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r2"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r2"
+          ]
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r3"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r3"
+          ]
+        },
+        {
+          "action": "State::tm_commit",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::tm_abort#a84fb92d2156",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::tm_abort",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::tm_abort#183506122e49",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::tm_abort",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::tm_abort#fb4bd8628c1e",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::tm_abort",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::tm_abort#016a25c1ad7b",
+      "group": "writes:left side only",
+      "inputs": [
+        {
+          "action": "State::tm_abort",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::tm_abort#cdf37db54da2",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::tm_abort",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rm_prepare#c68da361f61e",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rm_prepare#4b8060cb8c7e",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rm_prepare#da61396cfcf2",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::tm_abort",
+          "args": []
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rm_prepare#763d5fca057a",
+      "group": "writes:left side only",
+      "inputs": [
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rm_prepare#83b211c97fb2",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::tm_abort",
+          "args": []
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rm_choose_to_abort#185daaa4dd92",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::rm_choose_to_abort",
+          "args": [
+            "r1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rm_rcv_commit#09189ce20873",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r2"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r2"
+          ]
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r3"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r3"
+          ]
+        },
+        {
+          "action": "State::tm_commit",
+          "args": []
+        },
+        {
+          "action": "State::rm_rcv_commit",
+          "args": [
+            "r1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rm_rcv_commit#051ef40f560d",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r2"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r2"
+          ]
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r3"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r3"
+          ]
+        },
+        {
+          "action": "State::tm_commit",
+          "args": []
+        },
+        {
+          "action": "State::rm_rcv_commit",
+          "args": [
+            "r1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rm_rcv_abort#1692e99d7fde",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::tm_abort",
+          "args": []
+        },
+        {
+          "action": "State::rm_rcv_abort",
+          "args": [
+            "r1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rm_rcv_abort#4dc810c3dfdb",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::tm_abort",
+          "args": []
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::rm_rcv_abort",
+          "args": [
+            "r1"
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
+}
