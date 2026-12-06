@@ -72,9 +72,9 @@ fn run(witnesses: &[Witness], init: &State, probes: &[Input], strict: bool) -> V
 fn every_action_witness_conforms() {
     let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
     assert!(
-        cover.unreachable.is_empty(),
-        "unreachable: {:?}",
-        cover.unreachable
+        cover.missed.is_empty(),
+        "missed: {:?}",
+        cover.missed
     );
     assert_eq!(cover.witnesses.len(), 4);
     let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
