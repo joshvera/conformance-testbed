@@ -124,12 +124,9 @@ impl Driver for Rig {
     }
 
     fn observe(&self) -> Result<Observation, DriverError> {
-        match self.store.audit(Timing::NONE) {
-            Done::Took(all, _) => Ok(Observation {
-                bal: Some(Self::bal(all)),
-            }),
-            Done::Refused(why) => Err(why.into()),
-        }
+        Ok(Observation {
+            bal: Some(Self::bal(self.store.snapshot())),
+        })
     }
 }
 
@@ -153,6 +150,9 @@ pub enum DriverBug {
 
 /// How long the applier thread waits before applying a deposit.
 const APPLIER_DELAY: Duration = Duration::from_millis(2);
+
+/// What a lane's hold may wait on, shared with an applier thread.
+type Counts = Arc<Mutex<Vec<u64>>>;
 
 impl DriverBug {
     pub fn name(self) -> &'static str {
@@ -186,14 +186,17 @@ pub struct Case {
     pub hold: Option<Held>,
 }
 
-/// A forced overlap (RFD0019, Which errors are safe: "hold one input ... until the other
-/// returns").
+/// A held schedule (RFD0019, Which errors are safe: "hold one input at a point inside the
+/// system until the other returns"). Each hold waits for its condition, or gives up after
+/// `HOLD_LIMIT`: a correct driver can never make some of them true, and must not deadlock.
 #[derive(Clone, Copy, Debug)]
 pub struct Held {
+    /// Before the case's first input.
     pub wait: Wait,
-    pub timing: Timing,
-    /// A pause between the driver's count or ack and the store getting the input.
-    pub pre: Duration,
+    /// Between the driver's count or ack and the store getting the input.
+    pub pre: Wait,
+    /// Between the store finishing the input and the step returning.
+    pub post: Wait,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -205,32 +208,63 @@ pub enum Wait {
     Applied(u64),
 }
 
-/// The held-overlap workloads: lane 1 deposits 2 into A, lane 2 audits once lane 1's count
-/// says it returned (`held_return`), or once the deposit took effect while lane 1 is slow
-/// to return (`held_apply`). A correct driver passes both; each driver bug makes a wrong
-/// edge in one of them, and the audit's balances contradict it.
+/// The longest a hold waits.
+pub const HOLD_LIMIT: Duration = Duration::from_millis(20);
+
+/// Waits until `w` holds or `HOLD_LIMIT` passes; whether it held.
+fn hold(w: Wait, counts: &Mutex<Vec<u64>>, store: &Store) -> bool {
+    let start = Instant::now();
+    loop {
+        let ready = match w {
+            Wait::None => true,
+            Wait::Count(lane, n) => counts.lock().unwrap()[lane] >= n,
+            Wait::Applied(n) => store.applied() >= n,
+        };
+        if ready {
+            return true;
+        }
+        if start.elapsed() >= HOLD_LIMIT {
+            return false;
+        }
+        std::thread::sleep(Duration::from_micros(20));
+    }
+}
+
+/// The held-overlap workloads, two lanes: lane 1 deposits 2 into A, lane 2 audits.
+/// `held_return`: lane 2 audits once lane 1's count says it returned, and lane 1's deposit
+/// reaches the store only after lane 2 returned. `held_apply`: lane 2 audits once the
+/// deposit took effect, and lane 1 returns only after lane 2 returned. A driver that keeps
+/// the rules passes both (each hold it can't satisfy times out); `early_count` and
+/// `ack_before_apply` make a wrong edge in the first, `late_clock` in the second, and the
+/// audit's balances contradict it.
 pub fn held(kind: &str) -> Vec<Vec<Case>> {
-    let slow = Duration::from_millis(2);
-    let (first, wait) = match kind {
-        "held_return" => (
+    let lane2_returned = Wait::Count(1, 1);
+    let (first, second) = if kind == "held_return" {
+        (
             Held {
                 wait: Wait::None,
-                timing: Timing::NONE,
-                pre: slow,
+                pre: lane2_returned,
+                post: Wait::None,
             },
-            Wait::Count(0, 1),
-        ),
-        _ => (
+            Held {
+                wait: Wait::Count(0, 1),
+                pre: Wait::None,
+                post: Wait::None,
+            },
+        )
+    } else {
+        (
             Held {
                 wait: Wait::None,
-                timing: Timing {
-                    post: slow,
-                    ..Timing::NONE
-                },
-                pre: Duration::ZERO,
+                pre: Wait::None,
+                post: lane2_returned,
             },
-            Wait::Applied(1),
-        ),
+            Held {
+                wait: Wait::Applied(1),
+                pre: Wait::None,
+                post: Wait::None,
+            },
+        )
     };
     let case = |id: &str, action: Action, hold: Held| Case {
         id: id.into(),
@@ -250,15 +284,7 @@ pub fn held(kind: &str) -> Vec<Vec<Case>> {
             },
             first,
         )],
-        vec![case(
-            "audit",
-            Action::Audit,
-            Held {
-                wait,
-                timing: Timing::NONE,
-                pre: Duration::ZERO,
-            },
-        )],
+        vec![case("audit", Action::Audit, second)],
     ]
 }
 
@@ -442,7 +468,7 @@ pub fn run(
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let k = lanes.len();
     let mut rig = Rig::new(setup.bug);
-    let counts = Mutex::new(vec![0u64; k]);
+    let counts: Counts = Arc::new(Mutex::new(vec![0u64; k]));
     let init_obs = rig.observe().map_err(|e| e.0)?;
 
     // The lanes.
@@ -472,17 +498,7 @@ pub fn run(
                     for case in cases {
                         let mut ok = true;
                         if let Some(h) = case.hold {
-                            loop {
-                                let ready = match h.wait {
-                                    Wait::None => true,
-                                    Wait::Count(lane, n) => counts.lock().unwrap()[lane] >= n,
-                                    Wait::Applied(n) => rig.store.applied() >= n,
-                                };
-                                if ready {
-                                    break;
-                                }
-                                std::thread::sleep(Duration::from_micros(20));
-                            }
+                            hold(h.wait, counts, &rig.store);
                         }
                         for (i, input) in case.prefix().iter().enumerate() {
                             if !ok {
@@ -493,7 +509,8 @@ pub fn run(
                                 post: Duration::from_micros(rng.below(d.post_us + 1)),
                                 window: Duration::from_micros(d.window_us),
                             };
-                            TIMING.with(|t| t.set(case.hold.map_or(timing, |h| h.timing)));
+                            let timing = if case.hold.is_some() { Timing::NONE } else { timing };
+                            TIMING.with(|t| t.set(timing));
                             let read = |counts: &Mutex<Vec<u64>>| counts.lock().unwrap().clone();
                             let mut clock = if setup.driver == DriverBug::LateClock {
                                 None
@@ -503,8 +520,9 @@ pub fn run(
                             if setup.driver == DriverBug::EarlyCount {
                                 counts.lock().unwrap()[l] += 1;
                             }
-                            if let Some(h) = case.hold {
-                                std::thread::sleep(h.pre);
+                            let applier_hold = case.hold.map_or(Wait::None, |h| h.pre);
+                            if !matches!(setup.driver, DriverBug::AckBeforeApply | DriverBug::ApplierWaits) {
+                                hold(applier_hold, counts, &rig.store);
                             }
                             let mut pending = None;
                             let stepped = match (&input.action, setup.driver) {
@@ -513,8 +531,13 @@ pub fn run(
                                     DriverBug::AckBeforeApply | DriverBug::ApplierWaits,
                                 ) => {
                                     let (store, a, n, t) = (rig.store.clone(), index(a), *n, Rig::timing());
+                                    let counts = Arc::clone(counts);
                                     let applier = std::thread::spawn(move || {
-                                        std::thread::sleep(APPLIER_DELAY);
+                                        if matches!(applier_hold, Wait::None) {
+                                            std::thread::sleep(APPLIER_DELAY);
+                                        } else {
+                                            hold(applier_hold, &counts, &store);
+                                        }
                                         store.deposit(a, n, t)
                                     });
                                     if setup.driver == DriverBug::AckBeforeApply {
@@ -529,6 +552,9 @@ pub fn run(
                                 }
                                 _ => dispatch_lanes(rig, &input.action).expect("no driver error"),
                             };
+                            if let Some(h) = case.hold {
+                                hold(h.post, counts, &rig.store);
+                            }
                             if clock.is_none() {
                                 clock = Some(read(counts));
                             }
@@ -782,4 +808,87 @@ pub fn run(
         outcomes,
         record,
     })
+}
+
+/// RFD0016's sequential replay of one case on a fresh store: one trace, the full state
+/// observed after every input, `--strict --require-all-fields`, each refusal followed by a
+/// stutter-only line with the state after it. Under `AckBeforeApply` deposits go to the
+/// applier and the step returns at once, as in lanes. Returns `spock trace`'s exit code.
+pub fn replay(
+    spock: &Path,
+    spec: &Path,
+    model: &str,
+    dir: &Path,
+    case: &Case,
+    setup: &Setup,
+) -> Result<i32, String> {
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let mut rig = Rig::new(setup.bug);
+    let mut lines = vec![json!({"state": rig.observe().map_err(|e| e.0)?}).to_string()];
+    let mut appliers = Vec::new();
+    let mut refusals = 0;
+    for input in &case.inputs {
+        let applied = match (&input.action, setup.driver) {
+            (Action::Deposit { a, n }, DriverBug::AckBeforeApply | DriverBug::ApplierWaits) => {
+                let (store, a, n) = (rig.store.clone(), index(a), *n);
+                let applier = std::thread::spawn(move || {
+                    std::thread::sleep(APPLIER_DELAY);
+                    store.deposit(a, n, Timing::NONE)
+                });
+                if setup.driver == DriverBug::AckBeforeApply {
+                    appliers.push(applier);
+                    Applied::Took
+                } else {
+                    match applier.join().unwrap() {
+                        Done::Took(..) => Applied::Took,
+                        Done::Refused(why) => Applied::Refused(why.into()),
+                    }
+                }
+            }
+            _ => dispatch(&mut rig, &input.action).map_err(|e| e.0)?,
+        };
+        let obs = rig.observe().map_err(|e| e.0)?;
+        let (name, args) = (input.action.name(), input.action.args());
+        match applied {
+            Applied::Took => {
+                lines.push(json!({"action": name, "args": args, "state": obs}).to_string())
+            }
+            Applied::Refused(_) => {
+                refusals += 1;
+                lines.push(json!({"refused": true, "action": name, "args": args}).to_string());
+                lines.push(json!({"stutter": true, "state": obs}).to_string());
+                break;
+            }
+            Applied::Unsupported(_) => break,
+        }
+    }
+    for applier in appliers {
+        let _ = applier.join();
+    }
+    let path = dir.join("trace.jsonl");
+    std::fs::write(&path, lines.join("\n") + "\n").map_err(|e| e.to_string())?;
+    let out = Command::new(spock)
+        .args([
+            "trace",
+            &spec.display().to_string(),
+            &path.display().to_string(),
+            "--model",
+            model,
+        ])
+        .args([
+            "--strict",
+            "--require-all-fields",
+            "--max-stutters",
+            &refusals.to_string(),
+        ])
+        .output()
+        .map_err(|e| e.to_string())?;
+    let exit = out.status.code().unwrap_or(-1);
+    if exit != 0 && exit != 14 {
+        return Err(format!(
+            "spock trace exit {exit}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        ));
+    }
+    Ok(exit)
 }

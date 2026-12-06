@@ -10,7 +10,9 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use bank_driver::store::Bug;
-use bank_driver::{Case, Delays, DriverBug, Rng, Setup, held, random_cases, read_cases, run};
+use bank_driver::{
+    Case, Delays, DriverBug, Rng, Setup, held, random_cases, read_cases, replay, run,
+};
 use serde_json::{Value, json};
 
 const MODEL: &str = "two_accounts";
@@ -109,6 +111,24 @@ fn main() {
             if bug == Bug::None {
                 for kind in ["held_return", "held_apply"] {
                     plans.push((kind.into(), "2".into(), vec![held(kind)]));
+                }
+            }
+            // RFD0016's replay proper: each case alone, one trace, observed after every step.
+            {
+                let cell = table
+                    .entry(("cases".into(), "1 replay".into(), bug.name(), driver.name()))
+                    .or_default();
+                for case in &cases {
+                    let dir = out.join("runs").join(format!(
+                        "replay-{}-{}-{}-s{seed}",
+                        case.id,
+                        bug.name(),
+                        driver.name()
+                    ));
+                    let exit = replay(&spock, &spec, MODEL, &dir, case, &setup)
+                        .unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
+                    cell.runs += 1;
+                    cell.failed += usize::from(exit == 14);
                 }
             }
             for (workload, k, runs) in plans {

@@ -214,6 +214,13 @@ impl Store {
         self.after(done, t)
     }
 
+    /// Every balance under every lock, for the driver's `observe`: a read, not an operation,
+    /// so it takes no ticket.
+    pub fn snapshot(&self) -> Vec<i64> {
+        let guards: Vec<_> = self.bal.iter().map(|m| m.lock().unwrap()).collect();
+        guards.iter().map(|g| **g).collect()
+    }
+
     /// Both accounts' locks, taken in account order so two transfers can't deadlock.
     fn both(
         &self,
