@@ -1,0 +1,94 @@
+// An inbox poller with at-least-once delivery, and task handlers that drop deliveries they
+// have already applied.
+//
+// Producers append rows to the inbox, each for a task. A poll serves up to BATCH unacked rows
+// from the cursor, delivers them in order to their tasks, and acks them, moving the cursor
+// past them. A poll can fail after delivering the first k rows it served (the poller crashes,
+// or the ack fails): nothing is acked, so the next poll serves the same rows again. A task
+// must apply each row once however often it is delivered.
+//
+// The spec remembers every row a task applied. An implementation remembers only the most
+// recent ones: a poll redelivers only the rows it served, so a window as large as BATCH per
+// task is enough. Bugs in that window show only after it fills and wraps, which takes more
+// rows than a batch, so their shortest failing inputs are long.
+
+type Task;
+
+const BATCH: Int;
+const LAST_ROW: Int;
+const MAX_FAILURES: Int;
+
+type Row = 0..=LAST_ROW;
+
+struct State {
+    // The task each row is for, in arrival order; a row's id is its index.
+    inbox: Seq<Task>,
+    // The rows before this index were acked.
+    cursor: Int,
+    // Polls that failed.
+    failures: Int,
+    // How many times a task applied each row.
+    applied: Map<Row, Int>,
+}
+
+fn min(a: Int, b: Int) -> Int { if a < b { a } else { b } }
+
+impl State {
+    action init() -> State {
+        State { inbox: [], cursor: 0, failures: 0, applied: { r -> 0 for r: Row } }
+    }
+
+    // A producer appends a row for task t.
+    action admit(self, t: Task) -> State {
+        require self.inbox.len() <= LAST_ROW;
+        Self { ..self, inbox: self.inbox.push(t) }
+    }
+
+    // A poll delivers every row it serves and acks them.
+    action poll_ok(self) -> State {
+        require self.cursor < self.inbox.len();
+        let end = min(self.cursor + BATCH, self.inbox.len());
+        Self { ..self.deliver(end), cursor: end }
+    }
+
+    // A poll delivers the first k rows it serves, then fails: nothing is acked.
+    action poll_fails(self, k: 1..=BATCH) -> State {
+        require self.cursor + k <= self.inbox.len();
+        require self.failures < MAX_FAILURES;
+        Self { ..self.deliver(self.cursor + k), failures: self.failures + 1 }
+    }
+
+    action next(self) -> State {
+        any {
+            any t: Task { self.admit(t) },
+            self.poll_ok(),
+            any k: 1..=BATCH { self.poll_fails(k) },
+        }
+    }
+
+    // Delivers the rows from the cursor up to `end`: each task applies a row it has not
+    // applied yet, and drops one it has.
+    fn deliver(self, end: Int) -> State {
+        Self {
+            ..self,
+            applied: { r -> if r >= self.cursor && r < end { 1 } else { self.applied[r] } for r: Row },
+        }
+    }
+
+    fn applied_at_most_once(self) -> Bool { all r: Row { self.applied[r] <= 1 } }
+
+    fn acked_was_applied(self) -> Bool { all r: Row { r < self.cursor ==> self.applied[r] == 1 } }
+
+    fn idle_ok(self) -> Bool { true }
+}
+
+model small {
+    type Task = {t1, t2};
+    const BATCH = 3;
+    const LAST_ROW = 11;
+    const MAX_FAILURES = 8;
+    init = State::init;
+    next = State::next;
+    invariants = [State::applied_at_most_once, State::acked_was_applied];
+    terminal = State::idle_ok;
+}

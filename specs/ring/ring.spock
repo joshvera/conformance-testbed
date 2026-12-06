@@ -1,0 +1,61 @@
+// A bounded FIFO buffer, after the circular buffer in John Hughes's "Experiences with
+// QuickCheck: testing the hard stuff and staying sane" (2016), as quickcheck-state-machine's
+// test/CircularBuffer.hs adapts it. Its four bugs have published shortest counterexamples,
+// so this is a benchmark for shrinking with a known answer.
+//
+// `new(n)` makes an empty buffer of capacity n, replacing the old one. A test reads the
+// buffer's contents after every step through its own API (the length, then that many items
+// from the bottom), and what the last get returned.
+
+const MAX_CAP: Int;
+
+type Cap = 1..=MAX_CAP;
+type Item = 0..=1;
+
+struct State {
+    // 0 before the first new.
+    cap: Int,
+    // Bottom first.
+    items: Seq<Int>,
+    // What the last step returned: a get's item, else -1.
+    out: Int,
+}
+
+impl State {
+    action init() -> State {
+        State { cap: 0, items: [], out: -1 }
+    }
+
+    action new(self, n: Cap) -> State {
+        State { cap: n, items: [], out: -1 }
+    }
+
+    action put(self, x: Item) -> State {
+        require self.cap > 0;
+        require self.items.len() < self.cap;
+        Self { ..self, items: self.items.push(x), out: -1 }
+    }
+
+    action get(self) -> State {
+        require self.items.len() > 0;
+        Self { ..self, items: self.items.tail(), out: self.items.head() }
+    }
+
+    action next(self) -> State {
+        any {
+            any n: Cap { self.new(n) },
+            any x: Item { self.put(x) },
+            self.get(),
+        }
+    }
+
+    fn ok(self) -> Bool { true }
+}
+
+model small {
+    const MAX_CAP = 3;
+    init = State::init;
+    next = State::next;
+    invariants = [];
+    terminal = State::ok;
+}

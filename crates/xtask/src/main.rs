@@ -1,4 +1,8 @@
-//! `cargo xtask mutants [paxos|multipaxos]`: seeds each known bug of a protocol into
+//! `cargo xtask shrink [paxos|multipaxos|inbox|ring|circbuf|memref|unrelated] [MUTANT...]`: seeds each bug, walks the model at
+//! random, replays the walks, and shrinks the failing ones with each variant of
+//! `harness::shrink`, writing `target/shrink/PROTOCOL/MUTANT.jsonl` and a table.
+//!
+//! `cargo xtask mutants [paxos|multipaxos|inbox|ring|circbuf|memref|unrelated]`: seeds each known bug of a protocol into
 //! `crates/consensus`, runs its replay tests, and prints which bugs the model-generated tests
 //! catch. Each file is restored after
 //! its run, also when the run fails.
@@ -197,6 +201,7 @@ const MULTIPAXOS_TIERS: &[(&str, &str)] = &[
         "guards + writes, strict",
         "every_write_witness_conforms_strictly",
     ),
+    ("+ values, strict", "every_value_witness_conforms_strictly"),
     (
         "writes at 3 ballots",
         "every_write_witness_conforms_strictly_at_three_ballots",
@@ -207,7 +212,172 @@ struct Protocol {
     package: &'static str,
     mutants: &'static [Mutant],
     tiers: &'static [(&'static str, &'static str)],
+    /// Whether the replay tests have `shortest_failing`, a search for the shortest failing
+    /// input that `shrink` scores each case against.
+    shortest: bool,
 }
+
+const CIRCBUF: &str = "crates/consensus/src/circbuf.rs";
+
+/// quickcheck-state-machine's CircularBuffer bugs (test/CircularBuffer.hs), each with the
+/// minimal counterexample the source documents. Its `NoSizeCheck` is a bug in the source's
+/// model, not its implementation, so it isn't here.
+const CIRCBUF_MUTANTS: &[Mutant] = &[
+    Mutant {
+        name: "full-is-empty",
+        bug: "a ring of n cells, so a full buffer looks empty (source: new 1, put, len)",
+        file: CIRCBUF,
+        from: "cells: vec![0; capacity + 1],",
+        to: "cells: vec![0; capacity],",
+    },
+    Mutant {
+        name: "bad-rem",
+        bug: "the length uses a truncating remainder (source: new 1, put, get, put, len)",
+        file: CIRCBUF,
+        from: "(self.top - self.bot).rem_euclid(self.size())",
+        to: "(self.top - self.bot) % self.size()",
+    },
+    Mutant {
+        name: "still-bad-rem",
+        bug: "the length is the truncating remainder's absolute value (source: new 2, put, get, put, put, len)",
+        file: CIRCBUF,
+        from: "(self.top - self.bot).rem_euclid(self.size())",
+        to: "((self.top - self.bot) % self.size()).abs()",
+    },
+];
+
+const MEMREF: &str = "crates/consensus/src/memref.rs";
+
+/// quickcheck-state-machine's MemoryReference bugs (test/MemoryReference.hs). The source
+/// states no minimal counterexample for them.
+const MEMREF_MUTANTS: &[Mutant] = &[
+    Mutant {
+        name: "logic",
+        bug: "a write of 5 to 10 stores one more",
+        file: MEMREF,
+        from: "        self.value = x;",
+        to: "        self.value = if (5..=10).contains(&x) { x + 1 } else { x };",
+    },
+    Mutant {
+        name: "race",
+        bug: "an increment writes what it read at its start plus one, losing an overlapping increment",
+        file: MEMREF,
+        from: "        self.reads.remove(p)?;\n        self.value += 1;",
+        to: "        let read = self.reads.remove(p)?;\n        self.value = read + 1;",
+    },
+];
+
+const UNRELATED: &str = "crates/consensus/src/unrelated.rs";
+
+/// Hypothesis's UnrelatedCall (tests/nocover/test_stateful.py), whose shrunk case the
+/// source asserts: add_a(0), f(a_0), unrelated(0), invariant().
+const UNRELATED_MUTANTS: &[Mutant] = &[Mutant {
+    name: "check-after-all-three",
+    bug: "`check` fails once add_a, f and unrelated were all called",
+    file: UNRELATED,
+    from: "        Ok(())\n    }\n\n    pub fn added",
+    to: "        if self.called_f && self.called_unrelated && !self.added.is_empty() {\n            return Err(\"all three were called\".to_string());\n        }\n        Ok(())\n    }\n\n    pub fn added",
+}];
+
+const BENCH_TIERS: &[(&str, &str)] = &[
+    ("actions", "every_action_witness_conforms"),
+    (
+        "guards, strict, all probes",
+        "every_guard_witness_conforms_strictly_under_probes",
+    ),
+];
+
+const INBOX: &str = "crates/consensus/src/inbox.rs";
+
+/// The inbox's bugs: all but the last show only after a task's window fills and wraps.
+const INBOX_MUTANTS: &[Mutant] = &[
+    Mutant {
+        name: "window-too-small",
+        bug: "each task remembers one row fewer than a poll can serve again",
+        file: INBOX,
+        from: "tasks: Tasks::new(batch),",
+        to: "tasks: Tasks::new(batch - 1),",
+    },
+    Mutant {
+        name: "lookup-skips-last-slot",
+        bug: "the duplicate check looks at every slot of the ring but the last",
+        file: INBOX,
+        from: "self.slots.iter().any(|s| *s == Some(row))",
+        to: "self.slots[..self.slots.len() - 1].iter().any(|s| *s == Some(row))",
+    },
+    Mutant {
+        name: "ring-wraps-to-one",
+        bug: "the ring wraps to its second slot, so the first keeps its row forever",
+        file: INBOX,
+        from: "self.next = (self.next + 1) % self.slots.len();",
+        to: "self.next = if self.next + 1 == self.slots.len() { 1 } else { self.next + 1 };",
+    },
+    Mutant {
+        name: "remember-duplicates",
+        bug: "a dropped duplicate is remembered again, pushing a newer row out of the window",
+        file: INBOX,
+        from: "if window.contains(row) {\n            return false;\n        }\n        window.remember(row);",
+        to: "let seen = window.contains(row);\n        window.remember(row);\n        if seen {\n            return false;\n        }",
+    },
+    Mutant {
+        name: "ack-whole-batch",
+        bug: "a poll acks a whole batch even when it served fewer rows",
+        file: INBOX,
+        from: "self.cursor = served.end;",
+        to: "self.cursor = served.start + self.batch;",
+    },
+];
+
+const INBOX_TIERS: &[(&str, &str)] = &[
+    ("actions", "every_action_witness_conforms"),
+    (
+        "guards, strict, all probes",
+        "every_guard_witness_conforms_strictly_under_probes",
+    ),
+];
+
+const RING: &str = "crates/consensus/src/ring.rs";
+
+/// The four bugs of Hughes's circular buffer (quickcheck-state-machine's
+/// test/CircularBuffer.hs), each seeded alone.
+const RING_MUTANTS: &[Mutant] = &[
+    Mutant {
+        name: "no-size-check",
+        bug: "a put into a full buffer is taken and overwrites the oldest item (NoSizeCheck)",
+        file: RING,
+        from: "if self.len() >= self.cap as i64 {",
+        to: "if self.len() > self.cap as i64 {",
+    },
+    Mutant {
+        name: "full-is-empty",
+        bug: "the array has no spare cell, so a full buffer looks empty (FullIsEmpty)",
+        file: RING,
+        from: "arr: vec![0; cap + 1],",
+        to: "arr: vec![0; cap],",
+    },
+    Mutant {
+        name: "bad-rem",
+        bug: "the length uses a remainder that is negative after the top wraps (BadRem)",
+        file: RING,
+        from: "(i - j).rem_euclid(n)",
+        to: "(i - j) % n",
+    },
+    Mutant {
+        name: "still-bad-rem",
+        bug: "the length takes the absolute value of that remainder (StillBadRem)",
+        file: RING,
+        from: "(i - j).rem_euclid(n)",
+        to: "((i - j) % n).abs()",
+    },
+];
+
+const RING_TIERS: &[(&str, &str)] = &[
+    ("actions", "every_action_witness_conforms"),
+    (
+        "guards, strict, all probes",
+        "every_guard_witness_conforms_strictly_under_probes",
+    ),
+];
 
 /// Puts a file back when dropped.
 struct Restore {
@@ -267,7 +437,258 @@ fn replay(package: &str, test: &str) -> (bool, String) {
     (out.status.success(), caught_by.join(", "))
 }
 
+/// Applies mutant `m` until the returned guard drops.
+fn mutate(m: &Mutant) -> Restore {
+    let path = root().join(m.file);
+    let original = std::fs::read_to_string(&path).expect("read the file to mutate");
+    assert_eq!(
+        original.matches(m.from).count(),
+        1,
+        "{}: `{}` must occur once",
+        m.name,
+        m.from
+    );
+    std::fs::write(&path, original.replace(m.from, m.to)).expect("write the mutant");
+    Restore { path, original }
+}
+
+fn median(mut xs: Vec<f64>) -> f64 {
+    if xs.is_empty() {
+        return f64::NAN;
+    }
+    xs.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let n = xs.len();
+    if n % 2 == 1 {
+        xs[n / 2]
+    } else {
+        (xs[n / 2 - 1] + xs[n / 2]) / 2.0
+    }
+}
+
+/// `cargo xtask shrink`: per mutant, the walk tier's verdict and each variant's shrinking.
+fn shrink(protocol: &Protocol, name: &str, only: &[String]) -> ExitCode {
+    let dir = root().join("target/shrink").join(name);
+    std::fs::create_dir_all(&dir).expect("create target/shrink");
+    let run = |out: &Path| {
+        let status = Command::new(env!("CARGO"))
+            .args([
+                "test",
+                "--quiet",
+                "-p",
+                protocol.package,
+                "--test",
+                "replay",
+            ])
+            .args(["--", "--ignored", "--exact", "shrink_walks", "--nocapture"])
+            .env("SHRINK_OUT", out)
+            .current_dir(root())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .expect("run cargo test");
+        assert!(status.success(), "shrink_walks failed to run");
+        let text = std::fs::read_to_string(out).expect("read the records");
+        text.lines()
+            .map(|l| serde_json::from_str(l).expect("a JSON record"))
+            .collect::<Vec<serde_json::Value>>()
+    };
+    let shortest = |out: &Path| -> String {
+        let status = Command::new(env!("CARGO"))
+            .args([
+                "test",
+                "--quiet",
+                "-p",
+                protocol.package,
+                "--test",
+                "replay",
+            ])
+            .args([
+                "--",
+                "--ignored",
+                "--exact",
+                "shortest_failing",
+                "--nocapture",
+            ])
+            .env("SHRINK_OUT", out)
+            .current_dir(root())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .expect("run cargo test");
+        assert!(status.success(), "shortest_failing failed to run");
+        let text = std::fs::read_to_string(out).expect("read the record");
+        let r: serde_json::Value = serde_json::from_str(text.trim()).expect("a JSON record");
+        r["length"]
+            .as_u64()
+            .map_or_else(|| format!("none up to {}", r["max"]), |n| n.to_string())
+    };
+    let base = run(&dir.join("none.jsonl"));
+    let false_alarms = base
+        .iter()
+        .filter(|r| r["kind"] == "walk" && !r["signature"].is_null())
+        .count();
+    println!(
+        "without mutants: {false_alarms} of {} walks fail\n",
+        base.len()
+    );
+    println!(
+        "| mutant | walks failing | variant | walk | truncated | shrunk (median, min-max) | shortest | candidates | trace calls | seconds | other bug rejected | passing neighbour |"
+    );
+    println!("|---|---|---|---|---|---|---|---|---|---|---|---|");
+    let (mut caught, mut total) = (0, 0);
+    for m in protocol.mutants {
+        if !only.is_empty() && !only.iter().any(|n| n == m.name) {
+            continue;
+        }
+        total += 1;
+        let (records, least) = {
+            let _restore = mutate(m);
+            let records = run(&dir.join(format!("{}.jsonl", m.name)));
+            let least = if protocol.shortest {
+                shortest(&dir.join(format!("{}.shortest.jsonl", m.name)))
+            } else {
+                String::new()
+            };
+            (records, least)
+        };
+        let walks: Vec<_> = records.iter().filter(|r| r["kind"] == "walk").collect();
+        let failing = walks.iter().filter(|r| !r["signature"].is_null()).count();
+        caught += usize::from(failing > 0);
+        if failing == 0 {
+            println!(
+                "| {} | 0 of {} | | | | | {least} | | | | | |",
+                m.name,
+                walks.len()
+            );
+            continue;
+        }
+        let shrunk: Vec<_> = records.iter().filter(|r| r["kind"] == "shrunk").collect();
+        let mut variants: Vec<String> = vec![];
+        for r in &shrunk {
+            let v = r["variant"].as_str().unwrap_or_default().to_string();
+            if !variants.contains(&v) {
+                variants.push(v);
+            }
+        }
+        for v in variants {
+            let rs: Vec<_> = shrunk
+                .iter()
+                .filter(|r| r["variant"] == v.as_str() && r["error"].is_null())
+                .collect();
+            let errors = shrunk
+                .iter()
+                .filter(|r| r["variant"] == v.as_str() && !r["error"].is_null())
+                .count();
+            let f = |key: &str| median(rs.iter().filter_map(|r| r[key].as_f64()).collect());
+            let s =
+                |key: &str| median(rs.iter().filter_map(|r| r["stats"][key].as_f64()).collect());
+            let lens: Vec<u64> = rs.iter().filter_map(|r| r["length"].as_u64()).collect();
+            let other: u64 = rs
+                .iter()
+                .filter_map(|r| r["stats"]["other_bug"].as_u64())
+                .sum();
+            let pass = rs.iter().filter(|r| !r["pass"].is_null()).count();
+            println!(
+                "| {} | {failing} of {} | {v}{} | {} | {} | {} ({}-{}) | {least} | {} | {} | {:.1} | {other} | {pass} of {} |",
+                m.name,
+                walks.len(),
+                if errors > 0 {
+                    format!(" ({errors} errors)")
+                } else {
+                    String::new()
+                },
+                f("walk"),
+                f("truncated"),
+                f("length"),
+                lens.iter().min().unwrap_or(&0),
+                lens.iter().max().unwrap_or(&0),
+                s("candidates"),
+                s("trace_calls"),
+                s("seconds"),
+                rs.len(),
+            );
+        }
+    }
+    println!("\nwalks: {caught} of {total} mutants caught");
+    ExitCode::SUCCESS
+}
+
 fn main() -> ExitCode {
+    if std::env::args().nth(1).as_deref() == Some("shrink") {
+        let (protocol, name) = match std::env::args().nth(2).as_deref() {
+            None | Some("paxos") => (
+                Protocol {
+                    package: "paxos-driver",
+                    mutants: PAXOS_MUTANTS,
+                    tiers: PAXOS_TIERS,
+                    shortest: false,
+                },
+                "paxos",
+            ),
+            Some("multipaxos") => (
+                Protocol {
+                    package: "multipaxos-driver",
+                    mutants: MULTIPAXOS_MUTANTS,
+                    tiers: MULTIPAXOS_TIERS,
+                    shortest: false,
+                },
+                "multipaxos",
+            ),
+            Some("inbox") => (
+                Protocol {
+                    package: "inbox-driver",
+                    mutants: INBOX_MUTANTS,
+                    tiers: INBOX_TIERS,
+                    shortest: false,
+                },
+                "inbox",
+            ),
+            Some("ring") => (
+                Protocol {
+                    package: "ring-driver",
+                    mutants: RING_MUTANTS,
+                    tiers: RING_TIERS,
+                    shortest: false,
+                },
+                "ring",
+            ),
+            Some("memref") => (
+                Protocol {
+                    package: "memref-driver",
+                    mutants: MEMREF_MUTANTS,
+                    tiers: BENCH_TIERS,
+                    shortest: true,
+                },
+                "memref",
+            ),
+            Some("unrelated") => (
+                Protocol {
+                    package: "unrelated-driver",
+                    mutants: UNRELATED_MUTANTS,
+                    tiers: BENCH_TIERS,
+                    shortest: true,
+                },
+                "unrelated",
+            ),
+            Some("circbuf") => (
+                Protocol {
+                    package: "circbuf-driver",
+                    mutants: CIRCBUF_MUTANTS,
+                    tiers: BENCH_TIERS,
+                    shortest: true,
+                },
+                "circbuf",
+            ),
+            Some(other) => {
+                eprintln!(
+                    "unknown protocol {other}; usage: cargo xtask shrink [paxos|multipaxos|inbox|ring|circbuf|memref|unrelated [MUTANT...]]"
+                );
+                return ExitCode::from(2);
+            }
+        };
+        let only: Vec<String> = std::env::args().skip(3).collect();
+        return shrink(&protocol, name, &only);
+    }
     let protocol = match (
         std::env::args().nth(1).as_deref(),
         std::env::args().nth(2).as_deref(),
@@ -276,18 +697,62 @@ fn main() -> ExitCode {
             package: "paxos-driver",
             mutants: PAXOS_MUTANTS,
             tiers: PAXOS_TIERS,
+            shortest: false,
         },
         (Some("mutants"), Some("multipaxos")) => Protocol {
             package: "multipaxos-driver",
             mutants: MULTIPAXOS_MUTANTS,
             tiers: MULTIPAXOS_TIERS,
+            shortest: false,
+        },
+        (Some("mutants"), Some("inbox")) => Protocol {
+            package: "inbox-driver",
+            mutants: INBOX_MUTANTS,
+            tiers: INBOX_TIERS,
+            shortest: false,
+        },
+        (Some("mutants"), Some("memref")) => Protocol {
+            package: "memref-driver",
+            mutants: MEMREF_MUTANTS,
+            tiers: BENCH_TIERS,
+            shortest: true,
+        },
+        (Some("mutants"), Some("unrelated")) => Protocol {
+            package: "unrelated-driver",
+            mutants: UNRELATED_MUTANTS,
+            tiers: BENCH_TIERS,
+            shortest: true,
+        },
+        (Some("mutants"), Some("circbuf")) => Protocol {
+            package: "circbuf-driver",
+            mutants: CIRCBUF_MUTANTS,
+            tiers: BENCH_TIERS,
+            shortest: true,
+        },
+        (Some("mutants"), Some("ring")) => Protocol {
+            package: "ring-driver",
+            mutants: RING_MUTANTS,
+            tiers: RING_TIERS,
+            shortest: false,
         },
         _ => {
-            eprintln!("usage: cargo xtask mutants [paxos|multipaxos [MUTANT...]]");
+            eprintln!(
+                "usage: [TIERS=test,...] cargo xtask mutants [paxos|multipaxos|inbox|ring|circbuf|memref|unrelated [MUTANT...]]"
+            );
             return ExitCode::from(2);
         }
     };
-    let (package, tiers) = (protocol.package, protocol.tiers);
+    // `TIERS=test,test` runs only those tiers.
+    let wanted: Vec<String> = std::env::var("TIERS")
+        .map(|t| t.split(',').map(str::to_string).collect())
+        .unwrap_or_default();
+    let tiers: Vec<(&str, &str)> = protocol
+        .tiers
+        .iter()
+        .copied()
+        .filter(|(_, test)| wanted.is_empty() || wanted.iter().any(|w| w == test))
+        .collect();
+    let (package, tiers) = (protocol.package, tiers.as_slice());
     // Names after the protocol run only those mutants.
     let only: Vec<String> = std::env::args().skip(3).collect();
     for (_, test) in tiers {
