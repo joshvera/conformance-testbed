@@ -3,7 +3,8 @@
 # arms through `cargo xtask eval` (measure, then every frozen mutant), on GitHub's runners.
 #
 # Started by a push that changes eval/raftrs/dispatch.json on a branch:
-#   {"stages": ["arm_a", "measure"] | ["run"], "spock_ref": "<joshvera/spock commit>"}
+#   {"stages": ["arm_a", "measure"] | ["run"], "spock_ref": "<joshvera/spock commit>",
+#    "shards": ["4/8", ...]}   (optional: only these shards of the sharded stages)
 # `run` reads the witnesses and timings `measure` froze, so commit those (eval/measure,
 # eval/witnesses) between the two. Every job uploads what it wrote.
 name: raft-rs experiment
@@ -66,6 +67,10 @@ jobs:
           path: bin
       - run: chmod +x bin/spock && echo "SPOCK_BIN=$PWD/bin/spock" >> "$GITHUB_ENV"
       - run: |
+          want=$(jq -r '.shards // [] | join(" ")' eval/raftrs/dispatch.json)
+          if [ -n "$want" ] && ! echo " $want " | grep -q " ${{ matrix.shard }} "; then
+            echo "shard not dispatched"; exit 0
+          fi
           if [ "${{ matrix.shard }}" = seeded ]; then
             python3 eval/raftrs/arm_a.py run --set seeded
           else
@@ -122,6 +127,12 @@ jobs:
           path: bin
       - run: chmod +x bin/spock && echo "SPOCK_BIN=$PWD/bin/spock" >> "$GITHUB_ENV"
       - run: |
+          want=$(jq -r '.shards // [] | join(" ")' eval/raftrs/dispatch.json)
+          if [ -n "$want" ] && ! echo " $want " | grep -q " ${{ matrix.shard }} "; then
+            echo "shard not dispatched"; exit 0
+          fi
+          # A mutant that allocates without bound must not take the runner down.
+          ulimit -v 12000000
           if [ "${{ matrix.shard }}" = seeded ]; then
             cargo xtask eval run raft-rs --set seeded
           else

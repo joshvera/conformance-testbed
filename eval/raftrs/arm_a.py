@@ -87,6 +87,14 @@ def scratch_copy(dest):
         shutil.copy2(os.path.join(ROOT, rel), to)
 
 
+def memory_cap():
+    """A mutant that allocates without bound fails its own tests instead of taking the
+    machine down: 6 GB of address space per process."""
+    import resource
+    cap = 6 << 30
+    resource.setrlimit(resource.RLIMIT_AS, (cap, cap))
+
+
 def suite(dest, target_dir, trace_dir, limit):
     """Runs raft-rs's tests in `dest`; (status, failed tests, seconds)."""
     import shutil, time
@@ -98,12 +106,20 @@ def suite(dest, target_dir, trace_dir, limit):
     if build.returncode != 0:
         return "unviable", [], 0.0
     started = time.time()
+    import signal
+    p = subprocess.Popen(["cargo", "test", "-q", "-p", "raft", "-p", "raft-harness",
+                          "--no-fail-fast"], cwd=dest, env=env, stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT, text=True, start_new_session=True,
+                         preexec_fn=memory_cap)
     try:
-        p = subprocess.run(["cargo", "test", "-q", "-p", "raft", "-p", "raft-harness",
-                            "--no-fail-fast"], cwd=dest, env=env, capture_output=True, text=True,
-                           timeout=limit, start_new_session=True)
+        stdout, _ = p.communicate(timeout=limit)
     except subprocess.TimeoutExpired:
+        # cargo, the test binaries and anything they started share the session's group.
+        os.killpg(p.pid, signal.SIGKILL)
+        p.communicate()
         return "timeout", [], time.time() - started
+    p.stderr = ""
+    p.stdout = stdout
     out = p.stdout + p.stderr
     failed = sorted(set(l.split()[1] for l in out.splitlines()
                         if l.startswith("test ") and l.rstrip().endswith("FAILED")))
