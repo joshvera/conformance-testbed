@@ -130,6 +130,7 @@ pub enum Protocol {
     Abp,
     TwoPhase,
     Kvs,
+    RaftRs,
 }
 
 impl Protocol {
@@ -142,12 +143,16 @@ impl Protocol {
     pub fn tier(self) -> &'static str {
         match self {
             Protocol::Paxos => "medium",
-            Protocol::Inbox | Protocol::Kvs | Protocol::Multipaxos | Protocol::Raft => "large",
+            Protocol::Inbox
+            | Protocol::Kvs
+            | Protocol::Multipaxos
+            | Protocol::Raft
+            | Protocol::RaftRs => "large",
             _ => "small",
         }
     }
 
-    pub const ALL: [Protocol; 11] = [
+    pub const ALL: [Protocol; 12] = [
         Protocol::Paxos,
         Protocol::Multipaxos,
         Protocol::Raft,
@@ -159,6 +164,7 @@ impl Protocol {
         Protocol::Abp,
         Protocol::TwoPhase,
         Protocol::Kvs,
+        Protocol::RaftRs,
     ];
 }
 
@@ -184,6 +190,7 @@ impl Protocol {
             Protocol::Abp => "abp",
             Protocol::TwoPhase => "two_phase",
             Protocol::Kvs => "kvs",
+            Protocol::RaftRs => "raftrs",
         }
     }
 
@@ -211,6 +218,7 @@ impl Protocol {
             Protocol::Abp => ("crates/consensus/src/abp.rs", "consensus"),
             Protocol::TwoPhase => ("crates/consensus/src/two_phase.rs", "consensus"),
             Protocol::Kvs => ("crates/consensus/src/kvs.rs", "consensus"),
+            Protocol::RaftRs => ("vendor/raft-rs/src/raft.rs", "raft"),
         }
     }
 
@@ -228,6 +236,7 @@ impl Protocol {
             Protocol::Abp => "abp-driver",
             Protocol::TwoPhase => "two-phase-driver",
             Protocol::Kvs => "kvs-driver",
+            Protocol::RaftRs => "raftrs-driver",
         }
     }
 }
@@ -304,6 +313,7 @@ fn seeded(p: Protocol) -> &'static [Seeded] {
         Protocol::Circbuf => crate::CIRCBUF_MUTANTS,
         Protocol::Memref => crate::MEMREF_MUTANTS,
         Protocol::Unrelated => crate::UNRELATED_MUTANTS,
+        Protocol::RaftRs => crate::RAFTRS_MUTANTS,
         Protocol::Raft | Protocol::Abp | Protocol::TwoPhase | Protocol::Kvs => &[],
     }
 }
