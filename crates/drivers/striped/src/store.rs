@@ -51,6 +51,26 @@ pub enum Bug {
     /// from one account can lose a reservation or a release, so `held` drifts and later
     /// transfers are refused (or let through phase 1) wrongly.
     HeldLeak,
+    /// Deposits take a fast path that skips the cap check when the account's bit in a
+    /// store-wide "hot" mask (balance above `CAP / 2`) is clear and `n <= CAP - CAP / 2`.
+    /// A deposit publishes its account's bit by loading the whole mask under its stripe lock
+    /// and storing it back after letting go: a deposit to an account of the other stripe
+    /// that lands in between has its bit wiped, so a later deposit to that (now nearly full)
+    /// account skips the check and goes over the cap.
+    HotMask,
+    /// Each stripe caches `floor`, a lower bound on its accounts' available balance
+    /// (balance less held); phase 1 of a transfer reserves without checking the account when
+    /// `n <= floor`, and phase 2 trusts the reservation. A transfer refreshes its source
+    /// stripe's `floor` from a snapshot taken under the locks but written after letting go:
+    /// a reservation on the stripe's other account in between is lost from the floor, so a
+    /// transfer from that account for more than it has left is let through and overdraws it.
+    FloorCache,
+    /// Each stripe caches `slack`, a lower bound on its accounts' headroom below the cap;
+    /// phase 2 of a transfer skips the destination cap check when `n <= slack`. A deposit
+    /// lowers `slack` by reading it under the lock and writing `min(read, CAP - bal)` after
+    /// letting go: a deposit or transfer into the stripe's other account in between has its
+    /// lowering overwritten, and a transfer into that nearly full account goes over the cap.
+    SlackCache,
 }
 
 impl Bug {
@@ -61,6 +81,9 @@ impl Bug {
         Bug::StaleRow,
         Bug::TotalGuard,
         Bug::HeldLeak,
+        Bug::HotMask,
+        Bug::FloorCache,
+        Bug::SlackCache,
     ];
 
     pub fn name(self) -> &'static str {
@@ -71,6 +94,9 @@ impl Bug {
             Bug::StaleRow => "stale_row",
             Bug::TotalGuard => "total_guard",
             Bug::HeldLeak => "held_leak",
+            Bug::HotMask => "hot_mask",
+            Bug::FloorCache => "floor_cache",
+            Bug::SlackCache => "slack_cache",
         }
     }
 }
@@ -115,6 +141,10 @@ pub struct Stripe {
     pub total: i64,
     /// Operations that took effect on this stripe.
     pub ops: u64,
+    /// `Bug::FloorCache`: a lower bound on `bal - held` over this stripe's accounts.
+    pub floor: i64,
+    /// `Bug::SlackCache`: a lower bound on `CAP - bal` over this stripe's accounts.
+    pub slack: i64,
 }
 
 #[derive(Debug, Default)]
@@ -128,7 +158,12 @@ pub struct Store {
     pub ledger: Mutex<Ledger>,
     pub bug: Bug,
     tickets: AtomicU64,
+    /// `Bug::HotMask`: bit `a` is set when account `a`'s balance is above `HOT`.
+    hot: AtomicU64,
 }
+
+/// `Bug::HotMask`: balances at or below this are "cold".
+const HOT: i64 = CAP / 2;
 
 pub fn stripe_of(a: usize) -> usize {
     a % STRIPES
@@ -147,6 +182,8 @@ impl Store {
                     Mutex::new(Stripe {
                         bal: vec![0; per],
                         held: vec![0; per],
+                        floor: 0,
+                        slack: CAP,
                         ..Default::default()
                     })
                 })
@@ -154,6 +191,7 @@ impl Store {
             ledger: Mutex::new(Ledger::default()),
             bug,
             tickets: AtomicU64::new(1),
+            hot: AtomicU64::new(0),
         }
     }
 
@@ -227,6 +265,48 @@ impl Store {
             self.stripes[s].lock().unwrap().total = tot + n;
             return self.after(done, t);
         }
+        if self.bug == Bug::HotMask {
+            let bit = 1u64 << a;
+            let mut st = self.stripes[s].lock().unwrap();
+            // A cold account has room for any deposit up to CAP - HOT.
+            let fast = self.hot.load(Ordering::SeqCst) & bit == 0 && n <= CAP - HOT;
+            if !fast && st.bal[i] + n > CAP {
+                drop(st);
+                return self.after(Done::Refused("over the cap"), t);
+            }
+            st.bal[i] += n;
+            st.total += n;
+            st.ops += 1;
+            self.ledger.lock().unwrap().deposited += n;
+            pause(t.hold);
+            let now = st.bal[i];
+            let done = Done::Took(now, self.ticket());
+            let mask = self.hot.load(Ordering::SeqCst);
+            drop(st);
+            pause(t.window);
+            let mask = if now > HOT { mask | bit } else { mask & !bit };
+            self.hot.store(mask, Ordering::SeqCst);
+            return self.after(done, t);
+        }
+        if self.bug == Bug::SlackCache {
+            let mut st = self.stripes[s].lock().unwrap();
+            if st.bal[i] + n > CAP {
+                drop(st);
+                return self.after(Done::Refused("over the cap"), t);
+            }
+            st.bal[i] += n;
+            st.total += n;
+            st.ops += 1;
+            self.ledger.lock().unwrap().deposited += n;
+            pause(t.hold);
+            let now = st.bal[i];
+            let done = Done::Took(now, self.ticket());
+            let slack = st.slack;
+            drop(st);
+            pause(t.window);
+            self.stripes[s].lock().unwrap().slack = slack.min(CAP - now);
+            return self.after(done, t);
+        }
         let mut st = self.stripes[s].lock().unwrap();
         if st.bal[i] + n > CAP {
             drop(st);
@@ -251,7 +331,11 @@ impl Store {
         let (ts, ti) = (stripe_of(to), slot_of(to));
         let overdraft = self.bug == Bug::Overdraft;
         let leak = self.bug == Bug::HeldLeak;
+        let floor_bug = self.bug == Bug::FloorCache;
+        let slack_bug = self.bug == Bug::SlackCache;
+        let hot_bug = self.bug == Bug::HotMask;
         let mut held_read = 0;
+        let mut floor_read = 0;
         // Phase 1: reserve.
         if overdraft {
             let read = self.stripes[fs].lock().unwrap().bal[fi];
@@ -261,11 +345,17 @@ impl Store {
             pause(t.window);
         } else {
             let mut st = self.stripes[fs].lock().unwrap();
-            if st.bal[fi] - st.held[fi] < n {
+            // Every account of the stripe has at least `floor` available.
+            let fast = floor_bug && n <= st.floor;
+            if !fast && st.bal[fi] - st.held[fi] < n {
                 drop(st);
                 return self.after(Done::Refused("insufficient"), t);
             }
             st.held[fi] += n;
+            if floor_bug {
+                let avail = st.bal[fi] - st.held[fi];
+                st.floor = st.floor.min(avail);
+            }
         }
         // Phase 2: apply under both stripes, in stripe order.
         let done = {
@@ -282,14 +372,20 @@ impl Store {
                     if pick($s) { &mut *a } else { &mut **b.as_mut().unwrap() }
                 };
             }
-            let short = !overdraft && st!(fs).bal[fi] < n;
-            let full = st!(ts).bal[ti] + n > CAP;
+            // FloorCache: the reservation already guarantees the balance.
+            let short = !overdraft && !floor_bug && st!(fs).bal[fi] < n;
+            // SlackCache: every account of the stripe has at least `slack` of room.
+            let full = if slack_bug && n <= st!(ts).slack {
+                false
+            } else {
+                st!(ts).bal[ti] + n > CAP
+            };
             if leak {
                 held_read = st!(fs).held[fi];
             } else if !overdraft {
                 st!(fs).held[fi] -= n;
             }
-            if short || full {
+            let done = if short || full {
                 Done::Refused("insufficient or over the cap")
             } else {
                 {
@@ -309,9 +405,34 @@ impl Store {
                 pause(t.hold);
                 let f = st!(fs).bal[fi];
                 let o = st!(ts).bal[ti];
+                if hot_bug {
+                    for (acct, bal) in [(from, f), (to, o)] {
+                        let bit = 1u64 << acct;
+                        if bal > HOT {
+                            self.hot.fetch_or(bit, Ordering::SeqCst);
+                        } else {
+                            self.hot.fetch_and(!bit, Ordering::SeqCst);
+                        }
+                    }
+                }
+                if slack_bug {
+                    for s in [fs, ts] {
+                        let st = st!(s);
+                        st.slack = CAP - st.bal.iter().copied().max().unwrap_or(0);
+                    }
+                }
                 Done::Took((f, o), self.ticket())
+            };
+            if floor_bug {
+                let f = st!(fs);
+                floor_read = (0..f.bal.len()).map(|k| f.bal[k] - f.held[k]).min().unwrap_or(0);
             }
+            done
         };
+        if floor_bug {
+            pause(t.window);
+            self.stripes[fs].lock().unwrap().floor = floor_read;
+        }
         if leak {
             pause(t.window);
             self.stripes[fs].lock().unwrap().held[fi] = held_read - n;
