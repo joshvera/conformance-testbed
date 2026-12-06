@@ -335,6 +335,13 @@ impl Run {
 pub enum Verdict {
     /// The model has a behavior matching every observation.
     Pass,
+    /// The driver can't give the witness's `at`th input to the system, so the witness was
+    /// not run to the end and nothing was judged.
+    Unsupported {
+        at: usize,
+        input: Input,
+        reason: String,
+    },
     /// The implementation refused a step the model takes, or its observed run is not a
     /// behavior of the model.
     Fail(Failure),
@@ -344,6 +351,11 @@ impl fmt::Display for Verdict {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Verdict::Pass => write!(f, "pass"),
+            Verdict::Unsupported { at, input, reason } => write!(
+                f,
+                "skipped: the driver can't give {} {} (step {at}): {reason}",
+                input.action, input.args
+            ),
             Verdict::Fail(failure) => write!(f, "FAIL: {failure}"),
         }
     }
@@ -412,6 +424,95 @@ impl fmt::Display for Failure {
     }
 }
 
+/// What a driver did with an input.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Applied {
+    /// The system took the input, and its effects show in `observe` now.
+    Took,
+    /// The system refused the input and changed nothing. The reason is for people only: no
+    /// verdict reads it.
+    Refused(String),
+    /// The driver can't give this input to the system. A witness step that is unsupported
+    /// skips the witness; an unsupported probe is skipped. Both are counted, never judged.
+    Unsupported(String),
+}
+
+/// The driver itself failed: a bug in the test or its setup, never a verdict on the system.
+/// It aborts the run.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DriverError(pub String);
+
+impl fmt::Display for DriverError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "driver error: {}", self.0)
+    }
+}
+
+impl std::error::Error for DriverError {}
+
+impl From<String> for DriverError {
+    fn from(why: String) -> Self {
+        DriverError(why)
+    }
+}
+
+impl From<&str> for DriverError {
+    fn from(why: &str) -> Self {
+        DriverError(why.to_string())
+    }
+}
+
+impl From<DriverError> for String {
+    fn from(e: DriverError) -> String {
+        e.to_string()
+    }
+}
+
+/// Why a run ended with no verdict.
+#[derive(Debug)]
+pub enum RunError {
+    /// The driver failed.
+    Driver(DriverError),
+    /// `spock` failed, or said something the harness can't read.
+    Spock(String),
+}
+
+impl fmt::Display for RunError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            RunError::Driver(e) => write!(f, "{e}"),
+            RunError::Spock(why) => write!(f, "{why}"),
+        }
+    }
+}
+
+impl std::error::Error for RunError {}
+
+impl From<DriverError> for RunError {
+    fn from(e: DriverError) -> Self {
+        RunError::Driver(e)
+    }
+}
+
+impl From<String> for RunError {
+    fn from(why: String) -> Self {
+        RunError::Spock(why)
+    }
+}
+
+impl From<RunError> for String {
+    fn from(e: RunError) -> String {
+        e.to_string()
+    }
+}
+
+static UNSUPPORTED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// How many inputs (witness steps and probes) drivers in this process said were unsupported.
+pub fn unsupported() -> usize {
+    UNSUPPORTED.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// What `spock trace` said of a run.
 #[derive(Clone, Debug)]
 pub enum Traced {
@@ -435,11 +536,12 @@ pub enum Traced {
     },
 }
 
-/// How a test drives an implementation: start it, apply one input (an error is a refusal),
-/// and observe its state as the trace's JSON.
+/// How a test drives an implementation: apply one input, and observe its state as the
+/// trace's JSON. A refusal is `Ok(Applied::Refused)`; an `Err` is the driver's own failure
+/// and aborts the run.
 pub trait Target: Clone {
-    fn apply(&mut self, input: &Input) -> Result<(), String>;
-    fn observe(&self) -> Value;
+    fn apply(&mut self, input: &Input) -> Result<Applied, DriverError>;
+    fn observe(&self) -> Result<Value, DriverError>;
 }
 
 /// Strict mode reads a trace line that names a refused input and still matches as "the model
@@ -485,9 +587,10 @@ pub fn strict_allowed(spec: &Path, model: &str) -> Result<(), String> {
 
 /// Replays `witness` against `target`. With `probes`, also tries every probe input in each
 /// state the run reaches: one the implementation refuses is fine (the model refuses it, or
-/// the implementation is merely incomplete) as long as it changes nothing, and one it takes must be a step the model takes,
-/// with that action and arguments. `seen` skips probes already checked from the same
-/// observed state. With `strict`, a refused probe fails when the model enables it there.
+/// the implementation is merely incomplete) as long as it changes nothing, and one it takes
+/// must be a step the model takes, with that action and arguments. `seen` skips probes
+/// already checked from the same observed state. With `strict`, a refused probe fails when
+/// the model enables it there. A driver error aborts the replay with `RunError::Driver`.
 pub fn replay<T: Target>(
     spec: &Path,
     model: &str,
@@ -496,10 +599,18 @@ pub fn replay<T: Target>(
     probes: &[Input],
     strict: bool,
     seen: &mut std::collections::HashSet<String>,
-) -> Result<Verdict, String> {
+) -> Result<Verdict, RunError> {
     replay_probing(spec, model, target, witness, probes, strict, seen, &|_| {
         true
     })
+}
+
+/// The line `spock trace` named in a failure.
+fn failed_line(traced: &Traced) -> Option<usize> {
+    match traced {
+        Traced::Matches { .. } => None,
+        Traced::Diverges { line, .. } | Traced::Violated { line, .. } => Some(*line),
+    }
 }
 
 /// [`replay`], trying `probes` only in the states after `probe_at(k)` steps for which it's
@@ -514,11 +625,11 @@ pub fn replay_probing<T: Target>(
     strict: bool,
     seen: &mut std::collections::HashSet<String>,
     probe_at: &dyn Fn(usize) -> bool,
-) -> Result<Verdict, String> {
+) -> Result<Verdict, RunError> {
     if strict {
         strict_allowed(spec, model)?;
     }
-    let mut run = Run::new(&target.observe());
+    let mut run = Run::new(&target.observe()?);
     let fail = |kind, at, trigger: &Input, probe, whys, fields, detail| {
         Ok(Some(Verdict::Fail(Failure {
             kind,
@@ -530,45 +641,115 @@ pub fn replay_probing<T: Target>(
             detail,
         })))
     };
-    let mut probe = |target: &T, run: &Run, probes: &[Input]| -> Result<Option<Verdict>, String> {
-        let at = run.lines.len() - 1;
-        for input in probes {
-            let key = format!("{}|{}|{}", target.observe(), input.action, input.args);
-            if seen.contains(&key) {
-                continue;
-            }
-            let mut t = target.clone();
-            if t.apply(input).is_err() {
-                // A refusal must have no effect, as Jepsen asks of a failed operation.
-                if t.observe() != target.observe() {
-                    let fields = changed_fields(&target.observe(), &t.observe());
-                    let detail = format!(
-                        "refused {} {} after step {at} but changed its state",
-                        input.action, input.args
-                    );
-                    return fail(
-                        Kind::RefusalChangedState,
-                        at,
-                        input,
-                        true,
-                        Default::default(),
-                        fields,
-                        detail,
-                    );
+    let mut probe =
+        |target: &T, run: &Run, probes: &[Input]| -> Result<Option<Verdict>, RunError> {
+            let at = run.lines.len() - 1;
+            let before = target.observe()?;
+            for input in probes {
+                let key = format!("{}|{}|{}", before, input.action, input.args);
+                if seen.contains(&key) {
+                    continue;
                 }
-                // Strict: the model must not enable what the implementation refused. A line
-                // with the action and arguments and no state asks just that, as `spock trace`
-                // reads a field left out as unknown.
-                if strict {
-                    let mut asked = run.clone();
-                    asked.step(input, &serde_json::json!({}));
-                    if let Traced::Matches { .. } = trace(spec, model, &asked)? {
+                let mut t = target.clone();
+                match t.apply(input)? {
+                    Applied::Took => {}
+                    Applied::Unsupported(_) => {
+                        UNSUPPORTED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        seen.insert(key);
+                        continue;
+                    }
+                    Applied::Refused(_) => {
+                        // A refusal must have no effect, as Jepsen asks of a failed operation.
+                        let after = t.observe()?;
+                        if after != before {
+                            let fields = changed_fields(&before, &after);
+                            let detail = format!(
+                                "refused {} {} after step {at} but changed its state",
+                                input.action, input.args
+                            );
+                            return fail(
+                                Kind::RefusalChangedState,
+                                at,
+                                input,
+                                true,
+                                Default::default(),
+                                fields,
+                                detail,
+                            );
+                        }
+                        // Strict: the model must not enable what the implementation refused. A
+                        // line with the action and arguments and no state asks just that, as
+                        // `spock trace` reads a field left out as unknown.
+                        if strict {
+                            let mut asked = run.clone();
+                            asked.step(input, &serde_json::json!({}));
+                            let last = asked.len();
+                            let traced = trace(spec, model, &asked)?;
+                            match failed_line(&traced) {
+                                // The run before the probe already fails: that is the failure,
+                                // not the probe's.
+                                Some(line) if line < last => {
+                                    return Ok(Some(judge(&run.inputs(), traced)));
+                                }
+                                // The model refuses the input too.
+                                Some(_) if matches!(traced, Traced::Diverges { .. }) => {}
+                                // A step matches: the model enables the input, even where that
+                                // step then breaks an invariant.
+                                _ => {
+                                    let detail = format!(
+                                        "refused {} {} after step {at}, which the model enables",
+                                        input.action, input.args
+                                    );
+                                    return fail(
+                                        Kind::RefusedEnabled,
+                                        at,
+                                        input,
+                                        true,
+                                        Default::default(),
+                                        Default::default(),
+                                        detail,
+                                    );
+                                }
+                            }
+                        }
+                        seen.insert(key);
+                        continue;
+                    }
+                }
+                let mut probed = run.clone();
+                probed.step(input, &t.observe()?);
+                match trace(spec, model, &probed)? {
+                    Traced::Matches { .. } => {}
+                    Traced::Diverges {
+                        whys,
+                        fields,
+                        report,
+                        ..
+                    } => {
+                        let kind = if whys.contains("differs") {
+                            Kind::WrongEffect
+                        } else {
+                            Kind::TookDisabled
+                        };
                         let detail = format!(
-                            "refused {} {} after step {at}, which the model enables",
+                            "took {} {} after step {at}, which the model {}: {report}",
+                            input.action,
+                            input.args,
+                            if kind == Kind::WrongEffect {
+                                "takes differently"
+                            } else {
+                                "refuses"
+                            }
+                        );
+                        return fail(kind, at, input, true, whys, fields, detail);
+                    }
+                    Traced::Violated { name, report, .. } => {
+                        let detail = format!(
+                            "took {} {} after step {at}: {report}",
                             input.action, input.args
                         );
                         return fail(
-                            Kind::RefusedEnabled,
+                            Kind::Violated(name),
                             at,
                             input,
                             true,
@@ -579,74 +760,39 @@ pub fn replay_probing<T: Target>(
                     }
                 }
                 seen.insert(key);
-                continue;
             }
-            let mut probed = run.clone();
-            probed.step(input, &t.observe());
-            match trace(spec, model, &probed)? {
-                Traced::Matches { .. } => {}
-                Traced::Diverges {
-                    whys,
-                    fields,
-                    report,
-                    ..
-                } => {
-                    let kind = if whys.contains("differs") {
-                        Kind::WrongEffect
-                    } else {
-                        Kind::TookDisabled
-                    };
-                    let detail = format!(
-                        "took {} {} after step {at}, which the model {}: {report}",
-                        input.action,
-                        input.args,
-                        if kind == Kind::WrongEffect {
-                            "takes differently"
-                        } else {
-                            "refuses"
-                        }
-                    );
-                    return fail(kind, at, input, true, whys, fields, detail);
-                }
-                Traced::Violated { name, report, .. } => {
-                    let detail = format!(
-                        "took {} {} after step {at}: {report}",
-                        input.action, input.args
-                    );
-                    return fail(
-                        Kind::Violated(name),
-                        at,
-                        input,
-                        true,
-                        Default::default(),
-                        Default::default(),
-                        detail,
-                    );
-                }
-            }
-            seen.insert(key);
-        }
-        Ok(None)
-    };
+            Ok(None)
+        };
     let some = |k: usize| if probe_at(k) { probes } else { &[][..] };
     if let Some(fail) = probe(&target, &run, some(0))? {
         return Ok(fail);
     }
     for (i, input) in witness.inputs.iter().enumerate() {
-        if let Err(e) = target.apply(input) {
-            let detail = format!("refused {} {}: {e}", input.action, input.args);
-            return fail(
-                Kind::RefusedEnabled,
-                i,
-                input,
-                false,
-                Default::default(),
-                Default::default(),
-                detail,
-            )
-            .map(Option::unwrap);
+        match target.apply(input)? {
+            Applied::Took => {}
+            Applied::Refused(why) => {
+                let detail = format!("refused {} {}: {why}", input.action, input.args);
+                return fail(
+                    Kind::RefusedEnabled,
+                    i,
+                    input,
+                    false,
+                    Default::default(),
+                    Default::default(),
+                    detail,
+                )
+                .map(Option::unwrap);
+            }
+            Applied::Unsupported(reason) => {
+                UNSUPPORTED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                return Ok(Verdict::Unsupported {
+                    at: i,
+                    input: input.clone(),
+                    reason,
+                });
+            }
         }
-        run.step(input, &target.observe());
+        run.step(input, &target.observe()?);
         if let Some(fail) = probe(&target, &run, some(i + 1))? {
             return Ok(fail);
         }

@@ -9,7 +9,7 @@
 pub mod generated;
 
 use consensus::memref::Cell;
-use generated::{Observation, Proc, State};
+use generated::{Applied, DriverError, Observation, Proc, State};
 
 /// `small`'s `MAX_INCRS`.
 const MAX_INCRS: u32 = 4;
@@ -19,55 +19,60 @@ pub struct Memref {
     cell: Option<Cell<Proc>>,
 }
 
-impl Memref {
-    fn cell(&mut self) -> Result<&mut Cell<Proc>, String> {
-        self.cell.as_mut().ok_or_else(|| "no cell yet".to_string())
-    }
-}
+const NO_CELL: &str = "no cell yet";
 
 impl generated::Driver for Memref {
-    type Error = String;
-
-    fn init(_: &State) -> Result<Self, String> {
+    fn init(_: &State) -> Result<Self, DriverError> {
         Ok(Memref { cell: None })
     }
 
-    fn create(&mut self) -> Result<(), String> {
+    fn create(&mut self) -> Result<Applied, DriverError> {
         if self.cell.is_some() {
-            return Err("the cell exists already".to_string());
+            return Ok(Applied::Refused("the cell exists already".into()));
         }
         self.cell = Some(Cell::new());
-        Ok(())
+        Ok(Applied::Took)
     }
 
-    fn write(&mut self, x: i64) -> Result<(), String> {
-        let cell = self.cell()?;
+    fn write(&mut self, x: i64) -> Result<Applied, DriverError> {
+        let Some(cell) = self.cell.as_mut() else {
+            return Ok(Applied::Refused(NO_CELL.into()));
+        };
         if cell.in_flight().next().is_some() {
-            return Err("an increment is in flight".to_string());
+            return Ok(Applied::Refused("an increment is in flight".into()));
         }
         cell.write(x);
-        Ok(())
+        Ok(Applied::Took)
     }
 
-    fn incr_start(&mut self, p: Proc) -> Result<(), String> {
-        let cell = self.cell()?;
+    fn incr_start(&mut self, p: Proc) -> Result<Applied, DriverError> {
+        let Some(cell) = self.cell.as_mut() else {
+            return Ok(Applied::Refused(NO_CELL.into()));
+        };
         if cell.started() >= MAX_INCRS {
-            return Err(format!("{MAX_INCRS} increments started already"));
+            return Ok(Applied::Refused(format!(
+                "{MAX_INCRS} increments started already"
+            )));
         }
-        cell.incr_start(&p)
-            .map(|_| ())
-            .ok_or_else(|| format!("{p:?} has an increment in flight"))
+        Ok(match cell.incr_start(&p) {
+            Some(_) => Applied::Took,
+            None => Applied::Refused(format!("{p:?} has an increment in flight")),
+        })
     }
 
-    fn incr_end(&mut self, p: Proc) -> Result<(), String> {
-        self.cell()?
-            .incr_end(&p)
-            .ok_or_else(|| format!("{p:?} has no increment in flight"))
+    fn incr_end(&mut self, p: Proc) -> Result<Applied, DriverError> {
+        let Some(cell) = self.cell.as_mut() else {
+            return Ok(Applied::Refused(NO_CELL.into()));
+        };
+        Ok(match cell.incr_end(&p) {
+            Some(_) => Applied::Took,
+            None => Applied::Refused(format!("{p:?} has no increment in flight")),
+        })
     }
 
-    fn observe(&self) -> Observation {
+    fn observe(&self) -> Result<Observation, DriverError> {
         let cell = self.cell.as_ref();
-        Observation {
+        Ok(Observation {
             made: Some(cell.is_some()),
             value: Some(cell.map_or(0, Cell::value)),
             busy: Some(
@@ -75,6 +80,6 @@ impl generated::Driver for Memref {
                     .unwrap_or_default(),
             ),
             incrs: Some(cell.map_or(0, |c| i64::from(c.started()))),
-        }
+        })
     }
 }

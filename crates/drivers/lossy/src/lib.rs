@@ -15,7 +15,18 @@ use std::collections::BTreeSet;
 
 use consensus::lossy::Network;
 use consensus::paxos::{self, Accept, Promise};
-use generated::{Acceptor, Map, Observation, Phase1b, Phase2a, Phase2b, State, Value};
+use generated::{
+    Acceptor, Applied, DriverError, Map, Observation, Phase1b, Phase2a, Phase2b, State, Value,
+};
+
+/// The network's answer as a step's: what it refuses (a message not in flight), the model's
+/// network refuses too.
+fn network(r: Result<(), String>) -> Applied {
+    match r {
+        Ok(()) => Applied::Took,
+        Err(why) => Applied::Refused(why),
+    }
+}
 
 #[derive(Clone)]
 pub struct Lossy {
@@ -27,11 +38,15 @@ pub struct Lossy {
 }
 
 impl Lossy {
-    fn acceptor(&mut self, a: &Acceptor) -> Result<&mut paxos::Acceptor<Acceptor, Value>, String> {
+    /// An acceptor the model names; any other is the driver's error.
+    fn acceptor(
+        &mut self,
+        a: &Acceptor,
+    ) -> Result<&mut paxos::Acceptor<Acceptor, Value>, DriverError> {
         self.acceptors
             .iter_mut()
             .find(|x| &x.id == a)
-            .ok_or_else(|| format!("no acceptor {a:?}"))
+            .ok_or_else(|| DriverError(format!("no acceptor {a:?}")))
     }
 }
 
@@ -50,9 +65,7 @@ fn phase2a(m: &Accept<Value>) -> Phase2a {
 }
 
 impl generated::Driver for Lossy {
-    type Error = String;
-
-    fn init(state: &State) -> Result<Self, String> {
+    fn init(state: &State) -> Result<Self, DriverError> {
         let ids: Vec<Acceptor> = state.max_bal.0.keys().cloned().collect();
         Ok(Lossy {
             acceptors: ids.iter().cloned().map(paxos::Acceptor::new).collect(),
@@ -63,63 +76,66 @@ impl generated::Driver for Lossy {
         })
     }
 
-    fn phase1a(&mut self, b: i64) -> Result<(), String> {
-        self.network.send_1a(b)
+    fn phase1a(&mut self, b: i64) -> Result<Applied, DriverError> {
+        Ok(network(self.network.send_1a(b)))
     }
 
-    fn phase1b(&mut self, a: Acceptor, b: i64) -> Result<(), String> {
-        self.network.deliver_1a(b)?;
-        let promise = self
-            .acceptor(&a)?
-            .on_prepare(b)
-            .ok_or_else(|| format!("{a:?} refused prepare {b}"))?;
+    fn phase1b(&mut self, a: Acceptor, b: i64) -> Result<Applied, DriverError> {
+        if let Err(why) = self.network.deliver_1a(b) {
+            return Ok(Applied::Refused(why));
+        }
+        let Some(promise) = self.acceptor(&a)?.on_prepare(b) else {
+            return Ok(Applied::Refused(format!("{a:?} refused prepare {b}")));
+        };
         self.phase1b.insert(promise);
-        Ok(())
+        Ok(Applied::Took)
     }
 
-    fn phase2a(&mut self, b: i64, v: Value) -> Result<(), String> {
-        let accept = self
-            .proposer
-            .propose(b, &v, &self.phase1b)
-            .ok_or_else(|| format!("leader of ballot {b} refused to propose {v:?}"))?;
-        self.network.send_2a(accept)
+    fn phase2a(&mut self, b: i64, v: Value) -> Result<Applied, DriverError> {
+        let Some(accept) = self.proposer.propose(b, &v, &self.phase1b) else {
+            return Ok(Applied::Refused(format!(
+                "leader of ballot {b} refused to propose {v:?}"
+            )));
+        };
+        Ok(network(self.network.send_2a(accept)))
     }
 
-    fn phase2b(&mut self, a: Acceptor, m: Phase2a) -> Result<(), String> {
+    fn phase2b(&mut self, a: Acceptor, m: Phase2a) -> Result<Applied, DriverError> {
         let accept = accept(m);
-        self.network.deliver_2a(&accept)?;
-        let vote = self
-            .acceptor(&a)?
-            .on_accept(&accept)
-            .ok_or_else(|| format!("{a:?} refused {accept:?}"))?;
+        if let Err(why) = self.network.deliver_2a(&accept) {
+            return Ok(Applied::Refused(why));
+        }
+        let Some(vote) = self.acceptor(&a)?.on_accept(&accept) else {
+            return Ok(Applied::Refused(format!("{a:?} refused {accept:?}")));
+        };
         self.phase2b.insert(Phase2b {
             acc: vote.acc,
             bal: vote.bal,
             val: vote.val,
         });
-        Ok(())
+        Ok(Applied::Took)
     }
 
-    fn lose_1a(&mut self, b: i64) -> Result<(), String> {
-        self.network.lose_1a(b)
+    fn lose_1a(&mut self, b: i64) -> Result<Applied, DriverError> {
+        Ok(network(self.network.lose_1a(b)))
     }
 
-    fn resend_1a(&mut self, b: i64) -> Result<(), String> {
-        self.network.resend_1a(b)
+    fn resend_1a(&mut self, b: i64) -> Result<Applied, DriverError> {
+        Ok(network(self.network.resend_1a(b)))
     }
 
-    fn lose_2a(&mut self, m: Phase2a) -> Result<(), String> {
-        self.network.lose_2a(&accept(m))
+    fn lose_2a(&mut self, m: Phase2a) -> Result<Applied, DriverError> {
+        Ok(network(self.network.lose_2a(&accept(m))))
     }
 
-    fn observe(&self) -> Observation {
+    fn observe(&self) -> Result<Observation, DriverError> {
         let each = |f: &dyn Fn(&paxos::Acceptor<Acceptor, Value>) -> i64| -> Map<Acceptor, i64> {
             self.acceptors
                 .iter()
                 .map(|x| (x.id.clone(), f(x)))
                 .collect()
         };
-        Observation {
+        Ok(Observation {
             max_bal: Some(each(&|x| x.max_bal())),
             max_vbal: Some(each(&|x| x.max_vbal())),
             max_val: Some(
@@ -144,6 +160,6 @@ impl generated::Driver for Lossy {
             phase2b: Some(self.phase2b.clone()),
             inflight_1a: Some(self.network.inflight_1a().clone()),
             inflight_2a: Some(self.network.inflight_2a().iter().map(phase2a).collect()),
-        }
+        })
     }
 }

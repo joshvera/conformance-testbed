@@ -140,7 +140,10 @@ impl Variant {
         if names.trim() == "all" {
             return Variant::ALL.to_vec();
         }
-        names.split(',').filter_map(|n| Variant::parse(n.trim())).collect()
+        names
+            .split(',')
+            .filter_map(|n| Variant::parse(n.trim()))
+            .collect()
     }
 
     /// The shrinker a test uses unless told otherwise: `jump` reaches the shortest case
@@ -249,7 +252,7 @@ impl<'a, T: Target> Shrinker<'a, T> {
         Shrinker {
             spec,
             model,
-            init: make().observe(),
+            init: make().observe().expect("observe the initial state"),
             make,
             strict,
             variant,
@@ -280,7 +283,7 @@ impl<'a, T: Target> Shrinker<'a, T> {
             &mut seen,
         );
         self.stats.trace_calls += crate::trace_calls() - before;
-        verdict
+        Ok(verdict?)
     }
 
     /// The case with `prefix`, if it shows the same bug: then cut at its own trigger.
@@ -343,6 +346,7 @@ impl<'a, T: Target> Shrinker<'a, T> {
         let last = match &verdict {
             Verdict::Fail(f) => f.signature(),
             Verdict::Pass => "pass".into(),
+            Verdict::Unsupported { .. } => "unsupported".into(),
         };
         let found = match verdict {
             Verdict::Fail(f) if f.signature() == self.signature => {
@@ -357,6 +361,8 @@ impl<'a, T: Target> Shrinker<'a, T> {
                 self.stats.other_bug += 1;
                 None
             }
+            // The driver can't run the candidate: it shows nothing either way.
+            Verdict::Unsupported { .. } => None,
             Verdict::Pass => {
                 self.stats.passed += 1;
                 if self.pass.is_none() {
@@ -891,7 +897,7 @@ pub fn walks<T: Target>(
             &probe_at,
         )?;
         let failure = match &verdict {
-            Verdict::Pass => None,
+            Verdict::Pass | Verdict::Unsupported { .. } => None,
             Verdict::Fail(f) => Some(f.clone()),
         };
         eprintln!("walk {seed:<4} {:>3} steps  {verdict}", inputs.len());
@@ -987,7 +993,7 @@ pub fn shortest<T: Target>(
     max: usize,
 ) -> Result<Value, String> {
     let start = Instant::now();
-    let init = make().observe();
+    let init = make().observe()?;
     let (mut frontier, mut tried) = (vec![Vec::<Input>::new()], 0);
     for length in 1..=max {
         let (mut next, mut failing) = (vec![], vec![]);
@@ -1007,6 +1013,7 @@ pub fn shortest<T: Target>(
                 let mut seen = Default::default();
                 match crate::replay(spec, model, make(), &witness, &[], false, &mut seen)? {
                     Verdict::Pass => next.push(candidate),
+                    Verdict::Unsupported { .. } => {}
                     Verdict::Fail(f) => failing.push(json!({
                         "case": candidate.iter().map(|i| json!({"action": i.action, "args": i.args})).collect::<Vec<_>>(),
                         "signature": f.signature(),
@@ -1049,6 +1056,9 @@ mod variant_tests {
     fn jump_is_the_default_and_all_names_every_variant() {
         assert_eq!(Variant::DEFAULT, Variant::Jump);
         assert_eq!(Variant::parse_list("all"), Variant::ALL.to_vec());
-        assert_eq!(Variant::parse_list("delete, best"), vec![Variant::Delete, Variant::Best]);
+        assert_eq!(
+            Variant::parse_list("delete, best"),
+            vec![Variant::Delete, Variant::Best]
+        );
     }
 }

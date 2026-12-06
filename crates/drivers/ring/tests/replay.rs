@@ -22,13 +22,22 @@ fn spec() -> PathBuf {
 struct Impl(Buffer);
 
 impl Target for Impl {
-    fn apply(&mut self, input: &Input) -> Result<(), String> {
-        let action = Action::from_step(&input.action, &input.args)?;
-        dispatch(&mut self.0, &action)
+    fn apply(&mut self, input: &Input) -> Result<harness::Applied, harness::DriverError> {
+        let action = Action::from_step(&input.action, &input.args).map_err(harness::DriverError)?;
+        Ok(
+            match dispatch(&mut self.0, &action).map_err(|e| harness::DriverError(e.0))? {
+                ring_driver::generated::Applied::Took => harness::Applied::Took,
+                ring_driver::generated::Applied::Refused(why) => harness::Applied::Refused(why),
+                ring_driver::generated::Applied::Unsupported(why) => {
+                    harness::Applied::Unsupported(why)
+                }
+            },
+        )
     }
 
-    fn observe(&self) -> Value {
-        serde_json::to_value(self.0.observe()).unwrap()
+    fn observe(&self) -> Result<Value, harness::DriverError> {
+        let observed = self.0.observe().map_err(|e| harness::DriverError(e.0))?;
+        serde_json::to_value(observed).map_err(|e| harness::DriverError(e.to_string()))
     }
 }
 
@@ -158,14 +167,15 @@ fn shortest_failure() {
         let mut sut = Buffer::init(&init).unwrap();
         for a in inputs {
             let next = reference(&model, a);
-            let took = dispatch(&mut sut, a).is_ok();
+            let took =
+                dispatch(&mut sut, a).expect("the driver") == ring_driver::generated::Applied::Took;
             match next {
                 None if took => return true,
                 None => return false,
                 Some(_) if !took => return true,
                 Some(m) => {
                     model = m;
-                    let o = sut.observe();
+                    let o = sut.observe().expect("observe");
                     if (o.cap, o.items, o.out)
                         != (Some(model.cap), Some(model.items.clone()), Some(model.out))
                     {

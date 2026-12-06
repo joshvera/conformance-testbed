@@ -19,12 +19,22 @@ fn spec() -> PathBuf {
 struct Impl(Lossy);
 
 impl Target for Impl {
-    fn apply(&mut self, input: &Input) -> Result<(), String> {
-        dispatch(&mut self.0, &Action::from_step(&input.action, &input.args)?)
+    fn apply(&mut self, input: &Input) -> Result<harness::Applied, harness::DriverError> {
+        let action = Action::from_step(&input.action, &input.args).map_err(harness::DriverError)?;
+        Ok(
+            match dispatch(&mut self.0, &action).map_err(|e| harness::DriverError(e.0))? {
+                lossy_driver::generated::Applied::Took => harness::Applied::Took,
+                lossy_driver::generated::Applied::Refused(why) => harness::Applied::Refused(why),
+                lossy_driver::generated::Applied::Unsupported(why) => {
+                    harness::Applied::Unsupported(why)
+                }
+            },
+        )
     }
 
-    fn observe(&self) -> Value {
-        serde_json::to_value(self.0.observe()).unwrap()
+    fn observe(&self) -> Result<Value, harness::DriverError> {
+        let observed = self.0.observe().map_err(|e| harness::DriverError(e.0))?;
+        serde_json::to_value(observed).map_err(|e| harness::DriverError(e.to_string()))
     }
 }
 
@@ -43,11 +53,17 @@ fn replays(model: &str) {
     let mut witnesses = cover.witnesses;
     witnesses.push(harness::seek(&spec(), "seek_prepare_lost").expect("a lost prepare"));
     for w in &witnesses {
-        let mut exec = Execution::new(Impl(Lossy::init(&init).unwrap()));
+        let mut exec = Execution::new(Impl(Lossy::init(&init).unwrap())).expect("observe");
         for input in &w.inputs {
             let hide = hidden.contains(&input.action);
-            exec.step(input, hide)
-                .unwrap_or_else(|e| panic!("{}: refused {}: {e}", w.action, input.action));
+            let applied = exec.step(input, hide).expect("the driver");
+            assert_eq!(
+                applied,
+                harness::Applied::Took,
+                "{}: {}",
+                w.action,
+                input.action
+            );
         }
         let log = harness::check(&spec(), model, &exec.log).expect("spock trace");
         let twin = harness::check(&spec(), "lossy_visible", &exec.twin).expect("spock trace");
