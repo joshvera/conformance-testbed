@@ -50,7 +50,8 @@ stutter-only lines, `--strict` under `--log`, `spock types --lanes`. `generated.
 ## Results (100 seeds, `results/`)
 
 `results.md` has the aggregates; `runs.csv.gz` one row per lane run (exit, failure kind,
-edges, wrong edges, whether the bug showed, unmet holds). Replays aren't in it.
+edges, wrong edges, whether the bug showed, unmet holds), written from the output directory
+by `scripts/runs_csv.py`, which defines the failure kinds. Replays aren't in it.
 
 - **Edges are true by construction for a driver that keeps the contract.** Every ticket is
   taken before its step returns. The 14,996 edges from the two contract-keeping drivers
@@ -69,7 +70,7 @@ edges, wrong edges, whether the bug showed, unmet holds). Replays aren't in it.
   | leaked_hold | 0/0 | 0/0 | 0/44 | 1/78 | 5/43 | 9/80 |
 
   Probes add kills only for `leaked_hold`, the bug that mostly shows as refusals: 12 of
-  the 14 are a refused probe the model enables, 1 a taken probe and 1 a lane line; the
+  the 14 are a refused probe the model enables, 1 a taken probe's line (`mismatch_probe`) and 1 a lane line; the
   no-probe catch is an overdraw on a lane line. Probes change nothing for the state bugs.
   A fixed probe order (deposits first) caught 0 of 20 in a trial run, not kept here:
   the deposits filled both accounts and every later guard passed. "Showed" for
