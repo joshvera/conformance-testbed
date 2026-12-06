@@ -117,14 +117,14 @@ fn every_coverage_goal_conforms_strictly() {
     assert!(failed.is_empty(), "failed: {failed:?}");
 }
 
-/// Witnesses `spock check --cover requires` generates: one per action, and one per guard
+/// Witnesses `spock check --cover guards` generates: one per action, and one per guard
 /// of each action `next` calls, ending where that guard alone is false. Each guard's
 /// witness then tries the input its guard disables, and nothing else.
 fn guard_witnesses() -> (State, Vec<Witness>) {
     let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
     let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
     let mut witnesses = cover.witnesses;
-    witnesses.extend(harness::guards(&spec(), MODEL).expect("spock check --cover requires"));
+    witnesses.extend(harness::guards(&spec(), MODEL).expect("spock check --cover guards"));
     (init, witnesses)
 }
 

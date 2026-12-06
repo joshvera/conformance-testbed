@@ -1,0 +1,495 @@
+// MultiPaxos replicating a log of writes and reads of one key, in the style of state machine
+// replication (Guanzhou Hu). Replicas elect a leader by ballot, the leader proposes commands
+// for slots of the log, and a command commits in a slot once a majority accepts it there.
+// A port of tlaplus/Examples specifications/MultiPaxos-SMR/MultiPaxos.tla with
+// MultiPaxos_MC's two configs: MultiPaxos_MC_small's one write, and MultiPaxos_MC's two.
+//
+// TLA+ keeps one set of records with a `type` field; here each kind of message has its own
+// set, which determines the same state graph. TypeOK is the declared types and type_ok.
+// "nil" and "none" are None.
+//
+// Lifted for conformance testing (joshvera/conformance-testbed): `next` names each
+// replica's step and the message it handles, so a step's action and arguments are an input
+// a test can replay. `pc` and the terminating stutter are gone (deadlock = false), and the
+// model has no symmetry, which `--cover` refuses.
+
+type Replica;
+
+// Each write writes its own value, so the key's value is the write that wrote it.
+type Write;
+
+type Read;
+
+type Command =
+    | Put(Write)
+    | Get(Read);
+
+// The highest ballot a replica may lead.
+const MAX_BALLOT: Int;
+
+const NUM_COMMANDS: Int = { w for w: Write }.len() + { r for r: Read }.len();
+
+const MAJORITY: Int = { r for r: Replica }.len() / 2 + 1;
+
+// Ballots in messages; a replica's ballot is 0 before it knows any.
+type Ballot = 1..=MAX_BALLOT;
+
+type Slot = 1..=NUM_COMMANDS;
+
+type Status =
+    | Empty
+    | Preparing
+    | Accepting
+    | Committed;
+
+// A replica's vote in a slot: none has ballot 0.
+struct Vote {
+    bal: 0..=MAX_BALLOT,
+    cmd: Option<Command>,
+}
+
+struct Inst {
+    status: Status,
+    cmd: Option<Command>,
+    voted: Vote,
+}
+
+struct Node {
+    leader: Option<Replica>,
+    kvalue: Option<Write>,
+    // The slots up to commit_up_to are committed.
+    commit_up_to: 0..=NUM_COMMANDS,
+    bal_prepared: 0..=MAX_BALLOT,
+    bal_max_known: 0..=MAX_BALLOT,
+    insts: Map<Slot, Inst>,
+}
+
+struct Prepare {
+    src: Replica,
+    bal: Ballot,
+}
+
+struct PrepareReply {
+    src: Replica,
+    bal: Ballot,
+    votes: Map<Slot, Vote>,
+}
+
+struct Accept {
+    src: Replica,
+    bal: Ballot,
+    slot: Slot,
+    cmd: Option<Command>,
+}
+
+struct AcceptReply {
+    src: Replica,
+    bal: Ballot,
+    slot: Slot,
+}
+
+// What the client saw: a request, and an acknowledgement with the value it returned.
+type Event =
+    | Req { cmd: Command }
+    | Ack { cmd: Option<Command>, val: Option<Write> };
+
+// ReplicasAssumption, WritesAssumption and MaxBallotAssumption: at least one replica and one
+// write, and at least two ballots. ReadsAssumption and that "nil" isn't a write hold by
+// their types.
+fn replicas_assumption() -> Bool {
+    { r for r: Replica }.len() >= 1
+}
+
+fn writes_assumption() -> Bool {
+    { w for w: Write }.len() >= 1
+}
+
+fn max_ballot_assumption() -> Bool {
+    MAX_BALLOT >= 2
+}
+
+struct State {
+    // The messages ever sent; a commit notice is the slot it commits.
+    prepares: Set<Prepare>,
+    prepare_replies: Set<PrepareReply>,
+    accepts: Set<Accept>,
+    accept_replies: Set<AcceptReply>,
+    commit_notices: Set<Slot>,
+    node: Map<Replica, Node>,
+    // The requests not yet committed, in the order the client makes them.
+    pending: Seq<Command>,
+    observed: Seq<Event>,
+}
+
+// The commands of cs, least first.
+fn in_order(cs: Set<Command>) -> Seq<Command> {
+    if cs.is_empty() {
+        []
+    } else {
+        let c = choose c in cs { true };
+        [c] ++ in_order(cs - {c})
+    }
+}
+
+// The commands of s, in order, without those in seen: TLA+'s SelectSeq.
+fn unseen(s: Seq<Command>, seen: Set<Option<Command>>) -> Seq<Command> {
+    if s.is_empty() {
+        []
+    } else if Some(s.head()) in seen {
+        unseen(s.tail(), seen)
+    } else {
+        [s.head()] ++ unseen(s.tail(), seen)
+    }
+}
+
+fn observe(observed: Seq<Event>, e: Event) -> Seq<Event> {
+    if e in observed.elements() { observed } else { observed.push(e) }
+}
+
+// The key's value after the command in a slot commits.
+fn written(c: Option<Command>, kvalue: Option<Write>) -> Option<Write> {
+    match c {
+        Some(Put(w)) => Some(w),
+        _ => kvalue,
+    }
+}
+
+fn votes(n: Node) -> Map<Slot, Vote> {
+    let votes = { s -> n.insts[s].voted for s: Slot };
+    votes
+}
+
+// A new ballot's slots: those accepting are preparing again.
+fn preparing(insts: Map<Slot, Inst>) -> Map<Slot, Inst> {
+    {
+        s -> if insts[s].status == Accepting {
+            Inst { ..insts[s], status: Preparing }
+        } else {
+            insts[s]
+        }
+        for s: Slot
+    }
+}
+
+// The command of the vote in the highest ballot the replies report for slot s, if any.
+fn peak_voted_cmd(prs: Set<PrepareReply>, s: Slot) -> Option<Command> {
+    let none_voted = all pr in prs { pr.votes[s].bal == 0 };
+    if none_voted {
+        None
+    } else {
+        let candidates = { (b, c) for b: Ballot, c: Command };
+        let bc = choose bc in candidates {
+            any pr in prs { pr.votes[s] == Vote { bal: bc.0, cmd: Some(bc.1) } }
+                && all pr in prs { pr.votes[s].bal <= bc.0 }
+        };
+        Some(bc.1)
+    }
+}
+
+// A slot once its leader's ballot is prepared: accepting if it was preparing or the replies
+// report a vote in it, with the command of the highest such vote.
+fn prepared(inst: Inst, peak: Option<Command>) -> Inst {
+    let accepting = inst.status == Preparing || (inst.status == Empty && peak != None);
+    Inst { ..inst, status: if accepting { Accepting } else { inst.status }, cmd: peak }
+}
+
+fn is_ack(e: Event) -> Bool {
+    match e {
+        Req { .. } => false,
+        Ack { .. } => true,
+    }
+}
+
+fn cmd_of(e: Event) -> Option<Command> {
+    match e {
+        Req { cmd } => Some(cmd),
+        Ack { cmd, .. } => cmd,
+    }
+}
+
+// The value an acknowledgement returned; a request returns none.
+fn val_of(e: Event) -> Option<Write> {
+    match e {
+        Req { .. } => None,
+        Ack { val, .. } => val,
+    }
+}
+
+fn order_idx(order: Map<Slot, Command>, c: Command) -> Int {
+    choose j in 1..=NUM_COMMANDS { order[j] == c }
+}
+
+// The last write before position j of order, if any.
+fn last_write_before(order: Map<Slot, Command>, j: Int) -> Option<Write> {
+    let k = choose k in 0..j {
+        (k == 0 || is_put(order[k])) && all l in k + 1..j { !is_put(order[l]) }
+    };
+    if k == 0 { None } else { written(Some(order[k]), None) }
+}
+
+fn commands() -> Set<Command> {
+    { Put(w) for w: Write } | { Get(r) for r: Read }
+}
+
+fn is_put(c: Command) -> Bool {
+    match c {
+        Put(_) => true,
+        Get(_) => false,
+    }
+}
+
+impl State {
+    action init() -> State {
+        let null_inst = Inst { status: Empty, cmd: None, voted: Vote { bal: 0, cmd: None } };
+        let null_node = Node {
+            leader: None,
+            kvalue: None,
+            commit_up_to: 0,
+            bal_prepared: 0,
+            bal_max_known: 0,
+            insts: { s -> null_inst for s: Slot },
+        };
+        State {
+            prepares: {},
+            prepare_replies: {},
+            accepts: {},
+            accept_replies: {},
+            commit_notices: {},
+            node: { r -> null_node for r: Replica },
+            pending: in_order({ Put(w) for w: Write }) ++ in_order({ Get(r) for r: Read }),
+            observed: [],
+        }
+    }
+
+    fn reqs_made(self) -> Set<Option<Command>> {
+        { cmd_of(e) for e in self.observed.elements() if !is_ack(e) }
+    }
+
+    fn acks_recv(self) -> Set<Option<Command>> {
+        { cmd_of(e) for e in self.observed.elements() if is_ack(e) }
+    }
+
+    fn terminated(self) -> Bool {
+        self.pending.len() == 0
+            && self.reqs_made().len() == NUM_COMMANDS
+            && self.acks_recv().len() == NUM_COMMANDS
+    }
+
+    action become_leader(self, r: Replica, b: Ballot) -> State {
+        let n = self.node[r];
+        require n.leader != Some(r);
+        require b > n.bal_max_known && !any m in self.prepares { m.bal == b };
+        let node = Node {
+            ..n,
+            leader: Some(r),
+            bal_prepared: 0,
+            bal_max_known: b,
+            insts: preparing(n.insts),
+        };
+        Self {
+            ..self,
+            node: self.node.update(r, node),
+            prepares: self.prepares | {Prepare { src: r, bal: b }},
+            prepare_replies: self.prepare_replies
+                | {PrepareReply { src: r, bal: b, votes: votes(node) }},
+        }
+    }
+
+    action handle_prepare(self, r: Replica, m: Prepare) -> State {
+        let n = self.node[r];
+        require m in self.prepares;
+        require m.bal > n.bal_max_known;
+        let node = Node {
+            ..n,
+            leader: Some(m.src),
+            bal_max_known: m.bal,
+            insts: preparing(n.insts),
+        };
+        Self {
+            ..self,
+            node: self.node.update(r, node),
+            prepare_replies: self.prepare_replies
+                | {PrepareReply { src: r, bal: m.bal, votes: votes(node) }},
+        }
+    }
+
+    action handle_prepare_replies(self, r: Replica) -> State {
+        let n = self.node[r];
+        require n.leader == Some(r) && n.bal_prepared == 0;
+        let prs = { m for m in self.prepare_replies if m.bal == n.bal_max_known };
+        require prs.len() >= MAJORITY;
+        let insts = { s -> prepared(n.insts[s], peak_voted_cmd(prs, s)) for s: Slot };
+        let accepts = {
+            Accept { src: r, bal: n.bal_max_known, slot: s, cmd: insts[s].cmd }
+            for s: Slot if insts[s].status == Accepting
+        };
+        Self {
+            ..self,
+            node: self.node.update(r, Node { ..n, bal_prepared: n.bal_max_known, insts }),
+            accepts: self.accepts | accepts,
+        }
+    }
+
+    action take_new_request(self, r: Replica) -> State {
+        let n = self.node[r];
+        require n.leader == Some(r) && n.bal_prepared == n.bal_max_known;
+        require any s: Slot { n.insts[s].status == Empty };
+        let requests = unseen(self.pending, { n.insts[s].cmd for s: Slot });
+        require requests.len() > 0;
+        let s = choose s in 1..=NUM_COMMANDS { n.insts[s].status == Empty };
+        let c = requests.head();
+        let vote = Vote { bal: n.bal_prepared, cmd: Some(c) };
+        Self {
+            ..self,
+            node: self.node.update(r, Node {
+                ..self.node[r],
+                insts: self.node[r].insts.update(
+                    s,
+                    Inst { status: Accepting, cmd: Some(c), voted: vote },
+                ),
+            }),
+            accepts: self.accepts
+                | {Accept { src: r, bal: n.bal_prepared, slot: s, cmd: Some(c) }},
+            accept_replies: self.accept_replies
+                | {AcceptReply { src: r, bal: n.bal_prepared, slot: s }},
+            observed: observe(self.observed, Req { cmd: c }),
+        }
+    }
+
+    action handle_accept(self, r: Replica, m: Accept) -> State {
+        let n = self.node[r];
+        require m in self.accepts;
+        require m.bal >= n.bal_max_known && m.bal > n.insts[m.slot].voted.bal;
+        let vote = Vote { bal: m.bal, cmd: m.cmd };
+        Self {
+            ..self,
+            node: self.node.update(r, Node {
+                ..n,
+                leader: Some(m.src),
+                bal_max_known: m.bal,
+                insts: n.insts.update(
+                    m.slot,
+                    Inst { status: Accepting, cmd: m.cmd, voted: vote },
+                ),
+            }),
+            accept_replies: self.accept_replies
+                | {AcceptReply { src: r, bal: m.bal, slot: m.slot }},
+        }
+    }
+
+    action handle_accept_replies(self, r: Replica) -> State {
+        let n = self.node[r];
+        require n.leader == Some(r)
+            && n.bal_prepared == n.bal_max_known
+            && n.commit_up_to < NUM_COMMANDS
+            && n.insts[n.commit_up_to + 1].status == Accepting;
+        let s = n.commit_up_to + 1;
+        let c = n.insts[s].cmd;
+        let ars = { m for m in self.accept_replies if m.slot == s && m.bal == n.bal_prepared };
+        require ars.len() >= MAJORITY;
+        Self {
+            ..self,
+            node: self.node.update(r, Node {
+                ..n,
+                insts: n.insts.update(s, Inst { ..n.insts[s], status: Committed }),
+                commit_up_to: s,
+                kvalue: written(c, n.kvalue),
+            }),
+            observed: observe(self.observed, Ack { cmd: c, val: n.kvalue }),
+            pending: unseen(self.pending, {c}),
+            commit_notices: self.commit_notices | {s},
+        }
+    }
+
+    action handle_commit_notice(self, r: Replica) -> State {
+        let n = self.node[r];
+        require n.leader != Some(r)
+            && n.commit_up_to < NUM_COMMANDS
+            && n.insts[n.commit_up_to + 1].status == Accepting;
+        let s = n.commit_up_to + 1;
+        require s in self.commit_notices;
+        Self {
+            ..self,
+            node: self.node.update(r, Node {
+                ..n,
+                insts: n.insts.update(s, Inst { ..n.insts[s], status: Committed }),
+                commit_up_to: s,
+                kvalue: written(n.insts[s].cmd, n.kvalue),
+            }),
+        }
+    }
+
+    action next(self) -> State {
+        any r: Replica {
+            any {
+                any b: Ballot { self.become_leader(r, b) },
+                any m in self.prepares { self.handle_prepare(r, m) },
+                self.handle_prepare_replies(r),
+                self.take_new_request(r),
+                any m in self.accepts { self.handle_accept(r, m) },
+                self.handle_accept_replies(r),
+                self.handle_commit_notice(r),
+            }
+        }
+    }
+
+    // TypeOK beyond the declared types: messages and events name commands, and the client's
+    // sequences hold each request and event once.
+    fn type_ok(self) -> Bool {
+        all m in self.accepts { m.cmd != None }
+            && self.pending.len() <= NUM_COMMANDS
+            && self.pending.elements().len() == self.pending.len()
+            && self.observed.len() <= 2 * NUM_COMMANDS
+            && self.observed.elements().len() == self.observed.len()
+            && self.reqs_made().len() >= self.acks_recv().len()
+            && all e in self.observed.elements() { cmd_of(e) != None }
+    }
+
+    fn req_pos(self, c: Command) -> Int {
+        choose i in 0..self.observed.len() { self.observed[i] == Req { cmd: c } }
+    }
+
+    fn ack_pos(self, c: Command) -> Int {
+        choose i in 0..self.observed.len() {
+            is_ack(self.observed[i]) && cmd_of(self.observed[i]) == Some(c)
+        }
+    }
+
+    fn result_of(self, c: Command) -> Option<Write> {
+        val_of(self.observed[self.ack_pos(c)])
+    }
+
+    // order puts every command in a slot, and each read returns the last write before it.
+    fn is_linear_order(self, order: Map<Slot, Command>) -> Bool {
+        { order[j] for j: Slot } == commands()
+            && all j: Slot { self.result_of(order[j]) == last_write_before(order, j) }
+    }
+
+    // A command acknowledged before another is requested comes first in order.
+    fn obeys_real_time(self, order: Map<Slot, Command>) -> Bool {
+        all c1: Command, c2: Command {
+            self.ack_pos(c1) < self.req_pos(c2) ==> order_idx(order, c1) < order_idx(order, c2)
+        }
+    }
+
+    // Once every command is acknowledged, some order of the commands explains what the client
+    // saw.
+    fn linearizable(self) -> Bool {
+        self.terminated()
+            ==> any order in maps(1..=NUM_COMMANDS, commands()) {
+                self.is_linear_order(order) && self.obeys_real_time(order)
+            }
+    }
+}
+
+model small {
+    type Replica = {s1, s2, s3};
+    type Write = {w1};
+    type Read = {r1};
+    const MAX_BALLOT = 2;
+    init = State::init;
+    next = State::next;
+    assumptions = [replicas_assumption, writes_assumption, max_ballot_assumption];
+    invariants = [State::type_ok, State::linearizable];
+    deadlock = false;
+}

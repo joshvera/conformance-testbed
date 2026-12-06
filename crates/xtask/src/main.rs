@@ -1,5 +1,6 @@
-//! `cargo xtask mutants`: seeds each known Paxos bug into `crates/consensus`, runs the replay
-//! test, and prints which bugs the model-generated tests catch. Each file is restored after
+//! `cargo xtask mutants [paxos|multipaxos]`: seeds each known bug of a protocol into
+//! `crates/consensus`, runs its replay tests, and prints which bugs the model-generated tests
+//! catch. Each file is restored after
 //! its run, also when the run fails.
 
 use std::path::{Path, PathBuf};
@@ -15,7 +16,7 @@ struct Mutant {
 
 const PAXOS: &str = "crates/consensus/src/paxos.rs";
 
-const MUTANTS: &[Mutant] = &[
+const PAXOS_MUTANTS: &[Mutant] = &[
     Mutant {
         name: "accept-below-promise",
         bug: "an acceptor votes in a ballot lower than one it promised",
@@ -81,6 +82,111 @@ const MUTANTS: &[Mutant] = &[
     },
 ];
 
+const MULTIPAXOS: &str = "crates/consensus/src/multipaxos.rs";
+
+const MULTIPAXOS_MUTANTS: &[Mutant] = &[
+    Mutant {
+        name: "lead-known-ballot",
+        bug: "a replica leads a ballot it already knows (<= read as <)",
+        file: MULTIPAXOS,
+        from: "|| b <= self.bal_max_known {",
+        to: "|| b < self.bal_max_known {",
+    },
+    Mutant {
+        name: "prepare-on-equal",
+        bug: "a replica answers a prepare in the ballot it already knows",
+        file: MULTIPAXOS,
+        from: "if m.bal <= self.bal_max_known {",
+        to: "if m.bal < self.bal_max_known {",
+    },
+    Mutant {
+        name: "prepare-keeps-accepting",
+        bug: "a new ballot leaves accepting slots accepting instead of preparing them again",
+        file: MULTIPAXOS,
+        from: "            if inst.status == Status::Accepting {\n                inst.status = Status::Preparing;",
+        to: "            if false {\n                inst.status = Status::Preparing;",
+    },
+    Mutant {
+        name: "prepare-minority",
+        bug: "a leader's ballot is prepared once any reply arrives",
+        file: MULTIPAXOS,
+        from: "if prs.len() < self.majority {",
+        to: "if prs.is_empty() {",
+    },
+    Mutant {
+        name: "peak-lowest-vote",
+        bug: "a new leader re-proposes the lowest-ballot vote it hears of, not the highest",
+        file: MULTIPAXOS,
+        from: ".max_by_key(|v| v.bal)",
+        to: ".min_by_key(|v| v.bal)",
+    },
+    Mutant {
+        name: "forget-voted-slot",
+        bug: "a new leader doesn't re-propose an empty slot that a reply voted in",
+        file: MULTIPAXOS,
+        from: "|| (inst.status == Status::Empty && peak.is_some());",
+        to: ";",
+    },
+    Mutant {
+        name: "propose-unprepared",
+        bug: "a leader takes a request before its ballot is prepared",
+        file: MULTIPAXOS,
+        from: "        if self.leader.as_ref() != Some(&self.id) || self.bal_prepared != self.bal_max_known {\n            return None;\n        }\n        let i",
+        to: "        if self.leader.as_ref() != Some(&self.id) {\n            return None;\n        }\n        let i",
+    },
+    Mutant {
+        name: "propose-duplicate",
+        bug: "a leader proposes a pending command that is already in a slot",
+        file: MULTIPAXOS,
+        from: ".find(|c| !self.insts.iter().any(|i| i.cmd.as_ref() == Some(c)))?",
+        to: ".next()?",
+    },
+    Mutant {
+        name: "accept-below-known",
+        bug: "a replica votes for an accept in a ballot below one it knows",
+        file: MULTIPAXOS,
+        from: "if m.bal < self.bal_max_known || m.bal <= voted {",
+        to: "if m.bal <= voted {",
+    },
+    Mutant {
+        name: "commit-minority",
+        bug: "a leader commits a slot once any replica accepted it",
+        file: MULTIPAXOS,
+        from: "if votes < self.majority {",
+        to: "if votes == 0 {",
+    },
+    Mutant {
+        name: "ack-new-value",
+        bug: "the client is told the value after its command, not before",
+        file: MULTIPAXOS,
+        from: "        let before = self.kvalue.clone();\n        if let Some(w) = cmd.as_ref().and_then(Command::writes) {\n            self.kvalue = Some(w);\n        }",
+        to: "        if let Some(w) = cmd.as_ref().and_then(Command::writes) {\n            self.kvalue = Some(w);\n        }\n        let before = self.kvalue.clone();",
+    },
+    Mutant {
+        name: "refuse-later-notice",
+        bug: "a follower refuses the commit notice of any slot after the first (a refusal the model forbids)",
+        file: MULTIPAXOS,
+        from: "if !notices.contains(&s) {",
+        to: "if !notices.contains(&s) || s > 1 {",
+    },
+];
+
+const MULTIPAXOS_TIERS: &[(&str, &str)] = &[
+    ("actions", "every_action_witness_conforms"),
+    ("generated guards", "every_guard_witness_conforms"),
+    ("+ strict", "every_guard_witness_conforms_strictly"),
+    (
+        "+ all probes",
+        "every_guard_witness_conforms_strictly_under_probes",
+    ),
+];
+
+struct Protocol {
+    package: &'static str,
+    mutants: &'static [Mutant],
+    tiers: &'static [(&'static str, &'static str)],
+}
+
 /// Puts a file back when dropped.
 struct Restore {
     path: PathBuf,
@@ -98,7 +204,7 @@ fn root() -> PathBuf {
 }
 
 /// The replay tests, one per tier of generated behaviors.
-const TIERS: &[(&str, &str)] = &[
+const PAXOS_TIERS: &[(&str, &str)] = &[
     ("actions", "every_action_witness_conforms"),
     (
         "goals + probes",
@@ -115,9 +221,9 @@ const TIERS: &[(&str, &str)] = &[
 
 /// Runs one replay test; true when it passes, so the mutant survives, and the witnesses
 /// that failed.
-fn replay(test: &str) -> (bool, String) {
+fn replay(package: &str, test: &str) -> (bool, String) {
     let out = Command::new(env!("CARGO"))
-        .args(["test", "--quiet", "-p", "paxos-driver", "--test", "replay"])
+        .args(["test", "--quiet", "-p", package, "--test", "replay"])
         .args(["--", "--exact", "--nocapture", test])
         .current_dir(root())
         .output()
@@ -136,24 +242,42 @@ fn replay(test: &str) -> (bool, String) {
 }
 
 fn main() -> ExitCode {
-    match std::env::args().nth(1).as_deref() {
-        Some("mutants") => {}
+    let protocol = match (
+        std::env::args().nth(1).as_deref(),
+        std::env::args().nth(2).as_deref(),
+    ) {
+        (Some("mutants"), None | Some("paxos")) => Protocol {
+            package: "paxos-driver",
+            mutants: PAXOS_MUTANTS,
+            tiers: PAXOS_TIERS,
+        },
+        (Some("mutants"), Some("multipaxos")) => Protocol {
+            package: "multipaxos-driver",
+            mutants: MULTIPAXOS_MUTANTS,
+            tiers: MULTIPAXOS_TIERS,
+        },
         _ => {
-            eprintln!("usage: cargo xtask mutants");
+            eprintln!("usage: cargo xtask mutants [paxos|multipaxos [MUTANT...]]");
             return ExitCode::from(2);
         }
-    }
-    for (_, test) in TIERS {
-        if !replay(test).0 {
+    };
+    let (package, tiers) = (protocol.package, protocol.tiers);
+    // Names after the protocol run only those mutants.
+    let only: Vec<String> = std::env::args().skip(3).collect();
+    for (_, test) in tiers {
+        if !replay(package, test).0 {
             eprintln!("{test} fails without mutants; fix that first");
             return ExitCode::FAILURE;
         }
     }
-    let names: Vec<&str> = TIERS.iter().map(|(name, _)| *name).collect();
+    let names: Vec<&str> = tiers.iter().map(|(name, _)| *name).collect();
     println!("| mutant | bug | {} |", names.join(" | "));
-    println!("|---|---|{}", "---|".repeat(TIERS.len()));
-    let mut caught = vec![0; TIERS.len()];
-    for m in MUTANTS {
+    println!("|---|---|{}", "---|".repeat(tiers.len()));
+    let mut caught = vec![0; tiers.len()];
+    for m in protocol.mutants {
+        if !only.is_empty() && !only.iter().any(|n| n == m.name) {
+            continue;
+        }
         let path = root().join(m.file);
         let original = std::fs::read_to_string(&path).expect("read the file to mutate");
         assert_eq!(
@@ -169,8 +293,8 @@ fn main() -> ExitCode {
         };
         std::fs::write(&path, original.replace(m.from, m.to)).expect("write the mutant");
         let mut cells = vec![];
-        for (i, (_, test)) in TIERS.iter().enumerate() {
-            let (survived, by) = replay(test);
+        for (i, (_, test)) in tiers.iter().enumerate() {
+            let (survived, by) = replay(package, test);
             caught[i] += usize::from(!survived);
             cells.push(if survived {
                 "missed".to_string()
@@ -181,8 +305,15 @@ fn main() -> ExitCode {
         println!("| {} | {} | {} |", m.name, m.bug, cells.join(" | "));
     }
     println!();
-    for ((name, _), n) in TIERS.iter().zip(caught) {
-        println!("{name}: {n} of {} mutants caught", MUTANTS.len());
+    for ((name, _), n) in tiers.iter().zip(caught) {
+        println!(
+            "{name}: {n} of {} mutants caught",
+            if only.is_empty() {
+                protocol.mutants.len()
+            } else {
+                only.len()
+            }
+        );
     }
     ExitCode::SUCCESS
 }
