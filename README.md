@@ -77,6 +77,45 @@ follower refusing slot 2's commit notice). Missed by every tier: `peak-lowest-vo
 `lead-known-ballot`, which the driver makes unobservable (a known ballot always has a
 prepare, so the driver refuses it as taken).
 
+## What actions write
+
+Guards say when an action may step, not what it writes. `spock check --cover writes` (spock
+branch [`cover-writes`](https://github.com/joshvera/spock/tree/cover-writes)) takes each
+expression a step computes, including inside the functions it calls, and plausible wrong
+versions of it: a bound off by one, `>=` for `<=`, `min` for `max`, a condition, filter,
+branch or update left out, an update left out only once set, a read of the state replaced
+by its initial value. For each, it finds a shortest behavior to a state where the action
+takes an input and the wrong version would write something else, and pins the inputs only.
+The tier **guards + writes, strict** replays those beside the guard witnesses, strictly, and
+`spock trace` judges what the implementation wrote.
+
+| | Paxos (12 bugs) | Multi-Paxos (12 bugs) |
+|---|---|---|
+| A shortest behavior per action | 1 | 1 |
+| + one search per guard, strict | 8 | 7 |
+| + every input tried after every step, strict | 10 | 9 |
+| guards + writes, strict (no probes) | **11** | **10** |
+
+Paxos gained three write bugs for this (`vote-skips-promise`, `vote-keeps-old-value`,
+`lowest-vote-wins`). The writes tier catches what probing every input missed:
+`vote-keeps-old-value` (a second vote keeps the first value: only `keep-old-when-set` asks
+for an acceptor that voted once and then votes for another value), and on Multi-Paxos
+`forget-voted-slot`, `prepare-keeps-accepting` and `refuse-later-notice` (a write goal on
+`handle_commit_notice` reaches slot 2's notice). Left:
+
+- `lowest-vote-wins` and `peak-lowest-vote`: no state of these models tells highest from
+  lowest. With one or two ballots, every vote a leader hears of for a slot is from one
+  ballot. `--cover writes` reports those goals as "same as the model at these bounds".
+  Multi-Paxos's `three_ballots` model (a third ballot, searched to 600,000 states, about
+  5 minutes) reaches the `>=`-for-`<=` goal in 12 steps, and the tier **writes at 3
+  ballots** catches `peak-lowest-vote` with it (run for that mutant only). With three
+  ballots the spec's `linearizable` invariant is violated in 20 steps, which is not looked
+  into yet; that model checks only `type_ok`.
+- `lead-known-ballot`: the driver can't observe it (a known ballot always has a prepare,
+  so the driver refuses it as taken).
+
+`--cover writes` on Multi-Paxos `small` has 70 goals, 64 reached, in about 70 s.
+
 ## Running
 
 Needs a `spock` built from the `test-generation` branch of
