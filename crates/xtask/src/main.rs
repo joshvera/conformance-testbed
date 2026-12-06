@@ -1,4 +1,8 @@
-//! `cargo xtask mutants [paxos|multipaxos]`: seeds each known bug of a protocol into
+//! `cargo xtask shrink [paxos|multipaxos|inbox|ring] [MUTANT...]`: seeds each bug, walks the model at
+//! random, replays the walks, and shrinks the failing ones with each variant of
+//! `harness::shrink`, writing `target/shrink/PROTOCOL/MUTANT.jsonl` and a table.
+//!
+//! `cargo xtask mutants [paxos|multipaxos|inbox|ring]`: seeds each known bug of a protocol into
 //! `crates/consensus`, runs its replay tests, and prints which bugs the model-generated tests
 //! catch. Each file is restored after
 //! its run, also when the run fails.
@@ -209,6 +213,98 @@ struct Protocol {
     tiers: &'static [(&'static str, &'static str)],
 }
 
+const INBOX: &str = "crates/consensus/src/inbox.rs";
+
+/// The inbox's bugs: all but the last show only after a task's window fills and wraps.
+const INBOX_MUTANTS: &[Mutant] = &[
+    Mutant {
+        name: "window-too-small",
+        bug: "each task remembers one row fewer than a poll can serve again",
+        file: INBOX,
+        from: "tasks: Tasks::new(batch),",
+        to: "tasks: Tasks::new(batch - 1),",
+    },
+    Mutant {
+        name: "lookup-skips-last-slot",
+        bug: "the duplicate check looks at every slot of the ring but the last",
+        file: INBOX,
+        from: "self.slots.iter().any(|s| *s == Some(row))",
+        to: "self.slots[..self.slots.len() - 1].iter().any(|s| *s == Some(row))",
+    },
+    Mutant {
+        name: "ring-wraps-to-one",
+        bug: "the ring wraps to its second slot, so the first keeps its row forever",
+        file: INBOX,
+        from: "self.next = (self.next + 1) % self.slots.len();",
+        to: "self.next = if self.next + 1 == self.slots.len() { 1 } else { self.next + 1 };",
+    },
+    Mutant {
+        name: "remember-duplicates",
+        bug: "a dropped duplicate is remembered again, pushing a newer row out of the window",
+        file: INBOX,
+        from: "if window.contains(row) {\n            return false;\n        }\n        window.remember(row);",
+        to: "let seen = window.contains(row);\n        window.remember(row);\n        if seen {\n            return false;\n        }",
+    },
+    Mutant {
+        name: "ack-whole-batch",
+        bug: "a poll acks a whole batch even when it served fewer rows",
+        file: INBOX,
+        from: "self.cursor = served.end;",
+        to: "self.cursor = served.start + self.batch;",
+    },
+];
+
+const INBOX_TIERS: &[(&str, &str)] = &[
+    ("actions", "every_action_witness_conforms"),
+    (
+        "guards, strict, all probes",
+        "every_guard_witness_conforms_strictly_under_probes",
+    ),
+];
+
+const RING: &str = "crates/consensus/src/ring.rs";
+
+/// The four bugs of Hughes's circular buffer (quickcheck-state-machine's
+/// test/CircularBuffer.hs), each seeded alone.
+const RING_MUTANTS: &[Mutant] = &[
+    Mutant {
+        name: "no-size-check",
+        bug: "a put into a full buffer is taken and overwrites the oldest item (NoSizeCheck)",
+        file: RING,
+        from: "if self.len() >= self.cap as i64 {",
+        to: "if self.len() > self.cap as i64 {",
+    },
+    Mutant {
+        name: "full-is-empty",
+        bug: "the array has no spare cell, so a full buffer looks empty (FullIsEmpty)",
+        file: RING,
+        from: "arr: vec![0; cap + 1],",
+        to: "arr: vec![0; cap],",
+    },
+    Mutant {
+        name: "bad-rem",
+        bug: "the length uses a remainder that is negative after the top wraps (BadRem)",
+        file: RING,
+        from: "(i - j).rem_euclid(n)",
+        to: "(i - j) % n",
+    },
+    Mutant {
+        name: "still-bad-rem",
+        bug: "the length takes the absolute value of that remainder (StillBadRem)",
+        file: RING,
+        from: "(i - j).rem_euclid(n)",
+        to: "((i - j) % n).abs()",
+    },
+];
+
+const RING_TIERS: &[(&str, &str)] = &[
+    ("actions", "every_action_witness_conforms"),
+    (
+        "guards, strict, all probes",
+        "every_guard_witness_conforms_strictly_under_probes",
+    ),
+];
+
 /// Puts a file back when dropped.
 struct Restore {
     path: PathBuf,
@@ -267,7 +363,187 @@ fn replay(package: &str, test: &str) -> (bool, String) {
     (out.status.success(), caught_by.join(", "))
 }
 
+/// Applies mutant `m` until the returned guard drops.
+fn mutate(m: &Mutant) -> Restore {
+    let path = root().join(m.file);
+    let original = std::fs::read_to_string(&path).expect("read the file to mutate");
+    assert_eq!(
+        original.matches(m.from).count(),
+        1,
+        "{}: `{}` must occur once",
+        m.name,
+        m.from
+    );
+    std::fs::write(&path, original.replace(m.from, m.to)).expect("write the mutant");
+    Restore { path, original }
+}
+
+fn median(mut xs: Vec<f64>) -> f64 {
+    if xs.is_empty() {
+        return f64::NAN;
+    }
+    xs.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let n = xs.len();
+    if n % 2 == 1 {
+        xs[n / 2]
+    } else {
+        (xs[n / 2 - 1] + xs[n / 2]) / 2.0
+    }
+}
+
+/// `cargo xtask shrink`: per mutant, the walk tier's verdict and each variant's shrinking.
+fn shrink(protocol: &Protocol, name: &str, only: &[String]) -> ExitCode {
+    let dir = root().join("target/shrink").join(name);
+    std::fs::create_dir_all(&dir).expect("create target/shrink");
+    let run = |out: &Path| {
+        let status = Command::new(env!("CARGO"))
+            .args([
+                "test",
+                "--quiet",
+                "-p",
+                protocol.package,
+                "--test",
+                "replay",
+            ])
+            .args(["--", "--ignored", "--exact", "shrink_walks", "--nocapture"])
+            .env("SHRINK_OUT", out)
+            .current_dir(root())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .expect("run cargo test");
+        assert!(status.success(), "shrink_walks failed to run");
+        let text = std::fs::read_to_string(out).expect("read the records");
+        text.lines()
+            .map(|l| serde_json::from_str(l).expect("a JSON record"))
+            .collect::<Vec<serde_json::Value>>()
+    };
+    let base = run(&dir.join("none.jsonl"));
+    let false_alarms = base
+        .iter()
+        .filter(|r| r["kind"] == "walk" && !r["signature"].is_null())
+        .count();
+    println!(
+        "without mutants: {false_alarms} of {} walks fail\n",
+        base.len()
+    );
+    println!(
+        "| mutant | walks failing | variant | walk | truncated | shrunk (median, min-max) | candidates | trace calls | seconds | other bug rejected | passing neighbour |"
+    );
+    println!("|---|---|---|---|---|---|---|---|---|---|---|");
+    let (mut caught, mut total) = (0, 0);
+    for m in protocol.mutants {
+        if !only.is_empty() && !only.iter().any(|n| n == m.name) {
+            continue;
+        }
+        total += 1;
+        let records = {
+            let _restore = mutate(m);
+            run(&dir.join(format!("{}.jsonl", m.name)))
+        };
+        let walks: Vec<_> = records.iter().filter(|r| r["kind"] == "walk").collect();
+        let failing = walks.iter().filter(|r| !r["signature"].is_null()).count();
+        caught += usize::from(failing > 0);
+        if failing == 0 {
+            println!("| {} | 0 of {} | | | | | | | | | |", m.name, walks.len());
+            continue;
+        }
+        let shrunk: Vec<_> = records.iter().filter(|r| r["kind"] == "shrunk").collect();
+        let mut variants: Vec<String> = vec![];
+        for r in &shrunk {
+            let v = r["variant"].as_str().unwrap_or_default().to_string();
+            if !variants.contains(&v) {
+                variants.push(v);
+            }
+        }
+        for v in variants {
+            let rs: Vec<_> = shrunk
+                .iter()
+                .filter(|r| r["variant"] == v.as_str() && r["error"].is_null())
+                .collect();
+            let errors = shrunk
+                .iter()
+                .filter(|r| r["variant"] == v.as_str() && !r["error"].is_null())
+                .count();
+            let f = |key: &str| median(rs.iter().filter_map(|r| r[key].as_f64()).collect());
+            let s =
+                |key: &str| median(rs.iter().filter_map(|r| r["stats"][key].as_f64()).collect());
+            let lens: Vec<u64> = rs.iter().filter_map(|r| r["length"].as_u64()).collect();
+            let other: u64 = rs
+                .iter()
+                .filter_map(|r| r["stats"]["other_bug"].as_u64())
+                .sum();
+            let pass = rs.iter().filter(|r| !r["pass"].is_null()).count();
+            println!(
+                "| {} | {failing} of {} | {v}{} | {} | {} | {} ({}-{}) | {} | {} | {:.1} | {other} | {pass} of {} |",
+                m.name,
+                walks.len(),
+                if errors > 0 {
+                    format!(" ({errors} errors)")
+                } else {
+                    String::new()
+                },
+                f("walk"),
+                f("truncated"),
+                f("length"),
+                lens.iter().min().unwrap_or(&0),
+                lens.iter().max().unwrap_or(&0),
+                s("candidates"),
+                s("trace_calls"),
+                s("seconds"),
+                rs.len(),
+            );
+        }
+    }
+    println!("\nwalks: {caught} of {total} mutants caught");
+    ExitCode::SUCCESS
+}
+
 fn main() -> ExitCode {
+    if std::env::args().nth(1).as_deref() == Some("shrink") {
+        let (protocol, name) = match std::env::args().nth(2).as_deref() {
+            None | Some("paxos") => (
+                Protocol {
+                    package: "paxos-driver",
+                    mutants: PAXOS_MUTANTS,
+                    tiers: PAXOS_TIERS,
+                },
+                "paxos",
+            ),
+            Some("multipaxos") => (
+                Protocol {
+                    package: "multipaxos-driver",
+                    mutants: MULTIPAXOS_MUTANTS,
+                    tiers: MULTIPAXOS_TIERS,
+                },
+                "multipaxos",
+            ),
+            Some("inbox") => (
+                Protocol {
+                    package: "inbox-driver",
+                    mutants: INBOX_MUTANTS,
+                    tiers: INBOX_TIERS,
+                },
+                "inbox",
+            ),
+            Some("ring") => (
+                Protocol {
+                    package: "ring-driver",
+                    mutants: RING_MUTANTS,
+                    tiers: RING_TIERS,
+                },
+                "ring",
+            ),
+            Some(other) => {
+                eprintln!(
+                    "unknown protocol {other}; usage: cargo xtask shrink [paxos|multipaxos|inbox|ring [MUTANT...]]"
+                );
+                return ExitCode::from(2);
+            }
+        };
+        let only: Vec<String> = std::env::args().skip(3).collect();
+        return shrink(&protocol, name, &only);
+    }
     let protocol = match (
         std::env::args().nth(1).as_deref(),
         std::env::args().nth(2).as_deref(),
@@ -282,8 +558,18 @@ fn main() -> ExitCode {
             mutants: MULTIPAXOS_MUTANTS,
             tiers: MULTIPAXOS_TIERS,
         },
+        (Some("mutants"), Some("inbox")) => Protocol {
+            package: "inbox-driver",
+            mutants: INBOX_MUTANTS,
+            tiers: INBOX_TIERS,
+        },
+        (Some("mutants"), Some("ring")) => Protocol {
+            package: "ring-driver",
+            mutants: RING_MUTANTS,
+            tiers: RING_TIERS,
+        },
         _ => {
-            eprintln!("usage: cargo xtask mutants [paxos|multipaxos [MUTANT...]]");
+            eprintln!("usage: cargo xtask mutants [paxos|multipaxos|inbox|ring [MUTANT...]]");
             return ExitCode::from(2);
         }
     };
