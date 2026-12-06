@@ -11,7 +11,7 @@ use std::process::{Command, Stdio};
 pub mod pin;
 pub mod shrink;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 pub mod refusals;
@@ -55,15 +55,11 @@ pub struct Cover {
 }
 
 /// Runs `spock check` with `args` and `--json` on `spec`. The report is cached under the
-/// system's temporary directory by the binary, the spec's text and the arguments, as seeded
-/// bugs change the implementation and never the model.
+/// system's temporary directory by the binary, the arguments, and the text of every `.spock`
+/// file in the spec's folder (a `use` reads its module from there, RFD0005), as seeded bugs
+/// change the implementation and never the model.
 fn check_json(spec: &Path, args: &[&str]) -> Result<Value, String> {
-    use std::hash::{Hash, Hasher};
-    let text = std::fs::read(spec).map_err(|e| format!("reading {}: {e}", spec.display()))?;
-    let binary = std::fs::metadata(spock()).and_then(|m| m.modified()).ok();
-    let mut h = std::collections::hash_map::DefaultHasher::new();
-    (spock(), binary, &text, args).hash(&mut h);
-    let cache = std::env::temp_dir().join(format!("spock-check-{:016x}.json", h.finish()));
+    let cache = check_cache(spec, args)?;
     if let Ok(cached) = std::fs::read(&cache)
         && let Ok(report) = serde_json::from_slice(&cached)
     {
@@ -84,6 +80,39 @@ fn check_json(spec: &Path, args: &[&str]) -> Result<Value, String> {
     })?;
     let _ = std::fs::write(&cache, &out.stdout);
     Ok(report)
+}
+
+/// Where [`check_json`] caches the report of `spock check ARGS SPEC`.
+fn check_cache(spec: &Path, args: &[&str]) -> Result<PathBuf, String> {
+    use std::hash::{Hash, Hasher};
+    let binary = std::fs::metadata(spock()).and_then(|m| m.modified()).ok();
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (spock(), binary, args).hash(&mut h);
+    for (path, text) in spec_files(spec)? {
+        (path, text).hash(&mut h);
+    }
+    Ok(std::env::temp_dir().join(format!("spock-check-{:016x}.json", h.finish())))
+}
+
+/// The spec and every other `.spock` file beside it, by file name, with their text: what
+/// a check of `spec` may read.
+fn spec_files(spec: &Path) -> Result<std::collections::BTreeMap<String, Vec<u8>>, String> {
+    let mut files = std::collections::BTreeMap::new();
+    let text = std::fs::read(spec).map_err(|e| format!("reading {}: {e}", spec.display()))?;
+    files.insert(String::new(), text);
+    let dir = spec.parent().unwrap_or(Path::new("."));
+    for entry in std::fs::read_dir(dir).map_err(|e| format!("reading {}: {e}", dir.display()))? {
+        let path = entry.map_err(|e| e.to_string())?.path();
+        if path.extension().is_some_and(|e| e == "spock") {
+            let text =
+                std::fs::read(&path).map_err(|e| format!("reading {}: {e}", path.display()))?;
+            files.insert(
+                path.file_name().unwrap().to_string_lossy().into_owned(),
+                text,
+            );
+        }
+    }
+    Ok(files)
 }
 
 /// Runs `spock check --cover actions --json` and keeps each witness's inputs, dropping the
@@ -119,7 +148,10 @@ pub fn cover(spec: &Path, model: &str) -> Result<Cover, String> {
     let mut missed = Vec::new();
     for (key, why) in [
         ("unreachable", "unreachable"),
-        ("unreachable_within_constraints", "unreachable within constraints"),
+        (
+            "unreachable_within_constraints",
+            "unreachable within constraints",
+        ),
         ("budget_exhausted", "not reached within the budget"),
     ] {
         missed.extend(
@@ -184,7 +216,9 @@ fn reached<'a>(report: &'a Value, family: &str, budget: bool) -> Result<Vec<&'a 
             Some("unreachable" | "unreachable_within_constraints" | "undefined") => {}
             Some("budget_exhausted") if budget => {}
             Some("budget_exhausted") => {
-                return Err(format!("a {family} goal was cut off by the search budget: {goal}"));
+                return Err(format!(
+                    "a {family} goal was cut off by the search budget: {goal}"
+                ));
             }
             other => return Err(format!("unknown {family} goal status {other:?}: {goal}")),
         }
@@ -344,7 +378,7 @@ impl fmt::Display for Verdict {
 }
 
 /// What kind of discrepancy a failure is.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Kind {
     /// No behavior of the model matches the observed run at the trigger step.
@@ -393,16 +427,43 @@ impl Failure {
     /// the trigger was a probe or a step isn't part of it: a probe the implementation takes
     /// to a wrong state is the same bug as that step taken, and shrinking may turn one into
     /// the other.
-    pub fn signature(&self) -> String {
-        // A probe taken to a wrong state is a step that diverged, as the signature sees it.
-        let kind = match &self.kind {
-            Kind::WrongEffect => format!("{:?}", Kind::Diverged),
-            k => format!("{k:?}"),
-        };
-        format!(
-            "{kind} {} whys={:?} fields={:?}",
-            self.trigger.action, self.whys, self.fields
-        )
+    pub fn signature(&self) -> Signature {
+        Signature {
+            // A probe taken to a wrong state is a step that diverged, as the signature sees it.
+            kind: match &self.kind {
+                Kind::WrongEffect => Kind::Diverged,
+                k => k.clone(),
+            },
+            action: self.trigger.action.clone(),
+            whys: self.whys.clone(),
+            fields: self.fields.clone(),
+        }
+    }
+}
+
+/// What makes two failures the same bug ([`Failure::signature`]): the kind (a wrong effect
+/// counted as a divergence), the trigger's action, the kinds of `spock trace`'s misses, and the
+/// top-level fields that differ. Never values or positions.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Signature {
+    pub kind: Kind,
+    pub action: String,
+    pub whys: std::collections::BTreeSet<String>,
+    pub fields: std::collections::BTreeSet<String>,
+}
+
+impl Signature {
+    /// The fixed serialization: JSON with the fields in declaration order and the sets
+    /// sorted, so the same signature is the same text, and its hash names the same folder.
+    pub fn key(&self) -> String {
+        serde_json::to_string(self).expect("a signature serializes")
+    }
+}
+
+impl fmt::Display for Signature {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.key())
     }
 }
 
@@ -435,6 +496,16 @@ pub enum Traced {
         line: usize,
         report: String,
     },
+}
+
+impl Traced {
+    /// The line (from 1, the initial state's) a divergence or violation is at.
+    pub fn line(&self) -> Option<usize> {
+        match self {
+            Traced::Matches { .. } => None,
+            Traced::Diverges { line, .. } | Traced::Violated { line, .. } => Some(*line),
+        }
+    }
 }
 
 /// How a test drives an implementation: start it, apply one input (an error is a refusal),
@@ -573,7 +644,14 @@ pub fn replay_probing<T: Target>(
                 if strict {
                     let mut asked = run.clone();
                     asked.step(input, &serde_json::json!({}));
-                    if let Traced::Matches { .. } = trace(spec, model, &asked)? {
+                    let traced = trace(spec, model, &asked)?;
+                    // A line before the probe's: an earlier step is what failed.
+                    if let Some(line) = traced.line()
+                        && line < asked.len()
+                    {
+                        return Ok(Some(judge(&run.inputs(), traced)));
+                    }
+                    if let Traced::Matches { .. } = traced {
                         let detail = format!(
                             "refused {} {} after step {at}, which the model enables",
                             input.action, input.args
@@ -595,7 +673,14 @@ pub fn replay_probing<T: Target>(
             }
             let mut probed = run.clone();
             probed.step(input, &t.observe());
-            match trace(spec, model, &probed)? {
+            let traced = trace(spec, model, &probed)?;
+            // A line before the probe's: an earlier step is what failed, not the probe.
+            if let Some(line) = traced.line()
+                && line < probed.len()
+            {
+                return Ok(Some(judge(&run.inputs(), traced)));
+            }
+            match traced {
                 Traced::Matches { .. } => {}
                 Traced::Diverges {
                     whys,
@@ -816,6 +901,26 @@ pub fn trace(spec: &Path, model: &str, run: &Run) -> Result<Traced, String> {
 }
 
 #[cfg(test)]
+mod check_cache_tests {
+    use super::check_cache;
+
+    #[test]
+    fn editing_a_module_the_spec_uses_misses_the_cache() {
+        let dir = std::env::temp_dir().join(format!("check-cache-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (top, used) = (dir.join("top.spock"), dir.join("used.spock"));
+        std::fs::write(&top, "use used { }\n").unwrap();
+        std::fs::write(&used, "// v1\n").unwrap();
+        let before = check_cache(&top, &["--cover", "actions"]).unwrap();
+        assert_eq!(before, check_cache(&top, &["--cover", "actions"]).unwrap());
+        std::fs::write(&used, "// v2\n").unwrap();
+        let after = check_cache(&top, &["--cover", "actions"]).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_ne!(before, after);
+    }
+}
+
+#[cfg(test)]
 mod goal_status_tests {
     use super::reached;
     use serde_json::json;
@@ -827,7 +932,12 @@ mod goal_status_tests {
 
     #[test]
     fn only_reached_goals_have_witnesses() {
-        let r = report(&["reached", "unreachable", "unreachable_within_constraints", "reached"]);
+        let r = report(&[
+            "reached",
+            "unreachable",
+            "unreachable_within_constraints",
+            "reached",
+        ]);
         assert_eq!(reached(&r, "guards", false).unwrap().len(), 2);
     }
 

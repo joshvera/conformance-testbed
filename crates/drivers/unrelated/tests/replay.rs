@@ -104,7 +104,7 @@ fn generated_code_is_current() {
 }
 
 /// Random walks of `small` (`spock walk`), each replayed strictly; the first failing walks
-/// are shrunk. Run by `cargo xtask shrink unrelated`, configured by `SHRINK_*` (see
+/// are shrunk. Run by `cargo xtask shrink unrelated`, configured by `cargo xtask shrink`'s flags (see
 /// `harness::shrink::Plan::from_env`).
 #[test]
 #[ignore = "slow: cargo xtask shrink runs it"]
@@ -138,21 +138,23 @@ fn pinned_cases_pass() {
     harness::pin::assert_ok(&root, outcomes);
 }
 
-/// Each pin under `$SHRINK_PINS` fails with the signature its read records, and its passing
+/// Each pin under the plan's `pins` fails with the signature its read records, and its passing
 /// input passes: `cargo xtask golden check` runs this under each mutant.
 #[test]
 #[ignore = "cargo xtask golden runs it"]
 fn pinned_cases_show_their_bug() {
     let (init, _) = init();
     let make = || Impl(Unrelated::init(&init).expect("start the implementation"));
-    let root = PathBuf::from(std::env::var("SHRINK_PINS").expect("$SHRINK_PINS"));
+    let root = harness::shrink::Plan::from_env()
+        .pins
+        .expect("a plan with pins (cargo xtask golden)");
     let outcomes = harness::pin::check(&spec(), MODEL, &make, &root, true).expect("spock");
     harness::pin::assert_ok(&root, outcomes);
 }
 
 /// The shortest input the model takes on which the implementation fails, by breadth-first
 /// search over every input of `small`; the ground truth `cargo xtask shrink` scores the
-/// shrunk cases against. Writes one JSON record to `$SHRINK_OUT`.
+/// shrunk cases against. Writes one JSON record to the plan's `out`.
 #[test]
 #[ignore = "slow: cargo xtask shrink runs it"]
 fn shortest_failing() {

@@ -102,7 +102,7 @@ pub fn signature_dir(failure: &Failure) -> String {
         "{}.{}.{}",
         clean(&kind),
         clean(action),
-        &hash(failure.signature().as_bytes())[..8]
+        &hash(failure.signature().key().as_bytes())[..8]
     )
 }
 
@@ -298,8 +298,8 @@ pub struct Pinned {
 
 impl Pinned {
     /// The signature the read records.
-    pub fn signature(&self) -> Option<&str> {
-        self.read["signature"].as_str()
+    pub fn signature(&self) -> Option<crate::Signature> {
+        serde_json::from_value(self.read["signature"].clone()).ok()
     }
 
     /// The passing input as a case: the same trigger kind as the failing one.
@@ -413,7 +413,7 @@ pub fn check<T: Target>(
             }
             match (replay(spec, model, make, strict, &pin.case)?, bug) {
                 (Verdict::Pass, false) => {}
-                (Verdict::Fail(f), true) if Some(f.signature().as_str()) == pin.signature() => {}
+                (Verdict::Fail(f), true) if Some(f.signature()) == pin.signature() => {}
                 (v, _) => return Err(format!("case: {v}")),
             }
             if let Some(pass) = pin.pass_case()
@@ -475,6 +475,7 @@ mod tests {
             },
             pass: Some(vec![input("State::admit", 2), input("State::poll", 3)]),
             stats: Default::default(),
+            slipped: vec![],
         }
     }
 
@@ -524,7 +525,7 @@ mod tests {
         assert_eq!(pins[0].case, s.case);
         assert_eq!(pins[0].pass, s.pass);
         assert_eq!(pins[0].read["found"]["seed"], 1);
-        assert_eq!(pins[0].signature(), Some(s.failure.signature().as_str()));
+        assert_eq!(pins[0].signature(), Some(s.failure.signature()));
         // A probe case of the same inputs is another case.
         let mut p = s.clone();
         p.case.probe = true;

@@ -1,0 +1,25 @@
+// A counter, to test how the harness blames a failure.
+
+struct State {
+    x: 0..5,
+}
+
+impl State {
+    action init() -> State {
+        State { x: 0 }
+    }
+
+    action inc(self) -> State {
+        require self.x < 4;
+        Self { ..self, x: self.x + 1 }
+    }
+
+    action next(self) -> State {
+        self.inc()
+    }
+}
+
+model m {
+    init = State::init;
+    next = State::next;
+}
