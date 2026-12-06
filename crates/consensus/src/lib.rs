@@ -2,6 +2,7 @@
 //! sockets, clocks or threads, so a test driver can deliver exactly the messages a model's
 //! behavior names.
 
+pub mod abp;
 pub mod circbuf;
 pub mod inbox;
 pub mod lossy;

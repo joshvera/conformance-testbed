@@ -117,10 +117,11 @@ pub enum Protocol {
     Inbox,
     Memref,
     Unrelated,
+    Abp,
 }
 
 impl Protocol {
-    pub const ALL: [Protocol; 8] = [
+    pub const ALL: [Protocol; 9] = [
         Protocol::Paxos,
         Protocol::Multipaxos,
         Protocol::Raft,
@@ -129,6 +130,7 @@ impl Protocol {
         Protocol::Inbox,
         Protocol::Memref,
         Protocol::Unrelated,
+        Protocol::Abp,
     ];
 }
 
@@ -151,6 +153,7 @@ impl Protocol {
             Protocol::Inbox => "inbox",
             Protocol::Memref => "memref",
             Protocol::Unrelated => "unrelated",
+            Protocol::Abp => "abp",
         }
     }
 
@@ -175,6 +178,7 @@ impl Protocol {
             Protocol::Inbox => ("crates/consensus/src/inbox.rs", "consensus"),
             Protocol::Memref => ("crates/consensus/src/memref.rs", "consensus"),
             Protocol::Unrelated => ("crates/consensus/src/unrelated.rs", "consensus"),
+            Protocol::Abp => ("crates/consensus/src/abp.rs", "consensus"),
         }
     }
 
@@ -189,6 +193,7 @@ impl Protocol {
             Protocol::Inbox => "inbox-driver",
             Protocol::Memref => "memref-driver",
             Protocol::Unrelated => "unrelated-driver",
+            Protocol::Abp => "abp-driver",
         }
     }
 }
@@ -265,7 +270,7 @@ fn seeded(p: Protocol) -> &'static [Seeded] {
         Protocol::Circbuf => crate::CIRCBUF_MUTANTS,
         Protocol::Memref => crate::MEMREF_MUTANTS,
         Protocol::Unrelated => crate::UNRELATED_MUTANTS,
-        Protocol::Raft => &[],
+        Protocol::Raft | Protocol::Abp => &[],
     }
 }
 

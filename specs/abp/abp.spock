@@ -1,0 +1,97 @@
+// The alternating bit protocol (Lamport, Specifying Systems; tlaplus/Examples
+// AlternatingBit.tla), lifted for testing: which message a lossy queue drops is an argument,
+// and each queue holds at most MAX_Q messages, so a send into a full queue is refused. A
+// sender and a receiver tell new values from resent ones by a bit that alternates.
+//
+// A test reads, after every step, both queues and both ends' bits and values.
+
+const MAX_Q: Int;
+
+type Bit = 0..=1;
+type Data = 0..=1;
+type Slot = 0..=1;
+
+struct Msg {
+    bit: Int,
+    d: Int,
+}
+
+struct State {
+    msg_q: Seq<Msg>,
+    ack_q: Seq<Int>,
+    // The sender's bit and the last acknowledgement it took; the receiver's bit.
+    s_bit: Int,
+    s_ack: Int,
+    r_bit: Int,
+    // The value last sent, and last received.
+    sent: Int,
+    rcvd: Int,
+}
+
+impl State {
+    action init() -> State {
+        State { msg_q: [], ack_q: [], s_bit: 0, s_ack: 0, r_bit: 0, sent: 0, rcvd: 0 }
+    }
+
+    // The sender takes a new value once its last one is acknowledged.
+    action snd_new_value(self, d: Data) -> State {
+        require self.s_ack == self.s_bit;
+        require self.msg_q.len() < MAX_Q;
+        let s_bit = 1 - self.s_bit;
+        Self { ..self, sent: d, s_bit, msg_q: self.msg_q.push(Msg { bit: s_bit, d }) }
+    }
+
+    action re_snd_msg(self) -> State {
+        require self.s_ack != self.s_bit;
+        require self.msg_q.len() < MAX_Q;
+        Self { ..self, msg_q: self.msg_q.push(Msg { bit: self.s_bit, d: self.sent }) }
+    }
+
+    action rcv_msg(self) -> State {
+        require !self.msg_q.is_empty();
+        let m = self.msg_q.head();
+        Self { ..self, msg_q: self.msg_q.tail(), r_bit: m.bit, rcvd: m.d }
+    }
+
+    action snd_ack(self) -> State {
+        require self.ack_q.len() < MAX_Q;
+        Self { ..self, ack_q: self.ack_q.push(self.r_bit) }
+    }
+
+    action rcv_ack(self) -> State {
+        require !self.ack_q.is_empty();
+        Self { ..self, ack_q: self.ack_q.tail(), s_ack: self.ack_q.head() }
+    }
+
+    action lose_msg(self, i: Slot) -> State {
+        require i < self.msg_q.len();
+        let q = self.msg_q;
+        Self { ..self, msg_q: q.slice(0, i) ++ q.slice(i + 1, q.len()) }
+    }
+
+    action lose_ack(self, i: Slot) -> State {
+        require i < self.ack_q.len();
+        let q = self.ack_q;
+        Self { ..self, ack_q: q.slice(0, i) ++ q.slice(i + 1, q.len()) }
+    }
+
+    action next(self) -> State {
+        any {
+            any d: Data { self.snd_new_value(d) },
+            self.re_snd_msg(),
+            self.rcv_msg(),
+            self.snd_ack(),
+            self.rcv_ack(),
+            any i: Slot { self.lose_msg(i) },
+            any i: Slot { self.lose_ack(i) },
+        }
+    }
+
+}
+
+model small {
+    const MAX_Q = 2;
+    init = State::init;
+    next = State::next;
+    invariants = [];
+}
