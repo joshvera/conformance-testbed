@@ -140,10 +140,7 @@ impl Variant {
         if names.trim() == "all" {
             return Variant::ALL.to_vec();
         }
-        names
-            .split(',')
-            .filter_map(|n| Variant::parse(n.trim()))
-            .collect()
+        names.split(',').filter_map(|n| Variant::parse(n.trim())).collect()
     }
 
     /// The shrinker a test uses unless told otherwise: `jump` reaches the shortest case
@@ -1052,9 +1049,6 @@ mod variant_tests {
     fn jump_is_the_default_and_all_names_every_variant() {
         assert_eq!(Variant::DEFAULT, Variant::Jump);
         assert_eq!(Variant::parse_list("all"), Variant::ALL.to_vec());
-        assert_eq!(
-            Variant::parse_list("delete, best"),
-            vec![Variant::Delete, Variant::Best]
-        );
+        assert_eq!(Variant::parse_list("delete, best"), vec![Variant::Delete, Variant::Best]);
     }
 }
