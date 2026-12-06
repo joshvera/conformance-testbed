@@ -241,7 +241,69 @@ fn replay(package: &str, test: &str) -> (bool, String) {
     (out.status.success(), caught_by.join(", "))
 }
 
+/// `cargo xtask runs [paxos|multipaxos] DIR [TEST]`: replays one tier (default the generated
+/// guards) against the implementation and against each mutant, keeping every observed run
+/// under `DIR/correct` and `DIR/<mutant>` (the harness's `$HARNESS_RUNS`), for
+/// `scripts/hit_rate.py` to ask `spock trace --cover guards` where each run went.
+fn runs(protocol: &Protocol, dir: &Path, test: &str) -> ExitCode {
+    let keep = |name: &str| {
+        let out = dir.join(name);
+        let _ = std::fs::remove_dir_all(&out);
+        let status = Command::new(env!("CARGO"))
+            .args(["test", "--quiet", "-p", protocol.package, "--test", "replay"])
+            .args(["--", "--exact", test])
+            .env("HARNESS_RUNS", &out)
+            .current_dir(root())
+            .output()
+            .expect("run cargo test");
+        eprintln!("{name}: {}", if status.status.success() { "pass" } else { "fail" });
+    };
+    keep("correct");
+    for m in protocol.mutants {
+        let path = root().join(m.file);
+        let original = std::fs::read_to_string(&path).expect("read the file to mutate");
+        let _restore = Restore {
+            path: path.clone(),
+            original: original.clone(),
+        };
+        std::fs::write(&path, original.replace(m.from, m.to)).expect("write the mutant");
+        keep(m.name);
+    }
+    ExitCode::SUCCESS
+}
+
 fn main() -> ExitCode {
+    if std::env::args().nth(1).as_deref() == Some("runs") {
+        let args: Vec<String> = std::env::args().skip(2).collect();
+        let (protocol, rest) = match args.first().map(String::as_str) {
+            Some("multipaxos") => (
+                Protocol {
+                    package: "multipaxos-driver",
+                    mutants: MULTIPAXOS_MUTANTS,
+                    tiers: MULTIPAXOS_TIERS,
+                },
+                &args[1..],
+            ),
+            Some("paxos") => (
+                Protocol {
+                    package: "paxos-driver",
+                    mutants: PAXOS_MUTANTS,
+                    tiers: PAXOS_TIERS,
+                },
+                &args[1..],
+            ),
+            _ => {
+                eprintln!("usage: cargo xtask runs paxos|multipaxos DIR [TEST]");
+                return ExitCode::from(2);
+            }
+        };
+        let Some(dir) = rest.first() else {
+            eprintln!("usage: cargo xtask runs paxos|multipaxos DIR [TEST]");
+            return ExitCode::from(2);
+        };
+        let test = rest.get(1).map_or("every_guard_witness_conforms", String::as_str);
+        return runs(&protocol, Path::new(dir), test);
+    }
     let protocol = match (
         std::env::args().nth(1).as_deref(),
         std::env::args().nth(2).as_deref(),

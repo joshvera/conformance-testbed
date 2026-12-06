@@ -96,3 +96,15 @@ temporary directory by binary, spec and arguments.
 - `crates/drivers/paxos`: the Paxos driver and its replay tests.
 - `specs/multipaxos/`, `crates/drivers/multipaxos`: the same for Multi-Paxos.
 - `crates/xtask`: `cargo xtask mutants`.
+
+## Did a replay get where its case was pinned?
+
+`spock trace --cover guards` (fork branch `trace-goals`) also reports where each guard goal
+held in the run it checks. `cargo xtask runs multipaxos DIR` keeps every guard-tier run for the
+implementation and each mutant (the harness writes them when `$HARNESS_RUNS` is set), and
+`scripts/hit_rate.py specs/multipaxos/multipaxos.spock small short_circuit DIR/*` says, per
+run set, how many guard cases held their own goal after their last line. On Multi-Paxos: 22 of
+22 for the implementation and 10 mutants, 19 of 22 for the two mutants whose failing cases
+stop early. The mutants no guard case catches reach every goal; their bugs are in what a step
+writes. Pass the form `spock check --cover guards` reports (Multi-Paxos falls back to
+`short_circuit`); checked as unique-cause goals, the same runs reach only 11 of 22.

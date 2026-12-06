@@ -238,13 +238,61 @@ pub trait Target: Clone {
 pub fn replay<T: Target>(
     spec: &Path,
     model: &str,
-    mut target: T,
+    target: T,
     witness: &Witness,
     probes: &[Input],
     strict: bool,
     seen: &mut std::collections::HashSet<String>,
 ) -> Result<Verdict, String> {
     let mut run = Run::new(&target.observe());
+    let verdict = replay_into(spec, model, target, witness, probes, strict, seen, &mut run);
+    if let Ok(verdict) = &verdict {
+        keep_run(witness, &run, verdict);
+    }
+    verdict
+}
+
+/// With `$HARNESS_RUNS` set to a directory, writes each replay's observed run there as
+/// `NNN.jsonl` (what `spock trace` checked, the probes' runs left out), and one line per
+/// replay to `index.jsonl`: the witness's name, its probe, and the verdict. `spock trace
+/// --cover guards` then says whether each run got where its witness was pinned to go.
+fn keep_run(witness: &Witness, run: &Run, verdict: &Verdict) {
+    let Some(dir) = std::env::var_os("HARNESS_RUNS") else { return };
+    let dir = std::path::PathBuf::from(dir);
+    let _ = std::fs::create_dir_all(&dir);
+    let index = dir.join("index.jsonl");
+    let n = std::fs::read_to_string(&index).map_or(0, |t| t.lines().count());
+    let file = format!("{n:03}.jsonl");
+    let _ = std::fs::write(dir.join(&file), run.jsonl());
+    let probe = witness
+        .probe
+        .as_ref()
+        .map(|p| serde_json::json!({ "action": p.action, "args": p.args }));
+    let line = serde_json::json!({
+        "run": file,
+        "witness": witness.action,
+        "steps": witness.inputs.len(),
+        "observed": run.lines.len() - 1,
+        "probe": probe,
+        "verdict": verdict.to_string(),
+    });
+    use std::io::Write as _;
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&index) {
+        let _ = writeln!(f, "{line}");
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn replay_into<T: Target>(
+    spec: &Path,
+    model: &str,
+    mut target: T,
+    witness: &Witness,
+    probes: &[Input],
+    strict: bool,
+    seen: &mut std::collections::HashSet<String>,
+    run: &mut Run,
+) -> Result<Verdict, String> {
     let mut probe = |target: &T, run: &Run, probes: &[Input]| -> Result<Option<Verdict>, String> {
         for input in probes {
             let key = format!("{}|{}|{}", target.observe(), input.action, input.args);
