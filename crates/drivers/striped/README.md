@@ -1,0 +1,50 @@
+# striped-driver: F0006 stage 1
+
+This crate asks whether F0004 as specified, or a stress test with invariant assertions,
+already catches the bug class that spock's F0006 targets. F0006 is the idea of running
+guard cases in lanes on separate keys. The design and rule are in `PREREG.md`, committed
+before any class bug existed (0850045). The bugs were committed separately, as their author
+wrote them (the next commit).
+
+    cargo build --release -p striped-driver
+    SPOCK_BIN=path/to/spock target/release/f0006 /tmp/f6 100 1
+
+`spock` must be built from spock's `claude/rfd0019-prototype` branch.
+
+## Result: F0006 closes
+
+At `k = 4`, out of 100 seeds per rerun:
+
+| bug | kind | walks + probes (F0004) | stress + assertions |
+|---|---|---|---|
+| stale_row | shared stripe state | 71, 72 | 98, 99 |
+| total_guard | guard reading stripe-wide state | 14, 19 | 100, 100 |
+| held_leak | guard-only leak | 5, 6 | 90, 89 |
+| lost_update | control | 60, 58 | 94, 99 |
+| overdraft | control | 38, 39 | 52, 55 |
+| none (correct store) | gate | 0, 0 | 0, 0 |
+
+Both oracles passed the gate: neither failed a run on the correct store, at `k` = 2 or 4.
+
+The rule closes F0006 when every class bug is caught in at least 50 of 100 seeds at
+`k = 4`, in both reruns, by either oracle. Every class bug cleared that bar: `stale_row` by
+both oracles, the other two by the stress test alone. `k = 2` and the failure kinds are in
+`results/rerun{1,2}.md`, and per-run rows are in `results/rerun{1,2}.json.gz`.
+
+## What it says beyond the rule
+
+- **The stress test wins by asserting on state the model doesn't have.** It checks the
+  stripe totals, the reservations and the ledger. `total_guard` is caught because another
+  thread's check sees a stripe total that disagrees with its balances mid-operation, not
+  because a wrong decision was seen. `held_leak` is caught by the check that no
+  reservation is left once nothing is in flight. F0004 sees only the model's state, so it
+  catches these two only when a wrong decision leaves a visible mark:
+  - `total_guard`: an account over the cap, seen on a lane line or a taken probe.
+  - `held_leak`: a probe refused that the model enables (`refused_enabled`, 5 and 6 of 100).
+- **F0004 is weakest on guard-only bugs.** This matches the bank store, where probes caught
+  `leaked_hold` in 14 of 123 runs where it showed. It is cheap to add and catches what no
+  model-only oracle sees, but rarely.
+- **Limits.** The bugs' author was another agent of the same model, given only `store.rs`.
+  It never saw the assertions or the harness. The assertions were written by the store's
+  author, who knew the class, though not the bugs. The bank's torn transfer and leaked
+  hold were not ported as controls.
