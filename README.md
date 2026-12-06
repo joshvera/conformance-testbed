@@ -55,14 +55,37 @@ of it in `spock trace` subprocesses.
 `crates/drivers/paxos/src/generated.rs` is `spock types --lang rust` output, checked in;
 a test fails when it is stale.
 
+## Multi-Paxos
+
+`specs/multipaxos/` lifts Spock's port of tlaplus/Examples' MultiPaxos-SMR (3 replicas, one
+write and one read, ballots 1-2; 1.5M states) so each replica's step names the message it
+handles. `crates/consensus/src/multipaxos.rs` is a sans-IO replica; `cargo xtask mutants
+multipaxos` seeds 12 bugs. No hand-written searches here: only what `--cover` generates.
+
+| Tests | Caught |
+|---|---|
+| A shortest behavior per action (`--cover actions`) | 1 of 12 |
+| + one search per guard (`--cover guards`), trying the input it disables | 7 of 12 |
+| + strict | 7 of 12 |
+| + every input tried after every step, strict | 9 of 12 |
+
+Unlike Paxos, guards aren't enough here. The bugs the guard searches miss are in what a
+step writes (a new leader re-proposing the lowest-ballot vote, an empty slot a reply voted
+in left empty, accepting slots left accepting under a new ballot) or deep refusals (a
+follower refusing slot 2's commit notice). Missed by every tier: `peak-lowest-vote` and
+`refuse-later-notice`, whose states no generated behavior reaches, and
+`lead-known-ballot`, which the driver makes unobservable (a known ballot always has a
+prepare, so the driver refuses it as taken).
+
 ## Running
 
-Needs a `spock` built from the `types-rust` branch of
-[joshvera/spock](https://github.com/joshvera/spock) (which carries `--cover actions` and
-`types --lang rust`), on the `PATH` or as `$SPOCK_BIN`:
+Needs a `spock` built from the `test-generation` branch of
+[joshvera/spock](https://github.com/joshvera/spock) (`--cover actions|guards|conditions`,
+`types --lang rust`), on the `PATH` or as `$SPOCK_BIN`. Reports are cached in the system's
+temporary directory by binary, spec and arguments.
 
     SPOCK_BIN=../spock/target/release/spock cargo test
-    SPOCK_BIN=../spock/target/release/spock cargo xtask mutants
+    SPOCK_BIN=../spock/target/release/spock cargo xtask mutants [paxos|multipaxos [MUTANT...]]
 
 ## Layout
 
@@ -71,4 +94,5 @@ Needs a `spock` built from the `types-rust` branch of
 - `crates/consensus`: sans-IO protocols.
 - `crates/harness`: runs the checker, records observed runs, checks them.
 - `crates/drivers/paxos`: the Paxos driver and its replay tests.
+- `specs/multipaxos/`, `crates/drivers/multipaxos`: the same for Multi-Paxos.
 - `crates/xtask`: `cargo xtask mutants`.

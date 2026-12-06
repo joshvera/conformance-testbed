@@ -45,11 +45,25 @@ pub struct Cover {
     pub unreachable: Vec<String>,
 }
 
-/// Runs `spock check --cover actions --json` and keeps each witness's inputs, dropping the
-/// states the model predicts.
-pub fn cover(spec: &Path, model: &str) -> Result<Cover, String> {
+/// Runs `spock check` with `args` and `--json` on `spec`. The report is cached under the
+/// system's temporary directory by the binary, the spec's text and the arguments, as seeded
+/// bugs change the implementation and never the model.
+fn check_json(spec: &Path, args: &[&str]) -> Result<Value, String> {
+    use std::hash::{Hash, Hasher};
+    let text = std::fs::read(spec).map_err(|e| format!("reading {}: {e}", spec.display()))?;
+    let binary = std::fs::metadata(spock()).and_then(|m| m.modified()).ok();
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (spock(), binary, &text, args).hash(&mut h);
+    let cache = std::env::temp_dir().join(format!("spock-check-{:016x}.json", h.finish()));
+    if let Ok(cached) = std::fs::read(&cache)
+        && let Ok(report) = serde_json::from_slice(&cached)
+    {
+        return Ok(report);
+    }
     let out = Command::new(spock())
-        .args(["check", "--cover", "actions", "--json", "--model", model])
+        .arg("check")
+        .args(args)
+        .arg("--json")
         .arg(spec)
         .output()
         .map_err(|e| format!("running {}: {e}", spock().display()))?;
@@ -59,6 +73,14 @@ pub fn cover(spec: &Path, model: &str) -> Result<Cover, String> {
             String::from_utf8_lossy(&out.stderr)
         )
     })?;
+    let _ = std::fs::write(&cache, &out.stdout);
+    Ok(report)
+}
+
+/// Runs `spock check --cover actions --json` and keeps each witness's inputs, dropping the
+/// states the model predicts.
+pub fn cover(spec: &Path, model: &str) -> Result<Cover, String> {
+    let report = check_json(spec, &["--cover", "actions", "--model", model])?;
     let coverage = report
         .get("coverage")
         .ok_or_else(|| format!("no coverage in {report}"))?;
@@ -100,17 +122,7 @@ pub fn cover(spec: &Path, model: &str) -> Result<Cover, String> {
 /// Runs a seek model (one whose invariant is a trap, a coverage goal) and keeps the inputs
 /// of its counterexample: a shortest behavior reaching the goal.
 pub fn seek(spec: &Path, model: &str) -> Result<Witness, String> {
-    let out = Command::new(spock())
-        .args(["check", "--json", "--model", model])
-        .arg(spec)
-        .output()
-        .map_err(|e| format!("running {}: {e}", spock().display()))?;
-    let report: Value = serde_json::from_slice(&out.stdout).map_err(|e| {
-        format!(
-            "spock check printed no JSON ({e}): {}",
-            String::from_utf8_lossy(&out.stderr)
-        )
-    })?;
+    let report = check_json(spec, &["--model", model])?;
     let trace = report["trace"]
         .as_array()
         .ok_or_else(|| format!("{model} reached no goal: {}", report["outcome"]))?;
@@ -130,37 +142,31 @@ pub fn seek(spec: &Path, model: &str) -> Result<Witness, String> {
     })
 }
 
-/// Runs `spock check --cover requires --json`: for each guard of an action `next` calls, a
+/// Runs `spock check --cover guards --json`: for each guard of an action `next` calls, a
 /// behavior to a state where that guard alone is false, and the input it then disables.
 /// Guards no call of `next` can make false alone are left out.
 pub fn guards(spec: &Path, model: &str) -> Result<Vec<Witness>, String> {
-    let out = Command::new(spock())
-        .args(["check", "--cover", "requires", "--json", "--model", model])
-        .arg(spec)
-        .output()
-        .map_err(|e| format!("running {}: {e}", spock().display()))?;
-    let report: Value = serde_json::from_slice(&out.stdout).map_err(|e| {
-        format!(
-            "spock check printed no JSON ({e}): {}",
-            String::from_utf8_lossy(&out.stderr)
-        )
-    })?;
+    let report = check_json(spec, &["--cover", "guards", "--model", model])?;
     let input = |step: &Value| {
         Some(Input {
             action: step["action"].as_str()?.to_string(),
             args: step["args"].clone(),
         })
     };
-    Ok(report["coverage"]["requires"]
+    Ok(report["coverage"]["guards"]
         .as_array()
-        .ok_or_else(|| format!("no coverage.requires in {report}"))?
+        .ok_or_else(|| format!("no coverage.guards in {report}"))?
         .iter()
-        .filter(|g| g["unreachable"] != Value::Bool(true))
+        .filter(|g| g["outcome"] == "reached")
         .map(|g| Witness {
             action: format!(
-                "{}#{}",
+                "{}#{}{}",
                 g["action"].as_str().unwrap_or_default(),
-                g["require"]
+                g["require"],
+                g["part"]
+                    .as_u64()
+                    .map(|p| format!(".{p}"))
+                    .unwrap_or_default()
             ),
             inputs: g["trace"]
                 .as_array()
