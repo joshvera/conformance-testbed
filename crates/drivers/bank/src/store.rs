@@ -99,6 +99,11 @@ impl Store {
         }
     }
 
+    /// How many operations have taken effect.
+    pub fn applied(&self) -> u64 {
+        self.tickets.load(Ordering::SeqCst) - 1
+    }
+
     pub fn manifested(&self) -> bool {
         self.manifested.load(Ordering::SeqCst)
     }

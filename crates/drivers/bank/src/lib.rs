@@ -142,7 +142,17 @@ pub enum DriverBug {
     /// The lane's own count goes up before the step returns (as a driver that returns
     /// `Took` before the system applies would).
     EarlyCount,
+    /// Deposits go to an applier thread that applies them 2 ms later, and the step returns
+    /// `Took` (showing nothing) as soon as the deposit is handed over: a system that
+    /// acknowledges before applying, driven as if the ack meant applied.
+    AckBeforeApply,
+    /// The same applier thread, with the step waiting until the deposit is applied: the
+    /// contract kept for that system (the control for `AckBeforeApply`).
+    ApplierWaits,
 }
+
+/// How long the applier thread waits before applying a deposit.
+const APPLIER_DELAY: Duration = Duration::from_millis(2);
 
 impl DriverBug {
     pub fn name(self) -> &'static str {
@@ -150,6 +160,8 @@ impl DriverBug {
             DriverBug::None => "none",
             DriverBug::LateClock => "late_clock",
             DriverBug::EarlyCount => "early_count",
+            DriverBug::AckBeforeApply => "ack_before_apply",
+            DriverBug::ApplierWaits => "applier_waits",
         }
     }
 }
@@ -169,6 +181,85 @@ pub struct Case {
     /// Whether the last input is given after the barrier. A workload of random inputs has
     /// no last input: every input is a lane's.
     pub has_last: bool,
+    /// A held schedule: what the lane waits for before the case's first input, and its
+    /// delays for this case's inputs instead of random ones.
+    pub hold: Option<Held>,
+}
+
+/// A forced overlap (RFD0019, Which errors are safe: "hold one input ... until the other
+/// returns").
+#[derive(Clone, Copy, Debug)]
+pub struct Held {
+    pub wait: Wait,
+    pub timing: Timing,
+    /// A pause between the driver's count or ack and the store getting the input.
+    pub pre: Duration,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub enum Wait {
+    None,
+    /// Until lane `.0`'s return count is at least `.1`.
+    Count(usize, u64),
+    /// Until at least this many operations have taken effect in the store.
+    Applied(u64),
+}
+
+/// The held-overlap workloads: lane 1 deposits 2 into A, lane 2 audits once lane 1's count
+/// says it returned (`held_return`), or once the deposit took effect while lane 1 is slow
+/// to return (`held_apply`). A correct driver passes both; each driver bug makes a wrong
+/// edge in one of them, and the audit's balances contradict it.
+pub fn held(kind: &str) -> Vec<Vec<Case>> {
+    let slow = Duration::from_millis(2);
+    let (first, wait) = match kind {
+        "held_return" => (
+            Held {
+                wait: Wait::None,
+                timing: Timing::NONE,
+                pre: slow,
+            },
+            Wait::Count(0, 1),
+        ),
+        _ => (
+            Held {
+                wait: Wait::None,
+                timing: Timing {
+                    post: slow,
+                    ..Timing::NONE
+                },
+                pre: Duration::ZERO,
+            },
+            Wait::Applied(1),
+        ),
+    };
+    let case = |id: &str, action: Action, hold: Held| Case {
+        id: id.into(),
+        inputs: vec![Input {
+            action,
+            expect: "taken".into(),
+        }],
+        has_last: false,
+        hold: Some(hold),
+    };
+    vec![
+        vec![case(
+            "deposit",
+            Action::Deposit {
+                a: Account::A,
+                n: 2,
+            },
+            first,
+        )],
+        vec![case(
+            "audit",
+            Action::Audit,
+            Held {
+                wait,
+                timing: Timing::NONE,
+                pre: Duration::ZERO,
+            },
+        )],
+    ]
 }
 
 impl Case {
@@ -208,6 +299,7 @@ pub fn read_cases(dir: &Path) -> Result<Vec<Case>, String> {
             id: case["goal"].as_str().unwrap_or("").to_string(),
             inputs,
             has_last: true,
+            hold: None,
         });
     }
     Ok(out)
@@ -253,6 +345,7 @@ pub fn random_cases(lanes: usize, m: usize, rng: &mut Rng) -> Vec<Case> {
                 })
                 .collect(),
             has_last: false,
+            hold: None,
         })
         .collect()
 }
@@ -372,22 +465,35 @@ pub fn run(
                     let mut lines = vec![json!({"state": {}}).to_string()];
                     let mut recs = Vec::new();
                     let mut inputs = Vec::new();
+                    let mut appliers = Vec::new();
                     // Each case, and whether all of its prefix was taken.
                     let mut whole = Vec::new();
                     let d = setup.delays;
                     for case in cases {
                         let mut ok = true;
+                        if let Some(h) = case.hold {
+                            loop {
+                                let ready = match h.wait {
+                                    Wait::None => true,
+                                    Wait::Count(lane, n) => counts.lock().unwrap()[lane] >= n,
+                                    Wait::Applied(n) => rig.store.applied() >= n,
+                                };
+                                if ready {
+                                    break;
+                                }
+                                std::thread::sleep(Duration::from_micros(20));
+                            }
+                        }
                         for (i, input) in case.prefix().iter().enumerate() {
                             if !ok {
                                 break;
                             }
-                            TIMING.with(|t| {
-                                t.set(Timing {
-                                    hold: Duration::from_micros(rng.below(d.hold_us + 1)),
-                                    post: Duration::from_micros(rng.below(d.post_us + 1)),
-                                    window: Duration::from_micros(d.window_us),
-                                })
-                            });
+                            let timing = Timing {
+                                hold: Duration::from_micros(rng.below(d.hold_us + 1)),
+                                post: Duration::from_micros(rng.below(d.post_us + 1)),
+                                window: Duration::from_micros(d.window_us),
+                            };
+                            TIMING.with(|t| t.set(case.hold.map_or(timing, |h| h.timing)));
                             let read = |counts: &Mutex<Vec<u64>>| counts.lock().unwrap().clone();
                             let mut clock = if setup.driver == DriverBug::LateClock {
                                 None
@@ -397,7 +503,32 @@ pub fn run(
                             if setup.driver == DriverBug::EarlyCount {
                                 counts.lock().unwrap()[l] += 1;
                             }
-                            let stepped = dispatch_lanes(rig, &input.action).expect("no driver error");
+                            if let Some(h) = case.hold {
+                                std::thread::sleep(h.pre);
+                            }
+                            let mut pending = None;
+                            let stepped = match (&input.action, setup.driver) {
+                                (
+                                    Action::Deposit { a, n },
+                                    DriverBug::AckBeforeApply | DriverBug::ApplierWaits,
+                                ) => {
+                                    let (store, a, n, t) = (rig.store.clone(), index(a), *n, Rig::timing());
+                                    let applier = std::thread::spawn(move || {
+                                        std::thread::sleep(APPLIER_DELAY);
+                                        store.deposit(a, n, t)
+                                    });
+                                    if setup.driver == DriverBug::AckBeforeApply {
+                                        pending = Some(applier);
+                                        Stepped::Took(Shown::default())
+                                    } else {
+                                        let account = ACCOUNTS[a].clone();
+                                        Rig::took(applier.join().unwrap(), |v| {
+                                            Shown::default().bal_at(&account, &v)
+                                        })
+                                    }
+                                }
+                                _ => dispatch_lanes(rig, &input.action).expect("no driver error"),
+                            };
                             if clock.is_none() {
                                 clock = Some(read(counts));
                             }
@@ -413,6 +544,9 @@ pub fn run(
                             let mut line = None;
                             if let Stepped::Took(shown) = &stepped {
                                 let ticket = TICKET.with(|t| t.get());
+                                if let Some(applier) = pending.take() {
+                                    appliers.push((recs.len(), applier));
+                                }
                                 let clk: serde_json::Map<String, Value> = clock
                                     .iter()
                                     .enumerate()
@@ -441,6 +575,15 @@ pub fn run(
                         }
                         whole.push((case.id.clone(), ok));
                     }
+                    // Deposits acked early take effect here, before the barrier; one the
+                    // store refused has no place in the true order.
+                    for (i, applier) in appliers {
+                        let rec: &mut LineRec = &mut recs[i];
+                        rec.ticket = match applier.join().unwrap() {
+                            Done::Took(_, ticket) => ticket,
+                            Done::Refused(_) => 0,
+                        };
+                    }
                     (lines, recs, inputs, whole)
                 })
             })
@@ -458,7 +601,7 @@ pub fn run(
             }
             edges += 1;
             for y in recs.iter().filter(|y| y.lane == b && y.own <= x.clock[b]) {
-                if y.ticket > x.ticket {
+                if y.ticket > x.ticket && x.ticket != 0 {
                     wrong += 1;
                 }
             }

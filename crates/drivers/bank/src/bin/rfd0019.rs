@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use bank_driver::store::Bug;
-use bank_driver::{Case, Delays, DriverBug, Rng, Setup, random_cases, read_cases, run};
+use bank_driver::{Case, Delays, DriverBug, Rng, Setup, held, random_cases, read_cases, run};
 use serde_json::{Value, json};
 
 const MODEL: &str = "two_accounts";
@@ -64,9 +64,13 @@ fn main() {
         Bug::ALL.iter().map(|b| (*b, DriverBug::None)).collect();
     setups.push((Bug::None, DriverBug::LateClock));
     setups.push((Bug::None, DriverBug::EarlyCount));
+    setups.push((Bug::None, DriverBug::AckBeforeApply));
+    setups.push((Bug::None, DriverBug::ApplierWaits));
 
     // (workload, k, bug, driver bug) -> cell
     let mut table: BTreeMap<(String, String, &str, &str), Cell> = BTreeMap::new();
+    // (case, k) -> (as expected, runs), correct store and driver.
+    let mut per_case: BTreeMap<(String, String), (usize, usize)> = BTreeMap::new();
     for seed in 1..=seeds {
         for &(bug, driver) in &setups {
             let setup = Setup {
@@ -102,6 +106,11 @@ fn main() {
                     .collect();
                 plans.push(("random".into(), k.to_string(), vec![lanes]));
             }
+            if bug == Bug::None {
+                for kind in ["held_return", "held_apply"] {
+                    plans.push((kind.into(), "2".into(), vec![held(kind)]));
+                }
+            }
             for (workload, k, runs) in plans {
                 let cell = table
                     .entry((workload.clone(), k.clone(), bug.name(), driver.name()))
@@ -123,8 +132,13 @@ fn main() {
                     cell.wrong += r.wrong_edges;
                     cell.seconds += r.seconds;
                     cell.most = cell.most.max(r.most);
-                    for o in r.outcomes.values() {
+                    for (case, o) in &r.outcomes {
                         *cell.outcomes.entry(o.clone()).or_default() += 1;
+                        if workload == "cases" && bug == Bug::None && driver == DriverBug::None {
+                            let e = per_case.entry((case.clone(), k.clone())).or_insert((0, 0));
+                            e.0 += usize::from(o == "as_expected");
+                            e.1 += 1;
+                        }
                     }
                 }
             }
@@ -150,7 +164,37 @@ fn main() {
             "failed": c.failed, "manifested": c.manifested, "caught": c.caught, "edges": c.edges, "wrong_edges": c.wrong, "outcomes": c.outcomes,
             "mean_seconds": c.seconds / c.runs as f64, "most": c.most}));
     }
-    let results: Value = json!({"version": 1, "seeds": seeds, "delays_us": {"hold": delays.hold_us, "post": delays.post_us, "window": delays.window_us},
+    let ks = ["1 fresh", "1 shared", "2", "4"];
+    md.push_str("\n| case | last input | ");
+    md.push_str(&ks.join(" | "));
+    md.push_str(" |\n|---|---|---|---|---|---|\n");
+    for case in &cases {
+        let last = case.inputs.last().unwrap();
+        md.push_str(&format!(
+            "| {} | `{}{}` {} |",
+            case.id,
+            last.action.name().trim_start_matches("State::"),
+            last.action
+                .args()
+                .to_string()
+                .replace('[', "(")
+                .replace(']', ")"),
+            last.expect
+        ));
+        for k in ks {
+            let (hit, n) = per_case
+                .get(&(case.id.clone(), k.to_string()))
+                .copied()
+                .unwrap_or((0, 0));
+            md.push_str(&format!(" {hit}/{n} |"));
+        }
+        md.push('\n');
+    }
+    let per_case_json: Vec<Value> = per_case
+        .iter()
+        .map(|((c, k), (hit, n))| json!({"case": c, "k": k, "as_expected": hit, "runs": n}))
+        .collect();
+    let results: Value = json!({"per_case": per_case_json,"version": 1, "seeds": seeds, "delays_us": {"hold": delays.hold_us, "post": delays.post_us, "window": delays.window_us},
         "cases": cases.iter().map(|c| &c.id).collect::<Vec<_>>(), "rows": rows});
     std::fs::write(
         out.join("results.json"),

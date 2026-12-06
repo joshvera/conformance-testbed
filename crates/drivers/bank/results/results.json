@@ -13,6 +13,176 @@
     "post": 300,
     "window": 300
   },
+  "per_case": [
+    {
+      "as_expected": 100,
+      "case": "3a66fffcb7ad",
+      "k": "1 fresh",
+      "runs": 100
+    },
+    {
+      "as_expected": 100,
+      "case": "3a66fffcb7ad",
+      "k": "1 shared",
+      "runs": 100
+    },
+    {
+      "as_expected": 100,
+      "case": "3a66fffcb7ad",
+      "k": "2",
+      "runs": 100
+    },
+    {
+      "as_expected": 100,
+      "case": "3a66fffcb7ad",
+      "k": "4",
+      "runs": 100
+    },
+    {
+      "as_expected": 100,
+      "case": "3d7a9302dffb",
+      "k": "1 fresh",
+      "runs": 100
+    },
+    {
+      "as_expected": 100,
+      "case": "3d7a9302dffb",
+      "k": "1 shared",
+      "runs": 100
+    },
+    {
+      "as_expected": 100,
+      "case": "3d7a9302dffb",
+      "k": "2",
+      "runs": 100
+    },
+    {
+      "as_expected": 100,
+      "case": "3d7a9302dffb",
+      "k": "4",
+      "runs": 100
+    },
+    {
+      "as_expected": 100,
+      "case": "5692ef8c2d28",
+      "k": "1 fresh",
+      "runs": 100
+    },
+    {
+      "as_expected": 54,
+      "case": "5692ef8c2d28",
+      "k": "1 shared",
+      "runs": 100
+    },
+    {
+      "as_expected": 66,
+      "case": "5692ef8c2d28",
+      "k": "2",
+      "runs": 100
+    },
+    {
+      "as_expected": 92,
+      "case": "5692ef8c2d28",
+      "k": "4",
+      "runs": 100
+    },
+    {
+      "as_expected": 100,
+      "case": "6003b282d603",
+      "k": "1 fresh",
+      "runs": 100
+    },
+    {
+      "as_expected": 42,
+      "case": "6003b282d603",
+      "k": "1 shared",
+      "runs": 100
+    },
+    {
+      "as_expected": 32,
+      "case": "6003b282d603",
+      "k": "2",
+      "runs": 100
+    },
+    {
+      "as_expected": 5,
+      "case": "6003b282d603",
+      "k": "4",
+      "runs": 100
+    },
+    {
+      "as_expected": 100,
+      "case": "7561ccb56ef4",
+      "k": "1 fresh",
+      "runs": 100
+    },
+    {
+      "as_expected": 48,
+      "case": "7561ccb56ef4",
+      "k": "1 shared",
+      "runs": 100
+    },
+    {
+      "as_expected": 64,
+      "case": "7561ccb56ef4",
+      "k": "2",
+      "runs": 100
+    },
+    {
+      "as_expected": 94,
+      "case": "7561ccb56ef4",
+      "k": "4",
+      "runs": 100
+    },
+    {
+      "as_expected": 100,
+      "case": "d569ec77c43a",
+      "k": "1 fresh",
+      "runs": 100
+    },
+    {
+      "as_expected": 0,
+      "case": "d569ec77c43a",
+      "k": "1 shared",
+      "runs": 100
+    },
+    {
+      "as_expected": 0,
+      "case": "d569ec77c43a",
+      "k": "2",
+      "runs": 100
+    },
+    {
+      "as_expected": 0,
+      "case": "d569ec77c43a",
+      "k": "4",
+      "runs": 100
+    },
+    {
+      "as_expected": 100,
+      "case": "fb8282bbdd51",
+      "k": "1 fresh",
+      "runs": 100
+    },
+    {
+      "as_expected": 40,
+      "case": "fb8282bbdd51",
+      "k": "1 shared",
+      "runs": 100
+    },
+    {
+      "as_expected": 24,
+      "case": "fb8282bbdd51",
+      "k": "2",
+      "runs": 100
+    },
+    {
+      "as_expected": 6,
+      "case": "fb8282bbdd51",
+      "k": "4",
+      "runs": 100
+    }
+  ],
   "rows": [
     {
       "bug": "lost_update",
@@ -22,7 +192,41 @@
       "failed": 0,
       "k": "1 fresh",
       "manifested": 0,
-      "mean_seconds": 0.006046153768571427,
+      "mean_seconds": 0.006483445452857146,
+      "most": 1,
+      "outcomes": {
+        "as_expected": 700
+      },
+      "runs": 700,
+      "workload": "cases",
+      "wrong_edges": 0
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "ack_before_apply",
+      "edges": 0,
+      "failed": 0,
+      "k": "1 fresh",
+      "manifested": 0,
+      "mean_seconds": 0.006478257921428572,
+      "most": 1,
+      "outcomes": {
+        "as_expected": 700
+      },
+      "runs": 700,
+      "workload": "cases",
+      "wrong_edges": 0
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "applier_waits",
+      "edges": 0,
+      "failed": 0,
+      "k": "1 fresh",
+      "manifested": 0,
+      "mean_seconds": 0.006549758528571431,
       "most": 1,
       "outcomes": {
         "as_expected": 700
@@ -39,7 +243,7 @@
       "failed": 0,
       "k": "1 fresh",
       "manifested": 0,
-      "mean_seconds": 0.006049095469999997,
+      "mean_seconds": 0.006547101688571428,
       "most": 1,
       "outcomes": {
         "as_expected": 700
@@ -56,7 +260,7 @@
       "failed": 0,
       "k": "1 fresh",
       "manifested": 0,
-      "mean_seconds": 0.006000493751428569,
+      "mean_seconds": 0.006498463415714283,
       "most": 1,
       "outcomes": {
         "as_expected": 700
@@ -73,7 +277,7 @@
       "failed": 0,
       "k": "1 fresh",
       "manifested": 0,
-      "mean_seconds": 0.006071520394285711,
+      "mean_seconds": 0.006573995680000013,
       "most": 1,
       "outcomes": {
         "as_expected": 700
@@ -90,7 +294,7 @@
       "failed": 0,
       "k": "1 fresh",
       "manifested": 0,
-      "mean_seconds": 0.006057270985714285,
+      "mean_seconds": 0.006628578901428576,
       "most": 1,
       "outcomes": {
         "as_expected": 700
@@ -107,7 +311,7 @@
       "failed": 0,
       "k": "1 fresh",
       "manifested": 0,
-      "mean_seconds": 0.006008431800000005,
+      "mean_seconds": 0.006471054817142863,
       "most": 1,
       "outcomes": {
         "as_expected": 700
@@ -124,7 +328,42 @@
       "failed": 0,
       "k": "1 shared",
       "manifested": 0,
-      "mean_seconds": 0.0061613463700000036,
+      "mean_seconds": 0.00660225216,
+      "most": 1,
+      "outcomes": {
+        "as_expected": 384,
+        "missed": 316
+      },
+      "runs": 100,
+      "workload": "cases",
+      "wrong_edges": 0
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "ack_before_apply",
+      "edges": 0,
+      "failed": 100,
+      "k": "1 shared",
+      "manifested": 0,
+      "mean_seconds": 0.006655314970000003,
+      "most": 1,
+      "outcomes": {
+        "unjudged": 700
+      },
+      "runs": 100,
+      "workload": "cases",
+      "wrong_edges": 0
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "applier_waits",
+      "edges": 0,
+      "failed": 0,
+      "k": "1 shared",
+      "manifested": 0,
+      "mean_seconds": 0.006913405290000002,
       "most": 1,
       "outcomes": {
         "as_expected": 384,
@@ -142,7 +381,7 @@
       "failed": 0,
       "k": "1 shared",
       "manifested": 0,
-      "mean_seconds": 0.006325464449999998,
+      "mean_seconds": 0.006714388229999999,
       "most": 1,
       "outcomes": {
         "as_expected": 384,
@@ -160,7 +399,7 @@
       "failed": 0,
       "k": "1 shared",
       "manifested": 0,
-      "mean_seconds": 0.0061915354200000015,
+      "mean_seconds": 0.0065424085,
       "most": 1,
       "outcomes": {
         "as_expected": 384,
@@ -178,7 +417,7 @@
       "failed": 0,
       "k": "1 shared",
       "manifested": 0,
-      "mean_seconds": 0.006091920789999998,
+      "mean_seconds": 0.006729299820000003,
       "most": 1,
       "outcomes": {
         "as_expected": 384,
@@ -196,7 +435,7 @@
       "failed": 0,
       "k": "1 shared",
       "manifested": 0,
-      "mean_seconds": 0.006201916320000001,
+      "mean_seconds": 0.0066104414600000015,
       "most": 1,
       "outcomes": {
         "as_expected": 384,
@@ -214,7 +453,7 @@
       "failed": 0,
       "k": "1 shared",
       "manifested": 0,
-      "mean_seconds": 0.00617476727,
+      "mean_seconds": 0.0066919299600000015,
       "most": 1,
       "outcomes": {
         "as_expected": 384,
@@ -228,11 +467,11 @@
       "bug": "lost_update",
       "caught": 97,
       "driver_bug": "none",
-      "edges": 257,
+      "edges": 260,
       "failed": 97,
       "k": "2",
       "manifested": 97,
-      "mean_seconds": 0.00606972691,
+      "mean_seconds": 0.006655790180000002,
       "most": 2,
       "outcomes": {
         "as_expected": 11,
@@ -246,17 +485,52 @@
     {
       "bug": "none",
       "caught": 0,
+      "driver_bug": "ack_before_apply",
+      "edges": 408,
+      "failed": 100,
+      "k": "2",
+      "manifested": 0,
+      "mean_seconds": 0.006578566899999999,
+      "most": 2,
+      "outcomes": {
+        "unjudged": 700
+      },
+      "runs": 100,
+      "workload": "cases",
+      "wrong_edges": 102
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "applier_waits",
+      "edges": 88,
+      "failed": 0,
+      "k": "2",
+      "manifested": 0,
+      "mean_seconds": 0.006856335579999998,
+      "most": 1,
+      "outcomes": {
+        "as_expected": 386,
+        "missed": 314
+      },
+      "runs": 100,
+      "workload": "cases",
+      "wrong_edges": 0
+    },
+    {
+      "bug": "none",
+      "caught": 0,
       "driver_bug": "early_count",
-      "edges": 267,
+      "edges": 271,
       "failed": 2,
       "k": "2",
       "manifested": 0,
-      "mean_seconds": 0.006127113780000001,
+      "mean_seconds": 0.00662798551,
       "most": 1,
       "outcomes": {
-        "as_expected": 379,
+        "as_expected": 380,
         "missed": 312,
-        "unjudged": 9
+        "unjudged": 8
       },
       "runs": 100,
       "workload": "cases",
@@ -266,30 +540,30 @@
       "bug": "none",
       "caught": 0,
       "driver_bug": "late_clock",
-      "edges": 266,
-      "failed": 10,
+      "edges": 262,
+      "failed": 4,
       "k": "2",
       "manifested": 0,
-      "mean_seconds": 0.006149651820000001,
+      "mean_seconds": 0.006489458740000001,
       "most": 1,
       "outcomes": {
-        "as_expected": 347,
-        "missed": 304,
-        "unjudged": 49
+        "as_expected": 370,
+        "missed": 310,
+        "unjudged": 20
       },
       "runs": 100,
       "workload": "cases",
-      "wrong_edges": 10
+      "wrong_edges": 5
     },
     {
       "bug": "none",
       "caught": 0,
       "driver_bug": "none",
-      "edges": 84,
+      "edges": 86,
       "failed": 0,
       "k": "2",
       "manifested": 0,
-      "mean_seconds": 0.006111044170000001,
+      "mean_seconds": 0.006815066169999997,
       "most": 1,
       "outcomes": {
         "as_expected": 386,
@@ -303,11 +577,11 @@
       "bug": "overdraft",
       "caught": 0,
       "driver_bug": "none",
-      "edges": 79,
+      "edges": 78,
       "failed": 0,
       "k": "2",
       "manifested": 0,
-      "mean_seconds": 0.006168028049999999,
+      "mean_seconds": 0.0067378874100000015,
       "most": 1,
       "outcomes": {
         "as_expected": 386,
@@ -321,11 +595,11 @@
       "bug": "torn_transfer",
       "caught": 0,
       "driver_bug": "none",
-      "edges": 82,
+      "edges": 81,
       "failed": 0,
       "k": "2",
       "manifested": 0,
-      "mean_seconds": 0.0059889642099999986,
+      "mean_seconds": 0.006625339639999998,
       "most": 1,
       "outcomes": {
         "as_expected": 386,
@@ -339,15 +613,50 @@
       "bug": "lost_update",
       "caught": 100,
       "driver_bug": "none",
-      "edges": 495,
+      "edges": 492,
       "failed": 100,
       "k": "4",
       "manifested": 100,
-      "mean_seconds": 0.0060422964,
+      "mean_seconds": 0.0066427054200000005,
       "most": 4,
       "outcomes": {
-        "missed": 28,
-        "unjudged": 672
+        "missed": 30,
+        "unjudged": 670
+      },
+      "runs": 100,
+      "workload": "cases",
+      "wrong_edges": 0
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "ack_before_apply",
+      "edges": 780,
+      "failed": 100,
+      "k": "4",
+      "manifested": 0,
+      "mean_seconds": 0.00658911091,
+      "most": 4,
+      "outcomes": {
+        "unjudged": 700
+      },
+      "runs": 100,
+      "workload": "cases",
+      "wrong_edges": 124
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "applier_waits",
+      "edges": 97,
+      "failed": 0,
+      "k": "4",
+      "manifested": 0,
+      "mean_seconds": 0.006797306139999999,
+      "most": 1,
+      "outcomes": {
+        "as_expected": 399,
+        "missed": 301
       },
       "runs": 100,
       "workload": "cases",
@@ -357,67 +666,49 @@
       "bug": "none",
       "caught": 0,
       "driver_bug": "early_count",
-      "edges": 512,
-      "failed": 13,
+      "edges": 515,
+      "failed": 14,
       "k": "4",
       "manifested": 0,
-      "mean_seconds": 0.006246941319999999,
+      "mean_seconds": 0.006562711299999999,
       "most": 1,
       "outcomes": {
-        "as_expected": 346,
-        "missed": 289,
-        "unjudged": 65
+        "as_expected": 342,
+        "missed": 288,
+        "unjudged": 70
       },
       "runs": 100,
       "workload": "cases",
-      "wrong_edges": 14
+      "wrong_edges": 18
     },
     {
       "bug": "none",
       "caught": 0,
       "driver_bug": "late_clock",
-      "edges": 497,
-      "failed": 10,
+      "edges": 499,
+      "failed": 7,
       "k": "4",
       "manifested": 0,
-      "mean_seconds": 0.006109132159999998,
+      "mean_seconds": 0.006656046370000002,
       "most": 1,
       "outcomes": {
-        "as_expected": 354,
-        "missed": 296,
-        "unjudged": 50
+        "as_expected": 368,
+        "missed": 297,
+        "unjudged": 35
       },
       "runs": 100,
       "workload": "cases",
-      "wrong_edges": 10
+      "wrong_edges": 7
     },
     {
       "bug": "none",
       "caught": 0,
       "driver_bug": "none",
-      "edges": 83,
+      "edges": 87,
       "failed": 0,
       "k": "4",
       "manifested": 0,
-      "mean_seconds": 0.006152444760000001,
-      "most": 1,
-      "outcomes": {
-        "as_expected": 396,
-        "missed": 304
-      },
-      "runs": 100,
-      "workload": "cases",
-      "wrong_edges": 0
-    },
-    {
-      "bug": "overdraft",
-      "caught": 0,
-      "driver_bug": "none",
-      "edges": 94,
-      "failed": 0,
-      "k": "4",
-      "manifested": 0,
-      "mean_seconds": 0.006091371659999996,
+      "mean_seconds": 0.006758227929999999,
       "most": 1,
       "outcomes": {
         "as_expected": 397,
@@ -428,6 +719,24 @@
       "wrong_edges": 0
     },
     {
+      "bug": "overdraft",
+      "caught": 0,
+      "driver_bug": "none",
+      "edges": 78,
+      "failed": 0,
+      "k": "4",
+      "manifested": 0,
+      "mean_seconds": 0.006588734579999998,
+      "most": 1,
+      "outcomes": {
+        "as_expected": 395,
+        "missed": 305
+      },
+      "runs": 100,
+      "workload": "cases",
+      "wrong_edges": 0
+    },
+    {
       "bug": "torn_transfer",
       "caught": 0,
       "driver_bug": "none",
@@ -435,14 +744,164 @@
       "failed": 0,
       "k": "4",
       "manifested": 0,
-      "mean_seconds": 0.006070858390000001,
+      "mean_seconds": 0.006533897729999998,
       "most": 1,
       "outcomes": {
-        "as_expected": 396,
-        "missed": 304
+        "as_expected": 395,
+        "missed": 305
       },
       "runs": 100,
       "workload": "cases",
+      "wrong_edges": 0
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "ack_before_apply",
+      "edges": 54,
+      "failed": 41,
+      "k": "2",
+      "manifested": 0,
+      "mean_seconds": 0.0065407532,
+      "most": 2,
+      "outcomes": {},
+      "runs": 100,
+      "workload": "held_apply",
+      "wrong_edges": 41
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "applier_waits",
+      "edges": 14,
+      "failed": 0,
+      "k": "2",
+      "manifested": 0,
+      "mean_seconds": 0.006595729200000001,
+      "most": 2,
+      "outcomes": {},
+      "runs": 100,
+      "workload": "held_apply",
+      "wrong_edges": 0
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "early_count",
+      "edges": 100,
+      "failed": 0,
+      "k": "2",
+      "manifested": 0,
+      "mean_seconds": 0.006538469890000001,
+      "most": 1,
+      "outcomes": {},
+      "runs": 100,
+      "workload": "held_apply",
+      "wrong_edges": 0
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "late_clock",
+      "edges": 100,
+      "failed": 84,
+      "k": "2",
+      "manifested": 0,
+      "mean_seconds": 0.006644422350000002,
+      "most": 1,
+      "outcomes": {},
+      "runs": 100,
+      "workload": "held_apply",
+      "wrong_edges": 84
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "none",
+      "edges": 13,
+      "failed": 0,
+      "k": "2",
+      "manifested": 0,
+      "mean_seconds": 0.006565250769999999,
+      "most": 2,
+      "outcomes": {},
+      "runs": 100,
+      "workload": "held_apply",
+      "wrong_edges": 0
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "ack_before_apply",
+      "edges": 100,
+      "failed": 100,
+      "k": "2",
+      "manifested": 0,
+      "mean_seconds": 0.006465830159999999,
+      "most": 1,
+      "outcomes": {},
+      "runs": 100,
+      "workload": "held_return",
+      "wrong_edges": 100
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "applier_waits",
+      "edges": 100,
+      "failed": 0,
+      "k": "2",
+      "manifested": 0,
+      "mean_seconds": 0.0066464906700000005,
+      "most": 1,
+      "outcomes": {},
+      "runs": 100,
+      "workload": "held_return",
+      "wrong_edges": 0
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "early_count",
+      "edges": 100,
+      "failed": 100,
+      "k": "2",
+      "manifested": 0,
+      "mean_seconds": 0.006458700699999997,
+      "most": 1,
+      "outcomes": {},
+      "runs": 100,
+      "workload": "held_return",
+      "wrong_edges": 100
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "late_clock",
+      "edges": 100,
+      "failed": 0,
+      "k": "2",
+      "manifested": 0,
+      "mean_seconds": 0.006614328470000001,
+      "most": 1,
+      "outcomes": {},
+      "runs": 100,
+      "workload": "held_return",
+      "wrong_edges": 0
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "none",
+      "edges": 100,
+      "failed": 0,
+      "k": "2",
+      "manifested": 0,
+      "mean_seconds": 0.006541015209999996,
+      "most": 1,
+      "outcomes": {},
+      "runs": 100,
+      "workload": "held_return",
       "wrong_edges": 0
     },
     {
@@ -453,7 +912,37 @@
       "failed": 0,
       "k": "1",
       "manifested": 0,
-      "mean_seconds": 0.006036687660000004,
+      "mean_seconds": 0.00673588144,
+      "most": 1,
+      "outcomes": {},
+      "runs": 100,
+      "workload": "random",
+      "wrong_edges": 0
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "ack_before_apply",
+      "edges": 0,
+      "failed": 69,
+      "k": "1",
+      "manifested": 0,
+      "mean_seconds": 0.006419046040000002,
+      "most": 1,
+      "outcomes": {},
+      "runs": 100,
+      "workload": "random",
+      "wrong_edges": 0
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "applier_waits",
+      "edges": 0,
+      "failed": 0,
+      "k": "1",
+      "manifested": 0,
+      "mean_seconds": 0.006910725760000005,
       "most": 1,
       "outcomes": {},
       "runs": 100,
@@ -468,7 +957,7 @@
       "failed": 0,
       "k": "1",
       "manifested": 0,
-      "mean_seconds": 0.005974161669999999,
+      "mean_seconds": 0.006680334530000001,
       "most": 1,
       "outcomes": {},
       "runs": 100,
@@ -483,7 +972,7 @@
       "failed": 0,
       "k": "1",
       "manifested": 0,
-      "mean_seconds": 0.006072640049999999,
+      "mean_seconds": 0.00673219295,
       "most": 1,
       "outcomes": {},
       "runs": 100,
@@ -498,7 +987,7 @@
       "failed": 0,
       "k": "1",
       "manifested": 0,
-      "mean_seconds": 0.006121883179999999,
+      "mean_seconds": 0.0066661896899999976,
       "most": 1,
       "outcomes": {},
       "runs": 100,
@@ -513,7 +1002,7 @@
       "failed": 0,
       "k": "1",
       "manifested": 0,
-      "mean_seconds": 0.006235152770000003,
+      "mean_seconds": 0.006588267830000001,
       "most": 1,
       "outcomes": {},
       "runs": 100,
@@ -528,7 +1017,7 @@
       "failed": 0,
       "k": "1",
       "manifested": 0,
-      "mean_seconds": 0.006048649529999998,
+      "mean_seconds": 0.006604170689999998,
       "most": 1,
       "outcomes": {},
       "runs": 100,
@@ -537,13 +1026,43 @@
     },
     {
       "bug": "lost_update",
-      "caught": 57,
+      "caught": 56,
       "driver_bug": "none",
-      "edges": 422,
-      "failed": 57,
+      "edges": 419,
+      "failed": 56,
       "k": "2",
-      "manifested": 57,
-      "mean_seconds": 0.006116892240000002,
+      "manifested": 56,
+      "mean_seconds": 0.00672731602,
+      "most": 2,
+      "outcomes": {},
+      "runs": 100,
+      "workload": "random",
+      "wrong_edges": 0
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "ack_before_apply",
+      "edges": 332,
+      "failed": 64,
+      "k": "2",
+      "manifested": 0,
+      "mean_seconds": 0.006420480829999999,
+      "most": 2,
+      "outcomes": {},
+      "runs": 100,
+      "workload": "random",
+      "wrong_edges": 103
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "applier_waits",
+      "edges": 387,
+      "failed": 0,
+      "k": "2",
+      "manifested": 0,
+      "mean_seconds": 0.00676594553,
       "most": 2,
       "outcomes": {},
       "runs": 100,
@@ -555,40 +1074,40 @@
       "caught": 0,
       "driver_bug": "early_count",
       "edges": 530,
-      "failed": 0,
+      "failed": 2,
       "k": "2",
       "manifested": 0,
-      "mean_seconds": 0.00604935551,
+      "mean_seconds": 0.0066182887999999985,
       "most": 1,
       "outcomes": {},
       "runs": 100,
       "workload": "random",
-      "wrong_edges": 8
+      "wrong_edges": 10
     },
     {
       "bug": "none",
       "caught": 0,
       "driver_bug": "late_clock",
-      "edges": 538,
-      "failed": 11,
+      "edges": 540,
+      "failed": 12,
       "k": "2",
       "manifested": 0,
-      "mean_seconds": 0.006188884939999999,
+      "mean_seconds": 0.006594767479999999,
       "most": 1,
       "outcomes": {},
       "runs": 100,
       "workload": "random",
-      "wrong_edges": 18
+      "wrong_edges": 17
     },
     {
       "bug": "none",
       "caught": 0,
       "driver_bug": "none",
-      "edges": 436,
+      "edges": 433,
       "failed": 0,
       "k": "2",
       "manifested": 0,
-      "mean_seconds": 0.006045794499999999,
+      "mean_seconds": 0.00675125679,
       "most": 2,
       "outcomes": {},
       "runs": 100,
@@ -599,11 +1118,11 @@
       "bug": "overdraft",
       "caught": 11,
       "driver_bug": "none",
-      "edges": 411,
+      "edges": 420,
       "failed": 11,
       "k": "2",
       "manifested": 11,
-      "mean_seconds": 0.006092061090000001,
+      "mean_seconds": 0.006727096530000001,
       "most": 2,
       "outcomes": {},
       "runs": 100,
@@ -612,13 +1131,13 @@
     },
     {
       "bug": "torn_transfer",
-      "caught": 25,
+      "caught": 20,
       "driver_bug": "none",
-      "edges": 414,
-      "failed": 25,
+      "edges": 404,
+      "failed": 20,
       "k": "2",
-      "manifested": 62,
-      "mean_seconds": 0.006029536720000002,
+      "manifested": 58,
+      "mean_seconds": 0.00658131565,
       "most": 2,
       "outcomes": {},
       "runs": 100,
@@ -627,13 +1146,43 @@
     },
     {
       "bug": "lost_update",
-      "caught": 71,
+      "caught": 72,
       "driver_bug": "none",
-      "edges": 772,
-      "failed": 71,
+      "edges": 781,
+      "failed": 72,
       "k": "4",
-      "manifested": 71,
-      "mean_seconds": 0.006323828290000003,
+      "manifested": 72,
+      "mean_seconds": 0.006901893120000001,
+      "most": 6,
+      "outcomes": {},
+      "runs": 100,
+      "workload": "random",
+      "wrong_edges": 0
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "ack_before_apply",
+      "edges": 650,
+      "failed": 74,
+      "k": "4",
+      "manifested": 0,
+      "mean_seconds": 0.006431939969999999,
+      "most": 3,
+      "outcomes": {},
+      "runs": 100,
+      "workload": "random",
+      "wrong_edges": 158
+    },
+    {
+      "bug": "none",
+      "caught": 0,
+      "driver_bug": "applier_waits",
+      "edges": 636,
+      "failed": 0,
+      "k": "4",
+      "manifested": 0,
+      "mean_seconds": 0.006788138629999999,
       "most": 6,
       "outcomes": {},
       "runs": 100,
@@ -644,56 +1193,41 @@
       "bug": "none",
       "caught": 0,
       "driver_bug": "early_count",
-      "edges": 1380,
-      "failed": 26,
+      "edges": 1365,
+      "failed": 22,
       "k": "4",
       "manifested": 0,
-      "mean_seconds": 0.006098813419999998,
+      "mean_seconds": 0.0065485655799999995,
       "most": 1,
       "outcomes": {},
       "runs": 100,
       "workload": "random",
-      "wrong_edges": 69
+      "wrong_edges": 61
     },
     {
       "bug": "none",
       "caught": 0,
       "driver_bug": "late_clock",
-      "edges": 1413,
-      "failed": 20,
+      "edges": 1402,
+      "failed": 13,
       "k": "4",
       "manifested": 0,
-      "mean_seconds": 0.00617552097,
+      "mean_seconds": 0.006694263649999997,
       "most": 1,
       "outcomes": {},
       "runs": 100,
       "workload": "random",
-      "wrong_edges": 35
+      "wrong_edges": 33
     },
     {
       "bug": "none",
       "caught": 0,
       "driver_bug": "none",
-      "edges": 733,
+      "edges": 740,
       "failed": 0,
       "k": "4",
       "manifested": 0,
-      "mean_seconds": 0.006110284990000001,
-      "most": 4,
-      "outcomes": {},
-      "runs": 100,
-      "workload": "random",
-      "wrong_edges": 0
-    },
-    {
-      "bug": "overdraft",
-      "caught": 28,
-      "driver_bug": "none",
-      "edges": 685,
-      "failed": 28,
-      "k": "4",
-      "manifested": 28,
-      "mean_seconds": 0.006155943799999997,
+      "mean_seconds": 0.006769365619999998,
       "most": 6,
       "outcomes": {},
       "runs": 100,
@@ -701,15 +1235,30 @@
       "wrong_edges": 0
     },
     {
-      "bug": "torn_transfer",
-      "caught": 30,
+      "bug": "overdraft",
+      "caught": 31,
       "driver_bug": "none",
-      "edges": 672,
-      "failed": 30,
+      "edges": 691,
+      "failed": 31,
+      "k": "4",
+      "manifested": 31,
+      "mean_seconds": 0.006522577340000001,
+      "most": 4,
+      "outcomes": {},
+      "runs": 100,
+      "workload": "random",
+      "wrong_edges": 0
+    },
+    {
+      "bug": "torn_transfer",
+      "caught": 26,
+      "driver_bug": "none",
+      "edges": 680,
+      "failed": 26,
       "k": "4",
       "manifested": 63,
-      "mean_seconds": 0.006148887170000001,
-      "most": 7,
+      "mean_seconds": 0.006518487359999999,
+      "most": 5,
       "outcomes": {},
       "runs": 100,
       "workload": "random",
