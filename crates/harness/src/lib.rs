@@ -33,6 +33,10 @@ pub struct Witness {
     pub inputs: Vec<Input>,
     /// An input the model disables after the last step, which the replay also tries there.
     pub probe: Option<Input>,
+    /// The state the witness starts in, as the model writes it. A model with one initial
+    /// state starts every witness there; one with several (QuePaxa's round 2) needs each
+    /// test to start its implementation here.
+    pub start: Value,
 }
 
 /// What the checker gave: a witness per reachable action, and the actions no behavior takes.
@@ -92,6 +96,7 @@ pub fn cover(spec: &Path, model: &str) -> Result<Cover, String> {
         .iter()
         .map(|w| Witness {
             action: w["action"].as_str().unwrap_or_default().to_string(),
+            start: w["trace"][0]["state"].clone(),
             inputs: w["trace"]
                 .as_array()
                 .into_iter()
@@ -139,6 +144,7 @@ pub fn seek(spec: &Path, model: &str) -> Result<Witness, String> {
         .ok_or_else(|| format!("{model} reached no goal: {}", report["outcome"]))?;
     Ok(Witness {
         action: model.to_string(),
+        start: trace.first().map(|step| step["state"].clone()).unwrap_or_default(),
         inputs: trace
             .iter()
             .filter_map(|step| {
@@ -179,6 +185,7 @@ pub fn guards(spec: &Path, model: &str) -> Result<Vec<Witness>, String> {
                     .map(|p| format!(".{p}"))
                     .unwrap_or_default()
             ),
+            start: g["trace"][0]["state"].clone(),
             inputs: g["trace"]
                 .as_array()
                 .into_iter()
@@ -228,6 +235,7 @@ pub fn writes_within(
                 w["action"].as_str().unwrap_or_default(),
                 w["mutant"]
             ),
+            start: w["trace"][0]["state"].clone(),
             inputs: w["trace"]
                 .as_array()
                 .into_iter()
