@@ -514,15 +514,16 @@ impl Failure {
                 k => k.clone(),
             },
             action: self.trigger.action.clone(),
-            whys: self.whys.clone(),
+            whys: self.whys.iter().map(|w| Signature::why(w).to_string()).collect(),
             fields: self.fields.clone(),
         }
     }
 }
 
 /// What makes two failures the same bug ([`Failure::signature`]): the kind (a wrong effect
-/// counted as a divergence), the trigger's action, the kinds of `spock trace`'s misses, and the
-/// top-level fields that differ. Never values or positions.
+/// counted as a divergence), the trigger's action, the kinds of `spock trace`'s misses
+/// (`not_enabled` and `arguments` merged, [`Signature::why`]), and the top-level fields that
+/// differ. Never values or positions.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Signature {
@@ -533,6 +534,17 @@ pub struct Signature {
 }
 
 impl Signature {
+    /// A miss kind as the signature sees it. `not_enabled` (no step of that action there) and
+    /// `arguments` (a step of that action, with other arguments) both say the model doesn't
+    /// take that input there, and a shrink that changes arguments can turn one into the
+    /// other, so both are `not_taken` (RFD0018, Settled 6). The read keeps the raw kinds.
+    pub fn why(kind: &str) -> &str {
+        match kind {
+            "not_enabled" | "arguments" => "not_taken",
+            other => other,
+        }
+    }
+
     /// The fixed serialization: JSON with the fields in declaration order and the sets
     /// sorted, so the same signature is the same text, and its hash names the same folder.
     pub fn key(&self) -> String {
@@ -1177,5 +1189,33 @@ mod goal_status_tests {
             {"action": "S::b", "args": [], "expect": "taken"},
         ]});
         assert!(witness("x".into(), &refused_early).is_err());
+    }
+}
+
+#[cfg(test)]
+mod signature_tests {
+    use super::{Failure, Input, Kind};
+    use serde_json::json;
+
+    fn failure(whys: &[&str]) -> Failure {
+        Failure {
+            kind: Kind::TookDisabled,
+            at: 3,
+            trigger: Input { action: "S::put".into(), args: json!([0]) },
+            probe: true,
+            whys: whys.iter().map(|w| w.to_string()).collect(),
+            fields: Default::default(),
+            differences: vec![],
+            detail: String::new(),
+        }
+    }
+
+    #[test]
+    fn not_enabled_and_arguments_are_one_signature() {
+        let a = failure(&["not_enabled"]).signature();
+        assert_eq!(a, failure(&["arguments"]).signature());
+        assert_eq!(a, failure(&["arguments", "not_enabled"]).signature());
+        assert!(a.key().contains("not_taken"), "{}", a.key());
+        assert_ne!(a, failure(&["differs"]).signature());
     }
 }

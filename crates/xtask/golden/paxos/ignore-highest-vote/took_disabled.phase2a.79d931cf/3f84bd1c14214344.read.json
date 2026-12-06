@@ -1,28 +1,28 @@
 {
-  "case": "27aaea8ae79bb4ce.json",
+  "case": "3f84bd1c14214344.json",
   "differences": [],
   "fields": [],
   "found": {
-    "model": "small",
-    "probe_every": 1,
-    "seed": 1,
+    "model": "three_ballots",
+    "probe_every": 3,
+    "seed": 7,
     "slipped_from": null,
-    "spec": "specs/ring/ring.spock",
+    "spec": "specs/paxos/paxos.spock",
     "steps": 60,
     "strict": true,
-    "truncated": 3,
+    "truncated": 13,
     "variant": "best",
-    "walk": 60
+    "walk": 20
   },
   "kind": "took_disabled",
-  "length": 3,
+  "length": 9,
   "pass": {
     "edit": {
       "deleted": [
-        2
+        7
       ]
     },
-    "file": "27aaea8ae79bb4ce.pass.json",
+    "file": "3f84bd1c14214344.pass.json",
     "one_edit": true
   },
   "probe": true,
@@ -32,20 +32,21 @@
     "replays": 3
   },
   "signature": {
-    "action": "State::put",
+    "action": "State::phase2a",
     "fields": [],
     "kind": "took_disabled",
     "whys": [
-      "not_enabled"
+      "not_taken"
     ]
   },
   "trigger": {
-    "action": "State::put",
+    "action": "State::phase2a",
     "args": [
-      0
+      1,
+      "v1"
     ]
   },
   "whys": [
-    "not_enabled"
+    "arguments"
   ]
 }
