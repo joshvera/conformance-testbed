@@ -6,12 +6,12 @@ Before merging, run the quick gate against a spock build from joshvera/spock
     SPOCK_BIN=../spock/target/release/spock ci/gate.sh
 
 About 1 to 2 minutes warm. It runs every driver's replay tests except the slow ones:
-Multi-Paxos's probes under strict mode (~5 min) and its write witnesses (~2 min, ~3 more
-at three ballots), and Lossy's `every_refusal_gets_every_arm` (~1.5 min).
+Multi-Paxos's probes under strict mode (~5 min), its write witnesses (~2 min, ~3 more
+at three ballots) and value witnesses (~2 min), and Lossy's `every_refusal_gets_every_arm` (~1.5 min).
 
-Those, the ignored shrink tests' callers, and every mutant table run nightly on Josh's Mac
-from the spock fork's `ci/nightly.sh` (see its `MERGING.md`); results in
-`~/github/nightly/logs/latest/summary.md`. Run a slow tier yourself only when your change
+Those and the Multi-Paxos mutant table run nightly in the spock fork's CI (its
+`testbeds.yml` long jobs; see its `MERGING.md`), which also runs this gate and the Paxos
+mutant table on every push to `test-generation`. Run a slow tier yourself only when your change
 touches it, for example `cargo test -p multipaxos-driver` after changing the Multi-Paxos
 driver, or `cargo xtask mutants <protocol>` after changing a mutant (then update the
 spock fork's `.github/testbeds/<protocol>.expected` too).

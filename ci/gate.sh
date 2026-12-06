@@ -5,7 +5,8 @@
 #     SPOCK_BIN=../spock/target/release/spock ci/gate.sh
 #
 # Left out here and run nightly on the Mac (ci/nightly.sh): Multi-Paxos probes under
-# strict mode (~5 min) and write witnesses (~2 min, ~3 more at three ballots), Lossy's
+# strict mode (~5 min), write witnesses (~2 min, ~3 more at three ballots) and value
+# witnesses (~2 min; `--cover values` is leaving the trunk), Lossy's
 # every-refusal-every-arm test (~1.5 min), the ignored shrink tests, and every mutant table.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -22,7 +23,8 @@ step "testbed: Multi-Paxos without the slow tiers"
 # --skip matches substrings: the second also skips ..._at_three_ballots.
 cargo test --locked -p multipaxos-driver -- \
   --skip every_guard_witness_conforms_strictly_under_probes \
-  --skip every_write_witness_conforms_strictly
+  --skip every_write_witness_conforms_strictly \
+  --skip every_value_witness_conforms_strictly
 
 step "testbed: Lossy without every_refusal_gets_every_arm"
 cargo test --locked -p lossy-driver -- --skip every_refusal_gets_every_arm
