@@ -72,6 +72,8 @@ export interface Driver {
    * the system applies steps asynchronously, wait here until the last step shows.
    */
   observe(): Promise<StateObservation>;
+  /** Tear the system down after a run (servers, timers), if it holds any. */
+  close?(): Promise<void>;
 }
 
 /** Take `step`'s step on `driver`. */
@@ -187,6 +189,9 @@ export interface Observed_State {
   readonly "phase1b"?: readonly (Spock_Phase1b)[];
   readonly "phase2a"?: readonly (Spock_Phase2a)[];
   readonly "phase2b"?: readonly (Spock_Phase2b)[];
+  readonly [key: `max_bal[${string}]`]: number;
+  readonly [key: `max_vbal[${string}]`]: number;
+  readonly [key: `max_val[${string}]`]: Spock_Option_Value_;
 }
 
 type Tags$8 = "None" | "Some";
