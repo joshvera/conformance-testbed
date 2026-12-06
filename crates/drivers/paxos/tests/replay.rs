@@ -142,6 +142,19 @@ fn every_guard_witness_conforms_strictly_under_probes() {
     assert!(failed.is_empty(), "failed: {failed:?}");
 }
 
+fn write_witnesses() -> (State, Vec<Witness>) {
+    let (init, mut witnesses) = guard_witnesses();
+    witnesses.extend(harness::writes(&spec(), MODEL).expect("spock check --cover writes"));
+    (init, witnesses)
+}
+
+#[test]
+fn every_write_witness_conforms_strictly() {
+    let (init, witnesses) = write_witnesses();
+    let failed = run(&witnesses, &init, &[], true);
+    assert!(failed.is_empty(), "failed: {failed:?}");
+}
+
 #[test]
 fn generated_code_is_current() {
     let out = std::process::Command::new(harness::spock())

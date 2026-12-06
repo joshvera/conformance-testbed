@@ -22,7 +22,7 @@ pub struct Observation {
     #[serde(rename = "accept_replies", default, skip_serializing_if = "Option::is_none")]
     pub accept_replies: Option<std::collections::BTreeSet<AcceptReply>>,
     #[serde(rename = "commit_notices", default, skip_serializing_if = "Option::is_none")]
-    pub commit_notices: Option<std::collections::BTreeSet<i64>>,
+    pub commit_notices: Option<std::collections::BTreeSet<CommitNotice>>,
     #[serde(rename = "node", default, skip_serializing_if = "Option::is_none")]
     pub node: Option<Map<Replica, Node>>,
     #[serde(rename = "pending", default, skip_serializing_if = "Option::is_none")]
@@ -290,6 +290,15 @@ pub struct AcceptReply {
     pub slot: i64,
 }
 
+/// `CommitNotice`
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct CommitNotice {
+    #[serde(rename = "slot")]
+    pub slot: i64,
+    #[serde(rename = "bal")]
+    pub bal: i64,
+}
+
 /// `Event`
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum Event {
@@ -311,7 +320,7 @@ pub struct State_ {
     #[serde(rename = "accept_replies")]
     pub accept_replies: std::collections::BTreeSet<AcceptReply>,
     #[serde(rename = "commit_notices")]
-    pub commit_notices: std::collections::BTreeSet<i64>,
+    pub commit_notices: std::collections::BTreeSet<CommitNotice>,
     #[serde(rename = "node")]
     pub node: Map<Replica, Node>,
     #[serde(rename = "pending")]
