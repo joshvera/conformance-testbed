@@ -6,6 +6,12 @@
 //! `crates/consensus`, runs its replay tests, and prints which bugs the model-generated tests
 //! catch. Each file is restored after
 //! its run, also when the run fails.
+//!
+//! `cargo xtask refusals [--fold]`: seeds each refusal bug of `LOSSY_MUTANTS`, runs the lossy
+//! driver's refusals test, and prints the refusal arms' metrics (see `refusals.rs`). With
+//! `--fold` it only folds the records already in `target/refusals`.
+
+mod refusals;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
@@ -964,10 +970,14 @@ fn protocol(name: Option<&str>) -> Option<(Protocol, &'static str)> {
 const USAGE: &str = "usage: cargo xtask shrink [--pin] [PROTOCOL [MUTANT...]]
        cargo xtask golden [write|check] [PROTOCOL [MUTANT...]]
        cargo xtask pin PROTOCOL
+       cargo xtask refusals
        cargo xtask mutants [PROTOCOL [MUTANT...]]
 PROTOCOL: paxos|multipaxos|inbox|ring|circbuf|memref|unrelated";
 
 fn main() -> ExitCode {
+    if std::env::args().nth(1).as_deref() == Some("refusals") {
+        return refusals::main();
+    }
     let args: Vec<String> = std::env::args().skip(1).collect();
     if let Some("shrink" | "golden" | "pin") = args.first().map(String::as_str) {
         let pin = args.iter().any(|a| a == "--pin");
