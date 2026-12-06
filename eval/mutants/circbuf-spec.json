@@ -1,0 +1,198 @@
+{
+  "protocol": "circbuf",
+  "tool": "cargo xtask eval spec-freeze (spock 0.13.0)",
+  "source_commit": "152e01b1874516424d7850d71f5f531a9fa98074",
+  "file": "specs/circbuf/circbuf.spock",
+  "mutants": [
+    {
+      "id": "circbuf-spec-000",
+      "name": "line 32: require negated in new",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/circbuf/circbuf.spock\n+++ b/specs/circbuf/circbuf.spock\n@@ -29,7 +29,7 @@\n     }\n \n     action new(self, n: 1..=MAX_CAP) -> State {\n-        require self.cap == 0;\n+        require !(self.cap == 0);\n         Self { ..self, cap: n }\n     }\n \n"
+      }
+    },
+    {
+      "id": "circbuf-spec-001",
+      "name": "line 32: require deleted in new",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/circbuf/circbuf.spock\n+++ b/specs/circbuf/circbuf.spock\n@@ -29,7 +29,6 @@\n     }\n \n     action new(self, n: 1..=MAX_CAP) -> State {\n-        require self.cap == 0;\n         Self { ..self, cap: n }\n     }\n \n"
+      }
+    },
+    {
+      "id": "circbuf-spec-002",
+      "name": "line 32: `==` to `!=` in new",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/circbuf/circbuf.spock\n+++ b/specs/circbuf/circbuf.spock\n@@ -29,7 +29,7 @@\n     }\n \n     action new(self, n: 1..=MAX_CAP) -> State {\n-        require self.cap == 0;\n+        require self.cap != 0;\n         Self { ..self, cap: n }\n     }\n \n"
+      }
+    },
+    {
+      "id": "circbuf-spec-003",
+      "name": "line 33: `cap` keeps its old value in new",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/circbuf/circbuf.spock\n+++ b/specs/circbuf/circbuf.spock\n@@ -30,7 +30,7 @@\n \n     action new(self, n: 1..=MAX_CAP) -> State {\n         require self.cap == 0;\n-        Self { ..self, cap: n }\n+        Self { ..self }\n     }\n \n     action put(self, x: Val) -> State {\n"
+      }
+    },
+    {
+      "id": "circbuf-spec-004",
+      "name": "line 37: require negated in put",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/circbuf/circbuf.spock\n+++ b/specs/circbuf/circbuf.spock\n@@ -34,7 +34,7 @@\n     }\n \n     action put(self, x: Val) -> State {\n-        require self.cap > 0;\n+        require !(self.cap > 0);\n         require self.contents.len() < self.cap;\n         Self { ..self, contents: self.contents.push(x), len: self.len + 1 }\n     }\n"
+      }
+    },
+    {
+      "id": "circbuf-spec-005",
+      "name": "line 37: require deleted in put",
+      "genre": "equivalent",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/circbuf/circbuf.spock\n+++ b/specs/circbuf/circbuf.spock\n@@ -34,7 +34,6 @@\n     }\n \n     action put(self, x: Val) -> State {\n-        require self.cap > 0;\n         require self.contents.len() < self.cap;\n         Self { ..self, contents: self.contents.push(x), len: self.len + 1 }\n     }\n"
+      }
+    },
+    {
+      "id": "circbuf-spec-006",
+      "name": "line 37: `>` to `>=` in put",
+      "genre": "equivalent",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/circbuf/circbuf.spock\n+++ b/specs/circbuf/circbuf.spock\n@@ -34,7 +34,7 @@\n     }\n \n     action put(self, x: Val) -> State {\n-        require self.cap > 0;\n+        require self.cap >= 0;\n         require self.contents.len() < self.cap;\n         Self { ..self, contents: self.contents.push(x), len: self.len + 1 }\n     }\n"
+      }
+    },
+    {
+      "id": "circbuf-spec-007",
+      "name": "line 38: require negated in put",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/circbuf/circbuf.spock\n+++ b/specs/circbuf/circbuf.spock\n@@ -35,7 +35,7 @@\n \n     action put(self, x: Val) -> State {\n         require self.cap > 0;\n-        require self.contents.len() < self.cap;\n+        require !(self.contents.len() < self.cap);\n         Self { ..self, contents: self.contents.push(x), len: self.len + 1 }\n     }\n \n"
+      }
+    },
+    {
+      "id": "circbuf-spec-008",
+      "name": "line 38: require deleted in put",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/circbuf/circbuf.spock\n+++ b/specs/circbuf/circbuf.spock\n@@ -35,7 +35,6 @@\n \n     action put(self, x: Val) -> State {\n         require self.cap > 0;\n-        require self.contents.len() < self.cap;\n         Self { ..self, contents: self.contents.push(x), len: self.len + 1 }\n     }\n \n"
+      }
+    },
+    {
+      "id": "circbuf-spec-009",
+      "name": "line 38: `<` to `<=` in put",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/circbuf/circbuf.spock\n+++ b/specs/circbuf/circbuf.spock\n@@ -35,7 +35,7 @@\n \n     action put(self, x: Val) -> State {\n         require self.cap > 0;\n-        require self.contents.len() < self.cap;\n+        require self.contents.len() <= self.cap;\n         Self { ..self, contents: self.contents.push(x), len: self.len + 1 }\n     }\n \n"
+      }
+    },
+    {
+      "id": "circbuf-spec-010",
+      "name": "line 39: `contents` keeps its old value in put",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/circbuf/circbuf.spock\n+++ b/specs/circbuf/circbuf.spock\n@@ -36,7 +36,7 @@\n     action put(self, x: Val) -> State {\n         require self.cap > 0;\n         require self.contents.len() < self.cap;\n-        Self { ..self, contents: self.contents.push(x), len: self.len + 1 }\n+        Self { ..self, len: self.len + 1 }\n     }\n \n     action get(self) -> State {\n"
+      }
+    },
+    {
+      "id": "circbuf-spec-011",
+      "name": "line 39: `len` keeps its old value in put",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/circbuf/circbuf.spock\n+++ b/specs/circbuf/circbuf.spock\n@@ -36,7 +36,7 @@\n     action put(self, x: Val) -> State {\n         require self.cap > 0;\n         require self.contents.len() < self.cap;\n-        Self { ..self, contents: self.contents.push(x), len: self.len + 1 }\n+        Self { ..self, contents: self.contents.push(x) }\n     }\n \n     action get(self) -> State {\n"
+      }
+    },
+    {
+      "id": "circbuf-spec-012",
+      "name": "line 39: `+` to `-` in put",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/circbuf/circbuf.spock\n+++ b/specs/circbuf/circbuf.spock\n@@ -36,7 +36,7 @@\n     action put(self, x: Val) -> State {\n         require self.cap > 0;\n         require self.contents.len() < self.cap;\n-        Self { ..self, contents: self.contents.push(x), len: self.len + 1 }\n+        Self { ..self, contents: self.contents.push(x), len: self.len - 1 }\n     }\n \n     action get(self) -> State {\n"
+      }
+    },
+    {
+      "id": "circbuf-spec-013",
+      "name": "line 43: require negated in get",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/circbuf/circbuf.spock\n+++ b/specs/circbuf/circbuf.spock\n@@ -40,7 +40,7 @@\n     }\n \n     action get(self) -> State {\n-        require self.contents.len() > 0;\n+        require !(self.contents.len() > 0);\n         Self { ..self, contents: self.contents.tail(), len: self.len - 1 }\n     }\n \n"
+      }
+    },
+    {
+      "id": "circbuf-spec-014",
+      "name": "line 43: require deleted in get",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/circbuf/circbuf.spock\n+++ b/specs/circbuf/circbuf.spock\n@@ -40,7 +40,6 @@\n     }\n \n     action get(self) -> State {\n-        require self.contents.len() > 0;\n         Self { ..self, contents: self.contents.tail(), len: self.len - 1 }\n     }\n \n"
+      }
+    },
+    {
+      "id": "circbuf-spec-015",
+      "name": "line 43: `>` to `>=` in get",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/circbuf/circbuf.spock\n+++ b/specs/circbuf/circbuf.spock\n@@ -40,7 +40,7 @@\n     }\n \n     action get(self) -> State {\n-        require self.contents.len() > 0;\n+        require self.contents.len() >= 0;\n         Self { ..self, contents: self.contents.tail(), len: self.len - 1 }\n     }\n \n"
+      }
+    },
+    {
+      "id": "circbuf-spec-016",
+      "name": "line 44: `contents` keeps its old value in get",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/circbuf/circbuf.spock\n+++ b/specs/circbuf/circbuf.spock\n@@ -41,7 +41,7 @@\n \n     action get(self) -> State {\n         require self.contents.len() > 0;\n-        Self { ..self, contents: self.contents.tail(), len: self.len - 1 }\n+        Self { ..self, len: self.len - 1 }\n     }\n \n     action next(self) -> State {\n"
+      }
+    },
+    {
+      "id": "circbuf-spec-017",
+      "name": "line 44: `len` keeps its old value in get",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/circbuf/circbuf.spock\n+++ b/specs/circbuf/circbuf.spock\n@@ -41,7 +41,7 @@\n \n     action get(self) -> State {\n         require self.contents.len() > 0;\n-        Self { ..self, contents: self.contents.tail(), len: self.len - 1 }\n+        Self { ..self, contents: self.contents.tail() }\n     }\n \n     action next(self) -> State {\n"
+      }
+    },
+    {
+      "id": "circbuf-spec-018",
+      "name": "line 44: `-` to `+` in get",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/circbuf/circbuf.spock\n+++ b/specs/circbuf/circbuf.spock\n@@ -41,7 +41,7 @@\n \n     action get(self) -> State {\n         require self.contents.len() > 0;\n-        Self { ..self, contents: self.contents.tail(), len: self.len - 1 }\n+        Self { ..self, contents: self.contents.tail(), len: self.len + 1 }\n     }\n \n     action next(self) -> State {\n"
+      }
+    }
+  ]
+}

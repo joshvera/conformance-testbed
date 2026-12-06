@@ -1,0 +1,198 @@
+{
+  "protocol": "inbox",
+  "tool": "cargo xtask eval spec-freeze (spock 0.13.0)",
+  "source_commit": "152e01b1874516424d7850d71f5f531a9fa98074",
+  "file": "specs/inbox/inbox.spock",
+  "mutants": [
+    {
+      "id": "inbox-spec-000",
+      "name": "line 43: require negated in admit",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/inbox/inbox.spock\n+++ b/specs/inbox/inbox.spock\n@@ -40,7 +40,7 @@\n \n     // A producer appends a row for task t.\n     action admit(self, t: Task) -> State {\n-        require self.inbox.len() <= LAST_ROW;\n+        require !(self.inbox.len() <= LAST_ROW);\n         Self { ..self, inbox: self.inbox.push(t) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "inbox-spec-001",
+      "name": "line 43: require deleted in admit",
+      "genre": "unviable",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/inbox/inbox.spock\n+++ b/specs/inbox/inbox.spock\n@@ -40,7 +40,6 @@\n \n     // A producer appends a row for task t.\n     action admit(self, t: Task) -> State {\n-        require self.inbox.len() <= LAST_ROW;\n         Self { ..self, inbox: self.inbox.push(t) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "inbox-spec-002",
+      "name": "line 43: `<=` to `<` in admit",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/inbox/inbox.spock\n+++ b/specs/inbox/inbox.spock\n@@ -40,7 +40,7 @@\n \n     // A producer appends a row for task t.\n     action admit(self, t: Task) -> State {\n-        require self.inbox.len() <= LAST_ROW;\n+        require self.inbox.len() < LAST_ROW;\n         Self { ..self, inbox: self.inbox.push(t) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "inbox-spec-003",
+      "name": "line 44: `inbox` keeps its old value in admit",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/inbox/inbox.spock\n+++ b/specs/inbox/inbox.spock\n@@ -41,7 +41,7 @@\n     // A producer appends a row for task t.\n     action admit(self, t: Task) -> State {\n         require self.inbox.len() <= LAST_ROW;\n-        Self { ..self, inbox: self.inbox.push(t) }\n+        Self { ..self }\n     }\n \n     // A poll delivers every row it serves and acks them.\n"
+      }
+    },
+    {
+      "id": "inbox-spec-004",
+      "name": "line 49: require negated in poll_ok",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/inbox/inbox.spock\n+++ b/specs/inbox/inbox.spock\n@@ -46,7 +46,7 @@\n \n     // A poll delivers every row it serves and acks them.\n     action poll_ok(self) -> State {\n-        require self.cursor < self.inbox.len();\n+        require !(self.cursor < self.inbox.len());\n         let end = min(self.cursor + BATCH, self.inbox.len());\n         Self { ..self.deliver(end), cursor: end }\n     }\n"
+      }
+    },
+    {
+      "id": "inbox-spec-005",
+      "name": "line 49: require deleted in poll_ok",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/inbox/inbox.spock\n+++ b/specs/inbox/inbox.spock\n@@ -46,7 +46,6 @@\n \n     // A poll delivers every row it serves and acks them.\n     action poll_ok(self) -> State {\n-        require self.cursor < self.inbox.len();\n         let end = min(self.cursor + BATCH, self.inbox.len());\n         Self { ..self.deliver(end), cursor: end }\n     }\n"
+      }
+    },
+    {
+      "id": "inbox-spec-006",
+      "name": "line 49: `<` to `<=` in poll_ok",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/inbox/inbox.spock\n+++ b/specs/inbox/inbox.spock\n@@ -46,7 +46,7 @@\n \n     // A poll delivers every row it serves and acks them.\n     action poll_ok(self) -> State {\n-        require self.cursor < self.inbox.len();\n+        require self.cursor <= self.inbox.len();\n         let end = min(self.cursor + BATCH, self.inbox.len());\n         Self { ..self.deliver(end), cursor: end }\n     }\n"
+      }
+    },
+    {
+      "id": "inbox-spec-007",
+      "name": "line 50: `+` to `-` in poll_ok",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/inbox/inbox.spock\n+++ b/specs/inbox/inbox.spock\n@@ -47,7 +47,7 @@\n     // A poll delivers every row it serves and acks them.\n     action poll_ok(self) -> State {\n         require self.cursor < self.inbox.len();\n-        let end = min(self.cursor + BATCH, self.inbox.len());\n+        let end = min(self.cursor - BATCH, self.inbox.len());\n         Self { ..self.deliver(end), cursor: end }\n     }\n \n"
+      }
+    },
+    {
+      "id": "inbox-spec-008",
+      "name": "line 51: `cursor` keeps its old value in poll_ok",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/inbox/inbox.spock\n+++ b/specs/inbox/inbox.spock\n@@ -48,7 +48,7 @@\n     action poll_ok(self) -> State {\n         require self.cursor < self.inbox.len();\n         let end = min(self.cursor + BATCH, self.inbox.len());\n-        Self { ..self.deliver(end), cursor: end }\n+        Self { ..self.deliver(end) }\n     }\n \n     // A poll delivers the first k rows it serves, then fails: nothing is acked.\n"
+      }
+    },
+    {
+      "id": "inbox-spec-009",
+      "name": "line 56: require negated in poll_fails",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/inbox/inbox.spock\n+++ b/specs/inbox/inbox.spock\n@@ -53,7 +53,7 @@\n \n     // A poll delivers the first k rows it serves, then fails: nothing is acked.\n     action poll_fails(self, k: 1..=BATCH) -> State {\n-        require self.cursor + k <= self.inbox.len();\n+        require !(self.cursor + k <= self.inbox.len());\n         require self.failures < MAX_FAILURES;\n         Self { ..self.deliver(self.cursor + k), failures: self.failures + 1 }\n     }\n"
+      }
+    },
+    {
+      "id": "inbox-spec-010",
+      "name": "line 56: require deleted in poll_fails",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/inbox/inbox.spock\n+++ b/specs/inbox/inbox.spock\n@@ -53,7 +53,6 @@\n \n     // A poll delivers the first k rows it serves, then fails: nothing is acked.\n     action poll_fails(self, k: 1..=BATCH) -> State {\n-        require self.cursor + k <= self.inbox.len();\n         require self.failures < MAX_FAILURES;\n         Self { ..self.deliver(self.cursor + k), failures: self.failures + 1 }\n     }\n"
+      }
+    },
+    {
+      "id": "inbox-spec-011",
+      "name": "line 56: `+` to `-` in poll_fails",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/inbox/inbox.spock\n+++ b/specs/inbox/inbox.spock\n@@ -53,7 +53,7 @@\n \n     // A poll delivers the first k rows it serves, then fails: nothing is acked.\n     action poll_fails(self, k: 1..=BATCH) -> State {\n-        require self.cursor + k <= self.inbox.len();\n+        require self.cursor - k <= self.inbox.len();\n         require self.failures < MAX_FAILURES;\n         Self { ..self.deliver(self.cursor + k), failures: self.failures + 1 }\n     }\n"
+      }
+    },
+    {
+      "id": "inbox-spec-012",
+      "name": "line 56: `<=` to `<` in poll_fails",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/inbox/inbox.spock\n+++ b/specs/inbox/inbox.spock\n@@ -53,7 +53,7 @@\n \n     // A poll delivers the first k rows it serves, then fails: nothing is acked.\n     action poll_fails(self, k: 1..=BATCH) -> State {\n-        require self.cursor + k <= self.inbox.len();\n+        require self.cursor + k < self.inbox.len();\n         require self.failures < MAX_FAILURES;\n         Self { ..self.deliver(self.cursor + k), failures: self.failures + 1 }\n     }\n"
+      }
+    },
+    {
+      "id": "inbox-spec-013",
+      "name": "line 57: require negated in poll_fails",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/inbox/inbox.spock\n+++ b/specs/inbox/inbox.spock\n@@ -54,7 +54,7 @@\n     // A poll delivers the first k rows it serves, then fails: nothing is acked.\n     action poll_fails(self, k: 1..=BATCH) -> State {\n         require self.cursor + k <= self.inbox.len();\n-        require self.failures < MAX_FAILURES;\n+        require !(self.failures < MAX_FAILURES);\n         Self { ..self.deliver(self.cursor + k), failures: self.failures + 1 }\n     }\n \n"
+      }
+    },
+    {
+      "id": "inbox-spec-014",
+      "name": "line 57: require deleted in poll_fails",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/inbox/inbox.spock\n+++ b/specs/inbox/inbox.spock\n@@ -54,7 +54,6 @@\n     // A poll delivers the first k rows it serves, then fails: nothing is acked.\n     action poll_fails(self, k: 1..=BATCH) -> State {\n         require self.cursor + k <= self.inbox.len();\n-        require self.failures < MAX_FAILURES;\n         Self { ..self.deliver(self.cursor + k), failures: self.failures + 1 }\n     }\n \n"
+      }
+    },
+    {
+      "id": "inbox-spec-015",
+      "name": "line 57: `<` to `<=` in poll_fails",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/inbox/inbox.spock\n+++ b/specs/inbox/inbox.spock\n@@ -54,7 +54,7 @@\n     // A poll delivers the first k rows it serves, then fails: nothing is acked.\n     action poll_fails(self, k: 1..=BATCH) -> State {\n         require self.cursor + k <= self.inbox.len();\n-        require self.failures < MAX_FAILURES;\n+        require self.failures <= MAX_FAILURES;\n         Self { ..self.deliver(self.cursor + k), failures: self.failures + 1 }\n     }\n \n"
+      }
+    },
+    {
+      "id": "inbox-spec-016",
+      "name": "line 58: `failures` keeps its old value in poll_fails",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/inbox/inbox.spock\n+++ b/specs/inbox/inbox.spock\n@@ -55,7 +55,7 @@\n     action poll_fails(self, k: 1..=BATCH) -> State {\n         require self.cursor + k <= self.inbox.len();\n         require self.failures < MAX_FAILURES;\n-        Self { ..self.deliver(self.cursor + k), failures: self.failures + 1 }\n+        Self { ..self.deliver(self.cursor + k) }\n     }\n \n     action next(self) -> State {\n"
+      }
+    },
+    {
+      "id": "inbox-spec-017",
+      "name": "line 58: `+` to `-` in poll_fails",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/inbox/inbox.spock\n+++ b/specs/inbox/inbox.spock\n@@ -55,7 +55,7 @@\n     action poll_fails(self, k: 1..=BATCH) -> State {\n         require self.cursor + k <= self.inbox.len();\n         require self.failures < MAX_FAILURES;\n-        Self { ..self.deliver(self.cursor + k), failures: self.failures + 1 }\n+        Self { ..self.deliver(self.cursor - k), failures: self.failures + 1 }\n     }\n \n     action next(self) -> State {\n"
+      }
+    },
+    {
+      "id": "inbox-spec-018",
+      "name": "line 58: `+` to `-` in poll_fails",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/inbox/inbox.spock\n+++ b/specs/inbox/inbox.spock\n@@ -55,7 +55,7 @@\n     action poll_fails(self, k: 1..=BATCH) -> State {\n         require self.cursor + k <= self.inbox.len();\n         require self.failures < MAX_FAILURES;\n-        Self { ..self.deliver(self.cursor + k), failures: self.failures + 1 }\n+        Self { ..self.deliver(self.cursor + k), failures: self.failures - 1 }\n     }\n \n     action next(self) -> State {\n"
+      }
+    }
+  ]
+}

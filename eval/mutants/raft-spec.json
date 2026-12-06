@@ -1,0 +1,768 @@
+{
+  "protocol": "raft",
+  "tool": "cargo xtask eval spec-freeze (spock 0.13.0)",
+  "source_commit": "22a5ffa6a0eead20a89fe93c2b72d2033f5e9f5f",
+  "file": "specs/raft_vote.spock",
+  "mutants": [
+    {
+      "id": "raft-spec-000",
+      "name": "line 69: require negated in campaign",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -66,7 +66,7 @@\n     // An election timeout: become a candidate in the next term, vote for yourself, and ask\n     // everyone for a vote.\n     action campaign(self, i: Server) -> State {\n-        require self.role[i] != Leader;\n+        require !(self.role[i] != Leader);\n         require self.term[i] < MAX_TERM;\n         let t = self.term[i] + 1;\n         let m = VoteReq {\n"
+      }
+    },
+    {
+      "id": "raft-spec-001",
+      "name": "line 69: require deleted in campaign",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -66,7 +66,6 @@\n     // An election timeout: become a candidate in the next term, vote for yourself, and ask\n     // everyone for a vote.\n     action campaign(self, i: Server) -> State {\n-        require self.role[i] != Leader;\n         require self.term[i] < MAX_TERM;\n         let t = self.term[i] + 1;\n         let m = VoteReq {\n"
+      }
+    },
+    {
+      "id": "raft-spec-002",
+      "name": "line 69: `!=` to `==` in campaign",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -66,7 +66,7 @@\n     // An election timeout: become a candidate in the next term, vote for yourself, and ask\n     // everyone for a vote.\n     action campaign(self, i: Server) -> State {\n-        require self.role[i] != Leader;\n+        require self.role[i] == Leader;\n         require self.term[i] < MAX_TERM;\n         let t = self.term[i] + 1;\n         let m = VoteReq {\n"
+      }
+    },
+    {
+      "id": "raft-spec-003",
+      "name": "line 70: require negated in campaign",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -67,7 +67,7 @@\n     // everyone for a vote.\n     action campaign(self, i: Server) -> State {\n         require self.role[i] != Leader;\n-        require self.term[i] < MAX_TERM;\n+        require !(self.term[i] < MAX_TERM);\n         let t = self.term[i] + 1;\n         let m = VoteReq {\n             from: i,\n"
+      }
+    },
+    {
+      "id": "raft-spec-004",
+      "name": "line 70: require deleted in campaign",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -67,7 +67,6 @@\n     // everyone for a vote.\n     action campaign(self, i: Server) -> State {\n         require self.role[i] != Leader;\n-        require self.term[i] < MAX_TERM;\n         let t = self.term[i] + 1;\n         let m = VoteReq {\n             from: i,\n"
+      }
+    },
+    {
+      "id": "raft-spec-005",
+      "name": "line 70: `<` to `<=` in campaign",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -67,7 +67,7 @@\n     // everyone for a vote.\n     action campaign(self, i: Server) -> State {\n         require self.role[i] != Leader;\n-        require self.term[i] < MAX_TERM;\n+        require self.term[i] <= MAX_TERM;\n         let t = self.term[i] + 1;\n         let m = VoteReq {\n             from: i,\n"
+      }
+    },
+    {
+      "id": "raft-spec-006",
+      "name": "line 71: `+` to `-` in campaign",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -68,7 +68,7 @@\n     action campaign(self, i: Server) -> State {\n         require self.role[i] != Leader;\n         require self.term[i] < MAX_TERM;\n-        let t = self.term[i] + 1;\n+        let t = self.term[i] - 1;\n         let m = VoteReq {\n             from: i,\n             term: t,\n"
+      }
+    },
+    {
+      "id": "raft-spec-007",
+      "name": "line 80: `term` keeps its old value in campaign",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -77,7 +77,6 @@\n         };\n         Self {\n             ..self,\n-            term: self.term.update(i, t),\n             role: self.role.update(i, Candidate),\n             vote: self.vote.update(i, Some(i)),\n             lead: self.lead.update(i, None),\n"
+      }
+    },
+    {
+      "id": "raft-spec-008",
+      "name": "line 81: `role` keeps its old value in campaign",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -78,7 +78,6 @@\n         Self {\n             ..self,\n             term: self.term.update(i, t),\n-            role: self.role.update(i, Candidate),\n             vote: self.vote.update(i, Some(i)),\n             lead: self.lead.update(i, None),\n             requests: self.requests | {m},\n"
+      }
+    },
+    {
+      "id": "raft-spec-009",
+      "name": "line 82: `vote` keeps its old value in campaign",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -79,7 +79,6 @@\n             ..self,\n             term: self.term.update(i, t),\n             role: self.role.update(i, Candidate),\n-            vote: self.vote.update(i, Some(i)),\n             lead: self.lead.update(i, None),\n             requests: self.requests | {m},\n         }\n"
+      }
+    },
+    {
+      "id": "raft-spec-010",
+      "name": "line 83: `lead` keeps its old value in campaign",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -80,7 +80,6 @@\n             term: self.term.update(i, t),\n             role: self.role.update(i, Candidate),\n             vote: self.vote.update(i, Some(i)),\n-            lead: self.lead.update(i, None),\n             requests: self.requests | {m},\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "raft-spec-011",
+      "name": "line 84: `requests` keeps its old value in campaign",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -81,7 +81,6 @@\n             role: self.role.update(i, Candidate),\n             vote: self.vote.update(i, Some(i)),\n             lead: self.lead.update(i, None),\n-            requests: self.requests | {m},\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "raft-spec-012",
+      "name": "line 90: require negated in observe_term",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -87,7 +87,7 @@\n \n     // A vote request from a later term: become a follower in it, with no vote and no leader.\n     action observe_term(self, i: Server, m: VoteReq) -> State {\n-        require m in self.requests;\n+        require !(m in self.requests);\n         require m.term > self.term[i];\n         Self {\n             ..self,\n"
+      }
+    },
+    {
+      "id": "raft-spec-013",
+      "name": "line 90: require deleted in observe_term",
+      "genre": "equivalent",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -87,7 +87,6 @@\n \n     // A vote request from a later term: become a follower in it, with no vote and no leader.\n     action observe_term(self, i: Server, m: VoteReq) -> State {\n-        require m in self.requests;\n         require m.term > self.term[i];\n         Self {\n             ..self,\n"
+      }
+    },
+    {
+      "id": "raft-spec-014",
+      "name": "line 91: require negated in observe_term",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -88,7 +88,7 @@\n     // A vote request from a later term: become a follower in it, with no vote and no leader.\n     action observe_term(self, i: Server, m: VoteReq) -> State {\n         require m in self.requests;\n-        require m.term > self.term[i];\n+        require !(m.term > self.term[i]);\n         Self {\n             ..self,\n             term: self.term.update(i, m.term),\n"
+      }
+    },
+    {
+      "id": "raft-spec-015",
+      "name": "line 91: require deleted in observe_term",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -88,7 +88,6 @@\n     // A vote request from a later term: become a follower in it, with no vote and no leader.\n     action observe_term(self, i: Server, m: VoteReq) -> State {\n         require m in self.requests;\n-        require m.term > self.term[i];\n         Self {\n             ..self,\n             term: self.term.update(i, m.term),\n"
+      }
+    },
+    {
+      "id": "raft-spec-016",
+      "name": "line 91: `>` to `>=` in observe_term",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -88,7 +88,7 @@\n     // A vote request from a later term: become a follower in it, with no vote and no leader.\n     action observe_term(self, i: Server, m: VoteReq) -> State {\n         require m in self.requests;\n-        require m.term > self.term[i];\n+        require m.term >= self.term[i];\n         Self {\n             ..self,\n             term: self.term.update(i, m.term),\n"
+      }
+    },
+    {
+      "id": "raft-spec-017",
+      "name": "line 94: `term` keeps its old value in observe_term",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -91,7 +91,6 @@\n         require m.term > self.term[i];\n         Self {\n             ..self,\n-            term: self.term.update(i, m.term),\n             role: self.role.update(i, Follower),\n             vote: self.vote.update(i, None),\n             lead: self.lead.update(i, None),\n"
+      }
+    },
+    {
+      "id": "raft-spec-018",
+      "name": "line 95: `role` keeps its old value in observe_term",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -92,7 +92,6 @@\n         Self {\n             ..self,\n             term: self.term.update(i, m.term),\n-            role: self.role.update(i, Follower),\n             vote: self.vote.update(i, None),\n             lead: self.lead.update(i, None),\n         }\n"
+      }
+    },
+    {
+      "id": "raft-spec-019",
+      "name": "line 96: `vote` keeps its old value in observe_term",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -93,7 +93,6 @@\n             ..self,\n             term: self.term.update(i, m.term),\n             role: self.role.update(i, Follower),\n-            vote: self.vote.update(i, None),\n             lead: self.lead.update(i, None),\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "raft-spec-020",
+      "name": "line 97: `lead` keeps its old value in observe_term",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -94,7 +94,6 @@\n             term: self.term.update(i, m.term),\n             role: self.role.update(i, Follower),\n             vote: self.vote.update(i, None),\n-            lead: self.lead.update(i, None),\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "raft-spec-021",
+      "name": "line 103: require negated in grant_vote",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -100,7 +100,7 @@\n \n     // etcd-raft's vote rule, in the server's current term.\n     action grant_vote(self, i: Server, m: VoteReq) -> State {\n-        require m in self.requests;\n+        require !(m in self.requests);\n         require m.from != i;\n         require m.term == self.term[i];\n         require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n"
+      }
+    },
+    {
+      "id": "raft-spec-022",
+      "name": "line 103: require deleted in grant_vote",
+      "genre": "equivalent",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -100,7 +100,6 @@\n \n     // etcd-raft's vote rule, in the server's current term.\n     action grant_vote(self, i: Server, m: VoteReq) -> State {\n-        require m in self.requests;\n         require m.from != i;\n         require m.term == self.term[i];\n         require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n"
+      }
+    },
+    {
+      "id": "raft-spec-023",
+      "name": "line 104: require negated in grant_vote",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -101,7 +101,7 @@\n     // etcd-raft's vote rule, in the server's current term.\n     action grant_vote(self, i: Server, m: VoteReq) -> State {\n         require m in self.requests;\n-        require m.from != i;\n+        require !(m.from != i);\n         require m.term == self.term[i];\n         require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n         require m.last_term > last_term(self.log[i])\n"
+      }
+    },
+    {
+      "id": "raft-spec-024",
+      "name": "line 104: require deleted in grant_vote",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -101,7 +101,6 @@\n     // etcd-raft's vote rule, in the server's current term.\n     action grant_vote(self, i: Server, m: VoteReq) -> State {\n         require m in self.requests;\n-        require m.from != i;\n         require m.term == self.term[i];\n         require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n         require m.last_term > last_term(self.log[i])\n"
+      }
+    },
+    {
+      "id": "raft-spec-025",
+      "name": "line 104: `!=` to `==` in grant_vote",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -101,7 +101,7 @@\n     // etcd-raft's vote rule, in the server's current term.\n     action grant_vote(self, i: Server, m: VoteReq) -> State {\n         require m in self.requests;\n-        require m.from != i;\n+        require m.from == i;\n         require m.term == self.term[i];\n         require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n         require m.last_term > last_term(self.log[i])\n"
+      }
+    },
+    {
+      "id": "raft-spec-026",
+      "name": "line 105: require negated in grant_vote",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -102,7 +102,7 @@\n     action grant_vote(self, i: Server, m: VoteReq) -> State {\n         require m in self.requests;\n         require m.from != i;\n-        require m.term == self.term[i];\n+        require !(m.term == self.term[i]);\n         require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n         require m.last_term > last_term(self.log[i])\n             || (m.last_term == last_term(self.log[i]) && m.last_index >= self.log[i].len());\n"
+      }
+    },
+    {
+      "id": "raft-spec-027",
+      "name": "line 105: require deleted in grant_vote",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -102,7 +102,6 @@\n     action grant_vote(self, i: Server, m: VoteReq) -> State {\n         require m in self.requests;\n         require m.from != i;\n-        require m.term == self.term[i];\n         require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n         require m.last_term > last_term(self.log[i])\n             || (m.last_term == last_term(self.log[i]) && m.last_index >= self.log[i].len());\n"
+      }
+    },
+    {
+      "id": "raft-spec-028",
+      "name": "line 105: `==` to `!=` in grant_vote",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -102,7 +102,7 @@\n     action grant_vote(self, i: Server, m: VoteReq) -> State {\n         require m in self.requests;\n         require m.from != i;\n-        require m.term == self.term[i];\n+        require m.term != self.term[i];\n         require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n         require m.last_term > last_term(self.log[i])\n             || (m.last_term == last_term(self.log[i]) && m.last_index >= self.log[i].len());\n"
+      }
+    },
+    {
+      "id": "raft-spec-029",
+      "name": "line 106: require negated in grant_vote",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -103,7 +103,7 @@\n         require m in self.requests;\n         require m.from != i;\n         require m.term == self.term[i];\n-        require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n+        require !(self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None));\n         require m.last_term > last_term(self.log[i])\n             || (m.last_term == last_term(self.log[i]) && m.last_index >= self.log[i].len());\n         Self {\n"
+      }
+    },
+    {
+      "id": "raft-spec-030",
+      "name": "line 106: require deleted in grant_vote",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -103,7 +103,6 @@\n         require m in self.requests;\n         require m.from != i;\n         require m.term == self.term[i];\n-        require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n         require m.last_term > last_term(self.log[i])\n             || (m.last_term == last_term(self.log[i]) && m.last_index >= self.log[i].len());\n         Self {\n"
+      }
+    },
+    {
+      "id": "raft-spec-031",
+      "name": "line 106: `==` to `!=` in grant_vote",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -103,7 +103,7 @@\n         require m in self.requests;\n         require m.from != i;\n         require m.term == self.term[i];\n-        require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n+        require self.vote[i] != Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n         require m.last_term > last_term(self.log[i])\n             || (m.last_term == last_term(self.log[i]) && m.last_index >= self.log[i].len());\n         Self {\n"
+      }
+    },
+    {
+      "id": "raft-spec-032",
+      "name": "line 106: `||` to `&&` in grant_vote",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -103,7 +103,7 @@\n         require m in self.requests;\n         require m.from != i;\n         require m.term == self.term[i];\n-        require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n+        require self.vote[i] == Some(m.from) && (self.vote[i] == None && self.lead[i] == None);\n         require m.last_term > last_term(self.log[i])\n             || (m.last_term == last_term(self.log[i]) && m.last_index >= self.log[i].len());\n         Self {\n"
+      }
+    },
+    {
+      "id": "raft-spec-033",
+      "name": "line 106: `==` to `!=` in grant_vote",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -103,7 +103,7 @@\n         require m in self.requests;\n         require m.from != i;\n         require m.term == self.term[i];\n-        require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n+        require self.vote[i] == Some(m.from) || (self.vote[i] != None && self.lead[i] == None);\n         require m.last_term > last_term(self.log[i])\n             || (m.last_term == last_term(self.log[i]) && m.last_index >= self.log[i].len());\n         Self {\n"
+      }
+    },
+    {
+      "id": "raft-spec-034",
+      "name": "line 106: `&&` to `||` in grant_vote",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -103,7 +103,7 @@\n         require m in self.requests;\n         require m.from != i;\n         require m.term == self.term[i];\n-        require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n+        require self.vote[i] == Some(m.from) || (self.vote[i] == None || self.lead[i] == None);\n         require m.last_term > last_term(self.log[i])\n             || (m.last_term == last_term(self.log[i]) && m.last_index >= self.log[i].len());\n         Self {\n"
+      }
+    },
+    {
+      "id": "raft-spec-035",
+      "name": "line 106: `==` to `!=` in grant_vote",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -103,7 +103,7 @@\n         require m in self.requests;\n         require m.from != i;\n         require m.term == self.term[i];\n-        require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n+        require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] != None);\n         require m.last_term > last_term(self.log[i])\n             || (m.last_term == last_term(self.log[i]) && m.last_index >= self.log[i].len());\n         Self {\n"
+      }
+    },
+    {
+      "id": "raft-spec-036",
+      "name": "line 107: require negated in grant_vote",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -104,8 +104,8 @@\n         require m.from != i;\n         require m.term == self.term[i];\n         require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n-        require m.last_term > last_term(self.log[i])\n-            || (m.last_term == last_term(self.log[i]) && m.last_index >= self.log[i].len());\n+        require !(m.last_term > last_term(self.log[i])\n+            || (m.last_term == last_term(self.log[i]) && m.last_index >= self.log[i].len()));\n         Self {\n             ..self,\n             vote: self.vote.update(i, Some(m.from)),\n"
+      }
+    },
+    {
+      "id": "raft-spec-037",
+      "name": "line 107: require deleted in grant_vote",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -104,8 +104,6 @@\n         require m.from != i;\n         require m.term == self.term[i];\n         require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n-        require m.last_term > last_term(self.log[i])\n-            || (m.last_term == last_term(self.log[i]) && m.last_index >= self.log[i].len());\n         Self {\n             ..self,\n             vote: self.vote.update(i, Some(m.from)),\n"
+      }
+    },
+    {
+      "id": "raft-spec-038",
+      "name": "line 107: `>` to `>=` in grant_vote",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -104,7 +104,7 @@\n         require m.from != i;\n         require m.term == self.term[i];\n         require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n-        require m.last_term > last_term(self.log[i])\n+        require m.last_term >= last_term(self.log[i])\n             || (m.last_term == last_term(self.log[i]) && m.last_index >= self.log[i].len());\n         Self {\n             ..self,\n"
+      }
+    },
+    {
+      "id": "raft-spec-039",
+      "name": "line 108: `||` to `&&` in grant_vote",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -105,7 +105,7 @@\n         require m.term == self.term[i];\n         require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n         require m.last_term > last_term(self.log[i])\n-            || (m.last_term == last_term(self.log[i]) && m.last_index >= self.log[i].len());\n+            && (m.last_term == last_term(self.log[i]) && m.last_index >= self.log[i].len());\n         Self {\n             ..self,\n             vote: self.vote.update(i, Some(m.from)),\n"
+      }
+    },
+    {
+      "id": "raft-spec-040",
+      "name": "line 108: `==` to `!=` in grant_vote",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -105,7 +105,7 @@\n         require m.term == self.term[i];\n         require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n         require m.last_term > last_term(self.log[i])\n-            || (m.last_term == last_term(self.log[i]) && m.last_index >= self.log[i].len());\n+            || (m.last_term != last_term(self.log[i]) && m.last_index >= self.log[i].len());\n         Self {\n             ..self,\n             vote: self.vote.update(i, Some(m.from)),\n"
+      }
+    },
+    {
+      "id": "raft-spec-041",
+      "name": "line 108: `&&` to `||` in grant_vote",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -105,7 +105,7 @@\n         require m.term == self.term[i];\n         require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n         require m.last_term > last_term(self.log[i])\n-            || (m.last_term == last_term(self.log[i]) && m.last_index >= self.log[i].len());\n+            || (m.last_term == last_term(self.log[i]) || m.last_index >= self.log[i].len());\n         Self {\n             ..self,\n             vote: self.vote.update(i, Some(m.from)),\n"
+      }
+    },
+    {
+      "id": "raft-spec-042",
+      "name": "line 108: `>=` to `>` in grant_vote",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -105,7 +105,7 @@\n         require m.term == self.term[i];\n         require self.vote[i] == Some(m.from) || (self.vote[i] == None && self.lead[i] == None);\n         require m.last_term > last_term(self.log[i])\n-            || (m.last_term == last_term(self.log[i]) && m.last_index >= self.log[i].len());\n+            || (m.last_term == last_term(self.log[i]) && m.last_index > self.log[i].len());\n         Self {\n             ..self,\n             vote: self.vote.update(i, Some(m.from)),\n"
+      }
+    },
+    {
+      "id": "raft-spec-043",
+      "name": "line 111: `vote` keeps its old value in grant_vote",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -108,7 +108,6 @@\n             || (m.last_term == last_term(self.log[i]) && m.last_index >= self.log[i].len());\n         Self {\n             ..self,\n-            vote: self.vote.update(i, Some(m.from)),\n             granted: self.granted | {Granted { from: i, to: m.from, term: m.term }},\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "raft-spec-044",
+      "name": "line 112: `granted` keeps its old value in grant_vote",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -109,7 +109,6 @@\n         Self {\n             ..self,\n             vote: self.vote.update(i, Some(m.from)),\n-            granted: self.granted | {Granted { from: i, to: m.from, term: m.term }},\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "raft-spec-045",
+      "name": "line 118: require negated in become_leader",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -115,7 +115,7 @@\n \n     // A candidate with votes from a quorum in its term becomes leader.\n     action become_leader(self, i: Server) -> State {\n-        require self.role[i] == Candidate;\n+        require !(self.role[i] == Candidate);\n         require any q in QUORUMS {\n             all s in q { s == i || Granted { from: s, to: i, term: self.term[i] } in self.granted }\n         };\n"
+      }
+    },
+    {
+      "id": "raft-spec-046",
+      "name": "line 118: require deleted in become_leader",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -115,7 +115,6 @@\n \n     // A candidate with votes from a quorum in its term becomes leader.\n     action become_leader(self, i: Server) -> State {\n-        require self.role[i] == Candidate;\n         require any q in QUORUMS {\n             all s in q { s == i || Granted { from: s, to: i, term: self.term[i] } in self.granted }\n         };\n"
+      }
+    },
+    {
+      "id": "raft-spec-047",
+      "name": "line 118: `==` to `!=` in become_leader",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -115,7 +115,7 @@\n \n     // A candidate with votes from a quorum in its term becomes leader.\n     action become_leader(self, i: Server) -> State {\n-        require self.role[i] == Candidate;\n+        require self.role[i] != Candidate;\n         require any q in QUORUMS {\n             all s in q { s == i || Granted { from: s, to: i, term: self.term[i] } in self.granted }\n         };\n"
+      }
+    },
+    {
+      "id": "raft-spec-048",
+      "name": "line 119: require negated in become_leader",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -116,9 +116,9 @@\n     // A candidate with votes from a quorum in its term becomes leader.\n     action become_leader(self, i: Server) -> State {\n         require self.role[i] == Candidate;\n-        require any q in QUORUMS {\n+        require !(any q in QUORUMS {\n             all s in q { s == i || Granted { from: s, to: i, term: self.term[i] } in self.granted }\n-        };\n+        });\n         Self { ..self, role: self.role.update(i, Leader), lead: self.lead.update(i, Some(i)) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "raft-spec-049",
+      "name": "line 119: require deleted in become_leader",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -116,9 +116,6 @@\n     // A candidate with votes from a quorum in its term becomes leader.\n     action become_leader(self, i: Server) -> State {\n         require self.role[i] == Candidate;\n-        require any q in QUORUMS {\n-            all s in q { s == i || Granted { from: s, to: i, term: self.term[i] } in self.granted }\n-        };\n         Self { ..self, role: self.role.update(i, Leader), lead: self.lead.update(i, Some(i)) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "raft-spec-050",
+      "name": "line 120: `==` to `!=` in become_leader",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -117,7 +117,7 @@\n     action become_leader(self, i: Server) -> State {\n         require self.role[i] == Candidate;\n         require any q in QUORUMS {\n-            all s in q { s == i || Granted { from: s, to: i, term: self.term[i] } in self.granted }\n+            all s in q { s != i || Granted { from: s, to: i, term: self.term[i] } in self.granted }\n         };\n         Self { ..self, role: self.role.update(i, Leader), lead: self.lead.update(i, Some(i)) }\n     }\n"
+      }
+    },
+    {
+      "id": "raft-spec-051",
+      "name": "line 120: `||` to `&&` in become_leader",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -117,7 +117,7 @@\n     action become_leader(self, i: Server) -> State {\n         require self.role[i] == Candidate;\n         require any q in QUORUMS {\n-            all s in q { s == i || Granted { from: s, to: i, term: self.term[i] } in self.granted }\n+            all s in q { s == i && Granted { from: s, to: i, term: self.term[i] } in self.granted }\n         };\n         Self { ..self, role: self.role.update(i, Leader), lead: self.lead.update(i, Some(i)) }\n     }\n"
+      }
+    },
+    {
+      "id": "raft-spec-052",
+      "name": "line 122: `role` keeps its old value in become_leader",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -119,7 +119,7 @@\n         require any q in QUORUMS {\n             all s in q { s == i || Granted { from: s, to: i, term: self.term[i] } in self.granted }\n         };\n-        Self { ..self, role: self.role.update(i, Leader), lead: self.lead.update(i, Some(i)) }\n+        Self { ..self, lead: self.lead.update(i, Some(i)) }\n     }\n \n     // A client request: the leader appends an entry of its term.\n"
+      }
+    },
+    {
+      "id": "raft-spec-053",
+      "name": "line 122: `lead` keeps its old value in become_leader",
+      "genre": "equivalent",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -119,7 +119,7 @@\n         require any q in QUORUMS {\n             all s in q { s == i || Granted { from: s, to: i, term: self.term[i] } in self.granted }\n         };\n-        Self { ..self, role: self.role.update(i, Leader), lead: self.lead.update(i, Some(i)) }\n+        Self { ..self, role: self.role.update(i, Leader) }\n     }\n \n     // A client request: the leader appends an entry of its term.\n"
+      }
+    },
+    {
+      "id": "raft-spec-054",
+      "name": "line 127: require negated in client_request",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -124,7 +124,7 @@\n \n     // A client request: the leader appends an entry of its term.\n     action client_request(self, i: Server) -> State {\n-        require self.role[i] == Leader;\n+        require !(self.role[i] == Leader);\n         require self.log[i].len() < MAX_LOG;\n         Self { ..self, log: self.log.update(i, self.log[i].push(self.term[i])) }\n     }\n"
+      }
+    },
+    {
+      "id": "raft-spec-055",
+      "name": "line 127: require deleted in client_request",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -124,7 +124,6 @@\n \n     // A client request: the leader appends an entry of its term.\n     action client_request(self, i: Server) -> State {\n-        require self.role[i] == Leader;\n         require self.log[i].len() < MAX_LOG;\n         Self { ..self, log: self.log.update(i, self.log[i].push(self.term[i])) }\n     }\n"
+      }
+    },
+    {
+      "id": "raft-spec-056",
+      "name": "line 127: `==` to `!=` in client_request",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -124,7 +124,7 @@\n \n     // A client request: the leader appends an entry of its term.\n     action client_request(self, i: Server) -> State {\n-        require self.role[i] == Leader;\n+        require self.role[i] != Leader;\n         require self.log[i].len() < MAX_LOG;\n         Self { ..self, log: self.log.update(i, self.log[i].push(self.term[i])) }\n     }\n"
+      }
+    },
+    {
+      "id": "raft-spec-057",
+      "name": "line 128: require negated in client_request",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -125,7 +125,7 @@\n     // A client request: the leader appends an entry of its term.\n     action client_request(self, i: Server) -> State {\n         require self.role[i] == Leader;\n-        require self.log[i].len() < MAX_LOG;\n+        require !(self.log[i].len() < MAX_LOG);\n         Self { ..self, log: self.log.update(i, self.log[i].push(self.term[i])) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "raft-spec-058",
+      "name": "line 128: require deleted in client_request",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -125,7 +125,6 @@\n     // A client request: the leader appends an entry of its term.\n     action client_request(self, i: Server) -> State {\n         require self.role[i] == Leader;\n-        require self.log[i].len() < MAX_LOG;\n         Self { ..self, log: self.log.update(i, self.log[i].push(self.term[i])) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "raft-spec-059",
+      "name": "line 128: `<` to `<=` in client_request",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -125,7 +125,7 @@\n     // A client request: the leader appends an entry of its term.\n     action client_request(self, i: Server) -> State {\n         require self.role[i] == Leader;\n-        require self.log[i].len() < MAX_LOG;\n+        require self.log[i].len() <= MAX_LOG;\n         Self { ..self, log: self.log.update(i, self.log[i].push(self.term[i])) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "raft-spec-060",
+      "name": "line 129: `log` keeps its old value in client_request",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -126,7 +126,7 @@\n     action client_request(self, i: Server) -> State {\n         require self.role[i] == Leader;\n         require self.log[i].len() < MAX_LOG;\n-        Self { ..self, log: self.log.update(i, self.log[i].push(self.term[i])) }\n+        Self { ..self }\n     }\n \n     // The leader's AppendEntries reaches server i, which adopts the leader of that term and\n"
+      }
+    },
+    {
+      "id": "raft-spec-061",
+      "name": "line 135: require negated in replicate",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -132,7 +132,7 @@\n     // The leader's AppendEntries reaches server i, which adopts the leader of that term and\n     // its log. Delivery is immediate: elections only read what it leaves behind.\n     action replicate(self, l: Server, i: Server) -> State {\n-        require self.role[l] == Leader;\n+        require !(self.role[l] == Leader);\n         require l != i;\n         require self.term[l] >= self.term[i];\n         Self {\n"
+      }
+    },
+    {
+      "id": "raft-spec-062",
+      "name": "line 135: require deleted in replicate",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -132,7 +132,6 @@\n     // The leader's AppendEntries reaches server i, which adopts the leader of that term and\n     // its log. Delivery is immediate: elections only read what it leaves behind.\n     action replicate(self, l: Server, i: Server) -> State {\n-        require self.role[l] == Leader;\n         require l != i;\n         require self.term[l] >= self.term[i];\n         Self {\n"
+      }
+    },
+    {
+      "id": "raft-spec-063",
+      "name": "line 135: `==` to `!=` in replicate",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -132,7 +132,7 @@\n     // The leader's AppendEntries reaches server i, which adopts the leader of that term and\n     // its log. Delivery is immediate: elections only read what it leaves behind.\n     action replicate(self, l: Server, i: Server) -> State {\n-        require self.role[l] == Leader;\n+        require self.role[l] != Leader;\n         require l != i;\n         require self.term[l] >= self.term[i];\n         Self {\n"
+      }
+    },
+    {
+      "id": "raft-spec-064",
+      "name": "line 136: require negated in replicate",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -133,7 +133,7 @@\n     // its log. Delivery is immediate: elections only read what it leaves behind.\n     action replicate(self, l: Server, i: Server) -> State {\n         require self.role[l] == Leader;\n-        require l != i;\n+        require !(l != i);\n         require self.term[l] >= self.term[i];\n         Self {\n             ..self,\n"
+      }
+    },
+    {
+      "id": "raft-spec-065",
+      "name": "line 136: require deleted in replicate",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -133,7 +133,6 @@\n     // its log. Delivery is immediate: elections only read what it leaves behind.\n     action replicate(self, l: Server, i: Server) -> State {\n         require self.role[l] == Leader;\n-        require l != i;\n         require self.term[l] >= self.term[i];\n         Self {\n             ..self,\n"
+      }
+    },
+    {
+      "id": "raft-spec-066",
+      "name": "line 136: `!=` to `==` in replicate",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -133,7 +133,7 @@\n     // its log. Delivery is immediate: elections only read what it leaves behind.\n     action replicate(self, l: Server, i: Server) -> State {\n         require self.role[l] == Leader;\n-        require l != i;\n+        require l == i;\n         require self.term[l] >= self.term[i];\n         Self {\n             ..self,\n"
+      }
+    },
+    {
+      "id": "raft-spec-067",
+      "name": "line 137: require negated in replicate",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -134,7 +134,7 @@\n     action replicate(self, l: Server, i: Server) -> State {\n         require self.role[l] == Leader;\n         require l != i;\n-        require self.term[l] >= self.term[i];\n+        require !(self.term[l] >= self.term[i]);\n         Self {\n             ..self,\n             term: self.term.update(i, self.term[l]),\n"
+      }
+    },
+    {
+      "id": "raft-spec-068",
+      "name": "line 137: require deleted in replicate",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -134,7 +134,6 @@\n     action replicate(self, l: Server, i: Server) -> State {\n         require self.role[l] == Leader;\n         require l != i;\n-        require self.term[l] >= self.term[i];\n         Self {\n             ..self,\n             term: self.term.update(i, self.term[l]),\n"
+      }
+    },
+    {
+      "id": "raft-spec-069",
+      "name": "line 137: `>=` to `>` in replicate",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -134,7 +134,7 @@\n     action replicate(self, l: Server, i: Server) -> State {\n         require self.role[l] == Leader;\n         require l != i;\n-        require self.term[l] >= self.term[i];\n+        require self.term[l] > self.term[i];\n         Self {\n             ..self,\n             term: self.term.update(i, self.term[l]),\n"
+      }
+    },
+    {
+      "id": "raft-spec-070",
+      "name": "line 140: `term` keeps its old value in replicate",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -137,7 +137,6 @@\n         require self.term[l] >= self.term[i];\n         Self {\n             ..self,\n-            term: self.term.update(i, self.term[l]),\n             role: self.role.update(i, Follower),\n             vote: self.vote.update(i, if self.term[l] > self.term[i] { None } else { self.vote[i] }),\n             lead: self.lead.update(i, Some(l)),\n"
+      }
+    },
+    {
+      "id": "raft-spec-071",
+      "name": "line 141: `role` keeps its old value in replicate",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -138,7 +138,6 @@\n         Self {\n             ..self,\n             term: self.term.update(i, self.term[l]),\n-            role: self.role.update(i, Follower),\n             vote: self.vote.update(i, if self.term[l] > self.term[i] { None } else { self.vote[i] }),\n             lead: self.lead.update(i, Some(l)),\n             log: self.log.update(i, self.log[l]),\n"
+      }
+    },
+    {
+      "id": "raft-spec-072",
+      "name": "line 142: `vote` keeps its old value in replicate",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -139,7 +139,6 @@\n             ..self,\n             term: self.term.update(i, self.term[l]),\n             role: self.role.update(i, Follower),\n-            vote: self.vote.update(i, if self.term[l] > self.term[i] { None } else { self.vote[i] }),\n             lead: self.lead.update(i, Some(l)),\n             log: self.log.update(i, self.log[l]),\n         }\n"
+      }
+    },
+    {
+      "id": "raft-spec-073",
+      "name": "line 143: `lead` keeps its old value in replicate",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -140,7 +140,6 @@\n             term: self.term.update(i, self.term[l]),\n             role: self.role.update(i, Follower),\n             vote: self.vote.update(i, if self.term[l] > self.term[i] { None } else { self.vote[i] }),\n-            lead: self.lead.update(i, Some(l)),\n             log: self.log.update(i, self.log[l]),\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "raft-spec-074",
+      "name": "line 144: `log` keeps its old value in replicate",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -141,7 +141,6 @@\n             role: self.role.update(i, Follower),\n             vote: self.vote.update(i, if self.term[l] > self.term[i] { None } else { self.vote[i] }),\n             lead: self.lead.update(i, Some(l)),\n-            log: self.log.update(i, self.log[l]),\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "raft-spec-075",
+      "name": "line 142: `>` to `>=` in replicate",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/raft_vote.spock\n+++ b/specs/raft_vote.spock\n@@ -139,7 +139,7 @@\n             ..self,\n             term: self.term.update(i, self.term[l]),\n             role: self.role.update(i, Follower),\n-            vote: self.vote.update(i, if self.term[l] > self.term[i] { None } else { self.vote[i] }),\n+            vote: self.vote.update(i, if self.term[l] >= self.term[i] { None } else { self.vote[i] }),\n             lead: self.lead.update(i, Some(l)),\n             log: self.log.update(i, self.log[l]),\n         }\n"
+      }
+    }
+  ]
+}

@@ -1,0 +1,418 @@
+{
+  "protocol": "abp",
+  "tool": "cargo xtask eval spec-freeze (spock 0.13.0)",
+  "source_commit": "152e01b1874516424d7850d71f5f531a9fa98074",
+  "file": "specs/abp/abp.spock",
+  "mutants": [
+    {
+      "id": "abp-spec-000",
+      "name": "line 38: require negated in snd_new_value",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -35,7 +35,7 @@\n \n     // The sender takes a new value once its last one is acknowledged.\n     action snd_new_value(self, d: Data) -> State {\n-        require self.s_ack == self.s_bit;\n+        require !(self.s_ack == self.s_bit);\n         require self.msg_q.len() < MAX_Q;\n         let s_bit = 1 - self.s_bit;\n         Self { ..self, sent: d, s_bit, msg_q: self.msg_q.push(Msg { bit: s_bit, d }) }\n"
+      }
+    },
+    {
+      "id": "abp-spec-001",
+      "name": "line 38: require deleted in snd_new_value",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -35,7 +35,6 @@\n \n     // The sender takes a new value once its last one is acknowledged.\n     action snd_new_value(self, d: Data) -> State {\n-        require self.s_ack == self.s_bit;\n         require self.msg_q.len() < MAX_Q;\n         let s_bit = 1 - self.s_bit;\n         Self { ..self, sent: d, s_bit, msg_q: self.msg_q.push(Msg { bit: s_bit, d }) }\n"
+      }
+    },
+    {
+      "id": "abp-spec-002",
+      "name": "line 38: `==` to `!=` in snd_new_value",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -35,7 +35,7 @@\n \n     // The sender takes a new value once its last one is acknowledged.\n     action snd_new_value(self, d: Data) -> State {\n-        require self.s_ack == self.s_bit;\n+        require self.s_ack != self.s_bit;\n         require self.msg_q.len() < MAX_Q;\n         let s_bit = 1 - self.s_bit;\n         Self { ..self, sent: d, s_bit, msg_q: self.msg_q.push(Msg { bit: s_bit, d }) }\n"
+      }
+    },
+    {
+      "id": "abp-spec-003",
+      "name": "line 39: require negated in snd_new_value",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -36,7 +36,7 @@\n     // The sender takes a new value once its last one is acknowledged.\n     action snd_new_value(self, d: Data) -> State {\n         require self.s_ack == self.s_bit;\n-        require self.msg_q.len() < MAX_Q;\n+        require !(self.msg_q.len() < MAX_Q);\n         let s_bit = 1 - self.s_bit;\n         Self { ..self, sent: d, s_bit, msg_q: self.msg_q.push(Msg { bit: s_bit, d }) }\n     }\n"
+      }
+    },
+    {
+      "id": "abp-spec-004",
+      "name": "line 39: require deleted in snd_new_value",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -36,7 +36,6 @@\n     // The sender takes a new value once its last one is acknowledged.\n     action snd_new_value(self, d: Data) -> State {\n         require self.s_ack == self.s_bit;\n-        require self.msg_q.len() < MAX_Q;\n         let s_bit = 1 - self.s_bit;\n         Self { ..self, sent: d, s_bit, msg_q: self.msg_q.push(Msg { bit: s_bit, d }) }\n     }\n"
+      }
+    },
+    {
+      "id": "abp-spec-005",
+      "name": "line 39: `<` to `<=` in snd_new_value",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -36,7 +36,7 @@\n     // The sender takes a new value once its last one is acknowledged.\n     action snd_new_value(self, d: Data) -> State {\n         require self.s_ack == self.s_bit;\n-        require self.msg_q.len() < MAX_Q;\n+        require self.msg_q.len() <= MAX_Q;\n         let s_bit = 1 - self.s_bit;\n         Self { ..self, sent: d, s_bit, msg_q: self.msg_q.push(Msg { bit: s_bit, d }) }\n     }\n"
+      }
+    },
+    {
+      "id": "abp-spec-006",
+      "name": "line 40: `-` to `+` in snd_new_value",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -37,7 +37,7 @@\n     action snd_new_value(self, d: Data) -> State {\n         require self.s_ack == self.s_bit;\n         require self.msg_q.len() < MAX_Q;\n-        let s_bit = 1 - self.s_bit;\n+        let s_bit = 1 + self.s_bit;\n         Self { ..self, sent: d, s_bit, msg_q: self.msg_q.push(Msg { bit: s_bit, d }) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "abp-spec-007",
+      "name": "line 41: `sent` keeps its old value in snd_new_value",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -38,7 +38,7 @@\n         require self.s_ack == self.s_bit;\n         require self.msg_q.len() < MAX_Q;\n         let s_bit = 1 - self.s_bit;\n-        Self { ..self, sent: d, s_bit, msg_q: self.msg_q.push(Msg { bit: s_bit, d }) }\n+        Self { ..self, s_bit, msg_q: self.msg_q.push(Msg { bit: s_bit, d }) }\n     }\n \n     action re_snd_msg(self) -> State {\n"
+      }
+    },
+    {
+      "id": "abp-spec-008",
+      "name": "line 41: `msg_q` keeps its old value in snd_new_value",
+      "genre": "equivalent",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -38,7 +38,7 @@\n         require self.s_ack == self.s_bit;\n         require self.msg_q.len() < MAX_Q;\n         let s_bit = 1 - self.s_bit;\n-        Self { ..self, sent: d, s_bit, msg_q: self.msg_q.push(Msg { bit: s_bit, d }) }\n+        Self { ..self, sent: d, s_bit }\n     }\n \n     action re_snd_msg(self) -> State {\n"
+      }
+    },
+    {
+      "id": "abp-spec-009",
+      "name": "line 45: require negated in re_snd_msg",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -42,7 +42,7 @@\n     }\n \n     action re_snd_msg(self) -> State {\n-        require self.s_ack != self.s_bit;\n+        require !(self.s_ack != self.s_bit);\n         require self.msg_q.len() < MAX_Q;\n         Self { ..self, msg_q: self.msg_q.push(Msg { bit: self.s_bit, d: self.sent }) }\n     }\n"
+      }
+    },
+    {
+      "id": "abp-spec-010",
+      "name": "line 45: require deleted in re_snd_msg",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -42,7 +42,6 @@\n     }\n \n     action re_snd_msg(self) -> State {\n-        require self.s_ack != self.s_bit;\n         require self.msg_q.len() < MAX_Q;\n         Self { ..self, msg_q: self.msg_q.push(Msg { bit: self.s_bit, d: self.sent }) }\n     }\n"
+      }
+    },
+    {
+      "id": "abp-spec-011",
+      "name": "line 45: `!=` to `==` in re_snd_msg",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -42,7 +42,7 @@\n     }\n \n     action re_snd_msg(self) -> State {\n-        require self.s_ack != self.s_bit;\n+        require self.s_ack == self.s_bit;\n         require self.msg_q.len() < MAX_Q;\n         Self { ..self, msg_q: self.msg_q.push(Msg { bit: self.s_bit, d: self.sent }) }\n     }\n"
+      }
+    },
+    {
+      "id": "abp-spec-012",
+      "name": "line 46: require negated in re_snd_msg",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -43,7 +43,7 @@\n \n     action re_snd_msg(self) -> State {\n         require self.s_ack != self.s_bit;\n-        require self.msg_q.len() < MAX_Q;\n+        require !(self.msg_q.len() < MAX_Q);\n         Self { ..self, msg_q: self.msg_q.push(Msg { bit: self.s_bit, d: self.sent }) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "abp-spec-013",
+      "name": "line 46: require deleted in re_snd_msg",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -43,7 +43,6 @@\n \n     action re_snd_msg(self) -> State {\n         require self.s_ack != self.s_bit;\n-        require self.msg_q.len() < MAX_Q;\n         Self { ..self, msg_q: self.msg_q.push(Msg { bit: self.s_bit, d: self.sent }) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "abp-spec-014",
+      "name": "line 46: `<` to `<=` in re_snd_msg",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -43,7 +43,7 @@\n \n     action re_snd_msg(self) -> State {\n         require self.s_ack != self.s_bit;\n-        require self.msg_q.len() < MAX_Q;\n+        require self.msg_q.len() <= MAX_Q;\n         Self { ..self, msg_q: self.msg_q.push(Msg { bit: self.s_bit, d: self.sent }) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "abp-spec-015",
+      "name": "line 47: `msg_q` keeps its old value in re_snd_msg",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -44,7 +44,7 @@\n     action re_snd_msg(self) -> State {\n         require self.s_ack != self.s_bit;\n         require self.msg_q.len() < MAX_Q;\n-        Self { ..self, msg_q: self.msg_q.push(Msg { bit: self.s_bit, d: self.sent }) }\n+        Self { ..self }\n     }\n \n     action rcv_msg(self) -> State {\n"
+      }
+    },
+    {
+      "id": "abp-spec-016",
+      "name": "line 51: require negated in rcv_msg",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -48,7 +48,7 @@\n     }\n \n     action rcv_msg(self) -> State {\n-        require !self.msg_q.is_empty();\n+        require !(!self.msg_q.is_empty());\n         let m = self.msg_q.head();\n         Self { ..self, msg_q: self.msg_q.tail(), r_bit: m.bit, rcvd: m.d }\n     }\n"
+      }
+    },
+    {
+      "id": "abp-spec-017",
+      "name": "line 51: require deleted in rcv_msg",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -48,7 +48,6 @@\n     }\n \n     action rcv_msg(self) -> State {\n-        require !self.msg_q.is_empty();\n         let m = self.msg_q.head();\n         Self { ..self, msg_q: self.msg_q.tail(), r_bit: m.bit, rcvd: m.d }\n     }\n"
+      }
+    },
+    {
+      "id": "abp-spec-018",
+      "name": "line 53: `msg_q` keeps its old value in rcv_msg",
+      "genre": "equivalent",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -50,7 +50,7 @@\n     action rcv_msg(self) -> State {\n         require !self.msg_q.is_empty();\n         let m = self.msg_q.head();\n-        Self { ..self, msg_q: self.msg_q.tail(), r_bit: m.bit, rcvd: m.d }\n+        Self { ..self, r_bit: m.bit, rcvd: m.d }\n     }\n \n     action snd_ack(self) -> State {\n"
+      }
+    },
+    {
+      "id": "abp-spec-019",
+      "name": "line 53: `r_bit` keeps its old value in rcv_msg",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -50,7 +50,7 @@\n     action rcv_msg(self) -> State {\n         require !self.msg_q.is_empty();\n         let m = self.msg_q.head();\n-        Self { ..self, msg_q: self.msg_q.tail(), r_bit: m.bit, rcvd: m.d }\n+        Self { ..self, msg_q: self.msg_q.tail(), rcvd: m.d }\n     }\n \n     action snd_ack(self) -> State {\n"
+      }
+    },
+    {
+      "id": "abp-spec-020",
+      "name": "line 53: `rcvd` keeps its old value in rcv_msg",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -50,7 +50,7 @@\n     action rcv_msg(self) -> State {\n         require !self.msg_q.is_empty();\n         let m = self.msg_q.head();\n-        Self { ..self, msg_q: self.msg_q.tail(), r_bit: m.bit, rcvd: m.d }\n+        Self { ..self, msg_q: self.msg_q.tail(), r_bit: m.bit }\n     }\n \n     action snd_ack(self) -> State {\n"
+      }
+    },
+    {
+      "id": "abp-spec-021",
+      "name": "line 57: require negated in snd_ack",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -54,7 +54,7 @@\n     }\n \n     action snd_ack(self) -> State {\n-        require self.ack_q.len() < MAX_Q;\n+        require !(self.ack_q.len() < MAX_Q);\n         Self { ..self, ack_q: self.ack_q.push(self.r_bit) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "abp-spec-022",
+      "name": "line 57: require deleted in snd_ack",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -54,7 +54,6 @@\n     }\n \n     action snd_ack(self) -> State {\n-        require self.ack_q.len() < MAX_Q;\n         Self { ..self, ack_q: self.ack_q.push(self.r_bit) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "abp-spec-023",
+      "name": "line 57: `<` to `<=` in snd_ack",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -54,7 +54,7 @@\n     }\n \n     action snd_ack(self) -> State {\n-        require self.ack_q.len() < MAX_Q;\n+        require self.ack_q.len() <= MAX_Q;\n         Self { ..self, ack_q: self.ack_q.push(self.r_bit) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "abp-spec-024",
+      "name": "line 58: `ack_q` keeps its old value in snd_ack",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -55,7 +55,7 @@\n \n     action snd_ack(self) -> State {\n         require self.ack_q.len() < MAX_Q;\n-        Self { ..self, ack_q: self.ack_q.push(self.r_bit) }\n+        Self { ..self }\n     }\n \n     action rcv_ack(self) -> State {\n"
+      }
+    },
+    {
+      "id": "abp-spec-025",
+      "name": "line 62: require negated in rcv_ack",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -59,7 +59,7 @@\n     }\n \n     action rcv_ack(self) -> State {\n-        require !self.ack_q.is_empty();\n+        require !(!self.ack_q.is_empty());\n         Self { ..self, ack_q: self.ack_q.tail(), s_ack: self.ack_q.head() }\n     }\n \n"
+      }
+    },
+    {
+      "id": "abp-spec-026",
+      "name": "line 62: require deleted in rcv_ack",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -59,7 +59,6 @@\n     }\n \n     action rcv_ack(self) -> State {\n-        require !self.ack_q.is_empty();\n         Self { ..self, ack_q: self.ack_q.tail(), s_ack: self.ack_q.head() }\n     }\n \n"
+      }
+    },
+    {
+      "id": "abp-spec-027",
+      "name": "line 63: `ack_q` keeps its old value in rcv_ack",
+      "genre": "equivalent",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -60,7 +60,7 @@\n \n     action rcv_ack(self) -> State {\n         require !self.ack_q.is_empty();\n-        Self { ..self, ack_q: self.ack_q.tail(), s_ack: self.ack_q.head() }\n+        Self { ..self, s_ack: self.ack_q.head() }\n     }\n \n     action lose_msg(self, i: Slot) -> State {\n"
+      }
+    },
+    {
+      "id": "abp-spec-028",
+      "name": "line 63: `s_ack` keeps its old value in rcv_ack",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -60,7 +60,7 @@\n \n     action rcv_ack(self) -> State {\n         require !self.ack_q.is_empty();\n-        Self { ..self, ack_q: self.ack_q.tail(), s_ack: self.ack_q.head() }\n+        Self { ..self, ack_q: self.ack_q.tail() }\n     }\n \n     action lose_msg(self, i: Slot) -> State {\n"
+      }
+    },
+    {
+      "id": "abp-spec-029",
+      "name": "line 67: require negated in lose_msg",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -64,7 +64,7 @@\n     }\n \n     action lose_msg(self, i: Slot) -> State {\n-        require i < self.msg_q.len();\n+        require !(i < self.msg_q.len());\n         let q = self.msg_q;\n         Self { ..self, msg_q: q.slice(0, i) ++ q.slice(i + 1, q.len()) }\n     }\n"
+      }
+    },
+    {
+      "id": "abp-spec-030",
+      "name": "line 67: require deleted in lose_msg",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -64,7 +64,6 @@\n     }\n \n     action lose_msg(self, i: Slot) -> State {\n-        require i < self.msg_q.len();\n         let q = self.msg_q;\n         Self { ..self, msg_q: q.slice(0, i) ++ q.slice(i + 1, q.len()) }\n     }\n"
+      }
+    },
+    {
+      "id": "abp-spec-031",
+      "name": "line 67: `<` to `<=` in lose_msg",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -64,7 +64,7 @@\n     }\n \n     action lose_msg(self, i: Slot) -> State {\n-        require i < self.msg_q.len();\n+        require i <= self.msg_q.len();\n         let q = self.msg_q;\n         Self { ..self, msg_q: q.slice(0, i) ++ q.slice(i + 1, q.len()) }\n     }\n"
+      }
+    },
+    {
+      "id": "abp-spec-032",
+      "name": "line 69: `msg_q` keeps its old value in lose_msg",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -66,7 +66,7 @@\n     action lose_msg(self, i: Slot) -> State {\n         require i < self.msg_q.len();\n         let q = self.msg_q;\n-        Self { ..self, msg_q: q.slice(0, i) ++ q.slice(i + 1, q.len()) }\n+        Self { ..self }\n     }\n \n     action lose_ack(self, i: Slot) -> State {\n"
+      }
+    },
+    {
+      "id": "abp-spec-033",
+      "name": "line 69: `+` to `-` in lose_msg",
+      "genre": "unviable",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -66,7 +66,7 @@\n     action lose_msg(self, i: Slot) -> State {\n         require i < self.msg_q.len();\n         let q = self.msg_q;\n-        Self { ..self, msg_q: q.slice(0, i) ++ q.slice(i + 1, q.len()) }\n+        Self { ..self, msg_q: q.slice(0, i) -+ q.slice(i + 1, q.len()) }\n     }\n \n     action lose_ack(self, i: Slot) -> State {\n"
+      }
+    },
+    {
+      "id": "abp-spec-034",
+      "name": "line 69: `+` to `-` in lose_msg",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -66,7 +66,7 @@\n     action lose_msg(self, i: Slot) -> State {\n         require i < self.msg_q.len();\n         let q = self.msg_q;\n-        Self { ..self, msg_q: q.slice(0, i) ++ q.slice(i + 1, q.len()) }\n+        Self { ..self, msg_q: q.slice(0, i) ++ q.slice(i - 1, q.len()) }\n     }\n \n     action lose_ack(self, i: Slot) -> State {\n"
+      }
+    },
+    {
+      "id": "abp-spec-035",
+      "name": "line 73: require negated in lose_ack",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -70,7 +70,7 @@\n     }\n \n     action lose_ack(self, i: Slot) -> State {\n-        require i < self.ack_q.len();\n+        require !(i < self.ack_q.len());\n         let q = self.ack_q;\n         Self { ..self, ack_q: q.slice(0, i) ++ q.slice(i + 1, q.len()) }\n     }\n"
+      }
+    },
+    {
+      "id": "abp-spec-036",
+      "name": "line 73: require deleted in lose_ack",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -70,7 +70,6 @@\n     }\n \n     action lose_ack(self, i: Slot) -> State {\n-        require i < self.ack_q.len();\n         let q = self.ack_q;\n         Self { ..self, ack_q: q.slice(0, i) ++ q.slice(i + 1, q.len()) }\n     }\n"
+      }
+    },
+    {
+      "id": "abp-spec-037",
+      "name": "line 73: `<` to `<=` in lose_ack",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -70,7 +70,7 @@\n     }\n \n     action lose_ack(self, i: Slot) -> State {\n-        require i < self.ack_q.len();\n+        require i <= self.ack_q.len();\n         let q = self.ack_q;\n         Self { ..self, ack_q: q.slice(0, i) ++ q.slice(i + 1, q.len()) }\n     }\n"
+      }
+    },
+    {
+      "id": "abp-spec-038",
+      "name": "line 75: `ack_q` keeps its old value in lose_ack",
+      "genre": "equivalent",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -72,7 +72,7 @@\n     action lose_ack(self, i: Slot) -> State {\n         require i < self.ack_q.len();\n         let q = self.ack_q;\n-        Self { ..self, ack_q: q.slice(0, i) ++ q.slice(i + 1, q.len()) }\n+        Self { ..self }\n     }\n \n     action next(self) -> State {\n"
+      }
+    },
+    {
+      "id": "abp-spec-039",
+      "name": "line 75: `+` to `-` in lose_ack",
+      "genre": "unviable",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -72,7 +72,7 @@\n     action lose_ack(self, i: Slot) -> State {\n         require i < self.ack_q.len();\n         let q = self.ack_q;\n-        Self { ..self, ack_q: q.slice(0, i) ++ q.slice(i + 1, q.len()) }\n+        Self { ..self, ack_q: q.slice(0, i) -+ q.slice(i + 1, q.len()) }\n     }\n \n     action next(self) -> State {\n"
+      }
+    },
+    {
+      "id": "abp-spec-040",
+      "name": "line 75: `+` to `-` in lose_ack",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/abp/abp.spock\n+++ b/specs/abp/abp.spock\n@@ -72,7 +72,7 @@\n     action lose_ack(self, i: Slot) -> State {\n         require i < self.ack_q.len();\n         let q = self.ack_q;\n-        Self { ..self, ack_q: q.slice(0, i) ++ q.slice(i + 1, q.len()) }\n+        Self { ..self, ack_q: q.slice(0, i) ++ q.slice(i - 1, q.len()) }\n     }\n \n     action next(self) -> State {\n"
+      }
+    }
+  ]
+}

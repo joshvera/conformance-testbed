@@ -1,0 +1,138 @@
+{
+  "protocol": "ring",
+  "tool": "cargo xtask eval spec-freeze (spock 0.13.0)",
+  "source_commit": "152e01b1874516424d7850d71f5f531a9fa98074",
+  "file": "specs/ring/ring.spock",
+  "mutants": [
+    {
+      "id": "ring-spec-000",
+      "name": "line 34: require negated in put",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ring/ring.spock\n+++ b/specs/ring/ring.spock\n@@ -31,7 +31,7 @@\n     }\n \n     action put(self, x: Item) -> State {\n-        require self.cap > 0;\n+        require !(self.cap > 0);\n         require self.items.len() < self.cap;\n         Self { ..self, items: self.items.push(x), out: -1 }\n     }\n"
+      }
+    },
+    {
+      "id": "ring-spec-001",
+      "name": "line 34: require deleted in put",
+      "genre": "equivalent",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ring/ring.spock\n+++ b/specs/ring/ring.spock\n@@ -31,7 +31,6 @@\n     }\n \n     action put(self, x: Item) -> State {\n-        require self.cap > 0;\n         require self.items.len() < self.cap;\n         Self { ..self, items: self.items.push(x), out: -1 }\n     }\n"
+      }
+    },
+    {
+      "id": "ring-spec-002",
+      "name": "line 34: `>` to `>=` in put",
+      "genre": "equivalent",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ring/ring.spock\n+++ b/specs/ring/ring.spock\n@@ -31,7 +31,7 @@\n     }\n \n     action put(self, x: Item) -> State {\n-        require self.cap > 0;\n+        require self.cap >= 0;\n         require self.items.len() < self.cap;\n         Self { ..self, items: self.items.push(x), out: -1 }\n     }\n"
+      }
+    },
+    {
+      "id": "ring-spec-003",
+      "name": "line 35: require negated in put",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ring/ring.spock\n+++ b/specs/ring/ring.spock\n@@ -32,7 +32,7 @@\n \n     action put(self, x: Item) -> State {\n         require self.cap > 0;\n-        require self.items.len() < self.cap;\n+        require !(self.items.len() < self.cap);\n         Self { ..self, items: self.items.push(x), out: -1 }\n     }\n \n"
+      }
+    },
+    {
+      "id": "ring-spec-004",
+      "name": "line 35: require deleted in put",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ring/ring.spock\n+++ b/specs/ring/ring.spock\n@@ -32,7 +32,6 @@\n \n     action put(self, x: Item) -> State {\n         require self.cap > 0;\n-        require self.items.len() < self.cap;\n         Self { ..self, items: self.items.push(x), out: -1 }\n     }\n \n"
+      }
+    },
+    {
+      "id": "ring-spec-005",
+      "name": "line 35: `<` to `<=` in put",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ring/ring.spock\n+++ b/specs/ring/ring.spock\n@@ -32,7 +32,7 @@\n \n     action put(self, x: Item) -> State {\n         require self.cap > 0;\n-        require self.items.len() < self.cap;\n+        require self.items.len() <= self.cap;\n         Self { ..self, items: self.items.push(x), out: -1 }\n     }\n \n"
+      }
+    },
+    {
+      "id": "ring-spec-006",
+      "name": "line 36: `items` keeps its old value in put",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ring/ring.spock\n+++ b/specs/ring/ring.spock\n@@ -33,7 +33,7 @@\n     action put(self, x: Item) -> State {\n         require self.cap > 0;\n         require self.items.len() < self.cap;\n-        Self { ..self, items: self.items.push(x), out: -1 }\n+        Self { ..self, out: -1 }\n     }\n \n     action get(self) -> State {\n"
+      }
+    },
+    {
+      "id": "ring-spec-007",
+      "name": "line 36: `out` keeps its old value in put",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ring/ring.spock\n+++ b/specs/ring/ring.spock\n@@ -33,7 +33,7 @@\n     action put(self, x: Item) -> State {\n         require self.cap > 0;\n         require self.items.len() < self.cap;\n-        Self { ..self, items: self.items.push(x), out: -1 }\n+        Self { ..self, items: self.items.push(x) }\n     }\n \n     action get(self) -> State {\n"
+      }
+    },
+    {
+      "id": "ring-spec-008",
+      "name": "line 40: require negated in get",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ring/ring.spock\n+++ b/specs/ring/ring.spock\n@@ -37,7 +37,7 @@\n     }\n \n     action get(self) -> State {\n-        require self.items.len() > 0;\n+        require !(self.items.len() > 0);\n         Self { ..self, items: self.items.tail(), out: self.items.head() }\n     }\n \n"
+      }
+    },
+    {
+      "id": "ring-spec-009",
+      "name": "line 40: require deleted in get",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ring/ring.spock\n+++ b/specs/ring/ring.spock\n@@ -37,7 +37,6 @@\n     }\n \n     action get(self) -> State {\n-        require self.items.len() > 0;\n         Self { ..self, items: self.items.tail(), out: self.items.head() }\n     }\n \n"
+      }
+    },
+    {
+      "id": "ring-spec-010",
+      "name": "line 40: `>` to `>=` in get",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ring/ring.spock\n+++ b/specs/ring/ring.spock\n@@ -37,7 +37,7 @@\n     }\n \n     action get(self) -> State {\n-        require self.items.len() > 0;\n+        require self.items.len() >= 0;\n         Self { ..self, items: self.items.tail(), out: self.items.head() }\n     }\n \n"
+      }
+    },
+    {
+      "id": "ring-spec-011",
+      "name": "line 41: `items` keeps its old value in get",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ring/ring.spock\n+++ b/specs/ring/ring.spock\n@@ -38,7 +38,7 @@\n \n     action get(self) -> State {\n         require self.items.len() > 0;\n-        Self { ..self, items: self.items.tail(), out: self.items.head() }\n+        Self { ..self, out: self.items.head() }\n     }\n \n     action next(self) -> State {\n"
+      }
+    },
+    {
+      "id": "ring-spec-012",
+      "name": "line 41: `out` keeps its old value in get",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ring/ring.spock\n+++ b/specs/ring/ring.spock\n@@ -38,7 +38,7 @@\n \n     action get(self) -> State {\n         require self.items.len() > 0;\n-        Self { ..self, items: self.items.tail(), out: self.items.head() }\n+        Self { ..self, items: self.items.tail() }\n     }\n \n     action next(self) -> State {\n"
+      }
+    }
+  ]
+}

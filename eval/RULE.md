@@ -51,8 +51,11 @@ Phase 2 engine:
      `spock check` fails on the cover or walk model is `self-caught`: its own invariants or
      refinement catch it, and no family can be generated from it. One whose cover and walk
      models both reach the same number of distinct states with the same number of generated
-     transitions as the clean spec is `equivalent`. That pair of counts stands in for "same
-     reachable graph". These three kinds are reported and never count. The rest are
+     transitions as the clean spec is `equivalent`. One whose state space passes ten times the clean model's
+     distinct states (at least 10,000) is `unbounded`: no family can be generated from it.
+     *(Added before any spec mutant ran: deleting a ring buffer's capacity check grows the
+     model without bound.)* That pair of counts stands in for "same
+     reachable graph". These four kinds are reported and never count. The rest are
      non-equivalent wrong models.
    - **Runs:** for each spec mutant, every family is generated from the wrong model (`spock
      check --cover F --cases`, as in measure) and replayed strictly against the unmodified
@@ -64,8 +67,14 @@ Phase 2 engine:
    - **Decision:** the same thresholds, applied to this arm on its own. The arm is sufficient
      with at least 100 non-equivalent spec mutants over at least 5 targets. A family or write
      operator stays if it is shortlisted on either arm. Otherwise a cut is proposed.
-   - **Seeded wrong models (reported, never counted):** the Spockular Raft model that keeps
-     `votedFor`, in `eval/mutants/raft-spec-seeded.json`.
+   - **Seeded wrong models:** the Spockular Raft model that keeps the vote (its closest
+     one-line form in `raft_vote.spock`, `vote` left out of `replicate`'s update) turned out
+     to be the same change as `raft-spec-072`, which the mutator made by itself. It counts as
+     that machine spec mutant, and the report names it; there is no separate seeded set.
+   - **Frozen sets:** 149 wrong models over 10 targets (ring 7, circbuf 3, unrelated 9,
+     memref 17, abp 20, two-phase commit 9, Paxos 11, inbox 15, KV store 16, Raft vote 42),
+     in `eval/mutants/*-spec.json`. Before they were committed, one spec mutant
+     (`ring-spec-006`) was run once as a harness smoke test, and its output was deleted.
 
 Disclosure for v3: this amendment was written after all of 3a's results were known. The
 case-file engine and raft-rs were chosen by the plan owner, not from kill data. Before this file was committed, the

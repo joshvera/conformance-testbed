@@ -12,6 +12,7 @@
 //! `--fold` it only folds the records already in `target/refusals`.
 
 mod eval;
+mod specmut;
 mod refusals;
 
 use std::path::{Path, PathBuf};
