@@ -642,7 +642,11 @@ impl<T: Storage> RaftCore<T> {
             || m.get_msg_type() == MessageType::MsgRequestVoteResponse
             || m.get_msg_type() == MessageType::MsgRequestPreVoteResponse
         {
-            if m.term == 0 {
+            // A node at term 0 that rejects a pre-vote (for priority) answers with its
+            // own term, 0 (#511): the one campaign message that may carry no term.
+            let term0_prevote_reject =
+                m.get_msg_type() == MessageType::MsgRequestPreVoteResponse && m.reject;
+            if m.term == 0 && !term0_prevote_reject {
                 // All {pre-,}campaign messages need to have the term set when
                 // sending.
                 // - MsgVote: m.Term is the term the node is campaigning for,
@@ -1573,9 +1577,15 @@ impl<T: Storage> Raft<T> {
                     // ...or this is a PreVote for a future term...
                     (m.get_msg_type() == MessageType::MsgRequestPreVote && m.term > self.term);
                 // ...and we believe the candidate is up to date.
+                // A leader transfer is an explicit request, so it outranks the
+                // priority preference and skips that check, just like the lease
+                // check above.
+                let force = m.context == CAMPAIGN_TRANSFER;
                 if can_vote
                     && self.raft_log.is_up_to_date(m.index, m.log_term)
-                    && (m.index > self.raft_log.last_index() || self.priority <= get_priority(&m))
+                    && (force
+                        || m.index > self.raft_log.last_index()
+                        || self.priority <= get_priority(&m))
                 {
                     // When responding to Msg{Pre,}Vote messages we include the term
                     // from the message, not the local term. To see why consider the
