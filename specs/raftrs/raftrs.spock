@@ -6,8 +6,7 @@
 // What the model leaves out, and the configuration that makes that exact:
 // - no ticks: an election timeout is the `campaign` input (RawNode::campaign), a heartbeat
 //   timeout the `beat` input (RawNode::ping); check_quorum is off;
-// - no snapshots, no compaction, no conf changes, no read index, no proposal forwarding
-//   (disable_proposal_forwarding = true);
+// - no snapshots, no compaction, no conf changes, no read index; a proposal is one entry;
 // - max_size_per_msg = NO_LIMIT and max_inflight_msgs = 256, so a MsgAppend carries every
 //   entry from next_idx on and a progress in Replicate is never paused;
 // - every Ready is persisted, sent and applied before an input returns, so a leader's own
@@ -26,6 +25,9 @@ const PRIO: Map<Node, Int>;
 
 // Config::pre_vote.
 const PRE_VOTE: Bool;
+
+// !Config::disable_proposal_forwarding: a follower that knows a leader forwards a proposal.
+const FORWARD: Bool;
 
 // Bounds of the checked model (constraints, so they never disable an input).
 const MAX_TERM: Int;
@@ -47,6 +49,7 @@ type Kind =
     | MsgTransferLeader
     | MsgHeartbeat
     | MsgHeartbeatResponse
+    | MsgPropose
 
 type PrState = | Probe | Replicate
 
@@ -451,6 +454,25 @@ fn handle_append_response(r: Raft, me: Node, m: Msg) -> Out {
     }
 }
 
+// The MsgPropose arm of Raft::step_leader: a leader with no transfer in progress appends the
+// entries in its term and sends them; with a transfer in progress it drops them.
+fn leader_propose(r: Raft, me: Node, entries: Int) -> Out {
+    if r.lead_transferee != None {
+        same(r)
+    } else {
+        let log = if entries == 1 { r.log.push(r.term) } else { r.log.push(r.term).push(r.term) };
+        bcast_append(Raft { ..r, log }, me, peers(me))
+    }
+}
+
+// The MsgPropose arm of Raft::step_follower: forwarded to the leader, unforwarding drops it.
+fn forward_propose(r: Raft, me: Node, m: Msg) -> Out {
+    match r.leader {
+        Some(l) => if FORWARD { Out { r, sent: {Msg { ..m, to: l }} } } else { same(r) },
+        None => same(r),
+    }
+}
+
 // Raft::handle_transfer_leader, for a transfer to `to`.
 fn handle_transfer_leader(r: Raft, me: Node, to: Node) -> Out {
     if r.lead_transferee == Some(to) {
@@ -549,6 +571,8 @@ fn step_follower(r: Raft, me: Node, m: Msg) -> Out {
         handle_heartbeat(Raft { ..r, leader: Some(m.from) }, me, m)
     } else if m.kind == MsgTimeoutNow {
         campaign(r, me, false, true)
+    } else if m.kind == MsgPropose {
+        forward_propose(r, me, m)
     } else if m.kind == MsgTransferLeader {
         match r.leader {
             None => same(r),
@@ -567,6 +591,8 @@ fn step_leader(r: Raft, me: Node, m: Msg) -> Out {
         handle_heartbeat_response(r, me, m)
     } else if m.kind == MsgTransferLeader {
         handle_transfer_leader(r, me, m.from)
+    } else if m.kind == MsgPropose {
+        leader_propose(r, me, m.entries.len())
     } else {
         same(r)
     }
@@ -651,13 +677,19 @@ impl State {
         if r.role == Leader { self.apply(n, Out { r, sent: bcast_heartbeat(r, n) }) } else { self }
     }
 
-    // RawNode::propose: only a leader with no transfer in progress takes a proposal.
+    // RawNode::propose of one entry: a leader with no transfer in progress takes it; a
+    // follower that knows a leader forwards it when forwarding is on; anyone else drops it
+    // (ProposalDropped).
     action propose(self, n: Node) -> State {
         let r = self.node[n];
-        require r.role == Leader;
-        require r.lead_transferee == None;
-        let r1 = Raft { ..r, log: r.log.push(r.term) };
-        self.apply(n, bcast_append(r1, n, peers(n)))
+        require (r.role == Leader && r.lead_transferee == None)
+            || (FORWARD && r.role == Follower && r.leader != None);
+        let m = Msg { ..blank(MsgPropose, n, n, 0), entries: [0] };
+        if r.role == Leader {
+            self.apply(n, leader_propose(r, n, 1))
+        } else {
+            self.apply(n, forward_propose(r, n, m))
+        }
     }
 
     // RawNode::transfer_leader(to) on n.
@@ -749,6 +781,7 @@ model small {
     type Node = {n1, n2, n3};
     const PRIO = {n1 -> 2, n2 -> 2, n3 -> 1};
     const PRE_VOTE = true;
+    const FORWARD = false;
     const MAX_TERM = 2;
     const MAX_LOG = 3;
     init = State::init;
@@ -771,6 +804,7 @@ model tests3 {
     ..small;
     const PRIO = {n1 -> 0, n2 -> 0, n3 -> 0};
     const PRE_VOTE = false;
+    const FORWARD = true;
 }
 
 model tests3_pre_vote {
@@ -783,6 +817,7 @@ model tests5 {
     type Node = {n1, n2, n3, n4, n5};
     const PRIO = {n1 -> 0, n2 -> 0, n3 -> 0, n4 -> 0, n5 -> 0};
     const PRE_VOTE = false;
+    const FORWARD = true;
 }
 
 model tests5_pre_vote {

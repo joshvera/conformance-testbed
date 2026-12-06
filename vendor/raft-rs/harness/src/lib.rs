@@ -24,5 +24,6 @@ This module contains various testing harness utilities for Raft.
 
 mod interface;
 mod network;
+mod spock_trace;
 
 pub use self::{interface::Interface, network::Network};
