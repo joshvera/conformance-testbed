@@ -211,8 +211,18 @@ pub enum Wait {
 /// The longest a hold waits.
 pub const HOLD_LIMIT: Duration = Duration::from_millis(20);
 
+/// Holds in this run that gave up at `HOLD_LIMIT` (runs go one at a time).
+static UNMET: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Waits until `w` holds or `HOLD_LIMIT` passes, counting a hold that gave up in `UNMET`.
+fn hold(w: Wait, counts: &Mutex<Vec<u64>>, store: &Store) {
+    if !wait_for(w, counts, store) {
+        UNMET.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
 /// Waits until `w` holds or `HOLD_LIMIT` passes; whether it held.
-fn hold(w: Wait, counts: &Mutex<Vec<u64>>, store: &Store) -> bool {
+fn wait_for(w: Wait, counts: &Mutex<Vec<u64>>, store: &Store) -> bool {
     let start = Instant::now();
     loop {
         let ready = match w {
@@ -232,18 +242,21 @@ fn hold(w: Wait, counts: &Mutex<Vec<u64>>, store: &Store) -> bool {
 
 /// The held-overlap workloads, two lanes: lane 1 deposits 2 into A, lane 2 audits.
 /// `held_return`: lane 2 audits once lane 1's count says it returned, and lane 1's deposit
-/// reaches the store only after lane 2 returned. `held_apply`: lane 2 audits once the
+/// reaches the store only after lane 2's audit took effect. `held_apply`: lane 2 audits once the
 /// deposit took effect, and lane 1 returns only after lane 2 returned. A driver that keeps
 /// the rules passes both (each hold it can't satisfy times out); `early_count` and
 /// `ack_before_apply` make a wrong edge in the first, `late_clock` in the second, and the
 /// audit's balances contradict it.
 pub fn held(kind: &str) -> Vec<Vec<Case>> {
     let lane2_returned = Wait::Count(1, 1);
+    // Lane 2's audit took effect: not its count, which `early_count` raises before the
+    // audit runs.
+    let lane2_applied = Wait::Applied(1);
     let (first, second) = if kind == "held_return" {
         (
             Held {
                 wait: Wait::None,
-                pre: lane2_returned,
+                pre: lane2_applied,
                 post: Wait::None,
             },
             Held {
@@ -431,6 +444,9 @@ pub struct Run {
     /// how many of all the edges they imply the tickets contradict.
     pub edges: usize,
     pub wrong_edges: usize,
+    /// Holds of a held schedule that gave up at `HOLD_LIMIT` instead of seeing their
+    /// condition: a driver that keeps the rules can't meet some of them.
+    pub holds_unmet: usize,
     /// `spock trace`'s exit code: 0 passed, 14 diverged.
     pub exit: i32,
     /// Whether the store's seeded bug did something a correct store couldn't.
@@ -469,6 +485,7 @@ pub fn run(
     let k = lanes.len();
     let mut rig = Rig::new(setup.bug);
     let counts: Counts = Arc::new(Mutex::new(vec![0u64; k]));
+    UNMET.store(0, std::sync::atomic::Ordering::SeqCst);
     let init_obs = rig.observe().map_err(|e| e.0)?;
 
     // The lanes.
@@ -694,6 +711,7 @@ pub fn run(
     }
 
     let manifested = rig.store.manifested();
+    let unmet = UNMET.load(std::sync::atomic::Ordering::SeqCst);
 
     // Write the logs and check them.
     let mut args: Vec<String> = vec![
@@ -790,7 +808,7 @@ pub fn run(
         "last": lasts.iter().map(|r| json!({"case": r.case, "expect": r.expect, "returned": r.returned, "line": r.line})).collect::<Vec<_>>(),
         "outcomes": outcomes,
         "trace": {"exit": exit, "report": "trace.json"},
-        "truth": {"edges": edges, "wrong_edges": wrong, "bug_manifested": manifested},
+        "truth": {"edges": edges, "wrong_edges": wrong, "bug_manifested": manifested, "holds_unmet": unmet},
     });
     std::fs::write(
         dir.join("run.json"),
@@ -802,6 +820,7 @@ pub fn run(
         edges,
         wrong_edges: wrong,
         exit,
+        holds_unmet: unmet,
         manifested,
         seconds,
         most: report["most"].as_u64().unwrap_or(0),
@@ -827,15 +846,25 @@ pub fn replay(
     let mut lines = vec![json!({"state": rig.observe().map_err(|e| e.0)?}).to_string()];
     let mut appliers = Vec::new();
     let mut refusals = 0;
+    // Under `AckBeforeApply`, the applier waits until the step's state has been observed,
+    // so the catch doesn't rest on the applier being slower than `observe`.
+    let mut observed: Option<std::sync::mpsc::Sender<()>> = None;
     for input in &case.inputs {
         let applied = match (&input.action, setup.driver) {
             (Action::Deposit { a, n }, DriverBug::AckBeforeApply | DriverBug::ApplierWaits) => {
                 let (store, a, n) = (rig.store.clone(), index(a), *n);
+                let (tx, rx) = std::sync::mpsc::channel::<()>();
+                let ack_early = setup.driver == DriverBug::AckBeforeApply;
                 let applier = std::thread::spawn(move || {
-                    std::thread::sleep(APPLIER_DELAY);
+                    if ack_early {
+                        let _ = rx.recv_timeout(HOLD_LIMIT);
+                    } else {
+                        std::thread::sleep(APPLIER_DELAY);
+                    }
                     store.deposit(a, n, Timing::NONE)
                 });
-                if setup.driver == DriverBug::AckBeforeApply {
+                if ack_early {
+                    observed = Some(tx);
                     appliers.push(applier);
                     Applied::Took
                 } else {
@@ -848,6 +877,9 @@ pub fn replay(
             _ => dispatch(&mut rig, &input.action).map_err(|e| e.0)?,
         };
         let obs = rig.observe().map_err(|e| e.0)?;
+        if let Some(tx) = observed.take() {
+            let _ = tx.send(());
+        }
         let (name, args) = (input.action.name(), input.action.args());
         match applied {
             Applied::Took => {

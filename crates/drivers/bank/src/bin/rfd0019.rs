@@ -28,6 +28,8 @@ struct Cell {
     /// Runs where the seeded bug manifested, and those of them that failed.
     manifested: usize,
     caught: usize,
+    /// Runs in which some hold gave up instead of seeing its condition.
+    unmet: usize,
     edges: usize,
     wrong: usize,
     outcomes: BTreeMap<String, usize>,
@@ -147,6 +149,7 @@ fn main() {
                     cell.runs += 1;
                     cell.failed += usize::from(r.exit == 14);
                     cell.manifested += usize::from(r.manifested);
+                    cell.unmet += usize::from(r.holds_unmet > 0);
                     cell.caught += usize::from(r.manifested && r.exit == 14);
                     cell.edges += r.edges;
                     cell.wrong += r.wrong_edges;
@@ -181,7 +184,7 @@ fn main() {
             c.seconds / c.runs as f64, c.most
         ));
         rows.push(json!({"workload": w, "k": k, "bug": bug, "driver_bug": driver, "runs": c.runs,
-            "failed": c.failed, "manifested": c.manifested, "caught": c.caught, "edges": c.edges, "wrong_edges": c.wrong, "outcomes": c.outcomes,
+            "failed": c.failed, "holds_unmet_runs": c.unmet, "manifested": c.manifested, "caught": c.caught, "edges": c.edges, "wrong_edges": c.wrong, "outcomes": c.outcomes,
             "mean_seconds": c.seconds / c.runs as f64, "most": c.most}));
     }
     let ks = ["1 fresh", "1 shared", "2", "4"];

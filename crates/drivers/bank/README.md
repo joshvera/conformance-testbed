@@ -1,4 +1,4 @@
-# bank-driver: RFD0019's edge-soundness experiment
+# bank-driver: F0004 (drafted as RFD0019)'s edge-soundness experiment
 
 A bank store with a lock per account (`src/store.rs`), driven by `k` lanes at once with the
 lane clocks, stutter-only barrier and last inputs of spock's RFD0019 (`src/lib.rs`), against
@@ -19,7 +19,7 @@ stutter-only lines, `--strict` under `--log`, `spock types --lanes`. `generated.
   lanes round-robin after a seeded shuffle, all on one store from one `init`; each case's
   last input after the barrier. `random`: 12 random inputs split evenly over the lanes, no
   last inputs.
-- **k.** `1 fresh` is RFD0016's replay (each case alone on a fresh store); `1 shared` is one
+- **k.** `1 fresh` runs each case alone on a fresh store through the lane code; `1 shared` is one
   lane giving every case on one store; then 2 and 4.
 - **Store bugs.** `lost_update`, `overdraft`, `torn_transfer` (see `store.rs`). "Bug showed"
   counts runs where the bug did something a correct store couldn't.
@@ -29,7 +29,7 @@ stutter-only lines, `--strict` under `--log`, `spock types --lanes`. `generated.
   `applier_waits` is its control: the same applier, with the step waiting for it.
 - **Held schedules** (`k = 2`, correct store): lane 1 deposits 2 into A and lane 2 audits.
   `held_return`: lane 2 waits until lane 1's count says it returned; lane 1's deposit
-  reaches the store only once lane 2 has returned. `held_apply`: lane 2 waits until the
+  reaches the store only once lane 2's audit took effect. `held_apply`: lane 2 waits until the
   deposit took effect; lane 1 returns only once lane 2 has returned. Each hold waits for
   lane 2's count or the store, up to 20 ms, since a driver that keeps the rules can never
   satisfy some of them.
@@ -42,40 +42,39 @@ stutter-only lines, `--strict` under `--log`, `spock types --lanes`. `generated.
 ## Results (100 seeds, `results/`)
 
 - **Edges are true by construction for a driver that keeps the contract.** Every ticket is
-  taken before its step returns. The 7,060 edges from the two contract-keeping drivers
+  taken before its step returns. The 7,108 edges from the two contract-keeping drivers
   (`none`, `applier_waits`), 0 wrong, check the lane code; the held schedules check that a
   broken rule is seen.
 - **Correct runs pass.** 0 of 1,200 runs at `k > 1` with a correct store and a
   contract-keeping driver failed; no buggy-store run failed unless its bug showed.
 - **Seeded bugs need `k > 1`.** None showed at `k = 1`. The generated cases caught lost
   update in every run it showed in (97/100 at `k = 2`, 100/100 at `k = 4`) and never
-  showed overdraft or torn transfer. Random inputs (which go on after a refusal and have no
-  barrier probes) caught lost update (57 and 72 runs at `k = 2`, `4`) and overdraft (11,
-  25) in every run each showed in, and torn transfer in 20 of 60 and 25 of 65; "showed" for
-  torn transfer also counts a step that touched an account mid-transfer, not classified.
-- **Driver bugs, held.** `early_count` and `ack_before_apply` fail `held_return` 100/100,
-  `late_clock` fails `held_apply` 100/100, each with a wrong edge; the controls pass all
-  400 held runs.
-- **Driver bugs, unforced.** Mostly silent passes: `early_count` failed 8 of 1,000 case runs
-  and 27 of 300 random runs, `late_clock` 17 and 26; every such failure had a wrong edge,
-  and 43 random runs with one only between commuting steps passed. `ack_before_apply`
-  failed 300 and 208, 262 of them with no wrong edge (a later step sees the deposit
-  missing). At `1 fresh` it passed 700 of 700; RFD0016's replay (`1 replay`) caught it in
-  500 of 700, every case with a deposit.
+  showed overdraft or torn transfer. Random inputs caught lost update (57 and 68 runs at
+  `k = 2`, `4`) and overdraft (10, 30) in every run each showed in, and torn transfer in 21
+  of 62 and 29 of 70 ("showed" also counts steps an order may explain; not classified).
+- **Held schedules.** `early_count` and `ack_before_apply` fail `held_return` 100/100,
+  `late_clock` fails `held_apply` 100/100, every hold met (`holds_unmet` in `run.json`),
+  each with a wrong edge; the controls pass all 400. A correct driver can't meet lane 2's
+  wait in `held_return`, which times out as designed.
+- **Unforced, at `k > 1`.** `early_count` failed 12 of 200 case runs and 25 of 200 random
+  runs, `late_clock` 13 and 24, every failure with a wrong edge. `ack_before_apply` failed
+  200 of 200 and 137 of 200 (93 with no wrong edge), and 100/100 at `1 shared`; it passed
+  all 700 `1 fresh` runs and failed 500 of 700 `1 replay` runs (every case with a deposit;
+  the applier held until the step's state was read).
 - **Aim** (correct store and driver; as expected out of 100 runs per case):
 
   | case | last input | 1 fresh | 1 shared | k = 2 | k = 4 |
   |---|---|---|---|---|---|
   | 3a66fffcb7ad | `audit()` taken | 100 | 100 | 100 | 100 |
   | 3d7a9302dffb | `deposit(A, 1)` taken | 100 | 100 | 100 | 100 |
-  | 5692ef8c2d28 | `transfer(A, B, 1)` taken | 100 | 54 | 65 | 93 |
-  | 7561ccb56ef4 | `transfer(A, A, 1)` refused | 100 | 48 | 65 | 91 |
-  | 6003b282d603 | `transfer(B, A, 2)` refused | 100 | 42 | 31 | 2 |
-  | fb8282bbdd51 | `deposit(A, 2)` refused | 100 | 40 | 25 | 10 |
+  | 5692ef8c2d28 | `transfer(A, B, 1)` taken | 100 | 54 | 67 | 92 |
+  | 7561ccb56ef4 | `transfer(A, A, 1)` refused | 100 | 48 | 66 | 93 |
+  | 6003b282d603 | `transfer(B, A, 2)` refused | 100 | 42 | 31 | 4 |
+  | fb8282bbdd51 | `deposit(A, 2)` refused | 100 | 40 | 22 | 5 |
   | d569ec77c43a | `transfer(A, B, 1)` refused | 100 | 0 | 0 | 0 |
 
-  Over all cases: 55% at `1 shared` and `k = 2`, 57% at `k = 4`; 0 inconclusive. The three
-  balance-dependent guard cases fall to 0-10% at `k = 4`; `d569ec77c43a` has an empty prefix
-  and needs A = 0, so it can't be as expected on a shared store. `1 fresh` runs each case
-  alone through the lane code with `--log --strict`, without RFD0016's gates.
+  Over all cases: 55% at `1 shared` and `k = 2`, 56% at `k = 4`; 0 inconclusive.
+  `d569ec77c43a` has an empty prefix and needs A = 0, so no shared store can aim it.
+  `1 fresh` runs each case alone through the lane code, observed only at the barrier;
+  `1 replay` is RFD0016's replay.
 - **Cost.** Every `spock trace` run took about 6 ms; at most 7 candidate (state, cut) pairs.
