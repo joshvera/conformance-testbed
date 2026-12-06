@@ -201,6 +201,7 @@ const MULTIPAXOS_TIERS: &[(&str, &str)] = &[
         "guards + writes, strict",
         "every_write_witness_conforms_strictly",
     ),
+    ("+ values, strict", "every_value_witness_conforms_strictly"),
     (
         "writes at 3 ballots",
         "every_write_witness_conforms_strictly_at_three_ballots",
@@ -990,12 +991,22 @@ fn main() -> ExitCode {
         },
         _ => {
             eprintln!(
-                "usage: cargo xtask mutants [paxos|multipaxos|inbox|ring|circbuf|memref|unrelated [MUTANT...]]"
+                "usage: [TIERS=test,...] cargo xtask mutants [paxos|multipaxos|inbox|ring|circbuf|memref|unrelated [MUTANT...]]"
             );
             return ExitCode::from(2);
         }
     };
-    let (package, tiers) = (protocol.package, protocol.tiers);
+    // `TIERS=test,test` runs only those tiers.
+    let wanted: Vec<String> = std::env::var("TIERS")
+        .map(|t| t.split(',').map(str::to_string).collect())
+        .unwrap_or_default();
+    let tiers: Vec<(&str, &str)> = protocol
+        .tiers
+        .iter()
+        .copied()
+        .filter(|(_, test)| wanted.is_empty() || wanted.iter().any(|w| w == test))
+        .collect();
+    let (package, tiers) = (protocol.package, tiers.as_slice());
     // Names after the protocol run only those mutants.
     let only: Vec<String> = std::env::args().skip(3).collect();
     for (_, test) in tiers {

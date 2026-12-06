@@ -5,7 +5,8 @@
 //! ending where each guard alone is false (`--cover guards`), trying the input it
 //! disables; then strictly; then with every input tried after every step. Separately, guards
 //! and writes (`--cover writes`): one behavior to a state where each wrong version of what an
-//! action writes would write something else, ending in the input it then takes, strictly.
+//! action writes would write something else, ending in the input it then takes, strictly;
+//! and with them one to each value of each `let` (`--cover values`).
 
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -134,6 +135,21 @@ fn every_write_witness_conforms_strictly() {
     assert!(failed.is_empty(), "failed: {failed:?}");
 }
 
+fn value_witnesses() -> (State, Vec<Witness>) {
+    let (init, mut witnesses) = write_witnesses();
+    witnesses.extend(harness::values(&spec(), MODEL).expect("spock check --cover values"));
+    (init, witnesses)
+}
+
+/// Guards and writes, and a behavior to each value of each `let`, as a follower taking the
+/// commit notice for slot 2, strictly.
+#[test]
+fn every_value_witness_conforms_strictly() {
+    let (init, witnesses) = value_witnesses();
+    let failed = run(&witnesses, &init, &[], true);
+    assert!(failed.is_empty(), "failed: {failed:?}");
+}
+
 /// The same with a third ballot, where a leader can hear of votes for one slot in two
 /// ballots: the only models where the highest vote and the lowest differ. The search stops
 /// after 600,000 states, deep enough for that goal (12 steps).
@@ -175,7 +191,10 @@ fn shrink_walks() {
     let (init, _) = action_witnesses();
     let make = || Impl(MultiPaxos::init(&init).expect("start the implementation"));
     let plan = harness::shrink::Plan::from_env();
-    let records = harness::shrink::walks(&spec(), MODEL, &make, &probes(), &plan).expect("spock");
+    // `SHRINK_MODEL=three_ballots` walks the model with a third ballot; the probes are still
+    // `small`'s inputs.
+    let model = std::env::var("SHRINK_MODEL").unwrap_or_else(|_| MODEL.into());
+    let records = harness::shrink::walks(&spec(), &model, &make, &probes(), &plan).expect("spock");
     harness::shrink::emit(&records);
 }
 
