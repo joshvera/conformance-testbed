@@ -825,9 +825,10 @@ pub fn reach(
             String::from_utf8_lossy(&out.stderr)
         )
     })?;
-    // 0: every place reached; 17: the budget stopped the search, and the rest are null.
+    // 0: every place reached; 20 (17 before spock moved it to the budget code): the budget
+    // stopped the search, and the rest are null.
     match out.status.code() {
-        Some(0 | 17) => {}
+        Some(0 | 17 | 20) => {}
         code => {
             return Err(format!(
                 "spock reach exited {code:?}: {}",
