@@ -31,9 +31,9 @@ impl Target for Impl {
 fn replays(model: &str) {
     let cover = harness::cover(&spec(), model).expect("spock check --cover actions");
     assert!(
-        cover.unreachable.is_empty(),
-        "unreachable: {:?}",
-        cover.unreachable
+        cover.missed.is_empty(),
+        "missed: {:?}",
+        cover.missed
     );
     let hidden = cover
         .hidden

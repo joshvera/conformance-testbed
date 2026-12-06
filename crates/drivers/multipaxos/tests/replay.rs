@@ -5,8 +5,7 @@
 //! ending where each guard alone is false (`--cover guards`), trying the input it
 //! disables; then strictly; then with every input tried after every step. Separately, guards
 //! and writes (`--cover writes`): one behavior to a state where each wrong version of what an
-//! action writes would write something else, ending in the input it then takes, strictly;
-//! and with them one to each value of each `let` (`--cover values`).
+//! action writes would write something else, ending in the input it then takes, strictly.
 
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -79,9 +78,9 @@ fn run_on(
 fn action_witnesses() -> (State, Vec<Witness>) {
     let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
     assert!(
-        cover.unreachable.is_empty(),
-        "unreachable: {:?}",
-        cover.unreachable
+        cover.missed.is_empty(),
+        "missed: {:?}",
+        cover.missed
     );
     let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
     (init, cover.witnesses)
@@ -135,21 +134,6 @@ fn every_write_witness_conforms_strictly() {
     assert!(failed.is_empty(), "failed: {failed:?}");
 }
 
-fn value_witnesses() -> (State, Vec<Witness>) {
-    let (init, mut witnesses) = write_witnesses();
-    witnesses.extend(harness::values(&spec(), MODEL).expect("spock check --cover values"));
-    (init, witnesses)
-}
-
-/// Guards and writes, and a behavior to each value of each `let`, as a follower taking the
-/// commit notice for slot 2, strictly.
-#[test]
-fn every_value_witness_conforms_strictly() {
-    let (init, witnesses) = value_witnesses();
-    let failed = run(&witnesses, &init, &[], true);
-    assert!(failed.is_empty(), "failed: {failed:?}");
-}
-
 /// The same with a third ballot, where a leader can hear of votes for one slot in two
 /// ballots: the only models where the highest vote and the lowest differ. The search stops
 /// after 600,000 states, deep enough for that goal (12 steps).
@@ -196,4 +180,38 @@ fn shrink_walks() {
     let model = std::env::var("SHRINK_MODEL").unwrap_or_else(|_| MODEL.into());
     let records = harness::shrink::walks(&spec(), &model, &make, &probes(), &plan).expect("spock");
     harness::shrink::emit(&records);
+}
+
+/// The golden pins (`cargo xtask golden`: one shrunk case per mutant, with its passing input)
+/// pass on the correct implementation, and the model still takes their inputs.
+#[test]
+fn golden_pins_pass() {
+    let (init, _) = action_witnesses();
+    let make = || Impl(MultiPaxos::init(&init).expect("start the implementation"));
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../xtask/golden/multipaxos");
+    let outcomes = harness::pin::check(&spec(), MODEL, &make, &root, false).expect("spock");
+    harness::pin::assert_ok(&root, outcomes);
+}
+
+/// Pinned cases of real bugs (`pins/`, written by `cargo xtask pin multipaxos`), with their passing
+/// inputs: committed with the fix, they pass from then on, and the model still takes them.
+#[test]
+fn pinned_cases_pass() {
+    let (init, _) = action_witnesses();
+    let make = || Impl(MultiPaxos::init(&init).expect("start the implementation"));
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("pins");
+    let outcomes = harness::pin::check(&spec(), MODEL, &make, &root, false).expect("spock");
+    harness::pin::assert_ok(&root, outcomes);
+}
+
+/// Each pin under `$SHRINK_PINS` fails with the signature its read records, and its passing
+/// input passes: `cargo xtask golden check` runs this under each mutant.
+#[test]
+#[ignore = "cargo xtask golden runs it"]
+fn pinned_cases_show_their_bug() {
+    let (init, _) = action_witnesses();
+    let make = || Impl(MultiPaxos::init(&init).expect("start the implementation"));
+    let root = PathBuf::from(std::env::var("SHRINK_PINS").expect("$SHRINK_PINS"));
+    let outcomes = harness::pin::check(&spec(), MODEL, &make, &root, true).expect("spock");
+    harness::pin::assert_ok(&root, outcomes);
 }

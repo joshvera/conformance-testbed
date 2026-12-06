@@ -1,0 +1,43 @@
+{
+  "case": "27aaea8ae79bb4ce.json",
+  "differences": [],
+  "fields": [],
+  "found": {
+    "model": "small",
+    "probe_every": 1,
+    "seed": 1,
+    "spec": "specs/ring/ring.spock",
+    "steps": 60,
+    "strict": true,
+    "truncated": 10,
+    "variant": "best",
+    "walk": 60
+  },
+  "kind": "took_disabled",
+  "length": 3,
+  "pass": {
+    "edit": {
+      "deleted": [
+        2
+      ]
+    },
+    "file": "27aaea8ae79bb4ce.pass.json",
+    "one_edit": true
+  },
+  "probe": true,
+  "reliability": {
+    "case_failed": 3,
+    "pass_passed": 3,
+    "replays": 3
+  },
+  "signature": "TookDisabled State::put whys={\"not_enabled\"} fields={}",
+  "trigger": {
+    "action": "State::put",
+    "args": [
+      0
+    ]
+  },
+  "whys": [
+    "not_enabled"
+  ]
+}

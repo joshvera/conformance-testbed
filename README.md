@@ -334,6 +334,95 @@ what walks generate, which the writes tier at three ballots already fills (12 st
 `SHRINK_REACH_MAX` caps each search's distinct states, and places it didn't reach are
 skipped.
 
+### Pinned shrunk cases
+
+A shrunk case worth keeping is written as three files, in a folder per failure signature
+(`harness::pin`):
+
+    PINS/<kind>.<action>.<signature hash>/<case hash>.json       the failing inputs
+    PINS/<kind>.<action>.<signature hash>/<case hash>.pass.json  the nearest passing input
+    PINS/<kind>.<action>.<signature hash>/<case hash>.read.json  what tells them apart
+
+The case and its passing input are bare `[{action, args}]` arrays, the format `spock check
+--pin` writes, so one replay reads both; when the read says `probe`, the last input is tried
+as a probe after the others. The read holds the signature, the values that differed
+(`spock trace`'s `path`, `seen` and `spec`), where the case came from (spec, model, seed, walk
+settings), the edit from the case to its passing input, and how many of 3 fresh replays
+reproduced the case's failure and the passing input's pass. A pin is written only if all of
+them do. The case hash is of the case file's bytes, so shrinking to the same case again names
+the same files. Nothing is overwritten: an identical file is left as it is, and a different
+passing input or read for a case already pinned is reported and kept, so a different shrink
+of a bug arrives as a new file for review.
+
+Each bug is pinned once, from the first walk that shows its signature, shrunk with `best`:
+the default variant stays cheap, and `best`'s extra minutes go to the case being kept.
+The passing input is one edit from the case: one input deleted or replaced. The last
+shrinking pass usually meets one; if not, each single deletion and then each single
+replacement over `Action::all()` is tried. Only if none passes does the pin keep the closest
+passing input `repair` met, which can drop several inputs (deleting one disabled the trigger),
+and its read says `"one_edit": false`. A case with no passing input at all is pinned without one.
+
+    SPOCK_BIN=... cargo xtask shrink --pin inbox            # pins under target/shrink/inbox/pins/MUTANT/
+    SPOCK_BIN=... cargo xtask golden write|check [PROTOCOL [MUTANT...]]
+
+Pins of real bugs go in each driver's `pins/` folder, committed with the fix: `cargo xtask pin
+PROTOCOL` walks the implementation as it is and pins each bug it finds there, and
+`pinned_cases_pass` (in `cargo test`) replays them, so the bug can't come back unnoticed. The
+folders are empty: no testbed has a real bug yet.
+
+Mutant pins are evaluation output, except one **golden pin** per mutant under
+`crates/xtask/golden/PROTOCOL/MUTANT/`, which tests the shrinker. `cargo xtask golden check`
+seeds each mutant and checks that its pin still fails with the signature its read records,
+that its passing input passes (`pinned_cases_show_their_bug`), and that shrinking the same
+walk again writes the same files byte for byte. Without mutants the golden pins are regression
+cases: `golden_pins_pass` (in `cargo test`) replays every one and its passing input on the
+correct implementation and checks the model still takes their inputs.
+
+Golden pins written by `cargo xtask golden write` (walks of each testbed's walk model, 60 steps;
+Paxos probes every 3rd state, Multi-Paxos only the first and last, the rest every state).
+Lengths count the trigger; the passing input is the edit from the case:
+
+| testbed | mutant | seed | walk | pinned | failure | passing input |
+|---|---|---|---|---|---|---|
+| circbuf | bad-rem | 1 | 60 | 4 | diverged (step) | replace #1 with `new(2)` |
+| circbuf | full-is-empty | 1 | 60 | 2 | diverged (step) | replace #1 with `new(2)` |
+| circbuf | still-bad-rem | 1 | 60 | 5 | diverged (step) | delete #5 |
+| inbox | ack-whole-batch | 1 | 26 | 2 | diverged (step) | none |
+| inbox | lookup-skips-last-slot | 1 | 26 | 6 | diverged (step) | delete #5 |
+| inbox | remember-duplicates | 6 | 26 | 6 | diverged (step) | delete #5 |
+| inbox | ring-wraps-to-one | 11 | 24 | 7 | diverged (step) | delete #6 |
+| inbox | window-too-small | 4 | 26 | 5 | diverged (step) | delete #4 |
+| memref | logic | 1 | 60 | 2 | diverged (step) | none |
+| memref | race | 1 | 60 | 5 | diverged (step) | delete #4 |
+| multipaxos | prepare-on-equal | 1 | 18 | 4 | took disabled (probe) | delete #1, #2, #3 |
+| multipaxos | refuse-later-notice | 1 | 18 | 11 | refused enabled (step) | delete #9 |
+| paxos | accept-below-promise | 1 | 15 | 9 | took disabled (probe) | delete #7 |
+| paxos | ignore-highest-vote | 3 | 19 | 9 | took disabled (probe) | delete #8 |
+| paxos | promise-omits-vote | 3 | 19 | 7 | diverged (step) | delete #6 |
+| paxos | promise-on-equal | 1 | 15 | 3 | took disabled (probe) | delete #3 |
+| paxos | propose-twice | 1 | 15 | 5 | took disabled (probe) | delete #5 |
+| paxos | propose-without-quorum | 2 | 10 | 3 | took disabled (probe) | delete #2 |
+| paxos | refusal-with-effect | 1 | 15 | 7 | refusal changed state (probe) | delete #6 |
+| paxos | refuse-skipped-ballot | 1 | 15 | 2 | refused enabled (step) | none |
+| paxos | vote-keeps-old-ballot | 1 | 15 | 5 | diverged (step) | delete #4, #5 |
+| paxos | vote-keeps-old-value | 9 | 21 | 10 | diverged (step) | delete #8 |
+| paxos | vote-skips-promise | 1 | 15 | 5 | diverged (step) | replace #3 with `phase1b("a3", 0)` |
+| ring | bad-rem | 1 | 60 | 4 | diverged (step) | replace #3 with `new(1)` |
+| ring | full-is-empty | 1 | 60 | 2 | diverged (step) | replace #1 with `new(2)` |
+| ring | no-size-check | 1 | 60 | 3 | took disabled (probe) | delete #3 |
+| ring | still-bad-rem | 1 | 60 | 5 | diverged (step) | delete #5 |
+| unrelated | check-after-all-three | 1 | 5 | 4 | refused enabled (step) | delete #3 |
+
+All 28 golden pins pass `cargo xtask golden check`: each fails under its mutant with the
+signature its read records, its passing input passes, and shrinking the same walk again wrote
+the same bytes. 23 of 28 come with a passing input one edit away: 18 one deletion (usually the
+input just before the trigger) and 5 one replacement (`new(2)` for `new(1)`, or a reset in place
+of the `get` that frees a slot). In 2 no single deletion or replacement passes, and the pin keeps
+`repair`'s neighbour (`"one_edit": false`). Three cases two inputs long have no passing input.
+Paxos `lowest-vote-wins` has no failing walk (no state of these models tells highest from
+lowest, as above). On Multi-Paxos `best` over 144 inputs takes 3 to 12 minutes a mutant, so only
+`prepare-on-equal` and `refuse-later-notice` (which no generated tier catches) have golden pins.
+
 ## Refusals under hidden actions
 
 `specs/lossy/paxos_lossy.spock` is the Paxos spec over a lossy network: 1a and 2a messages
@@ -423,7 +512,8 @@ temporary directory by binary, spec and arguments.
 - `specs/ring/`, `crates/drivers/ring`: the circular buffer (`consensus::ring`).
 - `specs/lossy/`, `crates/drivers/lossy`, `crates/consensus/src/lossy.rs`: Paxos over a
   lossy network, and the refusals testbed (`harness::refusals`, `tests/refusals.rs`).
-- `crates/xtask`: `cargo xtask mutants`, `cargo xtask shrink`, `cargo xtask refusals` and
-  `cargo xtask eval`.
+- `crates/xtask`: `cargo xtask mutants`, `shrink`, `golden`, `pin`, `refusals` and `eval`;
+  `crates/xtask/golden/`: one pinned shrunk case per mutant.
+- `crates/drivers/*/pins/`: pinned shrunk cases of real bugs (none yet).
 - `eval/`: the evidence program's rule, frozen mutant sets, and its runs.
 - `ts/`: the Paxos port, its generated TypeScript driver, and Vitest replay tests.

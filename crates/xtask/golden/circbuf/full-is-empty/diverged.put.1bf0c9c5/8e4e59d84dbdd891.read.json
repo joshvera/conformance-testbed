@@ -1,0 +1,63 @@
+{
+  "case": "8e4e59d84dbdd891.json",
+  "differences": [
+    {
+      "path": "contents",
+      "seen": [],
+      "spec": [
+        0
+      ]
+    },
+    {
+      "path": "len",
+      "seen": 0,
+      "spec": 1
+    }
+  ],
+  "fields": [
+    "contents",
+    "len"
+  ],
+  "found": {
+    "model": "small",
+    "probe_every": 1,
+    "seed": 1,
+    "spec": "specs/circbuf/circbuf.spock",
+    "steps": 60,
+    "strict": true,
+    "truncated": 3,
+    "variant": "best",
+    "walk": 60
+  },
+  "kind": "diverged",
+  "length": 2,
+  "pass": {
+    "edit": {
+      "replaced": 0,
+      "with": {
+        "action": "State::new",
+        "args": [
+          2
+        ]
+      }
+    },
+    "file": "8e4e59d84dbdd891.pass.json",
+    "one_edit": true
+  },
+  "probe": false,
+  "reliability": {
+    "case_failed": 3,
+    "pass_passed": 3,
+    "replays": 3
+  },
+  "signature": "Diverged State::put whys={\"differs\"} fields={\"contents\", \"len\"}",
+  "trigger": {
+    "action": "State::put",
+    "args": [
+      0
+    ]
+  },
+  "whys": [
+    "differs"
+  ]
+}
