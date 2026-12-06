@@ -8,7 +8,7 @@
 //! lost, keyed by what the model sees of it, and delivers the very message the node sent.
 //! After each input it handles the node's `Ready`s until there are none: entries and hard
 //! state persisted to `MemStorage`, messages into the network, committed entries applied.
-//! It never ticks a node; an election timeout is `campaign`.
+//! It never ticks a node; an election timeout is `campaign`, a heartbeat timeout `beat`.
 
 #[rustfmt::skip]
 pub mod generated;
@@ -80,6 +80,8 @@ fn kind(t: MessageType) -> Result<Kind, DriverError> {
         MessageType::MsgAppendResponse => Kind::MsgAppendResponse,
         MessageType::MsgTimeoutNow => Kind::MsgTimeoutNow,
         MessageType::MsgTransferLeader => Kind::MsgTransferLeader,
+        MessageType::MsgHeartbeat => Kind::MsgHeartbeat,
+        MessageType::MsgHeartbeatResponse => Kind::MsgHeartbeatResponse,
         other => return Err(DriverError(format!("a node sent {other:?}, which the model has no kind for"))),
     })
 }
@@ -256,6 +258,14 @@ impl generated::Driver for RaftRs {
     fn campaign(&mut self, n: Node) -> Result<Applied, DriverError> {
         self.history.push(generated::Action::Campaign { n: n.clone() });
         self.input(&n, |rn| rn.campaign())
+    }
+
+    fn beat(&mut self, n: Node) -> Result<Applied, DriverError> {
+        self.history.push(generated::Action::Beat { n: n.clone() });
+        self.input(&n, |rn| {
+            rn.ping();
+            Ok(())
+        })
     }
 
     fn propose(&mut self, n: Node) -> Result<Applied, DriverError> {

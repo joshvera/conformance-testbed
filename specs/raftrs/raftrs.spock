@@ -4,8 +4,8 @@
 // function by function; each function below names the raft-rs function it follows.
 //
 // What the model leaves out, and the configuration that makes that exact:
-// - no ticks: an election timeout is the `campaign` input (RawNode::campaign); heartbeats
-//   never happen (a leader never ticks), check_quorum is off;
+// - no ticks: an election timeout is the `campaign` input (RawNode::campaign), a heartbeat
+//   timeout the `beat` input (RawNode::ping); check_quorum is off;
 // - no snapshots, no compaction, no conf changes, no read index, no proposal forwarding
 //   (disable_proposal_forwarding = true);
 // - max_size_per_msg = NO_LIMIT and max_inflight_msgs = 256, so a MsgAppend carries every
@@ -23,6 +23,9 @@ type Node;
 
 // Each node's election priority (Config::priority).
 const PRIO: Map<Node, Int>;
+
+// Config::pre_vote.
+const PRE_VOTE: Bool;
 
 // Bounds of the checked model (constraints, so they never disable an input).
 const MAX_TERM: Int;
@@ -42,6 +45,8 @@ type Kind =
     | MsgAppendResponse
     | MsgTimeoutNow
     | MsgTransferLeader
+    | MsgHeartbeat
+    | MsgHeartbeatResponse
 
 type PrState = | Probe | Replicate
 
@@ -462,6 +467,35 @@ fn handle_transfer_leader(r: Raft, me: Node, to: Node) -> Out {
     }
 }
 
+// Raft::bcast_heartbeat, without read index contexts: each follower's commit is at most
+// what it matched.
+fn bcast_heartbeat(r: Raft, me: Node) -> Set<Msg> {
+    {
+        Msg {
+            ..blank(MsgHeartbeat, me, p, r.term),
+            commit: if r.prs[p].matched < r.commit { r.prs[p].matched } else { r.commit },
+        }
+        for p in peers(me)
+    }
+}
+
+// Raft::handle_heartbeat
+fn handle_heartbeat(r: Raft, me: Node, m: Msg) -> Out {
+    let commit = if m.commit > r.commit { m.commit } else { r.commit };
+    Out {
+        r: Raft { ..r, commit },
+        sent: {Msg { ..blank(MsgHeartbeatResponse, me, m.from, r.term), commit }},
+    }
+}
+
+// Raft::handle_heartbeat_response, without read index: the follower's progress resumes and
+// one that lags gets an append.
+fn handle_heartbeat_response(r: Raft, me: Node, m: Msg) -> Out {
+    let pr = Prog { ..r.prs[m.from], paused: false };
+    let r1 = Raft { ..r, prs: r.prs.update(m.from, pr) };
+    if pr.matched < r1.log.len() { send_append(r1, me, m.from, true) } else { same(r1) }
+}
+
 fn response_kind(k: Kind) -> Kind {
     if k == MsgRequestPreVote { MsgRequestPreVoteResponse } else { MsgRequestVoteResponse }
 }
@@ -492,6 +526,8 @@ fn handle_vote(r: Raft, me: Node, m: Msg) -> Out {
 fn step_candidate(r: Raft, me: Node, m: Msg) -> Out {
     if m.kind == MsgAppend {
         handle_append_entries(become_follower(r, m.term, Some(m.from)), me, m)
+    } else if m.kind == MsgHeartbeat {
+        handle_heartbeat(become_follower(r, m.term, Some(m.from)), me, m)
     } else if m.kind == MsgRequestPreVoteResponse || m.kind == MsgRequestVoteResponse {
         if (r.role == PreCandidate && m.kind != MsgRequestPreVoteResponse)
             || (r.role == Candidate && m.kind != MsgRequestVoteResponse) {
@@ -509,6 +545,8 @@ fn step_candidate(r: Raft, me: Node, m: Msg) -> Out {
 fn step_follower(r: Raft, me: Node, m: Msg) -> Out {
     if m.kind == MsgAppend {
         handle_append_entries(Raft { ..r, leader: Some(m.from) }, me, m)
+    } else if m.kind == MsgHeartbeat {
+        handle_heartbeat(Raft { ..r, leader: Some(m.from) }, me, m)
     } else if m.kind == MsgTimeoutNow {
         campaign(r, me, false, true)
     } else if m.kind == MsgTransferLeader {
@@ -525,6 +563,8 @@ fn step_follower(r: Raft, me: Node, m: Msg) -> Out {
 fn step_leader(r: Raft, me: Node, m: Msg) -> Out {
     if m.kind == MsgAppendResponse {
         handle_append_response(r, me, m)
+    } else if m.kind == MsgHeartbeatResponse {
+        handle_heartbeat_response(r, me, m)
     } else if m.kind == MsgTransferLeader {
         handle_transfer_leader(r, me, m.from)
     } else {
@@ -553,14 +593,14 @@ fn step(r: Raft, me: Node, m: Msg) -> Out {
         let keep = m.kind == MsgRequestPreVote || (m.kind == MsgRequestPreVoteResponse && !m.reject);
         let r1 = if keep {
             r
-        } else if m.kind == MsgAppend {
+        } else if m.kind == MsgAppend || m.kind == MsgHeartbeat {
             become_follower(r, m.term, Some(m.from))
         } else {
             become_follower(r, m.term, None)
         };
         dispatch(r1, me, m)
     } else if m.term < r.term {
-        if m.kind == MsgAppend {
+        if PRE_VOTE && (m.kind == MsgAppend || m.kind == MsgHeartbeat) {
             Out { r, sent: {blank(MsgAppendResponse, me, m.from, r.term)} }
         } else if m.kind == MsgRequestPreVote {
             Out { r, sent: {Msg { ..blank(MsgRequestPreVoteResponse, me, m.from, r.term), reject: true }} }
@@ -598,10 +638,17 @@ impl State {
         Self { ..self, node: self.node.update(n, o.r), net: self.net | o.sent }
     }
 
-    // RawNode::campaign: MsgHup. A leader ignores it; anyone else starts a pre-vote.
+    // RawNode::campaign: MsgHup. A leader ignores it; anyone else starts a pre-vote, or an
+    // election without pre-vote.
     action campaign(self, n: Node) -> State {
         let r = self.node[n];
-        if r.role == Leader { self } else { self.apply(n, campaign(r, n, true, false)) }
+        if r.role == Leader { self } else { self.apply(n, campaign(r, n, PRE_VOTE, false)) }
+    }
+
+    // RawNode::ping: MsgBeat. A leader sends each follower a heartbeat; anyone else ignores it.
+    action beat(self, n: Node) -> State {
+        let r = self.node[n];
+        if r.role == Leader { self.apply(n, Out { r, sent: bcast_heartbeat(r, n) }) } else { self }
     }
 
     // RawNode::propose: only a leader with no transfer in progress takes a proposal.
@@ -644,6 +691,7 @@ impl State {
             any n: Node {
                 any {
                     self.campaign(n),
+                    self.beat(n),
                     self.propose(n),
                     any to: Node { self.transfer(n, to) },
                 }
@@ -660,6 +708,7 @@ impl State {
             any n: Node {
                 any {
                     self.campaign(n),
+                    self.beat(n),
                     self.propose(n),
                     any to: Node { self.transfer(n, to) },
                 }
@@ -699,6 +748,7 @@ impl State {
 model small {
     type Node = {n1, n2, n3};
     const PRIO = {n1 -> 2, n2 -> 2, n3 -> 1};
+    const PRE_VOTE = true;
     const MAX_TERM = 2;
     const MAX_LOG = 3;
     init = State::init;
@@ -713,4 +763,29 @@ model small {
 model bounded {
     ..small;
     constraints = [State::bounded];
+}
+
+// raft-rs's own tests through its harness's Network (Arm A): Network::default_config, priority
+// 0, with and without pre-vote, three or five nodes.
+model tests3 {
+    ..small;
+    const PRIO = {n1 -> 0, n2 -> 0, n3 -> 0};
+    const PRE_VOTE = false;
+}
+
+model tests3_pre_vote {
+    ..tests3;
+    const PRE_VOTE = true;
+}
+
+model tests5 {
+    ..small;
+    type Node = {n1, n2, n3, n4, n5};
+    const PRIO = {n1 -> 0, n2 -> 0, n3 -> 0, n4 -> 0, n5 -> 0};
+    const PRE_VOTE = false;
+}
+
+model tests5_pre_vote {
+    ..tests5;
+    const PRE_VOTE = true;
 }

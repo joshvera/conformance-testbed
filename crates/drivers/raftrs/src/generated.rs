@@ -24,6 +24,8 @@ pub struct Observation {
 pub enum Action {
     /// `State::campaign`
     Campaign { n: Node },
+    /// `State::beat`
+    Beat { n: Node },
     /// `State::propose`
     Propose { n: Node },
     /// `State::transfer`
@@ -39,6 +41,7 @@ impl Action {
     pub fn name(&self) -> &'static str {
         match self {
             Action::Campaign { .. } => "State::campaign",
+            Action::Beat { .. } => "State::beat",
             Action::Propose { .. } => "State::propose",
             Action::Transfer { .. } => "State::transfer",
             Action::Deliver { .. } => "State::deliver",
@@ -50,6 +53,7 @@ impl Action {
     pub fn args(&self) -> serde_json::Value {
         match self {
             Action::Campaign { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
+            Action::Beat { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::Propose { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::Transfer { n: a0, to: a1 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON")]),
             Action::Deliver { m: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
@@ -65,6 +69,7 @@ impl Action {
         let _ = &arg;
         match action {
             "State::campaign" | "campaign" => Ok(Action::Campaign { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::campaign argument 0: {e}"))? }),
+            "State::beat" | "beat" => Ok(Action::Beat { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::beat argument 0: {e}"))? }),
             "State::propose" | "propose" => Ok(Action::Propose { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::propose argument 0: {e}"))? }),
             "State::transfer" | "transfer" => Ok(Action::Transfer { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::transfer argument 0: {e}"))?, to: serde_json::from_value(arg(1)?).map_err(|e| format!("State::transfer argument 1: {e}"))? }),
             "State::deliver" | "deliver" => Ok(Action::Deliver { m: serde_json::from_value(arg(0)?).map_err(|e| format!("State::deliver argument 0: {e}"))? }),
@@ -96,7 +101,7 @@ impl Action {
 }
 
 /// Each step action's arguments over their finite domains, the first varying slowest.
-const INPUTS: &str = r#"[["State::campaign",[["n1","n2","n3"]]],["State::propose",[["n1","n2","n3"]]],["State::transfer",[["n1","n2","n3"],["n1","n2","n3"]]]]"#;
+const INPUTS: &str = r#"[["State::campaign",[["n1","n2","n3"]]],["State::beat",[["n1","n2","n3"]]],["State::propose",[["n1","n2","n3"]]],["State::transfer",[["n1","n2","n3"],["n1","n2","n3"]]]]"#;
 
 /// Step actions `Action::all()` leaves out, and why.
 pub const OMITTED: &[(&str, &str)] = &[("State::deliver", "an Int argument has no finite list of values"), ("State::drop", "an Int argument has no finite list of values")];
@@ -151,6 +156,8 @@ pub trait Driver: Sized {
     fn init(state: &State) -> Result<Self, DriverError>;
     /// Take a step of `State::campaign`.
     fn campaign(&mut self, n: Node) -> Result<Applied, DriverError>;
+    /// Take a step of `State::beat`.
+    fn beat(&mut self, n: Node) -> Result<Applied, DriverError>;
     /// Take a step of `State::propose`.
     fn propose(&mut self, n: Node) -> Result<Applied, DriverError>;
     /// Take a step of `State::transfer`.
@@ -172,6 +179,7 @@ pub trait Driver: Sized {
 pub fn dispatch<D: Driver>(driver: &mut D, action: &Action) -> Result<Applied, DriverError> {
     match action.clone() {
         Action::Campaign { n: a0 } => driver.campaign(a0),
+        Action::Beat { n: a0 } => driver.beat(a0),
         Action::Propose { n: a0 } => driver.propose(a0),
         Action::Transfer { n: a0, to: a1 } => driver.transfer(a0, a1),
         Action::Deliver { m: a0 } => driver.deliver(a0),
@@ -240,6 +248,10 @@ pub enum Kind {
     MsgTimeoutNow,
     #[serde(rename = "MsgTransferLeader")]
     MsgTransferLeader,
+    #[serde(rename = "MsgHeartbeat")]
+    MsgHeartbeat,
+    #[serde(rename = "MsgHeartbeatResponse")]
+    MsgHeartbeatResponse,
 }
 
 /// `Raft`
