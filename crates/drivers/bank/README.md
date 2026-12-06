@@ -37,8 +37,8 @@ stutter-only lines, `--strict` under `--log`, `spock types --lanes`. `generated.
 - **Seeded bugs need `k > 1`.** None showed at `k = 1` (fresh, shared, or random). At
   `k > 1`, every run in which lost update or overdraft showed failed (lost update: 97/100
   and 100/100 case runs, 57 and 71 random; overdraft: 11 and 28 random). Torn transfer
-  failed 25 of 62 and 30 of 63 runs where it showed: "showed" includes deposits that saw the
-  half-done transfer harmlessly; every audit inside one failed.
+  failed 25 of 62 and 30 of 63 runs where it showed: "showed" also counts a deposit or
+  transfer that touched an account mid-transfer, which an order can often explain.
 - **The generated cases reach only lost update.** Overdraft and torn transfer never showed
   in the `cases` workload: its only taken transfer is one case's, so no two transfers or a
   transfer and an audit overlap. Random inputs found all three.
