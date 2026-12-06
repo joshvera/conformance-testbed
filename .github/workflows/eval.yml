@@ -11,6 +11,7 @@ name: Eval
 
 on:
   push:
+    branches-ignore: [main]
     paths: [eval/dispatch.json]
   workflow_dispatch:
     inputs:
