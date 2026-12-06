@@ -179,6 +179,56 @@ pub fn guards(spec: &Path, model: &str) -> Result<Vec<Witness>, String> {
         .collect())
 }
 
+/// Runs `spock check --cover writes --json`: for each wrong version of what an action
+/// writes, a behavior to a state where the action takes an input and the wrong version would
+/// write something else, ending in that input. Mutants no reachable state tells apart from
+/// the model are left out.
+pub fn writes(spec: &Path, model: &str) -> Result<Vec<Witness>, String> {
+    writes_within(spec, model, None)
+}
+
+/// [`writes`], stopping the search after `max_distinct` states: for models too big to
+/// search whole, where goals past the budget are left out.
+pub fn writes_within(
+    spec: &Path,
+    model: &str,
+    max_distinct: Option<u64>,
+) -> Result<Vec<Witness>, String> {
+    let budget = max_distinct.map(|n| n.to_string());
+    let mut args = vec!["--cover", "writes", "--model", model];
+    if let Some(n) = &budget {
+        args.extend(["--max-distinct", n.as_str()]);
+    }
+    let report = check_json(spec, &args)?;
+    let input = |step: &Value| {
+        Some(Input {
+            action: step["action"].as_str()?.to_string(),
+            args: step["args"].clone(),
+        })
+    };
+    Ok(report["coverage"]["writes"]
+        .as_array()
+        .ok_or_else(|| format!("no coverage.writes in {report}"))?
+        .iter()
+        .filter(|w| w["status"] == "reached")
+        .map(|w| Witness {
+            action: format!(
+                "{}!{}",
+                w["action"].as_str().unwrap_or_default(),
+                w["mutant"]
+            ),
+            inputs: w["trace"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(input)
+                .chain(input(&w["input"]))
+                .collect(),
+            probe: None,
+        })
+        .collect())
+}
+
 /// A run's observations: the initial one, then one after each step.
 #[derive(Clone, Debug, Default)]
 pub struct Run {

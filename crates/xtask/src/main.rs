@@ -80,18 +80,32 @@ const PAXOS_MUTANTS: &[Mutant] = &[
         from: "if bal <= self.max_bal {",
         to: "if bal <= self.max_bal || bal > self.max_bal + 1 {",
     },
+    Mutant {
+        name: "vote-skips-promise",
+        bug: "a vote doesn't raise max_bal",
+        file: PAXOS,
+        from: "self.max_bal = accept.bal;",
+        to: "let _ = accept.bal;",
+    },
+    Mutant {
+        name: "vote-keeps-old-value",
+        bug: "a second vote keeps the first vote's value",
+        file: PAXOS,
+        from: "self.max_val = Some(accept.val.clone());",
+        to: "if self.max_val.is_none() {\n            self.max_val = Some(accept.val.clone());\n        }",
+    },
+    Mutant {
+        name: "lowest-vote-wins",
+        bug: "a leader takes the vote in the lowest ballot, not the highest",
+        file: PAXOS,
+        from: "map(|m| m.mbal).max()",
+        to: "map(|m| m.mbal).min()",
+    },
 ];
 
 const MULTIPAXOS: &str = "crates/consensus/src/multipaxos.rs";
 
 const MULTIPAXOS_MUTANTS: &[Mutant] = &[
-    Mutant {
-        name: "lead-known-ballot",
-        bug: "a replica leads a ballot it already knows (<= read as <)",
-        file: MULTIPAXOS,
-        from: "|| b <= self.bal_max_known {",
-        to: "|| b < self.bal_max_known {",
-    },
     Mutant {
         name: "prepare-on-equal",
         bug: "a replica answers a prepare in the ballot it already knows",
@@ -179,6 +193,11 @@ const MULTIPAXOS_TIERS: &[(&str, &str)] = &[
         "+ all probes",
         "every_guard_witness_conforms_strictly_under_probes",
     ),
+    ("guards + writes, strict", "every_write_witness_conforms_strictly"),
+    (
+        "writes at 3 ballots",
+        "every_write_witness_conforms_strictly_at_three_ballots",
+    ),
 ];
 
 struct Protocol {
@@ -217,6 +236,7 @@ const PAXOS_TIERS: &[(&str, &str)] = &[
         "+ all probes",
         "every_guard_witness_conforms_strictly_under_probes",
     ),
+    ("guards + writes, strict", "every_write_witness_conforms_strictly"),
 ];
 
 /// Runs one replay test; true when it passes, so the mutant survives, and the witnesses

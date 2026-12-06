@@ -3,7 +3,9 @@
 //!
 //! Tiers: a shortest behavior ending in each action (`--cover actions`); then also one
 //! ending where each guard alone is false (`--cover guards`), trying the input it
-//! disables; then strictly; then with every input tried after every step.
+//! disables; then strictly; then with every input tried after every step. Separately, guards
+//! and writes (`--cover writes`): one behavior to a state where each wrong version of what an
+//! action writes would write something else, ending in the input it then takes, strictly.
 
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -47,12 +49,22 @@ fn probes() -> Vec<Input> {
 }
 
 fn run(witnesses: &[Witness], init: &State, probes: &[Input], strict: bool) -> Vec<String> {
+    run_on(MODEL, witnesses, init, probes, strict)
+}
+
+fn run_on(
+    model: &str,
+    witnesses: &[Witness],
+    init: &State,
+    probes: &[Input],
+    strict: bool,
+) -> Vec<String> {
     let mut seen = HashSet::new();
     let mut failed = vec![];
     for w in witnesses {
         let target = Impl(MultiPaxos::init(init).expect("start the implementation"));
         let verdict =
-            harness::replay(&spec(), MODEL, target, w, probes, strict, &mut seen).expect("spock");
+            harness::replay(&spec(), model, target, w, probes, strict, &mut seen).expect("spock");
         eprintln!("{:<40} {} steps  {verdict}", w.action, w.inputs.len());
         if verdict != Verdict::Pass {
             failed.push(w.action.clone());
@@ -104,6 +116,31 @@ fn every_guard_witness_conforms_strictly() {
 fn every_guard_witness_conforms_strictly_under_probes() {
     let (init, witnesses) = guard_witnesses();
     let failed = run(&witnesses, &init, &probes(), true);
+    assert!(failed.is_empty(), "failed: {failed:?}");
+}
+
+fn write_witnesses() -> (State, Vec<Witness>) {
+    let (init, mut witnesses) = guard_witnesses();
+    witnesses.extend(harness::writes(&spec(), MODEL).expect("spock check --cover writes"));
+    (init, witnesses)
+}
+
+#[test]
+fn every_write_witness_conforms_strictly() {
+    let (init, witnesses) = write_witnesses();
+    let failed = run(&witnesses, &init, &[], true);
+    assert!(failed.is_empty(), "failed: {failed:?}");
+}
+
+/// The same with a third ballot, where a leader can hear of votes for one slot in two
+/// ballots: the only models where the highest vote and the lowest differ. The search stops
+/// after 600,000 states, deep enough for that goal (12 steps).
+#[test]
+fn every_write_witness_conforms_strictly_at_three_ballots() {
+    let (init, _) = action_witnesses();
+    let witnesses = harness::writes_within(&spec(), "three_ballots", Some(600_000))
+        .expect("spock check --cover writes");
+    let failed = run_on("three_ballots", &witnesses, &init, &[], true);
     assert!(failed.is_empty(), "failed: {failed:?}");
 }
 
