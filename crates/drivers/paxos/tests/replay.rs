@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use harness::{Input, Target, Verdict, Witness};
 use paxos_driver::Paxos;
 use paxos_driver::generated::{Action, Driver, State, dispatch};
-use serde_json::{Value, json};
+use serde_json::Value;
 
 const MODEL: &str = "three_acceptors";
 
@@ -40,27 +40,16 @@ impl Target for Impl {
     }
 }
 
-/// Every input of `three_acceptors`: each action with each argument its types allow.
+/// Every input of `three_acceptors`: each action with each argument its types allow, as the
+/// generated `Action::all()` lists them.
 fn probes() -> Vec<Input> {
-    let (acceptors, values, ballots) = (["a1", "a2", "a3"], ["v1", "v2"], [0, 1]);
-    let input = |action: &str, args: Value| Input {
-        action: format!("State::{action}"),
-        args,
-    };
-    let mut all = vec![];
-    for b in ballots {
-        all.push(input("phase1a", json!([b])));
-        for a in acceptors {
-            all.push(input("phase1b", json!([a, b])));
-        }
-        for v in values {
-            all.push(input("phase2a", json!([b, v])));
-            for a in acceptors {
-                all.push(input("phase2b", json!([a, {"bal": b, "val": v}])));
-            }
-        }
-    }
-    all
+    Action::all()
+        .iter()
+        .map(|a| Input {
+            action: a.name().to_string(),
+            args: a.args(),
+        })
+        .collect()
 }
 
 fn run(witnesses: &[Witness], init: &State, probes: &[Input], strict: bool) -> Vec<String> {
