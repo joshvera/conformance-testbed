@@ -157,7 +157,7 @@ pub fn guards(spec: &Path, model: &str) -> Result<Vec<Witness>, String> {
         .as_array()
         .ok_or_else(|| format!("no coverage.guards in {report}"))?
         .iter()
-        .filter(|g| g["outcome"] == "reached")
+        .filter(|g| g["status"] == "reached")
         .map(|g| Witness {
             action: format!(
                 "{}#{}{}",
