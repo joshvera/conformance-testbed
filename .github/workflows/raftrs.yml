@@ -1,0 +1,136 @@
+# The raft-rs experiment (thread "Test generation against validation on raft-rs"): Arm A
+# (raft-rs's own tests with trace validation, eval/raftrs/arm_a.py) and the generated-test
+# arms through `cargo xtask eval` (measure, then every frozen mutant), on GitHub's runners.
+#
+# Started by a push that changes eval/raftrs/dispatch.json on a branch:
+#   {"stages": ["arm_a", "measure"] | ["run"], "spock_ref": "<joshvera/spock commit>"}
+# `run` reads the witnesses and timings `measure` froze, so commit those (eval/measure,
+# eval/witnesses) between the two. Every job uploads what it wrote.
+name: raft-rs experiment
+
+on:
+  push:
+    branches-ignore: [main]
+    paths: [eval/raftrs/dispatch.json]
+
+env:
+  CARGO_TERM_COLOR: never
+
+jobs:
+  config:
+    runs-on: ubuntu-24.04
+    outputs:
+      stages: ${{ steps.c.outputs.stages }}
+      spock_ref: ${{ steps.c.outputs.spock_ref }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        run: |
+          echo "stages=$(jq -c .stages eval/raftrs/dispatch.json)" >> "$GITHUB_OUTPUT"
+          echo "spock_ref=$(jq -r .spock_ref eval/raftrs/dispatch.json)" >> "$GITHUB_OUTPUT"
+
+  spock:
+    needs: config
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: joshvera/spock
+          ref: ${{ needs.config.outputs.spock_ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: spock-${{ needs.config.outputs.spock_ref }}
+      - run: cargo build --release --locked -p spock-cli
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spock
+          path: target/release/spock
+          retention-days: 7
+
+  arm_a:
+    if: contains(fromJSON(needs.config.outputs.stages), 'arm_a')
+    needs: [config, spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["1/8", "2/8", "3/8", "4/8", "5/8", "6/8", "7/8", "8/8", "seeded"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/download-artifact@v4
+        with:
+          name: spock
+          path: bin
+      - run: chmod +x bin/spock && echo "SPOCK_BIN=$PWD/bin/spock" >> "$GITHUB_ENV"
+      - run: |
+          if [ "${{ matrix.shard }}" = seeded ]; then
+            python3 eval/raftrs/arm_a.py run --set seeded
+          else
+            python3 eval/raftrs/arm_a.py run --set machine --shard ${{ matrix.shard }}
+          fi
+      - if: always()
+        run: echo "SHARD=$(echo '${{ matrix.shard }}' | tr / of)" >> "$GITHUB_ENV"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arm-a-${{ env.SHARD }}
+          path: eval/raftrs/arm_a
+
+  measure:
+    if: contains(fromJSON(needs.config.outputs.stages), 'measure')
+    needs: [config, spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/download-artifact@v4
+        with:
+          name: spock
+          path: bin
+      - run: chmod +x bin/spock && echo "SPOCK_BIN=$PWD/bin/spock" >> "$GITHUB_ENV"
+      - run: cargo xtask eval measure raft-rs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: measure-raftrs
+          path: |
+            eval/measure/raftrs.jsonl
+            eval/witnesses/raftrs
+
+  run:
+    if: contains(fromJSON(needs.config.outputs.stages), 'run')
+    needs: [config, spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["1/30", "2/30", "3/30", "4/30", "5/30", "6/30", "7/30", "8/30", "9/30", "10/30",
+                "11/30", "12/30", "13/30", "14/30", "15/30", "16/30", "17/30", "18/30", "19/30",
+                "20/30", "21/30", "22/30", "23/30", "24/30", "25/30", "26/30", "27/30", "28/30",
+                "29/30", "30/30", "seeded"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/download-artifact@v4
+        with:
+          name: spock
+          path: bin
+      - run: chmod +x bin/spock && echo "SPOCK_BIN=$PWD/bin/spock" >> "$GITHUB_ENV"
+      - run: |
+          if [ "${{ matrix.shard }}" = seeded ]; then
+            cargo xtask eval run raft-rs --set seeded
+          else
+            cargo xtask eval run raft-rs --set machine --shard ${{ matrix.shard }}
+          fi
+      - if: always()
+        run: echo "SHARD=$(echo '${{ matrix.shard }}' | tr / of)" >> "$GITHUB_ENV"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runs-raftrs-${{ env.SHARD }}
+          path: eval/runs/raftrs
