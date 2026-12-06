@@ -1,0 +1,30 @@
+{
+  "protocol": "raft_rs",
+  "tool": "cargo xtask mutants (hand-seeded)",
+  "source_commit": "7c111e4b032469bb40bfc76419f76399c111f017",
+  "file": "vendor/raft-rs/src/raft.rs",
+  "mutants": [
+    {
+      "id": "raftrs-seeded-issue-511-prevote-term-zero",
+      "name": "issue-511-prevote-term-zero: a node at term 0 that rejects a pre-vote for priority panics in send() (tikv/raft-rs#511)",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "            if m.term == 0 && !term0_prevote_reject {",
+        "to": "            if m.term == 0 {"
+      }
+    },
+    {
+      "id": "raftrs-seeded-pr-597-priority-blocks-transfer",
+      "name": "pr-597-priority-blocks-transfer: a leader-transfer vote is rejected by the priority check (tikv/raft-rs PR 597)",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "                    && (force\n                        || m.index > self.raft_log.last_index()",
+        "to": "                    && (m.index > self.raft_log.last_index()"
+      }
+    }
+  ]
+}
