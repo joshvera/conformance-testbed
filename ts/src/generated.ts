@@ -54,7 +54,10 @@ export type Action =
  * until it's here.
  */
 export interface Driver {
-  /** A fresh system in `state`, an initial state of the model. */
+  /**
+   * A fresh system in `state`, an initial state of the model. A system with one fixed
+   * initial state may ignore `state` and implement `init()` with no parameter.
+   */
   init(state: State): Promise<void>;
   /** Take a step of `State::phase1a`. */
   phase1a(b: number): Promise<void>;
@@ -64,7 +67,10 @@ export interface Driver {
   phase2a(b: number, v: Spock_Value): Promise<void>;
   /** Take a step of `State::phase2b`. */
   phase2b(a: Spock_Acceptor, m: Spock_Phase2a): Promise<void>;
-  /** The implementation's state now. A field left out is unknown to the trace checker. */
+  /**
+   * The implementation's state now. A field left out is unknown to the trace checker. If
+   * the system applies steps asynchronously, wait here until the last step shows.
+   */
   observe(): Promise<StateObservation>;
 }
 
