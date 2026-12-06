@@ -394,6 +394,7 @@ Needs a `spock` built from the `shrink` branch of
 temporary directory by binary, spec and arguments.
 
     SPOCK_BIN=../spock/target/release/spock cargo test
+    SPOCK_BIN=../spock/target/release/spock ci/gate.sh   # the quick check before a merge (MERGING.md)
     SPOCK_BIN=../spock/target/release/spock cargo xtask mutants [paxos|multipaxos|inbox [MUTANT...]]
 
 ## Layout
