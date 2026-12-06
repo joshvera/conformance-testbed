@@ -6,8 +6,8 @@
 // Proposals are Algorithm 3's integers: priority * 10 + proposer, 0 for nil, so integer max
 // is "best", the proposer breaking ties; each proposer proposes its own value, so a decided
 // proposal's proposer is the decided value. The leader in round 1 proposes with priority H;
-// a leaderless phase 0 draws priorities in 1..H-1 (Alg. 4 line 6). With H = 2 that is
-// always 1, so the model has no random draw; a larger H would make the draw an argument.
+// a leaderless phase 0 draws priorities in 1..H-1 (Alg. 4 line 6). The draw is an argument
+// of `gather`, an input a test chooses; with H = 2 it is always 1.
 //
 // For conformance testing: a step's action and arguments are an input a test replays. A
 // recorder records one request (`record`), and a proposer acts on a quorum of the replies
@@ -19,7 +19,10 @@ type Recorder;
 // Proposers are 1..=PROPOSERS; proposer 1 leads round 1.
 const PROPOSERS: Int;
 
-const H: Int = 2;
+// The leader's priority; a leaderless phase 0 draws one in 1..H-1 (Alg. 4 line 6).
+const H: Int;
+
+type Draw = 1..=H - 1;
 
 const MAX_ROUND: Int;
 
@@ -70,6 +73,20 @@ struct Prop {
     decided: Option<Proposer>,
 }
 
+// A recorder at the end of round 1, for `round_two`: its step (6 or 7, one behind lets a
+// proposer catch it up) and, for each of fc, ac, ap, round 1's leader proposal (1) or
+// proposer 2's (0).
+struct Ended {
+    late: Bool,
+    fc: Bool,
+    ac: Bool,
+    ap: Bool,
+}
+
+fn ended(leader: Bool) -> Int {
+    if leader { 10 * H + 1 } else { 12 }
+}
+
 struct State {
     isr: Map<Recorder, Isr>,
     prop: Map<Proposer, Prop>,
@@ -102,17 +119,38 @@ fn record(r: Isr, s: Int, v: Int) -> Isr {
 
 // A proposer's records of step s: the working proposal p, or in a leaderless phase 0 its
 // value with priority 1.
-fn sends(i: Int, s: Int, p: Int) -> Set<Request> {
-    let leaderless = s % 4 == 0 && (s > 4 || i != 1);
-    { Request { from: i, to: r, s, v: if leaderless { 10 + proposer(p) } else { p } } for r: Recorder }
+fn sends(i: Int, s: Int, p: Int, d: Int) -> Set<Request> {
+    { Request { from: i, to: r, s, v: if leaderless(i, s) { 10 * d + proposer(p) } else { p } } for r: Recorder }
+}
+
+fn leaderless(i: Int, s: Int) -> Bool {
+    s % 4 == 0 && (s > 4 || i != 1)
 }
 
 impl State {
+    // Round 2's start: round 1 ended undecided, each proposer at step 8 with a working
+    // proposal from round 1 (the leader's, priority H, or proposer 2's, priority 1), and
+    // each recorder holding round 1's last step. A test starts its implementation here.
+    action round_two() -> State {
+        any e: Map<Recorder, Ended>, w: Map<Proposer, Bool>, d: Map<Proposer, Draw> {
+            require e.keys() == { r for r: Recorder } && w.keys() == { i for i: Proposer };
+            require d.keys() == { i for i: Proposer };
+            require all r: Recorder { e[r].ac || !e[r].fc };
+            let p = { i -> ended(w[i]) for i: Proposer };
+            State {
+                isr: { r -> Isr { s: if e[r].late { 6 } else { 7 }, fc: ended(e[r].fc), ac: ended(e[r].ac), ap: ended(e[r].ap) } for r: Recorder },
+                prop: { i -> Prop { s: 8, p: p[i], decided: None } for i: Proposer },
+                requests: { m for i: Proposer, m in sends(i, 8, p[i], d[i]) },
+                replies: {},
+            }
+        }
+    }
+
     action init() -> State {
         State {
             isr: { r -> Isr { s: 0, fc: 0, ac: 0, ap: 0 } for r: Recorder },
             prop: { i -> Prop { s: 4, p: 10 * H + i, decided: None } for i: Proposer },
-            requests: { m for i: Proposer, m in sends(i, 4, 10 * H + i) },
+            requests: { m for i: Proposer, m in sends(i, 4, 10 * H + i, 1) },
             replies: {},
         }
     }
@@ -126,12 +164,17 @@ impl State {
             ..self,
             isr: self.isr.update(r, isr),
             requests: self.requests - {m},
-            replies: self.replies | {reply},
+            // A reply to a step its proposer has left, or after it decided, is never read.
+            replies: if m.s == self.prop[m.from].s && self.prop[m.from].decided == None {
+                self.replies | {reply}
+            } else {
+                self.replies
+            },
         }
     }
 
     // Algorithm 4, lines 8-21, on the replies of the recorders in q to step s.
-    action gather(self, i: Proposer, q: Set<Recorder>) -> State {
+    action gather(self, i: Proposer, q: Set<Recorder>, d: Draw) -> State {
         let pr = self.prop[i];
         require pr.decided == None;
         require q.len() == QUORUM;
@@ -143,20 +186,24 @@ impl State {
         // Replies to this step from outside q are dropped with the rest: a proposer awaits
         // one quorum per step.
         let used = { m for m in self.replies if !(m.to == i && m.s == pr.s) };
+        // The draw is the priority of a leaderless phase 0's records; a step that sends none
+        // takes 1, so it adds no steps.
+        let target = if all m in rs { m.rs == pr.s } { pr.s + 1 } else { { m.rs for m in rs }.max() };
+        require d == 1 || leaderless(i, target);
         if all m in rs { m.rs == pr.s } {
             if pr.s % 4 == 0 && all m in rs { priority(m.f) == H } {
                 Self { ..self, replies: used, prop: self.prop.update(i, Prop { ..pr, decided: Some(proposer(best_f)) }) }
             } else if pr.s % 4 == 0 {
                 require pr.s + 1 <= LAST_STEP;
-                Self { ..self, replies: used, requests: self.requests | sends(i, pr.s + 1, best_f), prop: self.prop.update(i, Prop { ..next, p: best_f }) }
+                Self { ..self, replies: used, requests: self.requests | sends(i, pr.s + 1, best_f, d), prop: self.prop.update(i, Prop { ..next, p: best_f }) }
             } else if pr.s % 4 == 2 && pr.p == best_a {
                 Self { ..self, replies: used, prop: self.prop.update(i, Prop { ..pr, decided: Some(proposer(pr.p)) }) }
             } else if pr.s % 4 == 3 {
                 require pr.s + 1 <= LAST_STEP;
-                Self { ..self, replies: used, requests: self.requests | sends(i, pr.s + 1, best_a), prop: self.prop.update(i, Prop { ..next, p: best_a }) }
+                Self { ..self, replies: used, requests: self.requests | sends(i, pr.s + 1, best_a, d), prop: self.prop.update(i, Prop { ..next, p: best_a }) }
             } else {
                 require pr.s + 1 <= LAST_STEP;
-                Self { ..self, replies: used, requests: self.requests | sends(i, pr.s + 1, pr.p), prop: self.prop.update(i, next) }
+                Self { ..self, replies: used, requests: self.requests | sends(i, pr.s + 1, pr.p, d), prop: self.prop.update(i, next) }
             }
         } else {
             // Catch up to the highest step a recorder reports, with its first proposal.
@@ -165,7 +212,7 @@ impl State {
             Self {
                 ..self,
                 replies: used,
-                requests: self.requests | sends(i, ahead.rs, ahead.f),
+                requests: self.requests | sends(i, ahead.rs, ahead.f, d),
                 prop: self.prop.update(i, Prop { ..pr, s: ahead.rs, p: ahead.f }),
             }
         }
@@ -174,7 +221,7 @@ impl State {
     action next(self) -> State {
         any {
             any r: Recorder, m in self.requests { self.record(r, m) },
-            any i: Proposer, q in { r for r: Recorder }.subsets() { self.gather(i, q) },
+            any i: Proposer, q in { r for r: Recorder }.subsets(), d: Draw { self.gather(i, q, d) },
         }
     }
 
@@ -198,6 +245,7 @@ impl State {
 }
 
 model small {
+    const H = 2;
     type Recorder = {r1, r2, r3};
     const PROPOSERS = 2;
     const MAX_ROUND = 1;
@@ -206,9 +254,12 @@ model small {
     next = State::next;
     invariants = [State::agreement, State::validity];
     deadlock = false;
+    // Recorders are interchangeable: nothing outside a model names one. Proposers aren't:
+    // proposer 1 leads, and a proposal's priority breaks ties by proposer.
+    symmetry = [Recorder];
 }
 
-// Round 1 whole: about twice `small`'s states, or more.
+// Round 1 whole: 590,854 states with the symmetry.
 model round {
     ..small;
     const LAST_STEP = 7;
@@ -219,4 +270,21 @@ model two_rounds {
     ..small;
     const MAX_ROUND = 2;
     const LAST_STEP = 11;
+}
+
+// Round 2 alone, from round 1's undecided endings (`round_two`): round 2 is the first
+// leaderless round, and every later round runs the same steps. A test starts its
+// implementation in the initial state its witness names.
+model round_two {
+    ..small;
+    const MAX_ROUND = 2;
+    const LAST_STEP = 11;
+    init = State::round_two;
+}
+
+// Round 2 with H = 3: a leaderless phase 0 draws priority 1 or 2, so proposers can tie or
+// beat each other on priority.
+model round_two_h3 {
+    ..round_two;
+    const H = 3;
 }

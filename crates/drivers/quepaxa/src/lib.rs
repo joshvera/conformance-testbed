@@ -1,7 +1,9 @@
-//! A driver for `consensus::quepaxa` against `specs/quepaxa/quepaxa.spock`'s `small`.
+//! A driver for `consensus::quepaxa` against `specs/quepaxa/quepaxa.spock`: [`Small`] for
+//! model `small`, [`RoundTwo`] and [`RoundTwoH3`] for `round_two` and `round_two_h3`, which
+//! start in round 2.
 //!
-//! `generated.rs` is `spock types specs/quepaxa/quepaxa.spock --model small --lang rust` (a
-//! test checks it is current). The driver plays the network: it holds the records sent and
+//! `generated.rs` is `spock types specs/quepaxa/quepaxa.spock --model round_two_h3 --lang
+//! rust` (a test checks it is current); the models share their types. The driver plays the network: it holds the records sent and
 //! the summaries returned, and delivers what each step names. It observes recorders and
 //! proposers by asking them, never from the model.
 
@@ -13,9 +15,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use consensus::quepaxa::{self as qp, Proposal};
 use generated::{Isr, Map, Observation, Prop, Recorder, Reply, Request, State};
 
-/// `small`'s `LAST_STEP`, after round 1's phase 2: the driver refuses
-/// to go past it, as the model's bound is not the protocol's.
-const LAST_STEP: i64 = 6;
+/// QuePaxa for a model whose leader priority is `H` and whose last step is `LAST`: the
+/// driver refuses to go past `LAST`, as the model's bound is not the protocol's.
+pub type Small = QuePaxa<2, 6>;
+pub type RoundTwo = QuePaxa<2, 11>;
+pub type RoundTwoH3 = QuePaxa<3, 11>;
 
 /// A proposal as the model writes one: `priority * 10 + proposer`, 0 for none.
 fn enc(p: Option<Proposal>) -> i64 {
@@ -30,14 +34,14 @@ fn dec(v: i64) -> Option<Proposal> {
 }
 
 #[derive(Clone)]
-pub struct QuePaxa {
+pub struct QuePaxa<const H: i64, const LAST: i64> {
     recorders: BTreeMap<Recorder, qp::Recorder>,
     proposers: BTreeMap<i64, qp::Proposer>,
     requests: BTreeSet<Request>,
     replies: BTreeSet<Reply>,
 }
 
-impl QuePaxa {
+impl<const H: i64, const LAST: i64> QuePaxa<H, LAST> {
     fn proposer(&mut self, i: i64) -> Result<&mut qp::Proposer, String> {
         self.proposers
             .get_mut(&i)
@@ -57,35 +61,42 @@ impl QuePaxa {
     }
 }
 
-impl generated::Driver for QuePaxa {
+impl<const H: i64, const LAST: i64> generated::Driver for QuePaxa<H, LAST> {
     type Error = String;
 
+    /// Starts recorders and proposers in `state`, with the records and summaries in flight
+    /// it names: the model's initial state, or round 2's start.
     fn init(state: &State) -> Result<Self, String> {
         let recorders: BTreeMap<Recorder, qp::Recorder> = state
             .isr
             .0
-            .keys()
-            .map(|r| (r.clone(), qp::Recorder::default()))
+            .iter()
+            .map(|(r, x)| {
+                let recorder = qp::Recorder {
+                    step: x.s,
+                    first: dec(x.fc),
+                    current: dec(x.ac),
+                    prior: dec(x.ap),
+                };
+                (r.clone(), recorder)
+            })
             .collect();
-        // The leader's initial proposal carries the top priority.
-        let top = state.prop.0.get(&1).ok_or("no proposer 1")?.p / 10;
-        let proposers: BTreeMap<i64, qp::Proposer> = state
-            .prop
-            .0
-            .keys()
-            .map(|&i| (i, qp::Proposer::new(i, top, recorders.len())))
-            .collect();
-        let mut system = QuePaxa {
-            recorders,
-            proposers: proposers.clone(),
-            requests: BTreeSet::new(),
-            replies: BTreeSet::new(),
-        };
-        // Each proposer starts having sent its first step's record.
-        for (i, p) in proposers {
-            system.send(i, p.record());
+        let mut proposers = BTreeMap::new();
+        for (&i, x) in &state.prop.0 {
+            let proposal = dec(x.p).ok_or_else(|| format!("proposer {i} has no proposal"))?;
+            let mut p = qp::Proposer::at(i, H, recorders.len(), x.s, proposal);
+            p.decided = match x.decided {
+                generated::SpockOption::Some(v) => Some(v),
+                generated::SpockOption::None => None,
+            };
+            proposers.insert(i, p);
         }
-        Ok(system)
+        Ok(QuePaxa {
+            recorders,
+            proposers,
+            requests: state.requests.clone(),
+            replies: state.replies.clone(),
+        })
     }
 
     fn record(&mut self, r: Recorder, m: Request) -> Result<(), String> {
@@ -99,6 +110,12 @@ impl generated::Driver for QuePaxa {
             .ok_or_else(|| format!("no recorder {r:?}"))?
             .record(m.s, v);
         self.requests.remove(&m);
+        // A summary to a step its proposer has left, or after it decided, is never read: the
+        // network drops it.
+        let p = &self.proposers[&m.from];
+        if m.s != p.step || p.decided.is_some() {
+            return Ok(());
+        }
         self.replies.insert(Reply {
             from: r,
             to: m.from,
@@ -110,7 +127,7 @@ impl generated::Driver for QuePaxa {
         Ok(())
     }
 
-    fn gather(&mut self, i: i64, q: BTreeSet<Recorder>) -> Result<(), String> {
+    fn gather(&mut self, i: i64, q: BTreeSet<Recorder>, d: i64) -> Result<(), String> {
         let mut p = self.proposer(i)?.clone();
         let step = p.step;
         let mut summaries = vec![];
@@ -126,10 +143,17 @@ impl generated::Driver for QuePaxa {
                 prior: dec(m.a),
             });
         }
+        if !(1..H).contains(&d) {
+            return Err(format!("no priority {d} to draw below {H}"));
+        }
         let record = p
-            .gather(&summaries)
+            .gather(&summaries, d)
             .ok_or_else(|| format!("proposer {i} can't act on {q:?}"))?;
-        if p.step > LAST_STEP {
+        // A draw is an input only where the next record is a leaderless phase 0's.
+        if d != 1 && !(record.is_some() && p.leaderless()) {
+            return Err(format!("proposer {i} draws no priority here"));
+        }
+        if p.step > LAST {
             return Err(format!("proposer {i} would pass the model's last step"));
         }
         self.proposers.insert(i, p);

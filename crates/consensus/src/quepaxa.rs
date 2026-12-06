@@ -88,14 +88,29 @@ impl Proposer {
         }
     }
 
+    /// Proposer `id` part way through: at `step`, with working proposal `proposal`, as a
+    /// test starting from a later round needs.
+    pub fn at(id: i64, top: i64, recorders: usize, step: i64, proposal: Proposal) -> Self {
+        Proposer {
+            step,
+            proposal,
+            ..Proposer::new(id, top, recorders)
+        }
+    }
+
+    /// Whether this step's record is a leaderless phase 0's: every round's phase 0 but the
+    /// first, and the first's for all but its leader, proposer 1.
+    pub fn leaderless(&self) -> bool {
+        self.step % 4 == 0 && (self.step > 4 || self.id != 1)
+    }
+
     /// This step's record, sent to every recorder: the working proposal, or in a leaderless
-    /// phase 0 our value with a priority below the leader's. The paper draws it at random
-    /// from 1..H-1; this takes the lowest, which is the only one when H is 2.
-    pub fn record(&self) -> (i64, Proposal) {
-        let leaderless = self.step % 4 == 0 && (self.step > 4 || self.id != 1);
-        let v = if leaderless {
+    /// phase 0 our value with priority `draw`, which the paper draws at random from 1..H-1
+    /// (the caller draws it, so a test can choose it).
+    pub fn record(&self, draw: i64) -> (i64, Proposal) {
+        let v = if self.leaderless() {
             Proposal {
-                priority: 1,
+                priority: draw,
                 proposer: self.proposal.proposer,
             }
         } else {
@@ -106,7 +121,7 @@ impl Proposer {
 
     /// Algorithm 4, lines 8-21, on one quorum's replies to this step: `Some(None)` once
     /// decided, else `Some` of the next step's record.
-    pub fn gather(&mut self, replies: &[Summary]) -> Option<Option<(i64, Proposal)>> {
+    pub fn gather(&mut self, replies: &[Summary], draw: i64) -> Option<Option<(i64, Proposal)>> {
         if self.decided.is_some() || replies.len() != self.quorum {
             return None;
         }
@@ -132,7 +147,7 @@ impl Proposer {
                 self.proposal = best_prior?;
             }
             self.step += 1;
-            return Some(Some(self.record()));
+            return Some(Some(self.record(draw)));
         }
         // Catch up to the highest step a recorder reports, taking the first such reply's
         // first proposal (replies come in recorder order).
@@ -147,6 +162,6 @@ impl Proposer {
         }
         self.step = ahead.step;
         self.proposal = ahead.first?;
-        Some(Some(self.record()))
+        Some(Some(self.record(draw)))
     }
 }
