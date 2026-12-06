@@ -1,0 +1,180 @@
+{
+  "family": "actions",
+  "model": "three_rms",
+  "gen_seconds": 0.029304417,
+  "witnesses": [
+    {
+      "id": "State::tm_rcv_prepared",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::tm_commit",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r2"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r2"
+          ]
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r3"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r3"
+          ]
+        },
+        {
+          "action": "State::tm_commit",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::tm_abort",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::tm_abort",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rm_prepare",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rm_choose_to_abort",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::rm_choose_to_abort",
+          "args": [
+            "r1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rm_rcv_commit",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r1"
+          ]
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r2"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r2"
+          ]
+        },
+        {
+          "action": "State::rm_prepare",
+          "args": [
+            "r3"
+          ]
+        },
+        {
+          "action": "State::tm_rcv_prepared",
+          "args": [
+            "r3"
+          ]
+        },
+        {
+          "action": "State::tm_commit",
+          "args": []
+        },
+        {
+          "action": "State::rm_rcv_commit",
+          "args": [
+            "r1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rm_rcv_abort",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::tm_abort",
+          "args": []
+        },
+        {
+          "action": "State::rm_rcv_abort",
+          "args": [
+            "r1"
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

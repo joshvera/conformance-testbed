@@ -1,0 +1,418 @@
+{
+  "protocol": "abp",
+  "tool": "cargo-mutants 27.1.0",
+  "source_commit": "587ba0c007375630198dd5a25c5da7ace6d4cb9e",
+  "file": "crates/consensus/src/abp.rs",
+  "mutants": [
+    {
+      "id": "abp-000",
+      "name": "crates/consensus/src/abp.rs:24:9: replace Link<T>::send -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Link<T>::send -> bool with true\n@@ -16,21 +16,17 @@\n         Link {\n             queue: VecDeque::with_capacity(capacity),\n             capacity,\n         }\n     }\n \n     /// Enqueues `m`; false when the link is full.\n     pub fn send(&mut self, m: T) -> bool {\n-        if self.queue.len() >= self.capacity {\n-            return false;\n-        }\n-        self.queue.push_back(m);\n-        true\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn recv(&mut self) -> Option<T> {\n         self.queue.pop_front()\n     }\n \n     /// Drops the message at position `i`; false when there is none.\n     pub fn lose(&mut self, i: usize) -> bool {\n"
+      }
+    },
+    {
+      "id": "abp-001",
+      "name": "crates/consensus/src/abp.rs:24:9: replace Link<T>::send -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Link<T>::send -> bool with false\n@@ -16,21 +16,17 @@\n         Link {\n             queue: VecDeque::with_capacity(capacity),\n             capacity,\n         }\n     }\n \n     /// Enqueues `m`; false when the link is full.\n     pub fn send(&mut self, m: T) -> bool {\n-        if self.queue.len() >= self.capacity {\n-            return false;\n-        }\n-        self.queue.push_back(m);\n-        true\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn recv(&mut self) -> Option<T> {\n         self.queue.pop_front()\n     }\n \n     /// Drops the message at position `i`; false when there is none.\n     pub fn lose(&mut self, i: usize) -> bool {\n"
+      }
+    },
+    {
+      "id": "abp-002",
+      "name": "crates/consensus/src/abp.rs:24:29: replace >= with < in Link<T>::send",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace >= with < in Link<T>::send\n@@ -16,17 +16,17 @@\n         Link {\n             queue: VecDeque::with_capacity(capacity),\n             capacity,\n         }\n     }\n \n     /// Enqueues `m`; false when the link is full.\n     pub fn send(&mut self, m: T) -> bool {\n-        if self.queue.len() >= self.capacity {\n+        if self.queue.len() < /* ~ changed by cargo-mutants ~ */ self.capacity {\n             return false;\n         }\n         self.queue.push_back(m);\n         true\n     }\n \n     pub fn recv(&mut self) -> Option<T> {\n         self.queue.pop_front()\n"
+      }
+    },
+    {
+      "id": "abp-003",
+      "name": "crates/consensus/src/abp.rs:32:9: replace Link<T>::recv -> Option<T> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Link<T>::recv -> Option<T> with None\n@@ -24,17 +24,17 @@\n         if self.queue.len() >= self.capacity {\n             return false;\n         }\n         self.queue.push_back(m);\n         true\n     }\n \n     pub fn recv(&mut self) -> Option<T> {\n-        self.queue.pop_front()\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Drops the message at position `i`; false when there is none.\n     pub fn lose(&mut self, i: usize) -> bool {\n         self.queue.remove(i).is_some()\n     }\n \n     pub fn in_flight(&self) -> Vec<T> {\n"
+      }
+    },
+    {
+      "id": "abp-004",
+      "name": "crates/consensus/src/abp.rs:32:9: replace Link<T>::recv -> Option<T> with Some(Default::default())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Link<T>::recv -> Option<T> with Some(Default::default())\n@@ -24,17 +24,17 @@\n         if self.queue.len() >= self.capacity {\n             return false;\n         }\n         self.queue.push_back(m);\n         true\n     }\n \n     pub fn recv(&mut self) -> Option<T> {\n-        self.queue.pop_front()\n+        Some(Default::default()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Drops the message at position `i`; false when there is none.\n     pub fn lose(&mut self, i: usize) -> bool {\n         self.queue.remove(i).is_some()\n     }\n \n     pub fn in_flight(&self) -> Vec<T> {\n"
+      }
+    },
+    {
+      "id": "abp-005",
+      "name": "crates/consensus/src/abp.rs:37:9: replace Link<T>::lose -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Link<T>::lose -> bool with true\n@@ -29,17 +29,17 @@\n     }\n \n     pub fn recv(&mut self) -> Option<T> {\n         self.queue.pop_front()\n     }\n \n     /// Drops the message at position `i`; false when there is none.\n     pub fn lose(&mut self, i: usize) -> bool {\n-        self.queue.remove(i).is_some()\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn in_flight(&self) -> Vec<T> {\n         self.queue.iter().cloned().collect()\n     }\n }\n \n /// A data message: the sender's bit and the value.\n"
+      }
+    },
+    {
+      "id": "abp-006",
+      "name": "crates/consensus/src/abp.rs:37:9: replace Link<T>::lose -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Link<T>::lose -> bool with false\n@@ -29,17 +29,17 @@\n     }\n \n     pub fn recv(&mut self) -> Option<T> {\n         self.queue.pop_front()\n     }\n \n     /// Drops the message at position `i`; false when there is none.\n     pub fn lose(&mut self, i: usize) -> bool {\n-        self.queue.remove(i).is_some()\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn in_flight(&self) -> Vec<T> {\n         self.queue.iter().cloned().collect()\n     }\n }\n \n /// A data message: the sender's bit and the value.\n"
+      }
+    },
+    {
+      "id": "abp-007",
+      "name": "crates/consensus/src/abp.rs:41:9: replace Link<T>::in_flight -> Vec<T> with vec![]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Link<T>::in_flight -> Vec<T> with vec![]\n@@ -33,17 +33,17 @@\n     }\n \n     /// Drops the message at position `i`; false when there is none.\n     pub fn lose(&mut self, i: usize) -> bool {\n         self.queue.remove(i).is_some()\n     }\n \n     pub fn in_flight(&self) -> Vec<T> {\n-        self.queue.iter().cloned().collect()\n+        vec![] /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n /// A data message: the sender's bit and the value.\n #[derive(Clone, Copy, Debug, PartialEq, Eq)]\n pub struct Frame<V> {\n     pub bit: u8,\n     pub value: V,\n"
+      }
+    },
+    {
+      "id": "abp-008",
+      "name": "crates/consensus/src/abp.rs:41:9: replace Link<T>::in_flight -> Vec<T> with vec![Default::default()]",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Link<T>::in_flight -> Vec<T> with vec![Default::default()]\n@@ -33,17 +33,17 @@\n     }\n \n     /// Drops the message at position `i`; false when there is none.\n     pub fn lose(&mut self, i: usize) -> bool {\n         self.queue.remove(i).is_some()\n     }\n \n     pub fn in_flight(&self) -> Vec<T> {\n-        self.queue.iter().cloned().collect()\n+        vec![Default::default()] /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n /// A data message: the sender's bit and the value.\n #[derive(Clone, Copy, Debug, PartialEq, Eq)]\n pub struct Frame<V> {\n     pub bit: u8,\n     pub value: V,\n"
+      }
+    },
+    {
+      "id": "abp-009",
+      "name": "crates/consensus/src/abp.rs:70:9: replace Sender<V>::ready -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Sender<V>::ready -> bool with true\n@@ -62,17 +62,17 @@\n             bit: 0,\n             acked: 0,\n             last: initial,\n         }\n     }\n \n     /// Whether the last value was acknowledged, so a new one may go.\n     pub fn ready(&self) -> bool {\n-        self.acked == self.bit\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Starts sending `value`: the frame to put on the link, or `None` while busy.\n     pub fn submit(&mut self, value: V) -> Option<Frame<V>> {\n         if !self.ready() {\n             return None;\n         }\n         self.bit ^= 1;\n"
+      }
+    },
+    {
+      "id": "abp-010",
+      "name": "crates/consensus/src/abp.rs:70:9: replace Sender<V>::ready -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Sender<V>::ready -> bool with false\n@@ -62,17 +62,17 @@\n             bit: 0,\n             acked: 0,\n             last: initial,\n         }\n     }\n \n     /// Whether the last value was acknowledged, so a new one may go.\n     pub fn ready(&self) -> bool {\n-        self.acked == self.bit\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Starts sending `value`: the frame to put on the link, or `None` while busy.\n     pub fn submit(&mut self, value: V) -> Option<Frame<V>> {\n         if !self.ready() {\n             return None;\n         }\n         self.bit ^= 1;\n"
+      }
+    },
+    {
+      "id": "abp-011",
+      "name": "crates/consensus/src/abp.rs:70:20: replace == with != in Sender<V>::ready",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace == with != in Sender<V>::ready\n@@ -62,17 +62,17 @@\n             bit: 0,\n             acked: 0,\n             last: initial,\n         }\n     }\n \n     /// Whether the last value was acknowledged, so a new one may go.\n     pub fn ready(&self) -> bool {\n-        self.acked == self.bit\n+        self.acked != /* ~ changed by cargo-mutants ~ */ self.bit\n     }\n \n     /// Starts sending `value`: the frame to put on the link, or `None` while busy.\n     pub fn submit(&mut self, value: V) -> Option<Frame<V>> {\n         if !self.ready() {\n             return None;\n         }\n         self.bit ^= 1;\n"
+      }
+    },
+    {
+      "id": "abp-012",
+      "name": "crates/consensus/src/abp.rs:75:9: replace Sender<V>::submit -> Option<Frame<V>> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Sender<V>::submit -> Option<Frame<V>> with None\n@@ -67,22 +67,17 @@\n \n     /// Whether the last value was acknowledged, so a new one may go.\n     pub fn ready(&self) -> bool {\n         self.acked == self.bit\n     }\n \n     /// Starts sending `value`: the frame to put on the link, or `None` while busy.\n     pub fn submit(&mut self, value: V) -> Option<Frame<V>> {\n-        if !self.ready() {\n-            return None;\n-        }\n-        self.bit ^= 1;\n-        self.last = value;\n-        Some(self.frame())\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The frame to resend while the last value is unacknowledged.\n     pub fn retransmit(&self) -> Option<Frame<V>> {\n         if self.ready() {\n             return None;\n         }\n         Some(self.frame())\n"
+      }
+    },
+    {
+      "id": "abp-013",
+      "name": "crates/consensus/src/abp.rs:75:9: replace Sender<V>::submit -> Option<Frame<V>> with Some(Frame::new())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Sender<V>::submit -> Option<Frame<V>> with Some(Frame::new())\n@@ -67,22 +67,17 @@\n \n     /// Whether the last value was acknowledged, so a new one may go.\n     pub fn ready(&self) -> bool {\n         self.acked == self.bit\n     }\n \n     /// Starts sending `value`: the frame to put on the link, or `None` while busy.\n     pub fn submit(&mut self, value: V) -> Option<Frame<V>> {\n-        if !self.ready() {\n-            return None;\n-        }\n-        self.bit ^= 1;\n-        self.last = value;\n-        Some(self.frame())\n+        Some(Frame::new()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The frame to resend while the last value is unacknowledged.\n     pub fn retransmit(&self) -> Option<Frame<V>> {\n         if self.ready() {\n             return None;\n         }\n         Some(self.frame())\n"
+      }
+    },
+    {
+      "id": "abp-014",
+      "name": "crates/consensus/src/abp.rs:75:9: replace Sender<V>::submit -> Option<Frame<V>> with Some(Frame::from_iter([Default::default()]))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Sender<V>::submit -> Option<Frame<V>> with Some(Frame::from_iter([Default::default()]))\n@@ -67,22 +67,17 @@\n \n     /// Whether the last value was acknowledged, so a new one may go.\n     pub fn ready(&self) -> bool {\n         self.acked == self.bit\n     }\n \n     /// Starts sending `value`: the frame to put on the link, or `None` while busy.\n     pub fn submit(&mut self, value: V) -> Option<Frame<V>> {\n-        if !self.ready() {\n-            return None;\n-        }\n-        self.bit ^= 1;\n-        self.last = value;\n-        Some(self.frame())\n+        Some(Frame::from_iter([Default::default()])) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The frame to resend while the last value is unacknowledged.\n     pub fn retransmit(&self) -> Option<Frame<V>> {\n         if self.ready() {\n             return None;\n         }\n         Some(self.frame())\n"
+      }
+    },
+    {
+      "id": "abp-015",
+      "name": "crates/consensus/src/abp.rs:75:9: replace Sender<V>::submit -> Option<Frame<V>> with Some(Frame::new(Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Sender<V>::submit -> Option<Frame<V>> with Some(Frame::new(Default::default()))\n@@ -67,22 +67,17 @@\n \n     /// Whether the last value was acknowledged, so a new one may go.\n     pub fn ready(&self) -> bool {\n         self.acked == self.bit\n     }\n \n     /// Starts sending `value`: the frame to put on the link, or `None` while busy.\n     pub fn submit(&mut self, value: V) -> Option<Frame<V>> {\n-        if !self.ready() {\n-            return None;\n-        }\n-        self.bit ^= 1;\n-        self.last = value;\n-        Some(self.frame())\n+        Some(Frame::new(Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The frame to resend while the last value is unacknowledged.\n     pub fn retransmit(&self) -> Option<Frame<V>> {\n         if self.ready() {\n             return None;\n         }\n         Some(self.frame())\n"
+      }
+    },
+    {
+      "id": "abp-016",
+      "name": "crates/consensus/src/abp.rs:75:9: replace Sender<V>::submit -> Option<Frame<V>> with Some(Frame::from(Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Sender<V>::submit -> Option<Frame<V>> with Some(Frame::from(Default::default()))\n@@ -67,22 +67,17 @@\n \n     /// Whether the last value was acknowledged, so a new one may go.\n     pub fn ready(&self) -> bool {\n         self.acked == self.bit\n     }\n \n     /// Starts sending `value`: the frame to put on the link, or `None` while busy.\n     pub fn submit(&mut self, value: V) -> Option<Frame<V>> {\n-        if !self.ready() {\n-            return None;\n-        }\n-        self.bit ^= 1;\n-        self.last = value;\n-        Some(self.frame())\n+        Some(Frame::from(Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The frame to resend while the last value is unacknowledged.\n     pub fn retransmit(&self) -> Option<Frame<V>> {\n         if self.ready() {\n             return None;\n         }\n         Some(self.frame())\n"
+      }
+    },
+    {
+      "id": "abp-017",
+      "name": "crates/consensus/src/abp.rs:75:12: delete ! in Sender<V>::submit",
+      "genre": "UnaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ delete ! in Sender<V>::submit\n@@ -67,17 +67,17 @@\n \n     /// Whether the last value was acknowledged, so a new one may go.\n     pub fn ready(&self) -> bool {\n         self.acked == self.bit\n     }\n \n     /// Starts sending `value`: the frame to put on the link, or `None` while busy.\n     pub fn submit(&mut self, value: V) -> Option<Frame<V>> {\n-        if !self.ready() {\n+        if  /* ~ changed by cargo-mutants ~ */self.ready() {\n             return None;\n         }\n         self.bit ^= 1;\n         self.last = value;\n         Some(self.frame())\n     }\n \n     /// The frame to resend while the last value is unacknowledged.\n"
+      }
+    },
+    {
+      "id": "abp-018",
+      "name": "crates/consensus/src/abp.rs:78:18: replace ^= with |= in Sender<V>::submit",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace ^= with |= in Sender<V>::submit\n@@ -70,17 +70,17 @@\n         self.acked == self.bit\n     }\n \n     /// Starts sending `value`: the frame to put on the link, or `None` while busy.\n     pub fn submit(&mut self, value: V) -> Option<Frame<V>> {\n         if !self.ready() {\n             return None;\n         }\n-        self.bit ^= 1;\n+        self.bit |= /* ~ changed by cargo-mutants ~ */ 1;\n         self.last = value;\n         Some(self.frame())\n     }\n \n     /// The frame to resend while the last value is unacknowledged.\n     pub fn retransmit(&self) -> Option<Frame<V>> {\n         if self.ready() {\n             return None;\n"
+      }
+    },
+    {
+      "id": "abp-019",
+      "name": "crates/consensus/src/abp.rs:78:18: replace ^= with &= in Sender<V>::submit",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace ^= with &= in Sender<V>::submit\n@@ -70,17 +70,17 @@\n         self.acked == self.bit\n     }\n \n     /// Starts sending `value`: the frame to put on the link, or `None` while busy.\n     pub fn submit(&mut self, value: V) -> Option<Frame<V>> {\n         if !self.ready() {\n             return None;\n         }\n-        self.bit ^= 1;\n+        self.bit &= /* ~ changed by cargo-mutants ~ */ 1;\n         self.last = value;\n         Some(self.frame())\n     }\n \n     /// The frame to resend while the last value is unacknowledged.\n     pub fn retransmit(&self) -> Option<Frame<V>> {\n         if self.ready() {\n             return None;\n"
+      }
+    },
+    {
+      "id": "abp-020",
+      "name": "crates/consensus/src/abp.rs:85:9: replace Sender<V>::retransmit -> Option<Frame<V>> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Sender<V>::retransmit -> Option<Frame<V>> with None\n@@ -77,20 +77,17 @@\n         }\n         self.bit ^= 1;\n         self.last = value;\n         Some(self.frame())\n     }\n \n     /// The frame to resend while the last value is unacknowledged.\n     pub fn retransmit(&self) -> Option<Frame<V>> {\n-        if self.ready() {\n-            return None;\n-        }\n-        Some(self.frame())\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn frame(&self) -> Frame<V> {\n         Frame {\n             bit: self.bit,\n             value: self.last.clone(),\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "abp-021",
+      "name": "crates/consensus/src/abp.rs:85:9: replace Sender<V>::retransmit -> Option<Frame<V>> with Some(Frame::new())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Sender<V>::retransmit -> Option<Frame<V>> with Some(Frame::new())\n@@ -77,20 +77,17 @@\n         }\n         self.bit ^= 1;\n         self.last = value;\n         Some(self.frame())\n     }\n \n     /// The frame to resend while the last value is unacknowledged.\n     pub fn retransmit(&self) -> Option<Frame<V>> {\n-        if self.ready() {\n-            return None;\n-        }\n-        Some(self.frame())\n+        Some(Frame::new()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn frame(&self) -> Frame<V> {\n         Frame {\n             bit: self.bit,\n             value: self.last.clone(),\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "abp-022",
+      "name": "crates/consensus/src/abp.rs:85:9: replace Sender<V>::retransmit -> Option<Frame<V>> with Some(Frame::from_iter([Default::default()]))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Sender<V>::retransmit -> Option<Frame<V>> with Some(Frame::from_iter([Default::default()]))\n@@ -77,20 +77,17 @@\n         }\n         self.bit ^= 1;\n         self.last = value;\n         Some(self.frame())\n     }\n \n     /// The frame to resend while the last value is unacknowledged.\n     pub fn retransmit(&self) -> Option<Frame<V>> {\n-        if self.ready() {\n-            return None;\n-        }\n-        Some(self.frame())\n+        Some(Frame::from_iter([Default::default()])) /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn frame(&self) -> Frame<V> {\n         Frame {\n             bit: self.bit,\n             value: self.last.clone(),\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "abp-023",
+      "name": "crates/consensus/src/abp.rs:85:9: replace Sender<V>::retransmit -> Option<Frame<V>> with Some(Frame::new(Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Sender<V>::retransmit -> Option<Frame<V>> with Some(Frame::new(Default::default()))\n@@ -77,20 +77,17 @@\n         }\n         self.bit ^= 1;\n         self.last = value;\n         Some(self.frame())\n     }\n \n     /// The frame to resend while the last value is unacknowledged.\n     pub fn retransmit(&self) -> Option<Frame<V>> {\n-        if self.ready() {\n-            return None;\n-        }\n-        Some(self.frame())\n+        Some(Frame::new(Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn frame(&self) -> Frame<V> {\n         Frame {\n             bit: self.bit,\n             value: self.last.clone(),\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "abp-024",
+      "name": "crates/consensus/src/abp.rs:85:9: replace Sender<V>::retransmit -> Option<Frame<V>> with Some(Frame::from(Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Sender<V>::retransmit -> Option<Frame<V>> with Some(Frame::from(Default::default()))\n@@ -77,20 +77,17 @@\n         }\n         self.bit ^= 1;\n         self.last = value;\n         Some(self.frame())\n     }\n \n     /// The frame to resend while the last value is unacknowledged.\n     pub fn retransmit(&self) -> Option<Frame<V>> {\n-        if self.ready() {\n-            return None;\n-        }\n-        Some(self.frame())\n+        Some(Frame::from(Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn frame(&self) -> Frame<V> {\n         Frame {\n             bit: self.bit,\n             value: self.last.clone(),\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "abp-025",
+      "name": "crates/consensus/src/abp.rs:92:9: replace Sender<V>::frame -> Frame<V> with Frame::new()",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Sender<V>::frame -> Frame<V> with Frame::new()\n@@ -84,20 +84,17 @@\n     pub fn retransmit(&self) -> Option<Frame<V>> {\n         if self.ready() {\n             return None;\n         }\n         Some(self.frame())\n     }\n \n     fn frame(&self) -> Frame<V> {\n-        Frame {\n-            bit: self.bit,\n-            value: self.last.clone(),\n-        }\n+        Frame::new() /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn on_ack(&mut self, bit: u8) {\n         self.acked = bit;\n     }\n \n     pub fn bit(&self) -> u8 {\n         self.bit\n"
+      }
+    },
+    {
+      "id": "abp-026",
+      "name": "crates/consensus/src/abp.rs:92:9: replace Sender<V>::frame -> Frame<V> with Frame::from_iter([Default::default()])",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Sender<V>::frame -> Frame<V> with Frame::from_iter([Default::default()])\n@@ -84,20 +84,17 @@\n     pub fn retransmit(&self) -> Option<Frame<V>> {\n         if self.ready() {\n             return None;\n         }\n         Some(self.frame())\n     }\n \n     fn frame(&self) -> Frame<V> {\n-        Frame {\n-            bit: self.bit,\n-            value: self.last.clone(),\n-        }\n+        Frame::from_iter([Default::default()]) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn on_ack(&mut self, bit: u8) {\n         self.acked = bit;\n     }\n \n     pub fn bit(&self) -> u8 {\n         self.bit\n"
+      }
+    },
+    {
+      "id": "abp-027",
+      "name": "crates/consensus/src/abp.rs:92:9: replace Sender<V>::frame -> Frame<V> with Frame::new(Default::default())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Sender<V>::frame -> Frame<V> with Frame::new(Default::default())\n@@ -84,20 +84,17 @@\n     pub fn retransmit(&self) -> Option<Frame<V>> {\n         if self.ready() {\n             return None;\n         }\n         Some(self.frame())\n     }\n \n     fn frame(&self) -> Frame<V> {\n-        Frame {\n-            bit: self.bit,\n-            value: self.last.clone(),\n-        }\n+        Frame::new(Default::default()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn on_ack(&mut self, bit: u8) {\n         self.acked = bit;\n     }\n \n     pub fn bit(&self) -> u8 {\n         self.bit\n"
+      }
+    },
+    {
+      "id": "abp-028",
+      "name": "crates/consensus/src/abp.rs:92:9: replace Sender<V>::frame -> Frame<V> with Frame::from(Default::default())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Sender<V>::frame -> Frame<V> with Frame::from(Default::default())\n@@ -84,20 +84,17 @@\n     pub fn retransmit(&self) -> Option<Frame<V>> {\n         if self.ready() {\n             return None;\n         }\n         Some(self.frame())\n     }\n \n     fn frame(&self) -> Frame<V> {\n-        Frame {\n-            bit: self.bit,\n-            value: self.last.clone(),\n-        }\n+        Frame::from(Default::default()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn on_ack(&mut self, bit: u8) {\n         self.acked = bit;\n     }\n \n     pub fn bit(&self) -> u8 {\n         self.bit\n"
+      }
+    },
+    {
+      "id": "abp-029",
+      "name": "crates/consensus/src/abp.rs:99:9: replace Sender<V>::on_ack with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Sender<V>::on_ack with ()\n@@ -91,17 +91,17 @@\n     fn frame(&self) -> Frame<V> {\n         Frame {\n             bit: self.bit,\n             value: self.last.clone(),\n         }\n     }\n \n     pub fn on_ack(&mut self, bit: u8) {\n-        self.acked = bit;\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn bit(&self) -> u8 {\n         self.bit\n     }\n \n     pub fn acked(&self) -> u8 {\n         self.acked\n"
+      }
+    },
+    {
+      "id": "abp-030",
+      "name": "crates/consensus/src/abp.rs:103:9: replace Sender<V>::bit -> u8 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Sender<V>::bit -> u8 with 0\n@@ -95,17 +95,17 @@\n         }\n     }\n \n     pub fn on_ack(&mut self, bit: u8) {\n         self.acked = bit;\n     }\n \n     pub fn bit(&self) -> u8 {\n-        self.bit\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn acked(&self) -> u8 {\n         self.acked\n     }\n \n     pub fn last(&self) -> &V {\n         &self.last\n"
+      }
+    },
+    {
+      "id": "abp-031",
+      "name": "crates/consensus/src/abp.rs:103:9: replace Sender<V>::bit -> u8 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Sender<V>::bit -> u8 with 1\n@@ -95,17 +95,17 @@\n         }\n     }\n \n     pub fn on_ack(&mut self, bit: u8) {\n         self.acked = bit;\n     }\n \n     pub fn bit(&self) -> u8 {\n-        self.bit\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn acked(&self) -> u8 {\n         self.acked\n     }\n \n     pub fn last(&self) -> &V {\n         &self.last\n"
+      }
+    },
+    {
+      "id": "abp-032",
+      "name": "crates/consensus/src/abp.rs:107:9: replace Sender<V>::acked -> u8 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Sender<V>::acked -> u8 with 0\n@@ -99,17 +99,17 @@\n         self.acked = bit;\n     }\n \n     pub fn bit(&self) -> u8 {\n         self.bit\n     }\n \n     pub fn acked(&self) -> u8 {\n-        self.acked\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn last(&self) -> &V {\n         &self.last\n     }\n }\n \n #[derive(Clone, Debug)]\n"
+      }
+    },
+    {
+      "id": "abp-033",
+      "name": "crates/consensus/src/abp.rs:107:9: replace Sender<V>::acked -> u8 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Sender<V>::acked -> u8 with 1\n@@ -99,17 +99,17 @@\n         self.acked = bit;\n     }\n \n     pub fn bit(&self) -> u8 {\n         self.bit\n     }\n \n     pub fn acked(&self) -> u8 {\n-        self.acked\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn last(&self) -> &V {\n         &self.last\n     }\n }\n \n #[derive(Clone, Debug)]\n"
+      }
+    },
+    {
+      "id": "abp-034",
+      "name": "crates/consensus/src/abp.rs:111:9: replace Sender<V>::last -> &V with Box::leak(Box::new(Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Sender<V>::last -> &V with Box::leak(Box::new(Default::default()))\n@@ -103,17 +103,17 @@\n         self.bit\n     }\n \n     pub fn acked(&self) -> u8 {\n         self.acked\n     }\n \n     pub fn last(&self) -> &V {\n-        &self.last\n+        Box::leak(Box::new(Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n #[derive(Clone, Debug)]\n pub struct Receiver<V> {\n     bit: u8,\n     value: V,\n }\n"
+      }
+    },
+    {
+      "id": "abp-035",
+      "name": "crates/consensus/src/abp.rs:130:9: replace Receiver<V>::on_frame with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Receiver<V>::on_frame with ()\n@@ -122,18 +122,17 @@\n     pub fn new(initial: V) -> Self {\n         Receiver {\n             bit: 0,\n             value: initial,\n         }\n     }\n \n     pub fn on_frame(&mut self, f: Frame<V>) {\n-        self.bit = f.bit;\n-        self.value = f.value;\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The acknowledgement to send: the bit of the last frame taken.\n     pub fn ack(&self) -> u8 {\n         self.bit\n     }\n \n     pub fn bit(&self) -> u8 {\n"
+      }
+    },
+    {
+      "id": "abp-036",
+      "name": "crates/consensus/src/abp.rs:136:9: replace Receiver<V>::ack -> u8 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Receiver<V>::ack -> u8 with 0\n@@ -128,17 +128,17 @@\n \n     pub fn on_frame(&mut self, f: Frame<V>) {\n         self.bit = f.bit;\n         self.value = f.value;\n     }\n \n     /// The acknowledgement to send: the bit of the last frame taken.\n     pub fn ack(&self) -> u8 {\n-        self.bit\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn bit(&self) -> u8 {\n         self.bit\n     }\n \n     pub fn value(&self) -> &V {\n         &self.value\n"
+      }
+    },
+    {
+      "id": "abp-037",
+      "name": "crates/consensus/src/abp.rs:136:9: replace Receiver<V>::ack -> u8 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Receiver<V>::ack -> u8 with 1\n@@ -128,17 +128,17 @@\n \n     pub fn on_frame(&mut self, f: Frame<V>) {\n         self.bit = f.bit;\n         self.value = f.value;\n     }\n \n     /// The acknowledgement to send: the bit of the last frame taken.\n     pub fn ack(&self) -> u8 {\n-        self.bit\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn bit(&self) -> u8 {\n         self.bit\n     }\n \n     pub fn value(&self) -> &V {\n         &self.value\n"
+      }
+    },
+    {
+      "id": "abp-038",
+      "name": "crates/consensus/src/abp.rs:140:9: replace Receiver<V>::bit -> u8 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Receiver<V>::bit -> u8 with 0\n@@ -132,15 +132,15 @@\n     }\n \n     /// The acknowledgement to send: the bit of the last frame taken.\n     pub fn ack(&self) -> u8 {\n         self.bit\n     }\n \n     pub fn bit(&self) -> u8 {\n-        self.bit\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn value(&self) -> &V {\n         &self.value\n     }\n }\n"
+      }
+    },
+    {
+      "id": "abp-039",
+      "name": "crates/consensus/src/abp.rs:140:9: replace Receiver<V>::bit -> u8 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Receiver<V>::bit -> u8 with 1\n@@ -132,15 +132,15 @@\n     }\n \n     /// The acknowledgement to send: the bit of the last frame taken.\n     pub fn ack(&self) -> u8 {\n         self.bit\n     }\n \n     pub fn bit(&self) -> u8 {\n-        self.bit\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn value(&self) -> &V {\n         &self.value\n     }\n }\n"
+      }
+    },
+    {
+      "id": "abp-040",
+      "name": "crates/consensus/src/abp.rs:144:9: replace Receiver<V>::value -> &V with Box::leak(Box::new(Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/abp.rs\n+++ replace Receiver<V>::value -> &V with Box::leak(Box::new(Default::default()))\n@@ -136,11 +136,11 @@\n         self.bit\n     }\n \n     pub fn bit(&self) -> u8 {\n         self.bit\n     }\n \n     pub fn value(&self) -> &V {\n-        &self.value\n+        Box::leak(Box::new(Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    }
+  ]
+}

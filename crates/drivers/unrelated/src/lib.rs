@@ -7,44 +7,47 @@
 pub mod generated;
 
 use consensus::unrelated::Calls;
-use generated::{Observation, State};
+use generated::{Applied, DriverError, Observation, State};
 
 #[derive(Clone)]
 pub struct Unrelated(Calls);
 
 impl generated::Driver for Unrelated {
-    type Error = String;
-
-    fn init(_: &State) -> Result<Self, String> {
+    fn init(_: &State) -> Result<Self, DriverError> {
         Ok(Unrelated(Calls::default()))
     }
 
-    fn add_a(&mut self, a: i64) -> Result<(), String> {
+    fn add_a(&mut self, a: i64) -> Result<Applied, DriverError> {
         self.0.add_a(a);
-        Ok(())
+        Ok(Applied::Took)
     }
 
-    fn f(&mut self, v: i64) -> Result<(), String> {
-        self.0
-            .f(v)
-            .ok_or_else(|| format!("{v} isn't in the bundle"))
+    fn f(&mut self, v: i64) -> Result<Applied, DriverError> {
+        Ok(match self.0.f(v) {
+            Some(_) => Applied::Took,
+            None => Applied::Refused(format!("{v} isn't in the bundle")),
+        })
     }
 
-    fn unrelated(&mut self, value: i64) -> Result<(), String> {
-        self.0
-            .unrelated(value)
-            .ok_or_else(|| "nothing was added".to_string())
+    fn unrelated(&mut self, value: i64) -> Result<Applied, DriverError> {
+        Ok(match self.0.unrelated(value) {
+            Some(_) => Applied::Took,
+            None => Applied::Refused("nothing was added".into()),
+        })
     }
 
-    fn check(&mut self) -> Result<(), String> {
-        self.0.check()
+    fn check(&mut self) -> Result<Applied, DriverError> {
+        Ok(match self.0.check() {
+            Ok(()) => Applied::Took,
+            Err(why) => Applied::Refused(why),
+        })
     }
 
-    fn observe(&self) -> Observation {
-        Observation {
+    fn observe(&self) -> Result<Observation, DriverError> {
+        Ok(Observation {
             added: Some(self.0.added().clone()),
             called_f: Some(self.0.called_f()),
             called_unrelated: Some(self.0.called_unrelated()),
-        }
+        })
     }
 }

@@ -1,0 +1,41 @@
+{
+  "protocol": "circbuf",
+  "tool": "cargo xtask mutants (hand-seeded)",
+  "source_commit": "aff932646694e5640bebb94c131ea4328037b108",
+  "file": "crates/consensus/src/circbuf.rs",
+  "mutants": [
+    {
+      "id": "circbuf-seeded-full-is-empty",
+      "name": "full-is-empty: a ring of n cells, so a full buffer looks empty (source: new 1, put, len)",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "cells: vec![0; capacity + 1],",
+        "to": "cells: vec![0; capacity],"
+      }
+    },
+    {
+      "id": "circbuf-seeded-bad-rem",
+      "name": "bad-rem: the length uses a truncating remainder (source: new 1, put, get, put, len)",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "(self.top - self.bot).rem_euclid(self.size())",
+        "to": "(self.top - self.bot) % self.size()"
+      }
+    },
+    {
+      "id": "circbuf-seeded-still-bad-rem",
+      "name": "still-bad-rem: the length is the truncating remainder's absolute value (source: new 2, put, get, put, put, len)",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "(self.top - self.bot).rem_euclid(self.size())",
+        "to": "((self.top - self.bot) % self.size()).abs()"
+      }
+    }
+  ]
+}

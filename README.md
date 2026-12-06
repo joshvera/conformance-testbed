@@ -42,8 +42,10 @@ Two tiers of generated behaviors:
 
 The last one is a refusal of an input the model enables. **+ strict** catches it: when
 the implementation refuses a probe, the harness appends a line with only the probe's action
-and arguments, no state, and asks `spock trace` whether the run still matches. If it does,
-the model enables that input there, and the refusal fails the test. The driver refuses only
+and arguments, no state, and asks `spock trace` whether the run still matches. If it does
+(or matches and then breaks an invariant), the model enables that input there, and the
+refusal fails the test; if the run already failed before the probe, that earlier failure is
+the verdict. The driver refuses only
 what the model's environment requires refuse too (an unsent message), so the correct
 implementation passes strict mode with no false alarms. With hidden actions or partial
 observations, a match means "enabled in some state the run could be in", which is too weak
@@ -54,6 +56,17 @@ of it in `spock trace` subprocesses.
 
 `crates/drivers/paxos/src/generated.rs` is `spock types --lang rust` output, checked in;
 a test fails when it is stale.
+
+The driver contract (`generated::Driver`, mirrored by `harness::Target`): each step returns
+`Ok(Applied::Took)`, `Ok(Applied::Refused(reason))` or `Ok(Applied::Unsupported(reason))`,
+and `observe` returns `Result<Observation, DriverError>`. A refusal is a verdict on the
+implementation; its reason is for people only. An unsupported input skips the witness (or
+the probe) and is counted (`harness::unsupported()`), never judged. An `Err(DriverError)` is
+the driver's own failure (an unknown acceptor, a server down) and aborts the run with
+`RunError::Driver`; it is never read as a refusal. Refusals the driver makes for the
+environment it plays (an unsent message, a taken ballot) live in a labelled module
+(`network` in Paxos, `environment` in Multi-Paxos), so every other refusal is the
+implementation's. `crates/harness/tests/contract.rs` checks the replay loop keeps to this.
 
 ## Multi-Paxos
 
@@ -478,16 +491,18 @@ the observed runs with `vitest-spock`'s `checkTrace`. Its mutants score as the R
 ## Evidence program (`cargo xtask eval`)
 
 Which generated-test families earn their place, measured on mutants nobody chose: the rule
-is pre-registered in [`eval/RULE.md`](eval/RULE.md), with cargo-mutants' mutants of Paxos,
-Multi-Paxos and Raft (joshvera/raft-vote-testbed) frozen in `eval/mutants/`. The default tier
+is pre-registered in [`eval/RULE.md`](eval/RULE.md), pooled over nine fast targets (ring,
+circbuf, unrelated, memref, alternating bit, two-phase commit, Paxos, inbox, KV store), with
+Multi-Paxos and Raft (joshvera/raft-vote-testbed) as a confirmation tier; cargo-mutants'
+mutants are frozen in `eval/mutants/`. The default tier
 is 10 seeds of random walks with strict probes; each family is charged its generation and
 replay time as extra default walks. Mutants are applied in scratch copies under
 `target/eval/`, never in this tree. Long runs go to the `Eval` workflow
 (`.github/workflows/eval.yml`); `cargo xtask eval report` writes `eval/report.md`.
 
-    cargo xtask eval freeze paxos|multipaxos|raft [--raft-root ../raft-vote-testbed]
-    cargo xtask eval measure PROTOCOL            # clean run: freezes witnesses, times tiers
-    cargo xtask eval run PROTOCOL [--set seeded] [--shard K/N] [--mutant ID]... [--resume]
+    cargo xtask eval freeze TARGET [--raft-root ../raft-vote-testbed]
+    cargo xtask eval measure TARGET              # clean run: freezes witnesses, times tiers
+    cargo xtask eval run TARGET [--set seeded] [--shard K/N] [--mutant ID]... [--resume]
     cargo xtask eval report
 
 ## Running
@@ -498,6 +513,7 @@ Needs a `spock` built from the `shrink` branch of
 temporary directory by binary, spec and arguments.
 
     SPOCK_BIN=../spock/target/release/spock cargo test
+    SPOCK_BIN=../spock/target/release/spock ci/gate.sh   # the quick check before a merge (MERGING.md)
     SPOCK_BIN=../spock/target/release/spock cargo xtask mutants [paxos|multipaxos|inbox [MUTANT...]]
 
 ## Layout

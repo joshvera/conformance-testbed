@@ -1,0 +1,52 @@
+{
+  "protocol": "ring",
+  "tool": "cargo xtask mutants (hand-seeded)",
+  "source_commit": "aff932646694e5640bebb94c131ea4328037b108",
+  "file": "crates/consensus/src/ring.rs",
+  "mutants": [
+    {
+      "id": "ring-seeded-no-size-check",
+      "name": "no-size-check: a put into a full buffer is taken and overwrites the oldest item (NoSizeCheck)",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "if self.len() >= self.cap as i64 {",
+        "to": "if self.len() > self.cap as i64 {"
+      }
+    },
+    {
+      "id": "ring-seeded-full-is-empty",
+      "name": "full-is-empty: the array has no spare cell, so a full buffer looks empty (FullIsEmpty)",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "arr: vec![0; cap + 1],",
+        "to": "arr: vec![0; cap],"
+      }
+    },
+    {
+      "id": "ring-seeded-bad-rem",
+      "name": "bad-rem: the length uses a remainder that is negative after the top wraps (BadRem)",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "(i - j).rem_euclid(n)",
+        "to": "(i - j) % n"
+      }
+    },
+    {
+      "id": "ring-seeded-still-bad-rem",
+      "name": "still-bad-rem: the length takes the absolute value of that remainder (StillBadRem)",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "(i - j).rem_euclid(n)",
+        "to": "((i - j) % n).abs()"
+      }
+    }
+  ]
+}

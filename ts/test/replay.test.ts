@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test } from "vitest";
 import { PaxosDriver } from "../src/driver.js";
-import { Action } from "../src/generated.js";
+import { Action, Applied, DriverError } from "../src/generated.js";
 import { cover, guards, MODEL, replay, SPEC, spock, type Witness } from "./harness.js";
 
 async function run(witnesses: readonly Witness[], probes: readonly Action[], strict: boolean) {
@@ -15,9 +15,11 @@ async function run(witnesses: readonly Witness[], probes: readonly Action[], str
   const seen = new Set<string>();
   const failed: string[] = [];
   for (const w of witnesses) {
-    const why = await replay(() => new PaxosDriver(), init, w, probes, strict, seen);
-    console.error(`${w.name.padEnd(26)} ${w.inputs.length} steps  ${why ?? "pass"}`);
-    if (why !== null) failed.push(`${w.name}: ${why}`);
+    const outcome = await replay(() => new PaxosDriver(), init, w, probes, strict, seen);
+    const shown = outcome.kind === "pass" ? "pass" : `${outcome.kind}: ${outcome.why}`;
+    console.error(`${w.name.padEnd(26)} ${w.inputs.length} steps  ${shown}`);
+    // An unsupported witness is skipped, not passed: none is expected here.
+    if (outcome.kind !== "pass") failed.push(`${w.name}: ${shown}`);
   }
   return failed;
 }
@@ -37,6 +39,26 @@ test("every guard witness conforms strictly", async () => {
 test("every guard witness conforms strictly under Action.all() probes", async () => {
   expect(Action.all()).toHaveLength(24);
   expect(await run(both(), Action.all(), true)).toEqual([]);
+});
+
+test("a driver error aborts the run, and a refusal is a verdict", async () => {
+  const { init, witnesses } = cover();
+  const w = witnesses.find((x) => x.inputs.length > 1)!;
+  class Broken extends PaxosDriver {
+    override async phase1b(): Promise<Applied> {
+      throw new DriverError("the acceptor's server is down");
+    }
+  }
+  await expect(replay(() => new Broken(), init, w, [], false, new Set())).rejects.toThrow(
+    "the acceptor's server is down",
+  );
+  class Refusing extends PaxosDriver {
+    override async phase1b(): Promise<Applied> {
+      return Applied.refused("no");
+    }
+  }
+  const outcome = await replay(() => new Refusing(), init, w, [], false, new Set());
+  expect(outcome.kind).toBe("fail");
 });
 
 test("generated code is current", () => {

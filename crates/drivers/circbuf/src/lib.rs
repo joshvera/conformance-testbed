@@ -9,7 +9,7 @@
 pub mod generated;
 
 use consensus::circbuf::Buffer;
-use generated::{Observation, State};
+use generated::{Applied, DriverError, Observation, State};
 
 #[derive(Clone)]
 pub struct Circbuf {
@@ -19,9 +19,7 @@ pub struct Circbuf {
 }
 
 impl generated::Driver for Circbuf {
-    type Error = String;
-
-    fn init(_: &State) -> Result<Self, String> {
+    fn init(_: &State) -> Result<Self, DriverError> {
         Ok(Circbuf {
             buffer: None,
             cap: 0,
@@ -29,41 +27,45 @@ impl generated::Driver for Circbuf {
         })
     }
 
-    fn new(&mut self, n: i64) -> Result<(), String> {
+    fn new(&mut self, n: i64) -> Result<Applied, DriverError> {
         if self.buffer.is_some() {
-            return Err("the buffer exists already".to_string());
+            return Ok(Applied::Refused("the buffer exists already".into()));
         }
-        let n = usize::try_from(n).map_err(|_| format!("n = {n}"))?;
+        let n = usize::try_from(n).map_err(|_| DriverError(format!("n = {n}")))?;
         if n == 0 {
-            return Err("a buffer holds at least one value".to_string());
+            return Ok(Applied::Refused("a buffer holds at least one value".into()));
         }
         self.buffer = Some(Buffer::new(n));
         self.cap = n;
-        Ok(())
+        Ok(Applied::Took)
     }
 
-    fn put(&mut self, x: i64) -> Result<(), String> {
-        let buffer = self.buffer.as_mut().ok_or("no buffer yet")?;
+    fn put(&mut self, x: i64) -> Result<Applied, DriverError> {
+        let Some(buffer) = self.buffer.as_mut() else {
+            return Ok(Applied::Refused("no buffer yet".into()));
+        };
         if self.held == self.cap {
-            return Err("the buffer is full".to_string());
+            return Ok(Applied::Refused("the buffer is full".into()));
         }
         buffer.put(x);
         self.held += 1;
-        Ok(())
+        Ok(Applied::Took)
     }
 
-    fn get(&mut self) -> Result<(), String> {
-        let buffer = self.buffer.as_mut().ok_or("no buffer yet")?;
+    fn get(&mut self) -> Result<Applied, DriverError> {
+        let Some(buffer) = self.buffer.as_mut() else {
+            return Ok(Applied::Refused("no buffer yet".into()));
+        };
         if self.held == 0 {
-            return Err("the buffer is empty".to_string());
+            return Ok(Applied::Refused("the buffer is empty".into()));
         }
         buffer.get();
         self.held -= 1;
-        Ok(())
+        Ok(Applied::Took)
     }
 
-    fn observe(&self) -> Observation {
-        Observation {
+    fn observe(&self) -> Result<Observation, DriverError> {
+        Ok(Observation {
             cap: Some(self.cap as i64),
             contents: Some(
                 self.buffer
@@ -72,6 +74,6 @@ impl generated::Driver for Circbuf {
                     .unwrap_or_default(),
             ),
             len: Some(self.buffer.as_ref().map_or(0, Buffer::len)),
-        }
+        })
     }
 }

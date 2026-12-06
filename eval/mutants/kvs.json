@@ -1,0 +1,338 @@
+{
+  "protocol": "kvs",
+  "tool": "cargo-mutants 27.1.0",
+  "source_commit": "b75c34df5ca761106ea985340da0ca22734c943a",
+  "file": "crates/consensus/src/kvs.rs",
+  "mutants": [
+    {
+      "id": "kvs-000",
+      "name": "crates/consensus/src/kvs.rs:47:9: replace Store<K, V, T>::begin -> Result<(), TxError> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace Store<K, V, T>::begin -> Result<(), TxError> with Ok(())\n@@ -39,26 +39,17 @@\n             versions: BTreeMap::new(),\n             open: BTreeMap::new(),\n         }\n     }\n }\n \n impl<K: Ord + Clone, V: Clone + PartialEq, T: Ord + Clone> Store<K, V, T> {\n     pub fn begin(&mut self, t: T) -> Result<(), TxError> {\n-        if self.open.contains_key(&t) {\n-            return Err(TxError::AlreadyOpen);\n-        }\n-        let tx = Tx {\n-            view: self.data.clone(),\n-            seen: self.versions.clone(),\n-            writes: BTreeSet::new(),\n-        };\n-        self.open.insert(t, tx);\n-        Ok(())\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn tx(&mut self, t: &T) -> Result<&mut Tx<K, V>, TxError> {\n         self.open.get_mut(t).ok_or(TxError::NotOpen)\n     }\n \n     /// Adds `k`, which must be absent from the transaction's view.\n     pub fn insert(&mut self, t: &T, k: K, v: V) -> Result<(), TxError> {\n"
+      }
+    },
+    {
+      "id": "kvs-001",
+      "name": "crates/consensus/src/kvs.rs:60:9: replace Store<K, V, T>::tx -> Result<&mut Tx<K, V>, TxError> with Ok(Box::leak(Box::new(Default::default())))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace Store<K, V, T>::tx -> Result<&mut Tx<K, V>, TxError> with Ok(Box::leak(Box::new(Default::default())))\n@@ -52,17 +52,17 @@\n             seen: self.versions.clone(),\n             writes: BTreeSet::new(),\n         };\n         self.open.insert(t, tx);\n         Ok(())\n     }\n \n     fn tx(&mut self, t: &T) -> Result<&mut Tx<K, V>, TxError> {\n-        self.open.get_mut(t).ok_or(TxError::NotOpen)\n+        Ok(Box::leak(Box::new(Default::default()))) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Adds `k`, which must be absent from the transaction's view.\n     pub fn insert(&mut self, t: &T, k: K, v: V) -> Result<(), TxError> {\n         let tx = self.tx(t)?;\n         if tx.view.contains_key(&k) {\n             return Err(TxError::Exists);\n         }\n"
+      }
+    },
+    {
+      "id": "kvs-002",
+      "name": "crates/consensus/src/kvs.rs:65:9: replace Store<K, V, T>::insert -> Result<(), TxError> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace Store<K, V, T>::insert -> Result<(), TxError> with Ok(())\n@@ -57,23 +57,17 @@\n     }\n \n     fn tx(&mut self, t: &T) -> Result<&mut Tx<K, V>, TxError> {\n         self.open.get_mut(t).ok_or(TxError::NotOpen)\n     }\n \n     /// Adds `k`, which must be absent from the transaction's view.\n     pub fn insert(&mut self, t: &T, k: K, v: V) -> Result<(), TxError> {\n-        let tx = self.tx(t)?;\n-        if tx.view.contains_key(&k) {\n-            return Err(TxError::Exists);\n-        }\n-        tx.view.insert(k.clone(), v);\n-        tx.writes.insert(k);\n-        Ok(())\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Changes `k` to a different value; `k` must be present.\n     pub fn update(&mut self, t: &T, k: K, v: V) -> Result<(), TxError> {\n         let tx = self.tx(t)?;\n         match tx.view.get(&k) {\n             None => return Err(TxError::Missing),\n             Some(old) if *old == v => return Err(TxError::Unchanged),\n"
+      }
+    },
+    {
+      "id": "kvs-003",
+      "name": "crates/consensus/src/kvs.rs:76:9: replace Store<K, V, T>::update -> Result<(), TxError> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace Store<K, V, T>::update -> Result<(), TxError> with Ok(())\n@@ -68,25 +68,17 @@\n         }\n         tx.view.insert(k.clone(), v);\n         tx.writes.insert(k);\n         Ok(())\n     }\n \n     /// Changes `k` to a different value; `k` must be present.\n     pub fn update(&mut self, t: &T, k: K, v: V) -> Result<(), TxError> {\n-        let tx = self.tx(t)?;\n-        match tx.view.get(&k) {\n-            None => return Err(TxError::Missing),\n-            Some(old) if *old == v => return Err(TxError::Unchanged),\n-            Some(_) => {}\n-        }\n-        tx.view.insert(k.clone(), v);\n-        tx.writes.insert(k);\n-        Ok(())\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn delete(&mut self, t: &T, k: K) -> Result<(), TxError> {\n         let tx = self.tx(t)?;\n         if tx.view.remove(&k).is_none() {\n             return Err(TxError::Missing);\n         }\n         tx.writes.insert(k);\n"
+      }
+    },
+    {
+      "id": "kvs-004",
+      "name": "crates/consensus/src/kvs.rs:79:26: replace match guard *old == v with true in Store<K, V, T>::update",
+      "genre": "MatchArmGuard",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace match guard *old == v with true in Store<K, V, T>::update\n@@ -71,17 +71,17 @@\n         Ok(())\n     }\n \n     /// Changes `k` to a different value; `k` must be present.\n     pub fn update(&mut self, t: &T, k: K, v: V) -> Result<(), TxError> {\n         let tx = self.tx(t)?;\n         match tx.view.get(&k) {\n             None => return Err(TxError::Missing),\n-            Some(old) if *old == v => return Err(TxError::Unchanged),\n+            Some(old) if true /* ~ changed by cargo-mutants ~ */ => return Err(TxError::Unchanged),\n             Some(_) => {}\n         }\n         tx.view.insert(k.clone(), v);\n         tx.writes.insert(k);\n         Ok(())\n     }\n \n     pub fn delete(&mut self, t: &T, k: K) -> Result<(), TxError> {\n"
+      }
+    },
+    {
+      "id": "kvs-005",
+      "name": "crates/consensus/src/kvs.rs:79:26: replace match guard *old == v with false in Store<K, V, T>::update",
+      "genre": "MatchArmGuard",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace match guard *old == v with false in Store<K, V, T>::update\n@@ -71,17 +71,17 @@\n         Ok(())\n     }\n \n     /// Changes `k` to a different value; `k` must be present.\n     pub fn update(&mut self, t: &T, k: K, v: V) -> Result<(), TxError> {\n         let tx = self.tx(t)?;\n         match tx.view.get(&k) {\n             None => return Err(TxError::Missing),\n-            Some(old) if *old == v => return Err(TxError::Unchanged),\n+            Some(old) if false /* ~ changed by cargo-mutants ~ */ => return Err(TxError::Unchanged),\n             Some(_) => {}\n         }\n         tx.view.insert(k.clone(), v);\n         tx.writes.insert(k);\n         Ok(())\n     }\n \n     pub fn delete(&mut self, t: &T, k: K) -> Result<(), TxError> {\n"
+      }
+    },
+    {
+      "id": "kvs-006",
+      "name": "crates/consensus/src/kvs.rs:79:31: replace == with != in Store<K, V, T>::update",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace == with != in Store<K, V, T>::update\n@@ -71,17 +71,17 @@\n         Ok(())\n     }\n \n     /// Changes `k` to a different value; `k` must be present.\n     pub fn update(&mut self, t: &T, k: K, v: V) -> Result<(), TxError> {\n         let tx = self.tx(t)?;\n         match tx.view.get(&k) {\n             None => return Err(TxError::Missing),\n-            Some(old) if *old == v => return Err(TxError::Unchanged),\n+            Some(old) if *old != /* ~ changed by cargo-mutants ~ */ v => return Err(TxError::Unchanged),\n             Some(_) => {}\n         }\n         tx.view.insert(k.clone(), v);\n         tx.writes.insert(k);\n         Ok(())\n     }\n \n     pub fn delete(&mut self, t: &T, k: K) -> Result<(), TxError> {\n"
+      }
+    },
+    {
+      "id": "kvs-007",
+      "name": "crates/consensus/src/kvs.rs:88:9: replace Store<K, V, T>::delete -> Result<(), TxError> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace Store<K, V, T>::delete -> Result<(), TxError> with Ok(())\n@@ -80,22 +80,17 @@\n             Some(_) => {}\n         }\n         tx.view.insert(k.clone(), v);\n         tx.writes.insert(k);\n         Ok(())\n     }\n \n     pub fn delete(&mut self, t: &T, k: K) -> Result<(), TxError> {\n-        let tx = self.tx(t)?;\n-        if tx.view.remove(&k).is_none() {\n-            return Err(TxError::Missing);\n-        }\n-        tx.writes.insert(k);\n-        Ok(())\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn rollback(&mut self, t: &T) -> Result<(), TxError> {\n         self.open.remove(t).map(|_| ()).ok_or(TxError::NotOpen)\n     }\n \n     /// Keys `t` wrote that another transaction committed since `t` opened.\n     fn conflicts(&self, tx: &Tx<K, V>) -> bool {\n"
+      }
+    },
+    {
+      "id": "kvs-008",
+      "name": "crates/consensus/src/kvs.rs:97:9: replace Store<K, V, T>::rollback -> Result<(), TxError> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace Store<K, V, T>::rollback -> Result<(), TxError> with Ok(())\n@@ -89,17 +89,17 @@\n         if tx.view.remove(&k).is_none() {\n             return Err(TxError::Missing);\n         }\n         tx.writes.insert(k);\n         Ok(())\n     }\n \n     pub fn rollback(&mut self, t: &T) -> Result<(), TxError> {\n-        self.open.remove(t).map(|_| ()).ok_or(TxError::NotOpen)\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Keys `t` wrote that another transaction committed since `t` opened.\n     fn conflicts(&self, tx: &Tx<K, V>) -> bool {\n         tx.writes.iter().any(|k| self.version(k) > tx.seen.get(k).copied().unwrap_or(0))\n     }\n \n     fn version(&self, k: &K) -> u64 {\n"
+      }
+    },
+    {
+      "id": "kvs-009",
+      "name": "crates/consensus/src/kvs.rs:102:9: replace Store<K, V, T>::conflicts -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace Store<K, V, T>::conflicts -> bool with true\n@@ -94,17 +94,17 @@\n     }\n \n     pub fn rollback(&mut self, t: &T) -> Result<(), TxError> {\n         self.open.remove(t).map(|_| ()).ok_or(TxError::NotOpen)\n     }\n \n     /// Keys `t` wrote that another transaction committed since `t` opened.\n     fn conflicts(&self, tx: &Tx<K, V>) -> bool {\n-        tx.writes.iter().any(|k| self.version(k) > tx.seen.get(k).copied().unwrap_or(0))\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn version(&self, k: &K) -> u64 {\n         self.versions.get(k).copied().unwrap_or(0)\n     }\n \n     /// Commits `t`'s writes; on a conflict the transaction stays open.\n     pub fn commit(&mut self, t: &T) -> Result<(), TxError> {\n"
+      }
+    },
+    {
+      "id": "kvs-010",
+      "name": "crates/consensus/src/kvs.rs:102:9: replace Store<K, V, T>::conflicts -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace Store<K, V, T>::conflicts -> bool with false\n@@ -94,17 +94,17 @@\n     }\n \n     pub fn rollback(&mut self, t: &T) -> Result<(), TxError> {\n         self.open.remove(t).map(|_| ()).ok_or(TxError::NotOpen)\n     }\n \n     /// Keys `t` wrote that another transaction committed since `t` opened.\n     fn conflicts(&self, tx: &Tx<K, V>) -> bool {\n-        tx.writes.iter().any(|k| self.version(k) > tx.seen.get(k).copied().unwrap_or(0))\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn version(&self, k: &K) -> u64 {\n         self.versions.get(k).copied().unwrap_or(0)\n     }\n \n     /// Commits `t`'s writes; on a conflict the transaction stays open.\n     pub fn commit(&mut self, t: &T) -> Result<(), TxError> {\n"
+      }
+    },
+    {
+      "id": "kvs-011",
+      "name": "crates/consensus/src/kvs.rs:102:50: replace > with == in Store<K, V, T>::conflicts",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace > with == in Store<K, V, T>::conflicts\n@@ -94,17 +94,17 @@\n     }\n \n     pub fn rollback(&mut self, t: &T) -> Result<(), TxError> {\n         self.open.remove(t).map(|_| ()).ok_or(TxError::NotOpen)\n     }\n \n     /// Keys `t` wrote that another transaction committed since `t` opened.\n     fn conflicts(&self, tx: &Tx<K, V>) -> bool {\n-        tx.writes.iter().any(|k| self.version(k) > tx.seen.get(k).copied().unwrap_or(0))\n+        tx.writes.iter().any(|k| self.version(k) == /* ~ changed by cargo-mutants ~ */ tx.seen.get(k).copied().unwrap_or(0))\n     }\n \n     fn version(&self, k: &K) -> u64 {\n         self.versions.get(k).copied().unwrap_or(0)\n     }\n \n     /// Commits `t`'s writes; on a conflict the transaction stays open.\n     pub fn commit(&mut self, t: &T) -> Result<(), TxError> {\n"
+      }
+    },
+    {
+      "id": "kvs-012",
+      "name": "crates/consensus/src/kvs.rs:102:50: replace > with < in Store<K, V, T>::conflicts",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace > with < in Store<K, V, T>::conflicts\n@@ -94,17 +94,17 @@\n     }\n \n     pub fn rollback(&mut self, t: &T) -> Result<(), TxError> {\n         self.open.remove(t).map(|_| ()).ok_or(TxError::NotOpen)\n     }\n \n     /// Keys `t` wrote that another transaction committed since `t` opened.\n     fn conflicts(&self, tx: &Tx<K, V>) -> bool {\n-        tx.writes.iter().any(|k| self.version(k) > tx.seen.get(k).copied().unwrap_or(0))\n+        tx.writes.iter().any(|k| self.version(k) < /* ~ changed by cargo-mutants ~ */ tx.seen.get(k).copied().unwrap_or(0))\n     }\n \n     fn version(&self, k: &K) -> u64 {\n         self.versions.get(k).copied().unwrap_or(0)\n     }\n \n     /// Commits `t`'s writes; on a conflict the transaction stays open.\n     pub fn commit(&mut self, t: &T) -> Result<(), TxError> {\n"
+      }
+    },
+    {
+      "id": "kvs-013",
+      "name": "crates/consensus/src/kvs.rs:102:50: replace > with >= in Store<K, V, T>::conflicts",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace > with >= in Store<K, V, T>::conflicts\n@@ -94,17 +94,17 @@\n     }\n \n     pub fn rollback(&mut self, t: &T) -> Result<(), TxError> {\n         self.open.remove(t).map(|_| ()).ok_or(TxError::NotOpen)\n     }\n \n     /// Keys `t` wrote that another transaction committed since `t` opened.\n     fn conflicts(&self, tx: &Tx<K, V>) -> bool {\n-        tx.writes.iter().any(|k| self.version(k) > tx.seen.get(k).copied().unwrap_or(0))\n+        tx.writes.iter().any(|k| self.version(k) >= /* ~ changed by cargo-mutants ~ */ tx.seen.get(k).copied().unwrap_or(0))\n     }\n \n     fn version(&self, k: &K) -> u64 {\n         self.versions.get(k).copied().unwrap_or(0)\n     }\n \n     /// Commits `t`'s writes; on a conflict the transaction stays open.\n     pub fn commit(&mut self, t: &T) -> Result<(), TxError> {\n"
+      }
+    },
+    {
+      "id": "kvs-014",
+      "name": "crates/consensus/src/kvs.rs:106:9: replace Store<K, V, T>::version -> u64 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace Store<K, V, T>::version -> u64 with 0\n@@ -98,17 +98,17 @@\n     }\n \n     /// Keys `t` wrote that another transaction committed since `t` opened.\n     fn conflicts(&self, tx: &Tx<K, V>) -> bool {\n         tx.writes.iter().any(|k| self.version(k) > tx.seen.get(k).copied().unwrap_or(0))\n     }\n \n     fn version(&self, k: &K) -> u64 {\n-        self.versions.get(k).copied().unwrap_or(0)\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Commits `t`'s writes; on a conflict the transaction stays open.\n     pub fn commit(&mut self, t: &T) -> Result<(), TxError> {\n         let tx = self.open.get(t).ok_or(TxError::NotOpen)?;\n         if self.conflicts(tx) {\n             return Err(TxError::Conflict);\n         }\n"
+      }
+    },
+    {
+      "id": "kvs-015",
+      "name": "crates/consensus/src/kvs.rs:106:9: replace Store<K, V, T>::version -> u64 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace Store<K, V, T>::version -> u64 with 1\n@@ -98,17 +98,17 @@\n     }\n \n     /// Keys `t` wrote that another transaction committed since `t` opened.\n     fn conflicts(&self, tx: &Tx<K, V>) -> bool {\n         tx.writes.iter().any(|k| self.version(k) > tx.seen.get(k).copied().unwrap_or(0))\n     }\n \n     fn version(&self, k: &K) -> u64 {\n-        self.versions.get(k).copied().unwrap_or(0)\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Commits `t`'s writes; on a conflict the transaction stays open.\n     pub fn commit(&mut self, t: &T) -> Result<(), TxError> {\n         let tx = self.open.get(t).ok_or(TxError::NotOpen)?;\n         if self.conflicts(tx) {\n             return Err(TxError::Conflict);\n         }\n"
+      }
+    },
+    {
+      "id": "kvs-016",
+      "name": "crates/consensus/src/kvs.rs:111:9: replace Store<K, V, T>::commit -> Result<(), TxError> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace Store<K, V, T>::commit -> Result<(), TxError> with Ok(())\n@@ -103,29 +103,17 @@\n     }\n \n     fn version(&self, k: &K) -> u64 {\n         self.versions.get(k).copied().unwrap_or(0)\n     }\n \n     /// Commits `t`'s writes; on a conflict the transaction stays open.\n     pub fn commit(&mut self, t: &T) -> Result<(), TxError> {\n-        let tx = self.open.get(t).ok_or(TxError::NotOpen)?;\n-        if self.conflicts(tx) {\n-            return Err(TxError::Conflict);\n-        }\n-        let tx = self.open.remove(t).unwrap();\n-        for k in &tx.writes {\n-            match tx.view.get(k) {\n-                Some(v) => self.data.insert(k.clone(), v.clone()),\n-                None => self.data.remove(k),\n-            };\n-            *self.versions.entry(k.clone()).or_default() += 1;\n-        }\n-        Ok(())\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn get(&self, k: &K) -> Option<&V> {\n         self.data.get(k)\n     }\n \n     pub fn is_open(&self, t: &T) -> bool {\n         self.open.contains_key(t)\n"
+      }
+    },
+    {
+      "id": "kvs-017",
+      "name": "crates/consensus/src/kvs.rs:121:58: replace += with -= in Store<K, V, T>::commit",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace += with -= in Store<K, V, T>::commit\n@@ -113,17 +113,17 @@\n             return Err(TxError::Conflict);\n         }\n         let tx = self.open.remove(t).unwrap();\n         for k in &tx.writes {\n             match tx.view.get(k) {\n                 Some(v) => self.data.insert(k.clone(), v.clone()),\n                 None => self.data.remove(k),\n             };\n-            *self.versions.entry(k.clone()).or_default() += 1;\n+            *self.versions.entry(k.clone()).or_default() -= /* ~ changed by cargo-mutants ~ */ 1;\n         }\n         Ok(())\n     }\n \n     pub fn get(&self, k: &K) -> Option<&V> {\n         self.data.get(k)\n     }\n \n"
+      }
+    },
+    {
+      "id": "kvs-018",
+      "name": "crates/consensus/src/kvs.rs:121:58: replace += with *= in Store<K, V, T>::commit",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace += with *= in Store<K, V, T>::commit\n@@ -113,17 +113,17 @@\n             return Err(TxError::Conflict);\n         }\n         let tx = self.open.remove(t).unwrap();\n         for k in &tx.writes {\n             match tx.view.get(k) {\n                 Some(v) => self.data.insert(k.clone(), v.clone()),\n                 None => self.data.remove(k),\n             };\n-            *self.versions.entry(k.clone()).or_default() += 1;\n+            *self.versions.entry(k.clone()).or_default() *= /* ~ changed by cargo-mutants ~ */ 1;\n         }\n         Ok(())\n     }\n \n     pub fn get(&self, k: &K) -> Option<&V> {\n         self.data.get(k)\n     }\n \n"
+      }
+    },
+    {
+      "id": "kvs-019",
+      "name": "crates/consensus/src/kvs.rs:127:9: replace Store<K, V, T>::get -> Option<&V> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace Store<K, V, T>::get -> Option<&V> with None\n@@ -119,17 +119,17 @@\n                 None => self.data.remove(k),\n             };\n             *self.versions.entry(k.clone()).or_default() += 1;\n         }\n         Ok(())\n     }\n \n     pub fn get(&self, k: &K) -> Option<&V> {\n-        self.data.get(k)\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn is_open(&self, t: &T) -> bool {\n         self.open.contains_key(t)\n     }\n \n     /// `t`'s view of `k`, if open.\n     pub fn read(&self, t: &T, k: &K) -> Option<Option<&V>> {\n"
+      }
+    },
+    {
+      "id": "kvs-020",
+      "name": "crates/consensus/src/kvs.rs:127:9: replace Store<K, V, T>::get -> Option<&V> with Some(Box::leak(Box::new(Default::default())))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace Store<K, V, T>::get -> Option<&V> with Some(Box::leak(Box::new(Default::default())))\n@@ -119,17 +119,17 @@\n                 None => self.data.remove(k),\n             };\n             *self.versions.entry(k.clone()).or_default() += 1;\n         }\n         Ok(())\n     }\n \n     pub fn get(&self, k: &K) -> Option<&V> {\n-        self.data.get(k)\n+        Some(Box::leak(Box::new(Default::default()))) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn is_open(&self, t: &T) -> bool {\n         self.open.contains_key(t)\n     }\n \n     /// `t`'s view of `k`, if open.\n     pub fn read(&self, t: &T, k: &K) -> Option<Option<&V>> {\n"
+      }
+    },
+    {
+      "id": "kvs-021",
+      "name": "crates/consensus/src/kvs.rs:131:9: replace Store<K, V, T>::is_open -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace Store<K, V, T>::is_open -> bool with true\n@@ -123,17 +123,17 @@\n         Ok(())\n     }\n \n     pub fn get(&self, k: &K) -> Option<&V> {\n         self.data.get(k)\n     }\n \n     pub fn is_open(&self, t: &T) -> bool {\n-        self.open.contains_key(t)\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// `t`'s view of `k`, if open.\n     pub fn read(&self, t: &T, k: &K) -> Option<Option<&V>> {\n         self.open.get(t).map(|tx| tx.view.get(k))\n     }\n \n     pub fn written(&self, t: &T) -> BTreeSet<K> {\n"
+      }
+    },
+    {
+      "id": "kvs-022",
+      "name": "crates/consensus/src/kvs.rs:131:9: replace Store<K, V, T>::is_open -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace Store<K, V, T>::is_open -> bool with false\n@@ -123,17 +123,17 @@\n         Ok(())\n     }\n \n     pub fn get(&self, k: &K) -> Option<&V> {\n         self.data.get(k)\n     }\n \n     pub fn is_open(&self, t: &T) -> bool {\n-        self.open.contains_key(t)\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// `t`'s view of `k`, if open.\n     pub fn read(&self, t: &T, k: &K) -> Option<Option<&V>> {\n         self.open.get(t).map(|tx| tx.view.get(k))\n     }\n \n     pub fn written(&self, t: &T) -> BTreeSet<K> {\n"
+      }
+    },
+    {
+      "id": "kvs-023",
+      "name": "crates/consensus/src/kvs.rs:136:9: replace Store<K, V, T>::read -> Option<Option<&V>> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace Store<K, V, T>::read -> Option<Option<&V>> with None\n@@ -128,17 +128,17 @@\n     }\n \n     pub fn is_open(&self, t: &T) -> bool {\n         self.open.contains_key(t)\n     }\n \n     /// `t`'s view of `k`, if open.\n     pub fn read(&self, t: &T, k: &K) -> Option<Option<&V>> {\n-        self.open.get(t).map(|tx| tx.view.get(k))\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn written(&self, t: &T) -> BTreeSet<K> {\n         self.open.get(t).map(|tx| tx.writes.clone()).unwrap_or_default()\n     }\n \n     /// Keys another transaction committed since `t` opened.\n     pub fn missed(&self, t: &T) -> BTreeSet<K> {\n"
+      }
+    },
+    {
+      "id": "kvs-024",
+      "name": "crates/consensus/src/kvs.rs:136:9: replace Store<K, V, T>::read -> Option<Option<&V>> with Some(None)",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace Store<K, V, T>::read -> Option<Option<&V>> with Some(None)\n@@ -128,17 +128,17 @@\n     }\n \n     pub fn is_open(&self, t: &T) -> bool {\n         self.open.contains_key(t)\n     }\n \n     /// `t`'s view of `k`, if open.\n     pub fn read(&self, t: &T, k: &K) -> Option<Option<&V>> {\n-        self.open.get(t).map(|tx| tx.view.get(k))\n+        Some(None) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn written(&self, t: &T) -> BTreeSet<K> {\n         self.open.get(t).map(|tx| tx.writes.clone()).unwrap_or_default()\n     }\n \n     /// Keys another transaction committed since `t` opened.\n     pub fn missed(&self, t: &T) -> BTreeSet<K> {\n"
+      }
+    },
+    {
+      "id": "kvs-025",
+      "name": "crates/consensus/src/kvs.rs:136:9: replace Store<K, V, T>::read -> Option<Option<&V>> with Some(Some(Box::leak(Box::new(Default::default()))))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace Store<K, V, T>::read -> Option<Option<&V>> with Some(Some(Box::leak(Box::new(Default::default()))))\n@@ -128,17 +128,17 @@\n     }\n \n     pub fn is_open(&self, t: &T) -> bool {\n         self.open.contains_key(t)\n     }\n \n     /// `t`'s view of `k`, if open.\n     pub fn read(&self, t: &T, k: &K) -> Option<Option<&V>> {\n-        self.open.get(t).map(|tx| tx.view.get(k))\n+        Some(Some(Box::leak(Box::new(Default::default())))) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn written(&self, t: &T) -> BTreeSet<K> {\n         self.open.get(t).map(|tx| tx.writes.clone()).unwrap_or_default()\n     }\n \n     /// Keys another transaction committed since `t` opened.\n     pub fn missed(&self, t: &T) -> BTreeSet<K> {\n"
+      }
+    },
+    {
+      "id": "kvs-026",
+      "name": "crates/consensus/src/kvs.rs:140:9: replace Store<K, V, T>::written -> BTreeSet<K> with BTreeSet::new()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace Store<K, V, T>::written -> BTreeSet<K> with BTreeSet::new()\n@@ -132,17 +132,17 @@\n     }\n \n     /// `t`'s view of `k`, if open.\n     pub fn read(&self, t: &T, k: &K) -> Option<Option<&V>> {\n         self.open.get(t).map(|tx| tx.view.get(k))\n     }\n \n     pub fn written(&self, t: &T) -> BTreeSet<K> {\n-        self.open.get(t).map(|tx| tx.writes.clone()).unwrap_or_default()\n+        BTreeSet::new() /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Keys another transaction committed since `t` opened.\n     pub fn missed(&self, t: &T) -> BTreeSet<K> {\n         let Some(tx) = self.open.get(t) else {\n             return BTreeSet::new();\n         };\n         self.versions\n"
+      }
+    },
+    {
+      "id": "kvs-027",
+      "name": "crates/consensus/src/kvs.rs:140:9: replace Store<K, V, T>::written -> BTreeSet<K> with BTreeSet::from_iter([Default::default()])",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace Store<K, V, T>::written -> BTreeSet<K> with BTreeSet::from_iter([Default::default()])\n@@ -132,17 +132,17 @@\n     }\n \n     /// `t`'s view of `k`, if open.\n     pub fn read(&self, t: &T, k: &K) -> Option<Option<&V>> {\n         self.open.get(t).map(|tx| tx.view.get(k))\n     }\n \n     pub fn written(&self, t: &T) -> BTreeSet<K> {\n-        self.open.get(t).map(|tx| tx.writes.clone()).unwrap_or_default()\n+        BTreeSet::from_iter([Default::default()]) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Keys another transaction committed since `t` opened.\n     pub fn missed(&self, t: &T) -> BTreeSet<K> {\n         let Some(tx) = self.open.get(t) else {\n             return BTreeSet::new();\n         };\n         self.versions\n"
+      }
+    },
+    {
+      "id": "kvs-028",
+      "name": "crates/consensus/src/kvs.rs:145:9: replace Store<K, V, T>::missed -> BTreeSet<K> with BTreeSet::new()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace Store<K, V, T>::missed -> BTreeSet<K> with BTreeSet::new()\n@@ -137,18 +137,11 @@\n     }\n \n     pub fn written(&self, t: &T) -> BTreeSet<K> {\n         self.open.get(t).map(|tx| tx.writes.clone()).unwrap_or_default()\n     }\n \n     /// Keys another transaction committed since `t` opened.\n     pub fn missed(&self, t: &T) -> BTreeSet<K> {\n-        let Some(tx) = self.open.get(t) else {\n-            return BTreeSet::new();\n-        };\n-        self.versions\n-            .keys()\n-            .filter(|k| self.version(k) > tx.seen.get(*k).copied().unwrap_or(0))\n-            .cloned()\n-            .collect()\n+        BTreeSet::new() /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "kvs-029",
+      "name": "crates/consensus/src/kvs.rs:145:9: replace Store<K, V, T>::missed -> BTreeSet<K> with BTreeSet::from_iter([Default::default()])",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace Store<K, V, T>::missed -> BTreeSet<K> with BTreeSet::from_iter([Default::default()])\n@@ -137,18 +137,11 @@\n     }\n \n     pub fn written(&self, t: &T) -> BTreeSet<K> {\n         self.open.get(t).map(|tx| tx.writes.clone()).unwrap_or_default()\n     }\n \n     /// Keys another transaction committed since `t` opened.\n     pub fn missed(&self, t: &T) -> BTreeSet<K> {\n-        let Some(tx) = self.open.get(t) else {\n-            return BTreeSet::new();\n-        };\n-        self.versions\n-            .keys()\n-            .filter(|k| self.version(k) > tx.seen.get(*k).copied().unwrap_or(0))\n-            .cloned()\n-            .collect()\n+        BTreeSet::from_iter([Default::default()]) /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "kvs-030",
+      "name": "crates/consensus/src/kvs.rs:150:41: replace > with == in Store<K, V, T>::missed",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace > with == in Store<K, V, T>::missed\n@@ -142,13 +142,13 @@\n \n     /// Keys another transaction committed since `t` opened.\n     pub fn missed(&self, t: &T) -> BTreeSet<K> {\n         let Some(tx) = self.open.get(t) else {\n             return BTreeSet::new();\n         };\n         self.versions\n             .keys()\n-            .filter(|k| self.version(k) > tx.seen.get(*k).copied().unwrap_or(0))\n+            .filter(|k| self.version(k) == /* ~ changed by cargo-mutants ~ */ tx.seen.get(*k).copied().unwrap_or(0))\n             .cloned()\n             .collect()\n     }\n }\n"
+      }
+    },
+    {
+      "id": "kvs-031",
+      "name": "crates/consensus/src/kvs.rs:150:41: replace > with < in Store<K, V, T>::missed",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace > with < in Store<K, V, T>::missed\n@@ -142,13 +142,13 @@\n \n     /// Keys another transaction committed since `t` opened.\n     pub fn missed(&self, t: &T) -> BTreeSet<K> {\n         let Some(tx) = self.open.get(t) else {\n             return BTreeSet::new();\n         };\n         self.versions\n             .keys()\n-            .filter(|k| self.version(k) > tx.seen.get(*k).copied().unwrap_or(0))\n+            .filter(|k| self.version(k) < /* ~ changed by cargo-mutants ~ */ tx.seen.get(*k).copied().unwrap_or(0))\n             .cloned()\n             .collect()\n     }\n }\n"
+      }
+    },
+    {
+      "id": "kvs-032",
+      "name": "crates/consensus/src/kvs.rs:150:41: replace > with >= in Store<K, V, T>::missed",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/kvs.rs\n+++ replace > with >= in Store<K, V, T>::missed\n@@ -142,13 +142,13 @@\n \n     /// Keys another transaction committed since `t` opened.\n     pub fn missed(&self, t: &T) -> BTreeSet<K> {\n         let Some(tx) = self.open.get(t) else {\n             return BTreeSet::new();\n         };\n         self.versions\n             .keys()\n-            .filter(|k| self.version(k) > tx.seen.get(*k).copied().unwrap_or(0))\n+            .filter(|k| self.version(k) >= /* ~ changed by cargo-mutants ~ */ tx.seen.get(*k).copied().unwrap_or(0))\n             .cloned()\n             .collect()\n     }\n }\n"
+      }
+    }
+  ]
+}

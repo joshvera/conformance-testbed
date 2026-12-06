@@ -1,0 +1,116 @@
+{
+  "family": "actions",
+  "model": "small",
+  "gen_seconds": 0.022062333,
+  "witnesses": [
+    {
+      "id": "State::snd_new_value",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::re_snd_msg",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::re_snd_msg",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rcv_msg",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::rcv_msg",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::snd_ack",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::snd_ack",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rcv_ack",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::rcv_ack",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::lose_msg",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::lose_msg",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::lose_ack",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::lose_ack",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

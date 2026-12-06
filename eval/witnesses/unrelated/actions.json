@@ -1,0 +1,69 @@
+{
+  "family": "actions",
+  "model": "small",
+  "gen_seconds": 0.024778208,
+  "witnesses": [
+    {
+      "id": "State::add_a",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::add_a",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::f",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::add_a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::f",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::unrelated",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::add_a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::unrelated",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::check",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::check",
+          "args": []
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

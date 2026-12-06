@@ -67,13 +67,13 @@ impl Action {
     /// The arguments as a trace line's `args`.
     pub fn args(&self) -> serde_json::Value {
         match self {
-            Action::BecomeLeader { r, b } => serde_json::Value::Array(vec![serde_json::to_value(r).expect("an argument is JSON"), serde_json::to_value(b).expect("an argument is JSON")]),
-            Action::HandlePrepare { r, m } => serde_json::Value::Array(vec![serde_json::to_value(r).expect("an argument is JSON"), serde_json::to_value(m).expect("an argument is JSON")]),
-            Action::HandlePrepareReplies { r } => serde_json::Value::Array(vec![serde_json::to_value(r).expect("an argument is JSON")]),
-            Action::TakeNewRequest { r } => serde_json::Value::Array(vec![serde_json::to_value(r).expect("an argument is JSON")]),
-            Action::HandleAccept { r, m } => serde_json::Value::Array(vec![serde_json::to_value(r).expect("an argument is JSON"), serde_json::to_value(m).expect("an argument is JSON")]),
-            Action::HandleAcceptReplies { r } => serde_json::Value::Array(vec![serde_json::to_value(r).expect("an argument is JSON")]),
-            Action::HandleCommitNotice { r } => serde_json::Value::Array(vec![serde_json::to_value(r).expect("an argument is JSON")]),
+            Action::BecomeLeader { r: a0, b: a1 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON")]),
+            Action::HandlePrepare { r: a0, m: a1 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON")]),
+            Action::HandlePrepareReplies { r: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
+            Action::TakeNewRequest { r: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
+            Action::HandleAccept { r: a0, m: a1 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON")]),
+            Action::HandleAcceptReplies { r: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
+            Action::HandleCommitNotice { r: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
         }
     }
 
@@ -123,42 +123,87 @@ const INPUTS: &str = r#"[["State::become_leader",[["s1","s2","s3"],[1,2]]],["Sta
 /// Step actions `Action::all()` leaves out, and why.
 pub const OMITTED: &[(&str, &str)] = &[];
 
+/// What a driver did with a step.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Applied {
+    /// The system took the step, and its effects show in `observe` now.
+    Took,
+    /// The system refused the step and changed nothing. The reason is for people only:
+    /// nothing reads it to decide a verdict.
+    Refused(String),
+    /// The driver can't give this step to the system. The run is skipped and counted,
+    /// not judged.
+    Unsupported(String),
+}
+
+/// The driver itself failed: a bug in the test or its setup, never a verdict on the
+/// system. It aborts the run.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DriverError(pub String);
+
+impl std::fmt::Display for DriverError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for DriverError {}
+
+impl From<String> for DriverError {
+    fn from(why: String) -> Self {
+        DriverError(why)
+    }
+}
+
+impl From<&str> for DriverError {
+    fn from(why: &str) -> Self {
+        DriverError(why.to_string())
+    }
+}
+
 /// What a test implements to drive the system under test from a model's behaviors: build
 /// it in an initial state, take each step of `next`, and read its state back through the
 /// implementation's own API. Adding an action to the model breaks the build until it's here.
+///
+/// A step method returns once the step is done: `Took` means its effects show in `observe`
+/// already, so a driver for an asynchronous system waits inside the method. An `Err` is the
+/// driver's failure and aborts the run; a refusal by the system is `Ok(Applied::Refused)`.
 pub trait Driver: Sized {
-    type Error: std::fmt::Display;
     /// A fresh system in `state`, an initial state of the model.
-    fn init(state: &State) -> Result<Self, Self::Error>;
+    fn init(state: &State) -> Result<Self, DriverError>;
     /// Take a step of `State::become_leader`.
-    fn become_leader(&mut self, r: Replica, b: i64) -> Result<(), Self::Error>;
+    fn become_leader(&mut self, r: Replica, b: i64) -> Result<Applied, DriverError>;
     /// Take a step of `State::handle_prepare`.
-    fn handle_prepare(&mut self, r: Replica, m: Prepare) -> Result<(), Self::Error>;
+    fn handle_prepare(&mut self, r: Replica, m: Prepare) -> Result<Applied, DriverError>;
     /// Take a step of `State::handle_prepare_replies`.
-    fn handle_prepare_replies(&mut self, r: Replica) -> Result<(), Self::Error>;
+    fn handle_prepare_replies(&mut self, r: Replica) -> Result<Applied, DriverError>;
     /// Take a step of `State::take_new_request`.
-    fn take_new_request(&mut self, r: Replica) -> Result<(), Self::Error>;
+    fn take_new_request(&mut self, r: Replica) -> Result<Applied, DriverError>;
     /// Take a step of `State::handle_accept`.
-    fn handle_accept(&mut self, r: Replica, m: Accept) -> Result<(), Self::Error>;
+    fn handle_accept(&mut self, r: Replica, m: Accept) -> Result<Applied, DriverError>;
     /// Take a step of `State::handle_accept_replies`.
-    fn handle_accept_replies(&mut self, r: Replica) -> Result<(), Self::Error>;
+    fn handle_accept_replies(&mut self, r: Replica) -> Result<Applied, DriverError>;
     /// Take a step of `State::handle_commit_notice`.
-    fn handle_commit_notice(&mut self, r: Replica) -> Result<(), Self::Error>;
+    fn handle_commit_notice(&mut self, r: Replica) -> Result<Applied, DriverError>;
     /// The implementation's state now, read through its own API, never computed from the
     /// model.
-    fn observe(&self) -> Observation;
+    fn observe(&self) -> Result<Observation, DriverError>;
+    /// Tear the system down after a run (servers, timers), if it holds any.
+    fn close(self) -> Result<(), DriverError> {
+        Ok(())
+    }
 }
 
 /// Take `action`'s step on `driver`.
-pub fn dispatch<D: Driver>(driver: &mut D, action: &Action) -> Result<(), D::Error> {
+pub fn dispatch<D: Driver>(driver: &mut D, action: &Action) -> Result<Applied, DriverError> {
     match action.clone() {
-        Action::BecomeLeader { r, b } => driver.become_leader(r, b),
-        Action::HandlePrepare { r, m } => driver.handle_prepare(r, m),
-        Action::HandlePrepareReplies { r } => driver.handle_prepare_replies(r),
-        Action::TakeNewRequest { r } => driver.take_new_request(r),
-        Action::HandleAccept { r, m } => driver.handle_accept(r, m),
-        Action::HandleAcceptReplies { r } => driver.handle_accept_replies(r),
-        Action::HandleCommitNotice { r } => driver.handle_commit_notice(r),
+        Action::BecomeLeader { r: a0, b: a1 } => driver.become_leader(a0, a1),
+        Action::HandlePrepare { r: a0, m: a1 } => driver.handle_prepare(a0, a1),
+        Action::HandlePrepareReplies { r: a0 } => driver.handle_prepare_replies(a0),
+        Action::TakeNewRequest { r: a0 } => driver.take_new_request(a0),
+        Action::HandleAccept { r: a0, m: a1 } => driver.handle_accept(a0, a1),
+        Action::HandleAcceptReplies { r: a0 } => driver.handle_accept_replies(a0),
+        Action::HandleCommitNotice { r: a0 } => driver.handle_commit_notice(a0),
     }
 }
 

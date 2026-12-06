@@ -2,18 +2,21 @@
 //
 // `generated.ts` is `spock types specs/paxos/paxos.spock --model three_acceptors --lang ts
 // --driver` (a test checks it is current). The driver plays the network: it holds the messages
-// ever sent and delivers the one each step names. It observes acceptor state by asking the
-// acceptors, never from the model.
+// ever sent and delivers the one each step names. Delivering a message never sent is the
+// network's refusal (the model refuses it too); every other refusal is the implementation's.
+// It observes acceptor state by asking the acceptors, never from the model.
 
-import type {
-  Driver,
-  Spock_Acceptor as AcceptorId,
-  Spock_Phase1b,
-  Spock_Phase2a,
-  Spock_Phase2b,
-  Spock_Value as Value,
-  State,
-  StateObservation,
+import {
+  Applied,
+  type Driver,
+  DriverError,
+  type Spock_Acceptor as AcceptorId,
+  type Spock_Phase1b,
+  type Spock_Phase2a,
+  type Spock_Phase2b,
+  type Spock_Value as Value,
+  type State,
+  type StateObservation,
 } from "./generated.js";
 import { type Accept, Acceptor, majorities, type Promise1b, Proposer } from "./paxos.js";
 
@@ -39,33 +42,37 @@ export class PaxosDriver implements Driver {
 
   #acceptor(a: AcceptorId): Acceptor<AcceptorId, Value> {
     const found = this.acceptors.find((x) => x.id === a);
-    if (found === undefined) throw new Error(`no acceptor ${a}`);
+    if (found === undefined) throw new DriverError(`no acceptor ${a}`);
     return found;
   }
 
-  async phase1a(b: number): Promise<void> {
+  async phase1a(b: number): Promise<Applied> {
     this.sent1a.add(b);
+    return Applied.took;
   }
 
-  async phase1b(a: AcceptorId, b: number): Promise<void> {
-    if (!this.sent1a.has(b)) throw new Error(`no 1a message for ballot ${b} to deliver`);
+  async phase1b(a: AcceptorId, b: number): Promise<Applied> {
+    if (!this.sent1a.has(b)) return Applied.refused(`no 1a message for ballot ${b} to deliver`);
     const promise = this.#acceptor(a).onPrepare(b);
-    if (promise === null) throw new Error(`${a} refused prepare ${b}`);
+    if (promise === null) return Applied.refused(`${a} refused prepare ${b}`);
     this.sent1b.set(key(promise), promise);
+    return Applied.took;
   }
 
-  async phase2a(b: number, v: Value): Promise<void> {
+  async phase2a(b: number, v: Value): Promise<Applied> {
     const accept = this.proposer.propose(b, v, [...this.sent1b.values()]);
-    if (accept === null) throw new Error(`leader of ballot ${b} refused to propose ${v}`);
+    if (accept === null) return Applied.refused(`leader of ballot ${b} refused to propose ${v}`);
     this.sent2a.set(key(accept), accept);
+    return Applied.took;
   }
 
-  async phase2b(a: AcceptorId, m: Spock_Phase2a): Promise<void> {
+  async phase2b(a: AcceptorId, m: Spock_Phase2a): Promise<Applied> {
     const accept: Accept<Value> = { bal: m.bal, val: m.val };
-    if (!this.sent2a.has(key(accept))) throw new Error(`no 2a message ${key(m)} to deliver`);
+    if (!this.sent2a.has(key(accept))) return Applied.refused(`no 2a message ${key(m)} to deliver`);
     const vote = this.#acceptor(a).onAccept(accept);
-    if (vote === null) throw new Error(`${a} refused ${key(m)}`);
+    if (vote === null) return Applied.refused(`${a} refused ${key(m)}`);
     this.sent2b.set(key(vote), { acc: vote.acc, bal: vote.bal, val: vote.val });
+    return Applied.took;
   }
 
   async observe(): Promise<StateObservation> {

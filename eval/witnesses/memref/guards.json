@@ -1,0 +1,156 @@
+{
+  "family": "guards",
+  "model": "small",
+  "gen_seconds": 0.025438792,
+  "witnesses": [
+    {
+      "id": "State::create#1",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        }
+      ],
+      "probe": {
+        "action": "State::create",
+        "args": []
+      }
+    },
+    {
+      "id": "State::write#1",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::write",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::write#2",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::write",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::incr_start#1",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::incr_start",
+        "args": [
+          "p1"
+        ]
+      }
+    },
+    {
+      "id": "State::incr_start#2",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::incr_start",
+        "args": [
+          "p1"
+        ]
+      }
+    },
+    {
+      "id": "State::incr_start#3",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p2"
+          ]
+        },
+        {
+          "action": "State::incr_end",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_end",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_end",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::incr_start",
+        "args": [
+          "p1"
+        ]
+      }
+    },
+    {
+      "id": "State::incr_end#1",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::incr_end",
+        "args": [
+          "p1"
+        ]
+      }
+    }
+  ]
+}

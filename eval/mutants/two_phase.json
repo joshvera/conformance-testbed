@@ -1,0 +1,228 @@
+{
+  "protocol": "two_phase",
+  "tool": "cargo-mutants 27.1.0",
+  "source_commit": "0f04292abc1760ff6defa6a0b05490605049fd93",
+  "file": "crates/consensus/src/two_phase.rs",
+  "mutants": [
+    {
+      "id": "two_phase-000",
+      "name": "crates/consensus/src/two_phase.rs:41:9: replace Participant::phase -> Phase with Default::default()",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/two_phase.rs\n+++ replace Participant::phase -> Phase with Default::default()\n@@ -33,17 +33,17 @@\n         Participant {\n             phase: Phase::Working,\n         }\n     }\n }\n \n impl Participant {\n     pub fn phase(&self) -> Phase {\n-        self.phase\n+        Default::default() /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Votes to commit: the vote to send, or `None` once it has left the working phase.\n     pub fn prepare(&mut self) -> Option<Vote> {\n         if self.phase != Phase::Working {\n             return None;\n         }\n         self.phase = Phase::Prepared;\n"
+      }
+    },
+    {
+      "id": "two_phase-001",
+      "name": "crates/consensus/src/two_phase.rs:46:9: replace Participant::prepare -> Option<Vote> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/two_phase.rs\n+++ replace Participant::prepare -> Option<Vote> with None\n@@ -38,21 +38,17 @@\n \n impl Participant {\n     pub fn phase(&self) -> Phase {\n         self.phase\n     }\n \n     /// Votes to commit: the vote to send, or `None` once it has left the working phase.\n     pub fn prepare(&mut self) -> Option<Vote> {\n-        if self.phase != Phase::Working {\n-            return None;\n-        }\n-        self.phase = Phase::Prepared;\n-        Some(Vote::Prepared)\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Aborts on its own; only while still working (a prepared participant must wait).\n     pub fn abort_unilaterally(&mut self) -> bool {\n         if self.phase != Phase::Working {\n             return false;\n         }\n         self.phase = Phase::Aborted;\n"
+      }
+    },
+    {
+      "id": "two_phase-002",
+      "name": "crates/consensus/src/two_phase.rs:46:9: replace Participant::prepare -> Option<Vote> with Some(Default::default())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/two_phase.rs\n+++ replace Participant::prepare -> Option<Vote> with Some(Default::default())\n@@ -38,21 +38,17 @@\n \n impl Participant {\n     pub fn phase(&self) -> Phase {\n         self.phase\n     }\n \n     /// Votes to commit: the vote to send, or `None` once it has left the working phase.\n     pub fn prepare(&mut self) -> Option<Vote> {\n-        if self.phase != Phase::Working {\n-            return None;\n-        }\n-        self.phase = Phase::Prepared;\n-        Some(Vote::Prepared)\n+        Some(Default::default()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Aborts on its own; only while still working (a prepared participant must wait).\n     pub fn abort_unilaterally(&mut self) -> bool {\n         if self.phase != Phase::Working {\n             return false;\n         }\n         self.phase = Phase::Aborted;\n"
+      }
+    },
+    {
+      "id": "two_phase-003",
+      "name": "crates/consensus/src/two_phase.rs:46:23: replace != with == in Participant::prepare",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/two_phase.rs\n+++ replace != with == in Participant::prepare\n@@ -38,17 +38,17 @@\n \n impl Participant {\n     pub fn phase(&self) -> Phase {\n         self.phase\n     }\n \n     /// Votes to commit: the vote to send, or `None` once it has left the working phase.\n     pub fn prepare(&mut self) -> Option<Vote> {\n-        if self.phase != Phase::Working {\n+        if self.phase == /* ~ changed by cargo-mutants ~ */ Phase::Working {\n             return None;\n         }\n         self.phase = Phase::Prepared;\n         Some(Vote::Prepared)\n     }\n \n     /// Aborts on its own; only while still working (a prepared participant must wait).\n     pub fn abort_unilaterally(&mut self) -> bool {\n"
+      }
+    },
+    {
+      "id": "two_phase-004",
+      "name": "crates/consensus/src/two_phase.rs:55:9: replace Participant::abort_unilaterally -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/two_phase.rs\n+++ replace Participant::abort_unilaterally -> bool with true\n@@ -47,21 +47,17 @@\n             return None;\n         }\n         self.phase = Phase::Prepared;\n         Some(Vote::Prepared)\n     }\n \n     /// Aborts on its own; only while still working (a prepared participant must wait).\n     pub fn abort_unilaterally(&mut self) -> bool {\n-        if self.phase != Phase::Working {\n-            return false;\n-        }\n-        self.phase = Phase::Aborted;\n-        true\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Applies the coordinator's decision.\n     pub fn on_decision(&mut self, d: Decision) {\n         self.phase = match d {\n             Decision::Commit => Phase::Committed,\n             Decision::Abort => Phase::Aborted,\n         };\n"
+      }
+    },
+    {
+      "id": "two_phase-005",
+      "name": "crates/consensus/src/two_phase.rs:55:9: replace Participant::abort_unilaterally -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/two_phase.rs\n+++ replace Participant::abort_unilaterally -> bool with false\n@@ -47,21 +47,17 @@\n             return None;\n         }\n         self.phase = Phase::Prepared;\n         Some(Vote::Prepared)\n     }\n \n     /// Aborts on its own; only while still working (a prepared participant must wait).\n     pub fn abort_unilaterally(&mut self) -> bool {\n-        if self.phase != Phase::Working {\n-            return false;\n-        }\n-        self.phase = Phase::Aborted;\n-        true\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Applies the coordinator's decision.\n     pub fn on_decision(&mut self, d: Decision) {\n         self.phase = match d {\n             Decision::Commit => Phase::Committed,\n             Decision::Abort => Phase::Aborted,\n         };\n"
+      }
+    },
+    {
+      "id": "two_phase-006",
+      "name": "crates/consensus/src/two_phase.rs:55:23: replace != with == in Participant::abort_unilaterally",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/two_phase.rs\n+++ replace != with == in Participant::abort_unilaterally\n@@ -47,17 +47,17 @@\n             return None;\n         }\n         self.phase = Phase::Prepared;\n         Some(Vote::Prepared)\n     }\n \n     /// Aborts on its own; only while still working (a prepared participant must wait).\n     pub fn abort_unilaterally(&mut self) -> bool {\n-        if self.phase != Phase::Working {\n+        if self.phase == /* ~ changed by cargo-mutants ~ */ Phase::Working {\n             return false;\n         }\n         self.phase = Phase::Aborted;\n         true\n     }\n \n     /// Applies the coordinator's decision.\n     pub fn on_decision(&mut self, d: Decision) {\n"
+      }
+    },
+    {
+      "id": "two_phase-007",
+      "name": "crates/consensus/src/two_phase.rs:64:9: replace Participant::on_decision with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/two_phase.rs\n+++ replace Participant::on_decision with ()\n@@ -56,20 +56,17 @@\n             return false;\n         }\n         self.phase = Phase::Aborted;\n         true\n     }\n \n     /// Applies the coordinator's decision.\n     pub fn on_decision(&mut self, d: Decision) {\n-        self.phase = match d {\n-            Decision::Commit => Phase::Committed,\n-            Decision::Abort => Phase::Aborted,\n-        };\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n /// The coordinator for a fixed set of participants `P`.\n #[derive(Clone, Debug)]\n pub struct Coordinator<P: Ord + Clone> {\n     participants: BTreeSet<P>,\n     prepared: BTreeSet<P>,\n"
+      }
+    },
+    {
+      "id": "two_phase-008",
+      "name": "crates/consensus/src/two_phase.rs:89:9: replace Coordinator<P>::prepared -> &BTreeSet<P> with Box::leak(Box::new(BTreeSet::new()))",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/two_phase.rs\n+++ replace Coordinator<P>::prepared -> &BTreeSet<P> with Box::leak(Box::new(BTreeSet::new()))\n@@ -81,17 +81,17 @@\n         Coordinator {\n             participants: participants.into_iter().collect(),\n             prepared: BTreeSet::new(),\n             decision: None,\n         }\n     }\n \n     pub fn prepared(&self) -> &BTreeSet<P> {\n-        &self.prepared\n+        Box::leak(Box::new(BTreeSet::new())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn decision(&self) -> Option<Decision> {\n         self.decision\n     }\n \n     /// Records `p`'s vote; ignored once decided.\n     pub fn on_vote(&mut self, p: P, _vote: Vote) -> bool {\n"
+      }
+    },
+    {
+      "id": "two_phase-009",
+      "name": "crates/consensus/src/two_phase.rs:89:9: replace Coordinator<P>::prepared -> &BTreeSet<P> with Box::leak(Box::new(BTreeSet::from_iter([Default::default()])))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/two_phase.rs\n+++ replace Coordinator<P>::prepared -> &BTreeSet<P> with Box::leak(Box::new(BTreeSet::from_iter([Default::default()])))\n@@ -81,17 +81,17 @@\n         Coordinator {\n             participants: participants.into_iter().collect(),\n             prepared: BTreeSet::new(),\n             decision: None,\n         }\n     }\n \n     pub fn prepared(&self) -> &BTreeSet<P> {\n-        &self.prepared\n+        Box::leak(Box::new(BTreeSet::from_iter([Default::default()]))) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn decision(&self) -> Option<Decision> {\n         self.decision\n     }\n \n     /// Records `p`'s vote; ignored once decided.\n     pub fn on_vote(&mut self, p: P, _vote: Vote) -> bool {\n"
+      }
+    },
+    {
+      "id": "two_phase-010",
+      "name": "crates/consensus/src/two_phase.rs:93:9: replace Coordinator<P>::decision -> Option<Decision> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/two_phase.rs\n+++ replace Coordinator<P>::decision -> Option<Decision> with None\n@@ -85,17 +85,17 @@\n         }\n     }\n \n     pub fn prepared(&self) -> &BTreeSet<P> {\n         &self.prepared\n     }\n \n     pub fn decision(&self) -> Option<Decision> {\n-        self.decision\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Records `p`'s vote; ignored once decided.\n     pub fn on_vote(&mut self, p: P, _vote: Vote) -> bool {\n         if self.decision.is_some() {\n             return false;\n         }\n         self.prepared.insert(p);\n"
+      }
+    },
+    {
+      "id": "two_phase-011",
+      "name": "crates/consensus/src/two_phase.rs:93:9: replace Coordinator<P>::decision -> Option<Decision> with Some(Default::default())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/two_phase.rs\n+++ replace Coordinator<P>::decision -> Option<Decision> with Some(Default::default())\n@@ -85,17 +85,17 @@\n         }\n     }\n \n     pub fn prepared(&self) -> &BTreeSet<P> {\n         &self.prepared\n     }\n \n     pub fn decision(&self) -> Option<Decision> {\n-        self.decision\n+        Some(Default::default()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Records `p`'s vote; ignored once decided.\n     pub fn on_vote(&mut self, p: P, _vote: Vote) -> bool {\n         if self.decision.is_some() {\n             return false;\n         }\n         self.prepared.insert(p);\n"
+      }
+    },
+    {
+      "id": "two_phase-012",
+      "name": "crates/consensus/src/two_phase.rs:98:9: replace Coordinator<P>::on_vote -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/two_phase.rs\n+++ replace Coordinator<P>::on_vote -> bool with true\n@@ -90,21 +90,17 @@\n     }\n \n     pub fn decision(&self) -> Option<Decision> {\n         self.decision\n     }\n \n     /// Records `p`'s vote; ignored once decided.\n     pub fn on_vote(&mut self, p: P, _vote: Vote) -> bool {\n-        if self.decision.is_some() {\n-            return false;\n-        }\n-        self.prepared.insert(p);\n-        true\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Decides to commit once every participant has voted: the decision to broadcast.\n     pub fn commit(&mut self) -> Option<Decision> {\n         if self.decision.is_some() || self.prepared.len() < self.participants.len() {\n             return None;\n         }\n         self.decision = Some(Decision::Commit);\n"
+      }
+    },
+    {
+      "id": "two_phase-013",
+      "name": "crates/consensus/src/two_phase.rs:98:9: replace Coordinator<P>::on_vote -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/two_phase.rs\n+++ replace Coordinator<P>::on_vote -> bool with false\n@@ -90,21 +90,17 @@\n     }\n \n     pub fn decision(&self) -> Option<Decision> {\n         self.decision\n     }\n \n     /// Records `p`'s vote; ignored once decided.\n     pub fn on_vote(&mut self, p: P, _vote: Vote) -> bool {\n-        if self.decision.is_some() {\n-            return false;\n-        }\n-        self.prepared.insert(p);\n-        true\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Decides to commit once every participant has voted: the decision to broadcast.\n     pub fn commit(&mut self) -> Option<Decision> {\n         if self.decision.is_some() || self.prepared.len() < self.participants.len() {\n             return None;\n         }\n         self.decision = Some(Decision::Commit);\n"
+      }
+    },
+    {
+      "id": "two_phase-014",
+      "name": "crates/consensus/src/two_phase.rs:107:9: replace Coordinator<P>::commit -> Option<Decision> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/two_phase.rs\n+++ replace Coordinator<P>::commit -> Option<Decision> with None\n@@ -99,21 +99,17 @@\n             return false;\n         }\n         self.prepared.insert(p);\n         true\n     }\n \n     /// Decides to commit once every participant has voted: the decision to broadcast.\n     pub fn commit(&mut self) -> Option<Decision> {\n-        if self.decision.is_some() || self.prepared.len() < self.participants.len() {\n-            return None;\n-        }\n-        self.decision = Some(Decision::Commit);\n-        self.decision\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Decides to abort, any time before deciding.\n     pub fn abort(&mut self) -> Option<Decision> {\n         if self.decision.is_some() {\n             return None;\n         }\n         self.decision = Some(Decision::Abort);\n"
+      }
+    },
+    {
+      "id": "two_phase-015",
+      "name": "crates/consensus/src/two_phase.rs:107:9: replace Coordinator<P>::commit -> Option<Decision> with Some(Default::default())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/two_phase.rs\n+++ replace Coordinator<P>::commit -> Option<Decision> with Some(Default::default())\n@@ -99,21 +99,17 @@\n             return false;\n         }\n         self.prepared.insert(p);\n         true\n     }\n \n     /// Decides to commit once every participant has voted: the decision to broadcast.\n     pub fn commit(&mut self) -> Option<Decision> {\n-        if self.decision.is_some() || self.prepared.len() < self.participants.len() {\n-            return None;\n-        }\n-        self.decision = Some(Decision::Commit);\n-        self.decision\n+        Some(Default::default()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Decides to abort, any time before deciding.\n     pub fn abort(&mut self) -> Option<Decision> {\n         if self.decision.is_some() {\n             return None;\n         }\n         self.decision = Some(Decision::Abort);\n"
+      }
+    },
+    {
+      "id": "two_phase-016",
+      "name": "crates/consensus/src/two_phase.rs:107:36: replace || with && in Coordinator<P>::commit",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/two_phase.rs\n+++ replace || with && in Coordinator<P>::commit\n@@ -99,17 +99,17 @@\n             return false;\n         }\n         self.prepared.insert(p);\n         true\n     }\n \n     /// Decides to commit once every participant has voted: the decision to broadcast.\n     pub fn commit(&mut self) -> Option<Decision> {\n-        if self.decision.is_some() || self.prepared.len() < self.participants.len() {\n+        if self.decision.is_some() && /* ~ changed by cargo-mutants ~ */ self.prepared.len() < self.participants.len() {\n             return None;\n         }\n         self.decision = Some(Decision::Commit);\n         self.decision\n     }\n \n     /// Decides to abort, any time before deciding.\n     pub fn abort(&mut self) -> Option<Decision> {\n"
+      }
+    },
+    {
+      "id": "two_phase-017",
+      "name": "crates/consensus/src/two_phase.rs:107:59: replace < with == in Coordinator<P>::commit",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/two_phase.rs\n+++ replace < with == in Coordinator<P>::commit\n@@ -99,17 +99,17 @@\n             return false;\n         }\n         self.prepared.insert(p);\n         true\n     }\n \n     /// Decides to commit once every participant has voted: the decision to broadcast.\n     pub fn commit(&mut self) -> Option<Decision> {\n-        if self.decision.is_some() || self.prepared.len() < self.participants.len() {\n+        if self.decision.is_some() || self.prepared.len() == /* ~ changed by cargo-mutants ~ */ self.participants.len() {\n             return None;\n         }\n         self.decision = Some(Decision::Commit);\n         self.decision\n     }\n \n     /// Decides to abort, any time before deciding.\n     pub fn abort(&mut self) -> Option<Decision> {\n"
+      }
+    },
+    {
+      "id": "two_phase-018",
+      "name": "crates/consensus/src/two_phase.rs:107:59: replace < with > in Coordinator<P>::commit",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/two_phase.rs\n+++ replace < with > in Coordinator<P>::commit\n@@ -99,17 +99,17 @@\n             return false;\n         }\n         self.prepared.insert(p);\n         true\n     }\n \n     /// Decides to commit once every participant has voted: the decision to broadcast.\n     pub fn commit(&mut self) -> Option<Decision> {\n-        if self.decision.is_some() || self.prepared.len() < self.participants.len() {\n+        if self.decision.is_some() || self.prepared.len() > /* ~ changed by cargo-mutants ~ */ self.participants.len() {\n             return None;\n         }\n         self.decision = Some(Decision::Commit);\n         self.decision\n     }\n \n     /// Decides to abort, any time before deciding.\n     pub fn abort(&mut self) -> Option<Decision> {\n"
+      }
+    },
+    {
+      "id": "two_phase-019",
+      "name": "crates/consensus/src/two_phase.rs:107:59: replace < with <= in Coordinator<P>::commit",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/two_phase.rs\n+++ replace < with <= in Coordinator<P>::commit\n@@ -99,17 +99,17 @@\n             return false;\n         }\n         self.prepared.insert(p);\n         true\n     }\n \n     /// Decides to commit once every participant has voted: the decision to broadcast.\n     pub fn commit(&mut self) -> Option<Decision> {\n-        if self.decision.is_some() || self.prepared.len() < self.participants.len() {\n+        if self.decision.is_some() || self.prepared.len() <= /* ~ changed by cargo-mutants ~ */ self.participants.len() {\n             return None;\n         }\n         self.decision = Some(Decision::Commit);\n         self.decision\n     }\n \n     /// Decides to abort, any time before deciding.\n     pub fn abort(&mut self) -> Option<Decision> {\n"
+      }
+    },
+    {
+      "id": "two_phase-020",
+      "name": "crates/consensus/src/two_phase.rs:116:9: replace Coordinator<P>::abort -> Option<Decision> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/two_phase.rs\n+++ replace Coordinator<P>::abort -> Option<Decision> with None\n@@ -108,15 +108,11 @@\n             return None;\n         }\n         self.decision = Some(Decision::Commit);\n         self.decision\n     }\n \n     /// Decides to abort, any time before deciding.\n     pub fn abort(&mut self) -> Option<Decision> {\n-        if self.decision.is_some() {\n-            return None;\n-        }\n-        self.decision = Some(Decision::Abort);\n-        self.decision\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "two_phase-021",
+      "name": "crates/consensus/src/two_phase.rs:116:9: replace Coordinator<P>::abort -> Option<Decision> with Some(Default::default())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/two_phase.rs\n+++ replace Coordinator<P>::abort -> Option<Decision> with Some(Default::default())\n@@ -108,15 +108,11 @@\n             return None;\n         }\n         self.decision = Some(Decision::Commit);\n         self.decision\n     }\n \n     /// Decides to abort, any time before deciding.\n     pub fn abort(&mut self) -> Option<Decision> {\n-        if self.decision.is_some() {\n-            return None;\n-        }\n-        self.decision = Some(Decision::Abort);\n-        self.decision\n+        Some(Default::default()) /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    }
+  ]
+}

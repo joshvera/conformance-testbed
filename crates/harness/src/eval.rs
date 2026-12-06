@@ -224,7 +224,13 @@ fn replay_with<T: Target>(
             signature: f.signature(),
             at: f.at,
         },
-        Ok(Err(message)) => Outcome::Error { message },
+        // The driver can't run the witness: nothing is judged.
+        Ok(Ok(v @ Verdict::Unsupported { .. })) => Outcome::Error {
+            message: v.to_string(),
+        },
+        Ok(Err(e)) => Outcome::Error {
+            message: e.to_string(),
+        },
         Err(p) => panic_outcome(p),
     }
 }
@@ -286,11 +292,16 @@ fn generate<T: Target>(s: &Subject<T>, family: Family) -> Result<FrozenFamily, S
         )
     })?;
     let coverage = &report["coverage"];
+    // spock leaves a family's key out when the model has no goals of that family (writes on
+    // a model whose actions only push to and slice sequences): no witnesses, not an error.
     let list = |key: &str| -> Result<Vec<Value>, String> {
-        coverage[key]
-            .as_array()
-            .cloned()
-            .ok_or_else(|| format!("no coverage.{key} in the report"))
+        match &coverage[key] {
+            Value::Null if coverage.is_object() => Ok(vec![]),
+            v => v
+                .as_array()
+                .cloned()
+                .ok_or_else(|| format!("coverage.{key} is not a list")),
+        }
     };
     let reached = |g: &Value| g["status"] == "reached";
     let fam = family.name().to_string();
@@ -588,11 +599,15 @@ pub fn run<T: Target>(s: &Subject<T>, plan: &Plan) {
         let families: Vec<FrozenFamily> = plan
             .families
             .iter()
-            .map(|&family| {
+            .filter_map(|&family| {
+                // A family the clean run couldn't generate has no witnesses to replay; its
+                // `family` record in measure says why.
                 let path = family_path(&plan.witnesses, family);
-                let text = std::fs::read_to_string(&path)
-                    .unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
-                serde_json::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+                let text = std::fs::read_to_string(&path).ok()?;
+                Some(
+                    serde_json::from_str(&text)
+                        .unwrap_or_else(|e| panic!("{}: {e}", path.display())),
+                )
             })
             .collect();
         let locked = std::sync::Mutex::new(sink);

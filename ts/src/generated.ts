@@ -47,11 +47,36 @@ export type Action =
   | { readonly action: "State::phase2a"; readonly args: readonly [number, Spock_Value] }
   | { readonly action: "State::phase2b"; readonly args: readonly [Spock_Acceptor, Spock_Phase2a] };
 
+/** What a driver did with a step. */
+export type Applied =
+  /** The system took the step, and its effects show in `observe()` now. */
+  | { readonly kind: "took" }
+  /** The system refused the step and changed nothing. The reason is for people only. */
+  | { readonly kind: "refused"; readonly reason: string }
+  /** The driver can't give this step to the system: the run is skipped and counted. */
+  | { readonly kind: "unsupported"; readonly reason: string };
+
+export const Applied = {
+  took: { kind: "took" } as Applied,
+  refused: (reason: string): Applied => ({ kind: "refused", reason }),
+  unsupported: (reason: string): Applied => ({ kind: "unsupported", reason }),
+} as const;
+
+/**
+ * The driver itself failed: a bug in the test or its setup, never a verdict on the system.
+ * Any rejection of a driver's promise aborts the run; this class names the usual one.
+ */
+export class DriverError extends Error {
+  override name = "DriverError";
+}
+
 /**
  * Build a fresh system in an initial state, take each step of `next`, and read the
- * state back through the implementation's own API, never from the model. A step that
- * rejects is one the system refused. Adding an action to the model breaks the build
- * until it's here.
+ * state back through the implementation's own API, never from the model. A step resolves
+ * once it is done: `took` means its effects show in `observe()` already, so a driver for an
+ * asynchronous system waits before resolving. A refusal by the system resolves
+ * `Applied.refused(reason)`; a rejection is the driver's failure and aborts the run.
+ * Adding an action to the model breaks the build until it's here.
  */
 export interface Driver {
   /**
@@ -60,24 +85,21 @@ export interface Driver {
    */
   init(state: State): Promise<void>;
   /** Take a step of `State::phase1a`. */
-  phase1a(b: number): Promise<void>;
+  phase1a(b: number): Promise<Applied>;
   /** Take a step of `State::phase1b`. */
-  phase1b(a: Spock_Acceptor, b: number): Promise<void>;
+  phase1b(a: Spock_Acceptor, b: number): Promise<Applied>;
   /** Take a step of `State::phase2a`. */
-  phase2a(b: number, v: Spock_Value): Promise<void>;
+  phase2a(b: number, v: Spock_Value): Promise<Applied>;
   /** Take a step of `State::phase2b`. */
-  phase2b(a: Spock_Acceptor, m: Spock_Phase2a): Promise<void>;
-  /**
-   * The implementation's state now. A field left out is unknown to the trace checker. If
-   * the system applies steps asynchronously, wait here until the last step shows.
-   */
+  phase2b(a: Spock_Acceptor, m: Spock_Phase2a): Promise<Applied>;
+  /** The implementation's state now. A field left out is unknown to the trace checker. */
   observe(): Promise<StateObservation>;
   /** Tear the system down after a run (servers, timers), if it holds any. */
   close?(): Promise<void>;
 }
 
 /** Take `step`'s step on `driver`. */
-export function dispatch(driver: Driver, step: Action): Promise<void> {
+export function dispatch(driver: Driver, step: Action): Promise<Applied> {
   switch (step.action) {
     case "State::phase1a":
       return driver.phase1a(...step.args);
@@ -87,10 +109,11 @@ export function dispatch(driver: Driver, step: Action): Promise<void> {
       return driver.phase2a(...step.args);
     case "State::phase2b":
       return driver.phase2b(...step.args);
-    default: {
-      const other: never = step;
-      return Promise.reject(new Error(`no step action is named ${(other as { action: string }).action}`));
-    }
+    default:
+      // Only a value cast to Action gets here: the generator emits a case per action.
+      return Promise.reject(
+        new DriverError(`no step action is named ${(step as { action: string }).action}`),
+      );
   }
 }
 
@@ -133,10 +156,10 @@ export const Action = {
   /** The action a trace line or a pinned step names, by its full or short name. */
   fromStep(action: string, args: readonly unknown[] | null = []): Action {
     const step = Object.prototype.hasOwnProperty.call(STEPS, action) ? STEPS[action] : undefined;
-    if (step === undefined) throw new Error(`no step action is named ${action}`);
+    if (step === undefined) throw new DriverError(`no step action is named ${action}`);
     const given = args ?? [];
     if (given.length !== step[1]) {
-      throw new Error(`${action} takes ${step[1]} arguments, not ${given.length}`);
+      throw new DriverError(`${action} takes ${step[1]} arguments, not ${given.length}`);
     }
     return { action: step[0], args: given } as unknown as Action;
   },

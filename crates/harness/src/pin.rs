@@ -387,7 +387,7 @@ pub fn replay<T: Target>(
         probe: case.probe.then(|| case.trigger.clone()),
     };
     let mut seen = Default::default();
-    crate::replay(spec, model, make(), &witness, &[], strict, &mut seen)
+    Ok(crate::replay(spec, model, make(), &witness, &[], strict, &mut seen)?)
 }
 
 /// Replays each pin under `root`, its case and its passing input, in the model and strictness
@@ -406,7 +406,7 @@ pub fn check<T: Target>(
         let model = pin.read["found"]["model"].as_str().unwrap_or(model);
         let strict = pin.read["found"]["strict"].as_bool().unwrap_or(true);
         // The inputs must still be a behavior of the model (the trigger only if a step).
-        let init = make().observe();
+        let init = make().observe()?;
         let outcome = (|| {
             if let Some(i) = crate::shrink::valid(spec, model, &init, &pin.case.steps())? {
                 return Err(format!("the model no longer takes input {i}"));

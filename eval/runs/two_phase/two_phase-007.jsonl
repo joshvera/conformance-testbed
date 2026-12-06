@@ -1,0 +1,59 @@
+{"family":"guards","group":"guards","id":"State::tm_rcv_prepared#1.2","kind":"witness","length":0,"result":{"outcome":"pass"},"seconds":0.234205083}
+{"family":"guards","group":"guards","id":"State::rm_rcv_commit#1","kind":"witness","length":0,"result":{"outcome":"pass"},"seconds":0.30708275}
+{"family":"guards","group":"guards","id":"State::tm_commit#1.2","kind":"witness","length":0,"result":{"outcome":"pass"},"seconds":0.352971583}
+{"family":"guards","group":"guards","id":"State::rm_rcv_abort#1","kind":"witness","length":0,"result":{"outcome":"pass"},"seconds":0.376071834}
+{"family":"actions","group":"actions","id":"State::tm_abort","kind":"witness","length":1,"result":{"at":1,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seconds":0.441234458}
+{"family":"actions","group":"actions","id":"State::rm_rcv_abort","kind":"witness","length":2,"result":{"at":1,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seconds":0.455232625}
+{"family":"guards","group":"guards","id":"State::tm_abort#1","kind":"witness","length":1,"result":{"at":1,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seconds":0.622927625}
+{"family":"guards","group":"guards","id":"State::tm_rcv_prepared#1.1","kind":"witness","length":2,"result":{"at":1,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seconds":0.628182208}
+{"family":"guards","group":"guards","id":"State::rm_choose_to_abort#1","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.658963916}
+{"family":"actions","group":"actions","id":"State::rm_choose_to_abort","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.730449792}
+{"family":"guards","group":"guards","id":"State::rm_prepare#1","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.799902125}
+{"family":"actions","group":"actions","id":"State::rm_prepare","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.826811125}
+{"family":"writes","group":"writes:keep-old","id":"State::tm_rcv_prepared!1","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.8148505}
+{"family":"actions","group":"actions","id":"State::tm_rcv_prepared","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":1.074124}
+{"family":"writes","group":"writes:keep-old","id":"State::tm_abort!1","kind":"witness","length":1,"result":{"at":1,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seconds":0.451050125}
+{"family":"writes","group":"writes:drop-set-op","id":"State::tm_rcv_prepared!3","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.840861166}
+{"family":"writes","group":"writes:drop-set-op","id":"State::rm_prepare!5","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.01137025}
+{"family":"writes","group":"writes:keep-old","id":"State::tm_abort!3","kind":"witness","length":1,"result":{"at":1,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seconds":0.45231375}
+{"family":"writes","group":"writes:drop-set-op","id":"State::tm_abort!5","kind":"witness","length":1,"result":{"at":1,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seconds":0.435242208}
+{"family":"writes","group":"writes:keep-old-when-set","id":"State::tm_abort!4","kind":"witness","length":2,"result":{"at":2,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seconds":0.682487917}
+{"family":"writes","group":"writes:keep-old-when-set","id":"State::tm_rcv_prepared!2","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":1.272364458}
+{"family":"writes","group":"writes:keep-old-when-set","id":"State::rm_prepare!4","kind":"witness","length":2,"result":{"at":1,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seconds":0.426642959}
+{"family":"writes","group":"writes:read-init","id":"State::rm_prepare!6","kind":"witness","length":2,"result":{"at":1,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seconds":0.421169333}
+{"family":"writes","group":"writes:read-init","id":"State::tm_abort!6","kind":"witness","length":2,"result":{"at":2,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seconds":0.660000291}
+{"family":"writes","group":"writes:read-init","id":"State::tm_rcv_prepared!4","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":1.388941625}
+{"family":"writes","group":"writes:keep-old-when-set","id":"State::rm_rcv_abort!2","kind":"witness","length":3,"result":{"at":1,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seconds":0.412322917}
+{"family":"actions","group":"actions","id":"State::rm_rcv_commit","kind":"witness","length":8,"result":{"at":7,"outcome":"fail","signature":"Diverged State::rm_rcv_commit whys={\"differs\"} fields={\"rm_state\"}"},"seconds":1.9190061250000001}
+{"family":"guards","group":"guards","id":"State::tm_commit#1.1","kind":"witness","length":7,"result":{"at":7,"outcome":"fail","signature":"Diverged State::rm_rcv_commit whys={\"differs\"} fields={\"rm_state\"}"},"seconds":2.079463208}
+{"family":"actions","group":"actions","id":"State::tm_commit","kind":"witness","length":7,"result":{"at":7,"outcome":"fail","signature":"Diverged State::rm_rcv_commit whys={\"differs\"} fields={\"rm_state\"}"},"seconds":2.112983667}
+{"family":"writes","group":"writes:keep-old","id":"State::tm_commit!3","kind":"witness","length":7,"result":{"at":7,"outcome":"fail","signature":"Diverged State::rm_rcv_commit whys={\"differs\"} fields={\"rm_state\"}"},"seconds":1.783033959}
+{"family":"writes","group":"writes:keep-old","id":"State::tm_commit!1","kind":"witness","length":7,"result":{"at":7,"outcome":"fail","signature":"Diverged State::rm_rcv_commit whys={\"differs\"} fields={\"rm_state\"}"},"seconds":1.823681917}
+{"family":"writes","group":"writes:drop-set-op","id":"State::tm_commit!5","kind":"witness","length":7,"result":{"at":7,"outcome":"fail","signature":"Diverged State::rm_rcv_commit whys={\"differs\"} fields={\"rm_state\"}"},"seconds":1.730984459}
+{"family":"writes","group":"writes:read-init","id":"State::tm_commit!6","kind":"witness","length":7,"result":{"at":7,"outcome":"fail","signature":"Diverged State::rm_rcv_commit whys={\"differs\"} fields={\"rm_state\"}"},"seconds":1.700154209}
+{"family":"writes","group":"writes:keep-old-when-set","id":"State::tm_commit!4","kind":"witness","length":7,"result":{"at":7,"outcome":"fail","signature":"Diverged State::rm_rcv_commit whys={\"differs\"} fields={\"rm_state\"}"},"seconds":1.745864458}
+{"family":"writes","group":"writes:keep-old-when-set","id":"State::rm_rcv_commit!2","kind":"witness","length":8,"result":{"at":7,"outcome":"fail","signature":"Diverged State::rm_rcv_commit whys={\"differs\"} fields={\"rm_state\"}"},"seconds":1.456007917}
+{"index":0,"kind":"walk","result":{"at":1,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seconds":0.304552375,"seed":4,"walk_seed":4000000}
+{"index":0,"kind":"plain_walk","result":{"at":1,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seed":4,"walk_seed":4000000}
+{"index":0,"kind":"walk","result":{"at":2,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seconds":0.471337666,"seed":2,"walk_seed":2000000}
+{"index":0,"kind":"plain_walk","result":{"at":2,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seed":2,"walk_seed":2000000}
+{"index":0,"kind":"walk","result":{"at":3,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seconds":0.629586125,"seed":7,"walk_seed":7000000}
+{"index":0,"kind":"plain_walk","result":{"at":4,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seed":7,"walk_seed":7000000}
+{"index":0,"kind":"walk","result":{"at":4,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seconds":0.792228083,"seed":1,"walk_seed":1000000}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.812965833,"seed":8,"walk_seed":8000000}
+{"index":0,"kind":"plain_walk","result":{"at":5,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seed":1,"walk_seed":1000000}
+{"index":0,"kind":"walk","result":{"at":5,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seconds":0.948822875,"seed":0,"walk_seed":0}
+{"index":0,"kind":"walk","result":{"at":5,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seconds":0.979002209,"seed":5,"walk_seed":5000000}
+{"index":0,"kind":"plain_walk","result":{"at":5,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seed":0,"walk_seed":0}
+{"index":0,"kind":"walk","result":{"at":5,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seconds":0.993458583,"seed":6,"walk_seed":6000000}
+{"index":0,"kind":"walk","result":{"at":5,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seconds":0.996462875,"seed":9,"walk_seed":9000000}
+{"index":0,"kind":"plain_walk","result":{"at":5,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seed":5,"walk_seed":5000000}
+{"index":0,"kind":"plain_walk","result":{"at":5,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seed":6,"walk_seed":6000000}
+{"index":0,"kind":"plain_walk","result":{"at":5,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seed":9,"walk_seed":9000000}
+{"index":0,"kind":"walk","result":{"at":6,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seconds":1.26737975,"seed":3,"walk_seed":3000000}
+{"index":0,"kind":"plain_walk","result":{"at":6,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seed":3,"walk_seed":3000000}
+{"index":1,"kind":"walk","result":{"at":6,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seconds":1.363579042,"seed":8,"walk_seed":8000001}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":8,"walk_seed":8000000}
+{"index":1,"kind":"plain_walk","result":{"at":6,"outcome":"fail","signature":"Diverged State::rm_rcv_abort whys={\"differs\"} fields={\"rm_state\"}"},"seed":8,"walk_seed":8000001}
+{"kind":"done","walk_limit":13}
+{"detail":{"seconds":5.54825325},"id":"two_phase-007","kind":"end","status":"finished"}
