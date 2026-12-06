@@ -25,7 +25,7 @@ type Step = { action?: string | null; args?: readonly unknown[] | null; state?: 
 const inputs = (trace: readonly Step[]): Action[] =>
   trace.flatMap((s) => (s.action ? [Action.fromStep(s.action, s.args ?? [])] : []));
 
-function check(cover: "actions" | "requires"): { coverage: Record<string, unknown> } {
+function check(cover: "actions" | "guards"): { coverage: Record<string, unknown> } {
   const out = execFileSync(
     spock(),
     ["check", "--cover", cover, "--json", "--model", MODEL, SPEC],
@@ -43,20 +43,21 @@ export function cover(): { init: State; witnesses: Witness[] } {
   };
 }
 
-/** `spock check --cover requires`: per guard, a behavior to where it alone is false, and the
+/** `spock check --cover guards`: per guard, a behavior to where it alone is false, and the
  * input it then disables. */
 export function guards(): Witness[] {
-  const goals = check("requires").coverage["requires"] as {
+  const goals = check("guards").coverage["guards"] as {
     action: string;
     require: number;
-    unreachable?: boolean;
+    part?: number | null;
+    outcome: string;
     trace?: Step[];
     probe?: Step;
   }[];
   return goals
-    .filter((g) => g.unreachable !== true)
+    .filter((g) => g.outcome === "reached")
     .map((g) => ({
-      name: `${g.action}#${g.require}`,
+      name: `${g.action}#${g.require}${g.part == null ? "" : `.${g.part}`}`,
       inputs: inputs(g.trace ?? []),
       probe: g.probe?.action ? Action.fromStep(g.probe.action, g.probe.args ?? []) : undefined,
     }));
