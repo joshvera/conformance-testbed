@@ -1,4 +1,44 @@
-# Evidence program, run 3a: the pre-registered rule
+# Evidence program: the pre-registered rule (3a, amended for 3b)
+
+**Run 3b amendment (v3), committed before any 3b run.** Run 3a ended with an empty shortlist
+(eval/3a/report.md). 3b reruns the rule below, unchanged except for these points, on the
+Phase 2 engine:
+
+1. **Engine.** spock at joshvera/spock `test-generation`
+   `f1a3448749788875b7e7c477cd58e43aaafb2b36`. Family witnesses come from `spock check
+   --cover FAMILY --cases DIR`: each reached goal of that family is one witness (its case's
+   inputs expected taken, and a last input expected refused as its probe), named
+   `ACTION#GOAL_ID`. Writes are grouped by the wrong version each goal names
+   (`describes.with` in the manifest, such as `writes:old value kept`); that is the
+   operator. Witnesses and clean timings are frozen anew in `eval/witnesses/` and
+   `eval/measure/`; 3a's are kept under `eval/3a/`.
+2. **Targets.** Multi-Paxos (73 compiling mutants, `small` model for cover and walks) and Raft
+   (raft-vote-testbed, 68, model `three`) move from the confirmation tier into the pool, in
+   the large tier. This answers 3a's caveat that every target was small. raft-rs (the
+   thread "Test generation against validation on raft-rs", which freezes its own mutant set
+   of `src/raft.rs` before running) joins the pool as one more large target if its full run,
+   through this harness, is in `eval/runs/` when the report is generated. The report says
+   whether it was included. The pool threshold (at least 200 compiling mutants over at least
+   8 targets) is unchanged.
+3. **What 3b decides.** The same thresholds decide. A family or write operator that is
+   shortlisted stays on trunk. One that is not is proposed for a cut (moved to `exp/`), and
+   Josh rules on it. Nothing moves before he does.
+4. **Clean timing on the big targets.** Multi-Paxos and Raft walk their 10 seeds at once in
+   `measure` (`--threads 10`), one thread per seed on a machine with at least 10 idle cores,
+   so each walk's time is still its own. Every other target, and every family's generation
+   and replay, is timed on one thread as before.
+5. **Budget made visible.** The report gives each family's `T_f` per target (generation and
+   replay seconds) and the extra default walks per seed that it buys.
+
+Disclosure for v3: this amendment was written after all of 3a's results were known. The
+added targets and the case-file engine were chosen by the plan owner, not from kill data. No
+Multi-Paxos or Raft mutant had run under this harness. Before this file was committed, the
+harness was smoke-measured on the clean Paxos and Multi-Paxos implementations with spock
+f1a3448 (no mutants).
+
+---
+
+# Run 3a rule (v2), as committed before 3a
 
 This file is committed with the frozen mutant sets (`eval/mutants/`) and before any run of
 the full eval. Nothing in it changes after a run's results are seen. Run 3a may only
