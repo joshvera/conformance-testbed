@@ -8,6 +8,8 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+pub mod shrink;
+
 use serde::Serialize;
 use serde_json::Value;
 
@@ -341,11 +343,29 @@ pub trait Target: Clone {
 pub fn replay<T: Target>(
     spec: &Path,
     model: &str,
+    target: T,
+    witness: &Witness,
+    probes: &[Input],
+    strict: bool,
+    seen: &mut std::collections::HashSet<String>,
+) -> Result<Verdict, String> {
+    replay_probing(spec, model, target, witness, probes, strict, seen, &|_| {
+        true
+    })
+}
+
+/// [`replay`], trying `probes` only in the states after `probe_at(k)` steps for which it's
+/// true (the witness's own probe is always tried at the end).
+#[allow(clippy::too_many_arguments)]
+pub fn replay_probing<T: Target>(
+    spec: &Path,
+    model: &str,
     mut target: T,
     witness: &Witness,
     probes: &[Input],
     strict: bool,
     seen: &mut std::collections::HashSet<String>,
+    probe_at: &dyn Fn(usize) -> bool,
 ) -> Result<Verdict, String> {
     let mut run = Run::new(&target.observe());
     let fail = |kind, at, trigger: &Input, probe, whys, fields, detail| {
@@ -457,7 +477,8 @@ pub fn replay<T: Target>(
         }
         Ok(None)
     };
-    if let Some(fail) = probe(&target, &run, probes)? {
+    let some = |k: usize| if probe_at(k) { probes } else { &[][..] };
+    if let Some(fail) = probe(&target, &run, some(0))? {
         return Ok(fail);
     }
     for (i, input) in witness.inputs.iter().enumerate() {
@@ -475,7 +496,7 @@ pub fn replay<T: Target>(
             .map(Option::unwrap);
         }
         run.step(input, &target.observe());
-        if let Some(fail) = probe(&target, &run, probes)? {
+        if let Some(fail) = probe(&target, &run, some(i + 1))? {
             return Ok(fail);
         }
     }
@@ -538,6 +559,13 @@ fn top_field(path: &str) -> String {
     path.split(['.', '[']).next().unwrap_or(path).to_string()
 }
 
+static TRACE_CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// How many times this process has run `spock trace`.
+pub fn trace_calls() -> usize {
+    TRACE_CALLS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// Runs `spock trace --require-all-fields` on `run`.
 pub fn check(spec: &Path, model: &str, run: &Run) -> Result<Verdict, String> {
     let inputs: Vec<Input> = run.inputs();
@@ -547,6 +575,7 @@ pub fn check(spec: &Path, model: &str, run: &Run) -> Result<Verdict, String> {
 /// Runs `spock trace --require-all-fields --json` on `run` and reads its outcome. A coverage
 /// gate that fails, or an error, is an `Err`: neither says the implementation is wrong.
 pub fn trace(spec: &Path, model: &str, run: &Run) -> Result<Traced, String> {
+    TRACE_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let mut child = Command::new(spock())
         .args(["trace", "--require-all-fields", "--json", "--model", model])
         .arg(spec)

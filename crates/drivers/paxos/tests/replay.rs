@@ -172,3 +172,19 @@ fn generated_code_is_current() {
         "regenerate src/generated.rs"
     );
 }
+
+/// Random walks of `three_ballots` (`spock walk`), each replayed strictly; the first failing
+/// walks are shrunk. Run by `cargo xtask shrink`, configured by `SHRINK_*` (see
+/// `harness::shrink::Plan::from_env`); also a plain check that walks conform.
+#[test]
+#[ignore = "slow: cargo xtask shrink runs it"]
+fn shrink_walks() {
+    const WALK_MODEL: &str = "three_ballots";
+    let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
+    let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
+    let make = || Impl(Paxos::init(&init).expect("start the implementation"));
+    let plan = harness::shrink::Plan::from_env();
+    let records =
+        harness::shrink::walks(&spec(), WALK_MODEL, &make, &probes(), &plan).expect("spock");
+    harness::shrink::emit(&records);
+}

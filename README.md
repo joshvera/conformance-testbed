@@ -77,11 +77,67 @@ follower refusing slot 2's commit notice). Missed by every tier: `peak-lowest-vo
 `lead-known-ballot`, which the driver makes unobservable (a known ballot always has a
 prepare, so the driver refuses it as taken).
 
+## Shrinking failing walks
+
+`spock walk` (fork branch `shrink`) prints a seeded random walk through a model. The walk
+tier replays walks against the implementation, with every input probed strictly every few
+states, and `harness::shrink` cuts a failing walk down to a short input that shows the same
+bug and is still a behavior of the model. Each candidate is first replayed in the model alone
+(an inputs-only `spock trace`); only a candidate the model takes goes to the implementation,
+and it is kept only if the failure has the same signature: kind, trigger action, miss kinds
+and the top-level fields that differ. Values and line numbers aren't compared.
+
+    SPOCK_BIN=../spock/target/release/spock cargo xtask shrink [paxos|multipaxos [MUTANT...]]
+
+`SHRINK_SEEDS=1..11`, `SHRINK_MAX=5` (failing walks shrunk per mutant),
+`SHRINK_PROBE_EVERY=3` and `SHRINK_VARIANTS=truncate,delete,ddmin,repair` configure it; records
+go to `target/shrink/PROTOCOL/MUTANT.jsonl`, each with the shrunk case as a pinned case and,
+when the last pass met one, a passing input one deletion away.
+
+Paxos, walks of `three_ballots` (10 seeds, probes every 3rd state), up to 5 failing walks shrunk
+per mutant. Medians; "reference" is the shortest generated witness that catches the mutant
+(guard witness plus its probe):
+
+| mutant | walks failing | walk | cut at trigger | `delete` | reference | candidates | `spock trace` calls | seconds |
+|---|---|---|---|---|---|---|---|---|
+| accept-below-promise | 5 of 10 | 15 | 10 | 7 (7-10) | 7 | 11 | 23 | 0.9 |
+| promise-on-equal | 9 of 10 | 14 | 4 | 3 (3-3) | 3 | 4 | 10 | 0.4 |
+| promise-omits-vote | 4 of 10 | 16.5 | 10 | 7.5 (7-8) | 9 | 13 | 23.5 | 1.1 |
+| ignore-highest-vote | 1 of 10 | 19 | 13 | 9 (9-9) | 9 | 16 | 33 | 1.5 |
+| vote-keeps-old-ballot | 10 of 10 | 14 | 7 | 5 (5-6) | 5 | 8 | 15 | 0.7 |
+| propose-twice | 7 of 10 | 14 | 7 | 5 (5-9) | 5 | 8 | 15 | 0.5 |
+| propose-without-quorum | 6 of 10 | 14 | 4 | 3 (3-9) | 9 | 5 | 11 | 0.4 |
+| refusal-with-effect | 7 of 10 | 14 | 10 | 7 (7-7) | 7 | 13 | 20 | 0.8 |
+| refuse-skipped-ballot | 10 of 10 | 14 | 3 | 2 (2-2) | none (only every-input probes catch it) | 3 | 3 | 0.1 |
+
+On Paxos, every mutant is caught by some walk, and `delete` lands at or below the reference
+length in every case, in about a second and a few dozen `spock trace` calls. Walks cut a probe
+failure early, so `truncate` alone does much of the work; `delete` then removes the inputs the
+bug doesn't need. `ddmin` reaches the same lengths with up to 3× the candidates, and `repair`
+the same lengths with more `spock trace` calls, so neither earns its place on inputs this
+short. The cases are identical on a rerun with the same seeds, and the correct implementation
+fails none of the walks.
+
+Multi-Paxos, walks of `small`:
+
+| mutant | before (every tier) | walks failing | walk | cut at trigger | `delete` | seconds |
+|---|---|---|---|---|---|---|
+| refuse-later-notice | missed | 6 of 6 (strict, probes at the first and last state) | 18 | 17 | 11 (11-12) | 1.8 |
+| forget-voted-slot | caught by every-input probes | 1 of 20 (probes every state, not strict) | 21 | 8 | 8 | 0.8 |
+| peak-lowest-vote | missed | 0 of 20 | | | | |
+| lead-known-ballot | missed (the driver can't observe it) | 0 of 20 | | | | |
+
+`refuse-later-notice`, which no generated tier caught, falls to every walk: the second commit
+notice a follower gets is refused though the model enables it. The 11-input case is a leader
+elected in ballot 2, both slots accepted at s3, and s3's notices for slot 1 and then slot 2; a
+passing input one deletion away comes with it. Strict probes over Multi-Paxos's 144 inputs are
+the cost: about 30 s a walk.
+
 ## Running
 
-Needs a `spock` built from the `test-generation` branch of
+Needs a `spock` built from the `shrink` branch of
 [joshvera/spock](https://github.com/joshvera/spock) (`--cover actions|guards|conditions`,
-`types --lang rust`), on the `PATH` or as `$SPOCK_BIN`. Reports are cached in the system's
+`types --lang rust`, `walk`), on the `PATH` or as `$SPOCK_BIN`. Reports are cached in the system's
 temporary directory by binary, spec and arguments.
 
     SPOCK_BIN=../spock/target/release/spock cargo test

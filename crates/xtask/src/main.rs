@@ -1,3 +1,7 @@
+//! `cargo xtask shrink [paxos|multipaxos] [MUTANT...]`: seeds each bug, walks the model at
+//! random, replays the walks, and shrinks the failing ones with each variant of
+//! `harness::shrink`, writing `target/shrink/PROTOCOL/MUTANT.jsonl` and a table.
+//!
 //! `cargo xtask mutants [paxos|multipaxos]`: seeds each known bug of a protocol into
 //! `crates/consensus`, runs its replay tests, and prints which bugs the model-generated tests
 //! catch. Each file is restored after
@@ -241,7 +245,171 @@ fn replay(package: &str, test: &str) -> (bool, String) {
     (out.status.success(), caught_by.join(", "))
 }
 
+/// Applies mutant `m` until the returned guard drops.
+fn mutate(m: &Mutant) -> Restore {
+    let path = root().join(m.file);
+    let original = std::fs::read_to_string(&path).expect("read the file to mutate");
+    assert_eq!(
+        original.matches(m.from).count(),
+        1,
+        "{}: `{}` must occur once",
+        m.name,
+        m.from
+    );
+    std::fs::write(&path, original.replace(m.from, m.to)).expect("write the mutant");
+    Restore { path, original }
+}
+
+fn median(mut xs: Vec<f64>) -> f64 {
+    if xs.is_empty() {
+        return f64::NAN;
+    }
+    xs.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let n = xs.len();
+    if n % 2 == 1 {
+        xs[n / 2]
+    } else {
+        (xs[n / 2 - 1] + xs[n / 2]) / 2.0
+    }
+}
+
+/// `cargo xtask shrink`: per mutant, the walk tier's verdict and each variant's shrinking.
+fn shrink(protocol: &Protocol, name: &str, only: &[String]) -> ExitCode {
+    let dir = root().join("target/shrink").join(name);
+    std::fs::create_dir_all(&dir).expect("create target/shrink");
+    let run = |out: &Path| {
+        let status = Command::new(env!("CARGO"))
+            .args([
+                "test",
+                "--quiet",
+                "-p",
+                protocol.package,
+                "--test",
+                "replay",
+            ])
+            .args(["--", "--ignored", "--exact", "shrink_walks", "--nocapture"])
+            .env("SHRINK_OUT", out)
+            .current_dir(root())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .expect("run cargo test");
+        assert!(status.success(), "shrink_walks failed to run");
+        let text = std::fs::read_to_string(out).expect("read the records");
+        text.lines()
+            .map(|l| serde_json::from_str(l).expect("a JSON record"))
+            .collect::<Vec<serde_json::Value>>()
+    };
+    let base = run(&dir.join("none.jsonl"));
+    let false_alarms = base
+        .iter()
+        .filter(|r| r["kind"] == "walk" && !r["signature"].is_null())
+        .count();
+    println!(
+        "without mutants: {false_alarms} of {} walks fail\n",
+        base.len()
+    );
+    println!(
+        "| mutant | walks failing | variant | walk | truncated | shrunk (median, min-max) | candidates | trace calls | seconds | other bug rejected | passing neighbour |"
+    );
+    println!("|---|---|---|---|---|---|---|---|---|---|---|");
+    let (mut caught, mut total) = (0, 0);
+    for m in protocol.mutants {
+        if !only.is_empty() && !only.iter().any(|n| n == m.name) {
+            continue;
+        }
+        total += 1;
+        let records = {
+            let _restore = mutate(m);
+            run(&dir.join(format!("{}.jsonl", m.name)))
+        };
+        let walks: Vec<_> = records.iter().filter(|r| r["kind"] == "walk").collect();
+        let failing = walks.iter().filter(|r| !r["signature"].is_null()).count();
+        caught += usize::from(failing > 0);
+        if failing == 0 {
+            println!("| {} | 0 of {} | | | | | | | | | |", m.name, walks.len());
+            continue;
+        }
+        let shrunk: Vec<_> = records.iter().filter(|r| r["kind"] == "shrunk").collect();
+        let mut variants: Vec<String> = vec![];
+        for r in &shrunk {
+            let v = r["variant"].as_str().unwrap_or_default().to_string();
+            if !variants.contains(&v) {
+                variants.push(v);
+            }
+        }
+        for v in variants {
+            let rs: Vec<_> = shrunk
+                .iter()
+                .filter(|r| r["variant"] == v.as_str() && r["error"].is_null())
+                .collect();
+            let errors = shrunk
+                .iter()
+                .filter(|r| r["variant"] == v.as_str() && !r["error"].is_null())
+                .count();
+            let f = |key: &str| median(rs.iter().filter_map(|r| r[key].as_f64()).collect());
+            let s =
+                |key: &str| median(rs.iter().filter_map(|r| r["stats"][key].as_f64()).collect());
+            let lens: Vec<u64> = rs.iter().filter_map(|r| r["length"].as_u64()).collect();
+            let other: u64 = rs
+                .iter()
+                .filter_map(|r| r["stats"]["other_bug"].as_u64())
+                .sum();
+            let pass = rs.iter().filter(|r| !r["pass"].is_null()).count();
+            println!(
+                "| {} | {failing} of {} | {v}{} | {} | {} | {} ({}-{}) | {} | {} | {:.1} | {other} | {pass} of {} |",
+                m.name,
+                walks.len(),
+                if errors > 0 {
+                    format!(" ({errors} errors)")
+                } else {
+                    String::new()
+                },
+                f("walk"),
+                f("truncated"),
+                f("length"),
+                lens.iter().min().unwrap_or(&0),
+                lens.iter().max().unwrap_or(&0),
+                s("candidates"),
+                s("trace_calls"),
+                s("seconds"),
+                rs.len(),
+            );
+        }
+    }
+    println!("\nwalks: {caught} of {total} mutants caught");
+    ExitCode::SUCCESS
+}
+
 fn main() -> ExitCode {
+    if std::env::args().nth(1).as_deref() == Some("shrink") {
+        let (protocol, name) = match std::env::args().nth(2).as_deref() {
+            None | Some("paxos") => (
+                Protocol {
+                    package: "paxos-driver",
+                    mutants: PAXOS_MUTANTS,
+                    tiers: PAXOS_TIERS,
+                },
+                "paxos",
+            ),
+            Some("multipaxos") => (
+                Protocol {
+                    package: "multipaxos-driver",
+                    mutants: MULTIPAXOS_MUTANTS,
+                    tiers: MULTIPAXOS_TIERS,
+                },
+                "multipaxos",
+            ),
+            Some(other) => {
+                eprintln!(
+                    "unknown protocol {other}; usage: cargo xtask shrink [paxos|multipaxos [MUTANT...]]"
+                );
+                return ExitCode::from(2);
+            }
+        };
+        let only: Vec<String> = std::env::args().skip(3).collect();
+        return shrink(&protocol, name, &only);
+    }
     let protocol = match (
         std::env::args().nth(1).as_deref(),
         std::env::args().nth(2).as_deref(),

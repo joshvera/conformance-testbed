@@ -128,3 +128,16 @@ fn generated_code_is_current() {
         "regenerate src/generated.rs"
     );
 }
+
+/// Random walks of `small` (`spock walk`), each replayed strictly; the first failing walks
+/// are shrunk. Run by `cargo xtask shrink`, configured by `SHRINK_*` (see
+/// `harness::shrink::Plan::from_env`).
+#[test]
+#[ignore = "slow: cargo xtask shrink runs it"]
+fn shrink_walks() {
+    let (init, _) = action_witnesses();
+    let make = || Impl(MultiPaxos::init(&init).expect("start the implementation"));
+    let plan = harness::shrink::Plan::from_env();
+    let records = harness::shrink::walks(&spec(), MODEL, &make, &probes(), &plan).expect("spock");
+    harness::shrink::emit(&records);
+}
