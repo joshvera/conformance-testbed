@@ -4,9 +4,11 @@
 #
 # Started by a push that changes eval/raftrs/dispatch.json on a branch:
 #   {"stages": ["arm_a", "measure"] | ["run"], "spock_ref": "<joshvera/spock commit>",
-#    "shards": ["4/8", ...]}   (optional: only these shards of the sharded stages)
-# `run` reads the witnesses and timings `measure` froze, so commit those (eval/measure,
-# eval/witnesses) between the two. Every job uploads what it wrote.
+#    "shards": ["4/8", ...],   (optional: only these shards of the sharded stages)
+#    "measure_run": "<run id>"} (optional: `run` takes the measure artifact of that run)
+# `run` reads the witnesses and timings `measure` froze: commit those (eval/measure,
+# eval/witnesses) or name the run with measure_run. Every job uploads what it wrote and
+# prints it as a base64 tar.gz between =====BEGIN-TGZ===== and =====END-TGZ===== markers.
 name: raft-rs experiment
 
 on:
@@ -17,18 +19,24 @@ on:
 env:
   CARGO_TERM_COLOR: never
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   config:
     runs-on: ubuntu-24.04
     outputs:
       stages: ${{ steps.c.outputs.stages }}
       spock_ref: ${{ steps.c.outputs.spock_ref }}
+      measure_run: ${{ steps.c.outputs.measure_run }}
     steps:
       - uses: actions/checkout@v4
       - id: c
         run: |
           echo "stages=$(jq -c .stages eval/raftrs/dispatch.json)" >> "$GITHUB_OUTPUT"
           echo "spock_ref=$(jq -r .spock_ref eval/raftrs/dispatch.json)" >> "$GITHUB_OUTPUT"
+          echo "measure_run=$(jq -r '.measure_run // ""' eval/raftrs/dispatch.json)" >> "$GITHUB_OUTPUT"
 
   spock:
     needs: config
@@ -98,6 +106,10 @@ jobs:
           path: bin
       - run: chmod +x bin/spock && echo "SPOCK_BIN=$PWD/bin/spock" >> "$GITHUB_ENV"
       - run: cargo xtask eval measure raft-rs
+      # Artifact downloads are blocked where results are read: the log carries them too.
+      - if: always()
+        run: |
+          echo "=====BEGIN-TGZ====="; tar czf - eval/measure/raftrs.jsonl eval/witnesses/raftrs 2>/dev/null | base64 -w0; echo; echo "=====END-TGZ====="
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -126,6 +138,14 @@ jobs:
           name: spock
           path: bin
       - run: chmod +x bin/spock && echo "SPOCK_BIN=$PWD/bin/spock" >> "$GITHUB_ENV"
+      # The clean measure from an earlier run of this workflow (dispatch.json "measure_run").
+      - if: needs.config.outputs.measure_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: measure-raftrs
+          path: eval
+          run-id: ${{ needs.config.outputs.measure_run }}
+          github-token: ${{ github.token }}
       - run: |
           want=$(jq -r '.shards // [] | join(" ")' eval/raftrs/dispatch.json)
           if [ -n "$want" ] && ! echo " $want " | grep -q " ${{ matrix.shard }} "; then
@@ -145,3 +165,7 @@ jobs:
         with:
           name: runs-raftrs-${{ env.SHARD }}
           path: eval/runs/raftrs
+      # Artifact downloads are blocked where results are read: the log carries them too.
+      - if: always()
+        run: |
+          echo "=====BEGIN-TGZ====="; tar czf - eval/runs/raftrs eval/measure/raftrs.jsonl 2>/dev/null | base64 -w0; echo; echo "=====END-TGZ====="
