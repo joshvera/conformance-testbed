@@ -1,0 +1,140 @@
+{
+  "protocol": "paxos",
+  "tool": "cargo xtask mutants (hand-seeded)",
+  "source_commit": "112975be879dfc9f3edac6756abf7af341e54779",
+  "file": "crates/consensus/src/paxos.rs",
+  "mutants": [
+    {
+      "id": "paxos-seeded-accept-below-promise",
+      "name": "accept-below-promise: an acceptor votes in a ballot lower than one it promised",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "if accept.bal < self.max_bal {",
+        "to": "if accept.bal + 1 < self.max_bal {"
+      }
+    },
+    {
+      "id": "paxos-seeded-promise-on-equal",
+      "name": "promise-on-equal: an acceptor promises again in the ballot it already joined (>= instead of >)",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "if bal <= self.max_bal {",
+        "to": "if bal < self.max_bal {"
+      }
+    },
+    {
+      "id": "paxos-seeded-promise-omits-vote",
+      "name": "promise-omits-vote: a 1b message leaves out the acceptor's last vote",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "mbal: self.max_vbal,\n            mval: self.max_val.clone(),",
+        "to": "mbal: NONE,\n            mval: None,"
+      }
+    },
+    {
+      "id": "paxos-seeded-ignore-highest-vote",
+      "name": "ignore-highest-vote: a leader proposes any value even when a quorum member already voted",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "None => true,",
+        "to": "_ => true,"
+      }
+    },
+    {
+      "id": "paxos-seeded-vote-keeps-old-ballot",
+      "name": "vote-keeps-old-ballot: an acceptor's vote doesn't update max_vbal",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "self.max_vbal = accept.bal;",
+        "to": "let _ = accept.bal;"
+      }
+    },
+    {
+      "id": "paxos-seeded-propose-twice",
+      "name": "propose-twice: a ballot's leader proposes a second value in the same ballot",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "if self.proposed.contains(&bal) {",
+        "to": "if false && self.proposed.contains(&bal) {"
+      }
+    },
+    {
+      "id": "paxos-seeded-propose-without-quorum",
+      "name": "propose-without-quorum: a leader proposes once any acceptor of a quorum promised",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "if !q.iter().all(|a|",
+        "to": "if !q.iter().any(|a|"
+      }
+    },
+    {
+      "id": "paxos-seeded-refusal-with-effect",
+      "name": "refusal-with-effect: an acceptor refuses a stale 2a but records its ballot as its last vote",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "if accept.bal < self.max_bal {",
+        "to": "if accept.bal < self.max_bal {\n            self.max_vbal = accept.bal;"
+      }
+    },
+    {
+      "id": "paxos-seeded-refuse-skipped-ballot",
+      "name": "refuse-skipped-ballot: an acceptor refuses a prepare that skips a ballot (a refusal the model forbids)",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "if bal <= self.max_bal {",
+        "to": "if bal <= self.max_bal || bal > self.max_bal + 1 {"
+      }
+    },
+    {
+      "id": "paxos-seeded-vote-skips-promise",
+      "name": "vote-skips-promise: a vote doesn't raise max_bal",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "self.max_bal = accept.bal;",
+        "to": "let _ = accept.bal;"
+      }
+    },
+    {
+      "id": "paxos-seeded-vote-keeps-old-value",
+      "name": "vote-keeps-old-value: a second vote keeps the first vote's value",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "self.max_val = Some(accept.val.clone());",
+        "to": "if self.max_val.is_none() {\n            self.max_val = Some(accept.val.clone());\n        }"
+      }
+    },
+    {
+      "id": "paxos-seeded-lowest-vote-wins",
+      "name": "lowest-vote-wins: a leader takes the vote in the lowest ballot, not the highest",
+      "genre": null,
+      "viable": true,
+      "change": {
+        "kind": "replace",
+        "from": "map(|m| m.mbal).max()",
+        "to": "map(|m| m.mbal).min()"
+      }
+    }
+  ]
+}

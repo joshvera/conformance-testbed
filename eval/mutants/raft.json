@@ -1,0 +1,848 @@
+{
+  "protocol": "raft",
+  "tool": "cargo-mutants 27.1.0",
+  "source_commit": "44cd7d2db6c9e213a354b76dbad6c542bddb454d",
+  "file": "crates/raft/src/lib.rs",
+  "mutants": [
+    {
+      "id": "raft-000",
+      "name": "crates/raft/src/lib.rs:83:9: replace Node<S>::term -> Term with Default::default()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::term -> Term with Default::default()\n@@ -75,17 +75,17 @@\n             vote: None,\n             lead: None,\n             role: Role::Follower,\n             log: vec![],\n         }\n     }\n \n     pub fn term(&self) -> Term {\n-        self.term\n+        Default::default() /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn vote(&self) -> Option<&S> {\n         self.vote.as_ref()\n     }\n \n     pub fn lead(&self) -> Option<&S> {\n         self.lead.as_ref()\n"
+      }
+    },
+    {
+      "id": "raft-001",
+      "name": "crates/raft/src/lib.rs:87:9: replace Node<S>::vote -> Option<&S> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::vote -> Option<&S> with None\n@@ -79,17 +79,17 @@\n         }\n     }\n \n     pub fn term(&self) -> Term {\n         self.term\n     }\n \n     pub fn vote(&self) -> Option<&S> {\n-        self.vote.as_ref()\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn lead(&self) -> Option<&S> {\n         self.lead.as_ref()\n     }\n \n     pub fn role(&self) -> Role {\n         self.role\n"
+      }
+    },
+    {
+      "id": "raft-002",
+      "name": "crates/raft/src/lib.rs:87:9: replace Node<S>::vote -> Option<&S> with Some(Box::leak(Box::new(Default::default())))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::vote -> Option<&S> with Some(Box::leak(Box::new(Default::default())))\n@@ -79,17 +79,17 @@\n         }\n     }\n \n     pub fn term(&self) -> Term {\n         self.term\n     }\n \n     pub fn vote(&self) -> Option<&S> {\n-        self.vote.as_ref()\n+        Some(Box::leak(Box::new(Default::default()))) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn lead(&self) -> Option<&S> {\n         self.lead.as_ref()\n     }\n \n     pub fn role(&self) -> Role {\n         self.role\n"
+      }
+    },
+    {
+      "id": "raft-003",
+      "name": "crates/raft/src/lib.rs:91:9: replace Node<S>::lead -> Option<&S> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::lead -> Option<&S> with None\n@@ -83,17 +83,17 @@\n         self.term\n     }\n \n     pub fn vote(&self) -> Option<&S> {\n         self.vote.as_ref()\n     }\n \n     pub fn lead(&self) -> Option<&S> {\n-        self.lead.as_ref()\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn role(&self) -> Role {\n         self.role\n     }\n \n     pub fn log(&self) -> &[Term] {\n         &self.log\n"
+      }
+    },
+    {
+      "id": "raft-004",
+      "name": "crates/raft/src/lib.rs:91:9: replace Node<S>::lead -> Option<&S> with Some(Box::leak(Box::new(Default::default())))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::lead -> Option<&S> with Some(Box::leak(Box::new(Default::default())))\n@@ -83,17 +83,17 @@\n         self.term\n     }\n \n     pub fn vote(&self) -> Option<&S> {\n         self.vote.as_ref()\n     }\n \n     pub fn lead(&self) -> Option<&S> {\n-        self.lead.as_ref()\n+        Some(Box::leak(Box::new(Default::default()))) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn role(&self) -> Role {\n         self.role\n     }\n \n     pub fn log(&self) -> &[Term] {\n         &self.log\n"
+      }
+    },
+    {
+      "id": "raft-005",
+      "name": "crates/raft/src/lib.rs:95:9: replace Node<S>::role -> Role with Default::default()",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::role -> Role with Default::default()\n@@ -87,17 +87,17 @@\n         self.vote.as_ref()\n     }\n \n     pub fn lead(&self) -> Option<&S> {\n         self.lead.as_ref()\n     }\n \n     pub fn role(&self) -> Role {\n-        self.role\n+        Default::default() /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn log(&self) -> &[Term] {\n         &self.log\n     }\n \n     fn last_term(&self) -> Term {\n         self.log.last().copied().unwrap_or(0)\n"
+      }
+    },
+    {
+      "id": "raft-006",
+      "name": "crates/raft/src/lib.rs:99:9: replace Node<S>::log -> &[Term] with Vec::leak(Vec::new())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::log -> &[Term] with Vec::leak(Vec::new())\n@@ -91,17 +91,17 @@\n         self.lead.as_ref()\n     }\n \n     pub fn role(&self) -> Role {\n         self.role\n     }\n \n     pub fn log(&self) -> &[Term] {\n-        &self.log\n+        Vec::leak(Vec::new()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn last_term(&self) -> Term {\n         self.log.last().copied().unwrap_or(0)\n     }\n \n     fn last_index(&self) -> i64 {\n         self.log.len() as i64\n"
+      }
+    },
+    {
+      "id": "raft-007",
+      "name": "crates/raft/src/lib.rs:99:9: replace Node<S>::log -> &[Term] with Vec::leak(vec![Default::default()])",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::log -> &[Term] with Vec::leak(vec![Default::default()])\n@@ -91,17 +91,17 @@\n         self.lead.as_ref()\n     }\n \n     pub fn role(&self) -> Role {\n         self.role\n     }\n \n     pub fn log(&self) -> &[Term] {\n-        &self.log\n+        Vec::leak(vec![Default::default()]) /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn last_term(&self) -> Term {\n         self.log.last().copied().unwrap_or(0)\n     }\n \n     fn last_index(&self) -> i64 {\n         self.log.len() as i64\n"
+      }
+    },
+    {
+      "id": "raft-008",
+      "name": "crates/raft/src/lib.rs:103:9: replace Node<S>::last_term -> Term with Default::default()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::last_term -> Term with Default::default()\n@@ -95,17 +95,17 @@\n         self.role\n     }\n \n     pub fn log(&self) -> &[Term] {\n         &self.log\n     }\n \n     fn last_term(&self) -> Term {\n-        self.log.last().copied().unwrap_or(0)\n+        Default::default() /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn last_index(&self) -> i64 {\n         self.log.len() as i64\n     }\n \n     /// etcd-raft's `raftLog.isUpToDate`: a candidate's log is at least as up to date as ours.\n     fn is_up_to_date(&self, last_term: Term, last_index: i64) -> bool {\n"
+      }
+    },
+    {
+      "id": "raft-009",
+      "name": "crates/raft/src/lib.rs:107:9: replace Node<S>::last_index -> i64 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::last_index -> i64 with 0\n@@ -99,17 +99,17 @@\n         &self.log\n     }\n \n     fn last_term(&self) -> Term {\n         self.log.last().copied().unwrap_or(0)\n     }\n \n     fn last_index(&self) -> i64 {\n-        self.log.len() as i64\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// etcd-raft's `raftLog.isUpToDate`: a candidate's log is at least as up to date as ours.\n     fn is_up_to_date(&self, last_term: Term, last_index: i64) -> bool {\n         last_term > self.last_term()\n             || (last_term == self.last_term() && last_index >= self.last_index())\n     }\n \n"
+      }
+    },
+    {
+      "id": "raft-010",
+      "name": "crates/raft/src/lib.rs:107:9: replace Node<S>::last_index -> i64 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::last_index -> i64 with 1\n@@ -99,17 +99,17 @@\n         &self.log\n     }\n \n     fn last_term(&self) -> Term {\n         self.log.last().copied().unwrap_or(0)\n     }\n \n     fn last_index(&self) -> i64 {\n-        self.log.len() as i64\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// etcd-raft's `raftLog.isUpToDate`: a candidate's log is at least as up to date as ours.\n     fn is_up_to_date(&self, last_term: Term, last_index: i64) -> bool {\n         last_term > self.last_term()\n             || (last_term == self.last_term() && last_index >= self.last_index())\n     }\n \n"
+      }
+    },
+    {
+      "id": "raft-011",
+      "name": "crates/raft/src/lib.rs:107:9: replace Node<S>::last_index -> i64 with -1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::last_index -> i64 with -1\n@@ -99,17 +99,17 @@\n         &self.log\n     }\n \n     fn last_term(&self) -> Term {\n         self.log.last().copied().unwrap_or(0)\n     }\n \n     fn last_index(&self) -> i64 {\n-        self.log.len() as i64\n+        -1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// etcd-raft's `raftLog.isUpToDate`: a candidate's log is at least as up to date as ours.\n     fn is_up_to_date(&self, last_term: Term, last_index: i64) -> bool {\n         last_term > self.last_term()\n             || (last_term == self.last_term() && last_index >= self.last_index())\n     }\n \n"
+      }
+    },
+    {
+      "id": "raft-012",
+      "name": "crates/raft/src/lib.rs:112:9: replace Node<S>::is_up_to_date -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::is_up_to_date -> bool with true\n@@ -104,18 +104,17 @@\n     }\n \n     fn last_index(&self) -> i64 {\n         self.log.len() as i64\n     }\n \n     /// etcd-raft's `raftLog.isUpToDate`: a candidate's log is at least as up to date as ours.\n     fn is_up_to_date(&self, last_term: Term, last_index: i64) -> bool {\n-        last_term > self.last_term()\n-            || (last_term == self.last_term() && last_index >= self.last_index())\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// An election timeout: campaign in the next term.\n     pub fn campaign(&mut self) -> Result<VoteRequest<S>, Reject> {\n         if self.role == Role::Leader {\n             return Err(Reject::NotCandidate);\n         }\n         self.term += 1;\n"
+      }
+    },
+    {
+      "id": "raft-013",
+      "name": "crates/raft/src/lib.rs:112:9: replace Node<S>::is_up_to_date -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::is_up_to_date -> bool with false\n@@ -104,18 +104,17 @@\n     }\n \n     fn last_index(&self) -> i64 {\n         self.log.len() as i64\n     }\n \n     /// etcd-raft's `raftLog.isUpToDate`: a candidate's log is at least as up to date as ours.\n     fn is_up_to_date(&self, last_term: Term, last_index: i64) -> bool {\n-        last_term > self.last_term()\n-            || (last_term == self.last_term() && last_index >= self.last_index())\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// An election timeout: campaign in the next term.\n     pub fn campaign(&mut self) -> Result<VoteRequest<S>, Reject> {\n         if self.role == Role::Leader {\n             return Err(Reject::NotCandidate);\n         }\n         self.term += 1;\n"
+      }
+    },
+    {
+      "id": "raft-014",
+      "name": "crates/raft/src/lib.rs:113:13: replace || with && in Node<S>::is_up_to_date",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace || with && in Node<S>::is_up_to_date\n@@ -105,17 +105,17 @@\n \n     fn last_index(&self) -> i64 {\n         self.log.len() as i64\n     }\n \n     /// etcd-raft's `raftLog.isUpToDate`: a candidate's log is at least as up to date as ours.\n     fn is_up_to_date(&self, last_term: Term, last_index: i64) -> bool {\n         last_term > self.last_term()\n-            || (last_term == self.last_term() && last_index >= self.last_index())\n+            && /* ~ changed by cargo-mutants ~ */ (last_term == self.last_term() && last_index >= self.last_index())\n     }\n \n     /// An election timeout: campaign in the next term.\n     pub fn campaign(&mut self) -> Result<VoteRequest<S>, Reject> {\n         if self.role == Role::Leader {\n             return Err(Reject::NotCandidate);\n         }\n         self.term += 1;\n"
+      }
+    },
+    {
+      "id": "raft-015",
+      "name": "crates/raft/src/lib.rs:112:19: replace > with == in Node<S>::is_up_to_date",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace > with == in Node<S>::is_up_to_date\n@@ -104,17 +104,17 @@\n     }\n \n     fn last_index(&self) -> i64 {\n         self.log.len() as i64\n     }\n \n     /// etcd-raft's `raftLog.isUpToDate`: a candidate's log is at least as up to date as ours.\n     fn is_up_to_date(&self, last_term: Term, last_index: i64) -> bool {\n-        last_term > self.last_term()\n+        last_term == /* ~ changed by cargo-mutants ~ */ self.last_term()\n             || (last_term == self.last_term() && last_index >= self.last_index())\n     }\n \n     /// An election timeout: campaign in the next term.\n     pub fn campaign(&mut self) -> Result<VoteRequest<S>, Reject> {\n         if self.role == Role::Leader {\n             return Err(Reject::NotCandidate);\n         }\n"
+      }
+    },
+    {
+      "id": "raft-016",
+      "name": "crates/raft/src/lib.rs:112:19: replace > with < in Node<S>::is_up_to_date",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace > with < in Node<S>::is_up_to_date\n@@ -104,17 +104,17 @@\n     }\n \n     fn last_index(&self) -> i64 {\n         self.log.len() as i64\n     }\n \n     /// etcd-raft's `raftLog.isUpToDate`: a candidate's log is at least as up to date as ours.\n     fn is_up_to_date(&self, last_term: Term, last_index: i64) -> bool {\n-        last_term > self.last_term()\n+        last_term < /* ~ changed by cargo-mutants ~ */ self.last_term()\n             || (last_term == self.last_term() && last_index >= self.last_index())\n     }\n \n     /// An election timeout: campaign in the next term.\n     pub fn campaign(&mut self) -> Result<VoteRequest<S>, Reject> {\n         if self.role == Role::Leader {\n             return Err(Reject::NotCandidate);\n         }\n"
+      }
+    },
+    {
+      "id": "raft-017",
+      "name": "crates/raft/src/lib.rs:112:19: replace > with >= in Node<S>::is_up_to_date",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace > with >= in Node<S>::is_up_to_date\n@@ -104,17 +104,17 @@\n     }\n \n     fn last_index(&self) -> i64 {\n         self.log.len() as i64\n     }\n \n     /// etcd-raft's `raftLog.isUpToDate`: a candidate's log is at least as up to date as ours.\n     fn is_up_to_date(&self, last_term: Term, last_index: i64) -> bool {\n-        last_term > self.last_term()\n+        last_term >= /* ~ changed by cargo-mutants ~ */ self.last_term()\n             || (last_term == self.last_term() && last_index >= self.last_index())\n     }\n \n     /// An election timeout: campaign in the next term.\n     pub fn campaign(&mut self) -> Result<VoteRequest<S>, Reject> {\n         if self.role == Role::Leader {\n             return Err(Reject::NotCandidate);\n         }\n"
+      }
+    },
+    {
+      "id": "raft-018",
+      "name": "crates/raft/src/lib.rs:113:47: replace && with || in Node<S>::is_up_to_date",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace && with || in Node<S>::is_up_to_date\n@@ -105,17 +105,17 @@\n \n     fn last_index(&self) -> i64 {\n         self.log.len() as i64\n     }\n \n     /// etcd-raft's `raftLog.isUpToDate`: a candidate's log is at least as up to date as ours.\n     fn is_up_to_date(&self, last_term: Term, last_index: i64) -> bool {\n         last_term > self.last_term()\n-            || (last_term == self.last_term() && last_index >= self.last_index())\n+            || (last_term == self.last_term() || /* ~ changed by cargo-mutants ~ */ last_index >= self.last_index())\n     }\n \n     /// An election timeout: campaign in the next term.\n     pub fn campaign(&mut self) -> Result<VoteRequest<S>, Reject> {\n         if self.role == Role::Leader {\n             return Err(Reject::NotCandidate);\n         }\n         self.term += 1;\n"
+      }
+    },
+    {
+      "id": "raft-019",
+      "name": "crates/raft/src/lib.rs:113:27: replace == with != in Node<S>::is_up_to_date",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace == with != in Node<S>::is_up_to_date\n@@ -105,17 +105,17 @@\n \n     fn last_index(&self) -> i64 {\n         self.log.len() as i64\n     }\n \n     /// etcd-raft's `raftLog.isUpToDate`: a candidate's log is at least as up to date as ours.\n     fn is_up_to_date(&self, last_term: Term, last_index: i64) -> bool {\n         last_term > self.last_term()\n-            || (last_term == self.last_term() && last_index >= self.last_index())\n+            || (last_term != /* ~ changed by cargo-mutants ~ */ self.last_term() && last_index >= self.last_index())\n     }\n \n     /// An election timeout: campaign in the next term.\n     pub fn campaign(&mut self) -> Result<VoteRequest<S>, Reject> {\n         if self.role == Role::Leader {\n             return Err(Reject::NotCandidate);\n         }\n         self.term += 1;\n"
+      }
+    },
+    {
+      "id": "raft-020",
+      "name": "crates/raft/src/lib.rs:113:61: replace >= with < in Node<S>::is_up_to_date",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace >= with < in Node<S>::is_up_to_date\n@@ -105,17 +105,17 @@\n \n     fn last_index(&self) -> i64 {\n         self.log.len() as i64\n     }\n \n     /// etcd-raft's `raftLog.isUpToDate`: a candidate's log is at least as up to date as ours.\n     fn is_up_to_date(&self, last_term: Term, last_index: i64) -> bool {\n         last_term > self.last_term()\n-            || (last_term == self.last_term() && last_index >= self.last_index())\n+            || (last_term == self.last_term() && last_index < /* ~ changed by cargo-mutants ~ */ self.last_index())\n     }\n \n     /// An election timeout: campaign in the next term.\n     pub fn campaign(&mut self) -> Result<VoteRequest<S>, Reject> {\n         if self.role == Role::Leader {\n             return Err(Reject::NotCandidate);\n         }\n         self.term += 1;\n"
+      }
+    },
+    {
+      "id": "raft-021",
+      "name": "crates/raft/src/lib.rs:118:9: replace Node<S>::campaign -> Result<VoteRequest<S>, Reject> with Ok(VoteRequest::new())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::campaign -> Result<VoteRequest<S>, Reject> with Ok(VoteRequest::new())\n@@ -110,29 +110,17 @@\n     /// etcd-raft's `raftLog.isUpToDate`: a candidate's log is at least as up to date as ours.\n     fn is_up_to_date(&self, last_term: Term, last_index: i64) -> bool {\n         last_term > self.last_term()\n             || (last_term == self.last_term() && last_index >= self.last_index())\n     }\n \n     /// An election timeout: campaign in the next term.\n     pub fn campaign(&mut self) -> Result<VoteRequest<S>, Reject> {\n-        if self.role == Role::Leader {\n-            return Err(Reject::NotCandidate);\n-        }\n-        self.term += 1;\n-        self.role = Role::Candidate;\n-        self.vote = Some(self.id.clone());\n-        self.lead = None;\n-        Ok(VoteRequest {\n-            from: self.id.clone(),\n-            term: self.term,\n-            last_term: self.last_term(),\n-            last_index: self.last_index(),\n-        })\n+        Ok(VoteRequest::new()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A message from a later term: become a follower in it, with no vote and no leader.\n     pub fn observe_term(&mut self, term: Term) -> Result<(), Reject> {\n         if term <= self.term {\n             return Err(Reject::StaleTerm);\n         }\n         self.term = term;\n"
+      }
+    },
+    {
+      "id": "raft-022",
+      "name": "crates/raft/src/lib.rs:118:9: replace Node<S>::campaign -> Result<VoteRequest<S>, Reject> with Ok(VoteRequest::from_iter([Default::default()]))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::campaign -> Result<VoteRequest<S>, Reject> with Ok(VoteRequest::from_iter([Default::default()]))\n@@ -110,29 +110,17 @@\n     /// etcd-raft's `raftLog.isUpToDate`: a candidate's log is at least as up to date as ours.\n     fn is_up_to_date(&self, last_term: Term, last_index: i64) -> bool {\n         last_term > self.last_term()\n             || (last_term == self.last_term() && last_index >= self.last_index())\n     }\n \n     /// An election timeout: campaign in the next term.\n     pub fn campaign(&mut self) -> Result<VoteRequest<S>, Reject> {\n-        if self.role == Role::Leader {\n-            return Err(Reject::NotCandidate);\n-        }\n-        self.term += 1;\n-        self.role = Role::Candidate;\n-        self.vote = Some(self.id.clone());\n-        self.lead = None;\n-        Ok(VoteRequest {\n-            from: self.id.clone(),\n-            term: self.term,\n-            last_term: self.last_term(),\n-            last_index: self.last_index(),\n-        })\n+        Ok(VoteRequest::from_iter([Default::default()])) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A message from a later term: become a follower in it, with no vote and no leader.\n     pub fn observe_term(&mut self, term: Term) -> Result<(), Reject> {\n         if term <= self.term {\n             return Err(Reject::StaleTerm);\n         }\n         self.term = term;\n"
+      }
+    },
+    {
+      "id": "raft-023",
+      "name": "crates/raft/src/lib.rs:118:9: replace Node<S>::campaign -> Result<VoteRequest<S>, Reject> with Ok(VoteRequest::new(Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::campaign -> Result<VoteRequest<S>, Reject> with Ok(VoteRequest::new(Default::default()))\n@@ -110,29 +110,17 @@\n     /// etcd-raft's `raftLog.isUpToDate`: a candidate's log is at least as up to date as ours.\n     fn is_up_to_date(&self, last_term: Term, last_index: i64) -> bool {\n         last_term > self.last_term()\n             || (last_term == self.last_term() && last_index >= self.last_index())\n     }\n \n     /// An election timeout: campaign in the next term.\n     pub fn campaign(&mut self) -> Result<VoteRequest<S>, Reject> {\n-        if self.role == Role::Leader {\n-            return Err(Reject::NotCandidate);\n-        }\n-        self.term += 1;\n-        self.role = Role::Candidate;\n-        self.vote = Some(self.id.clone());\n-        self.lead = None;\n-        Ok(VoteRequest {\n-            from: self.id.clone(),\n-            term: self.term,\n-            last_term: self.last_term(),\n-            last_index: self.last_index(),\n-        })\n+        Ok(VoteRequest::new(Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A message from a later term: become a follower in it, with no vote and no leader.\n     pub fn observe_term(&mut self, term: Term) -> Result<(), Reject> {\n         if term <= self.term {\n             return Err(Reject::StaleTerm);\n         }\n         self.term = term;\n"
+      }
+    },
+    {
+      "id": "raft-024",
+      "name": "crates/raft/src/lib.rs:118:9: replace Node<S>::campaign -> Result<VoteRequest<S>, Reject> with Ok(VoteRequest::from(Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::campaign -> Result<VoteRequest<S>, Reject> with Ok(VoteRequest::from(Default::default()))\n@@ -110,29 +110,17 @@\n     /// etcd-raft's `raftLog.isUpToDate`: a candidate's log is at least as up to date as ours.\n     fn is_up_to_date(&self, last_term: Term, last_index: i64) -> bool {\n         last_term > self.last_term()\n             || (last_term == self.last_term() && last_index >= self.last_index())\n     }\n \n     /// An election timeout: campaign in the next term.\n     pub fn campaign(&mut self) -> Result<VoteRequest<S>, Reject> {\n-        if self.role == Role::Leader {\n-            return Err(Reject::NotCandidate);\n-        }\n-        self.term += 1;\n-        self.role = Role::Candidate;\n-        self.vote = Some(self.id.clone());\n-        self.lead = None;\n-        Ok(VoteRequest {\n-            from: self.id.clone(),\n-            term: self.term,\n-            last_term: self.last_term(),\n-            last_index: self.last_index(),\n-        })\n+        Ok(VoteRequest::from(Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A message from a later term: become a follower in it, with no vote and no leader.\n     pub fn observe_term(&mut self, term: Term) -> Result<(), Reject> {\n         if term <= self.term {\n             return Err(Reject::StaleTerm);\n         }\n         self.term = term;\n"
+      }
+    },
+    {
+      "id": "raft-025",
+      "name": "crates/raft/src/lib.rs:118:22: replace == with != in Node<S>::campaign",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace == with != in Node<S>::campaign\n@@ -110,17 +110,17 @@\n     /// etcd-raft's `raftLog.isUpToDate`: a candidate's log is at least as up to date as ours.\n     fn is_up_to_date(&self, last_term: Term, last_index: i64) -> bool {\n         last_term > self.last_term()\n             || (last_term == self.last_term() && last_index >= self.last_index())\n     }\n \n     /// An election timeout: campaign in the next term.\n     pub fn campaign(&mut self) -> Result<VoteRequest<S>, Reject> {\n-        if self.role == Role::Leader {\n+        if self.role != /* ~ changed by cargo-mutants ~ */ Role::Leader {\n             return Err(Reject::NotCandidate);\n         }\n         self.term += 1;\n         self.role = Role::Candidate;\n         self.vote = Some(self.id.clone());\n         self.lead = None;\n         Ok(VoteRequest {\n             from: self.id.clone(),\n"
+      }
+    },
+    {
+      "id": "raft-026",
+      "name": "crates/raft/src/lib.rs:121:19: replace += with -= in Node<S>::campaign",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace += with -= in Node<S>::campaign\n@@ -113,17 +113,17 @@\n             || (last_term == self.last_term() && last_index >= self.last_index())\n     }\n \n     /// An election timeout: campaign in the next term.\n     pub fn campaign(&mut self) -> Result<VoteRequest<S>, Reject> {\n         if self.role == Role::Leader {\n             return Err(Reject::NotCandidate);\n         }\n-        self.term += 1;\n+        self.term -= /* ~ changed by cargo-mutants ~ */ 1;\n         self.role = Role::Candidate;\n         self.vote = Some(self.id.clone());\n         self.lead = None;\n         Ok(VoteRequest {\n             from: self.id.clone(),\n             term: self.term,\n             last_term: self.last_term(),\n             last_index: self.last_index(),\n"
+      }
+    },
+    {
+      "id": "raft-027",
+      "name": "crates/raft/src/lib.rs:121:19: replace += with *= in Node<S>::campaign",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace += with *= in Node<S>::campaign\n@@ -113,17 +113,17 @@\n             || (last_term == self.last_term() && last_index >= self.last_index())\n     }\n \n     /// An election timeout: campaign in the next term.\n     pub fn campaign(&mut self) -> Result<VoteRequest<S>, Reject> {\n         if self.role == Role::Leader {\n             return Err(Reject::NotCandidate);\n         }\n-        self.term += 1;\n+        self.term *= /* ~ changed by cargo-mutants ~ */ 1;\n         self.role = Role::Candidate;\n         self.vote = Some(self.id.clone());\n         self.lead = None;\n         Ok(VoteRequest {\n             from: self.id.clone(),\n             term: self.term,\n             last_term: self.last_term(),\n             last_index: self.last_index(),\n"
+      }
+    },
+    {
+      "id": "raft-028",
+      "name": "crates/raft/src/lib.rs:135:9: replace Node<S>::observe_term -> Result<(), Reject> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::observe_term -> Result<(), Reject> with Ok(())\n@@ -127,24 +127,17 @@\n             term: self.term,\n             last_term: self.last_term(),\n             last_index: self.last_index(),\n         })\n     }\n \n     /// A message from a later term: become a follower in it, with no vote and no leader.\n     pub fn observe_term(&mut self, term: Term) -> Result<(), Reject> {\n-        if term <= self.term {\n-            return Err(Reject::StaleTerm);\n-        }\n-        self.term = term;\n-        self.role = Role::Follower;\n-        self.vote = None;\n-        self.lead = None;\n-        Ok(())\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A RequestVote in this node's term: etcd-raft's `canVote` and `isUpToDate`.\n     pub fn handle_vote_request(&mut self, m: &VoteRequest<S>) -> Result<Vote<S>, Reject> {\n         if m.from == self.id {\n             return Err(Reject::OwnMessage);\n         }\n         if m.term < self.term {\n"
+      }
+    },
+    {
+      "id": "raft-029",
+      "name": "crates/raft/src/lib.rs:135:17: replace <= with > in Node<S>::observe_term",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace <= with > in Node<S>::observe_term\n@@ -127,17 +127,17 @@\n             term: self.term,\n             last_term: self.last_term(),\n             last_index: self.last_index(),\n         })\n     }\n \n     /// A message from a later term: become a follower in it, with no vote and no leader.\n     pub fn observe_term(&mut self, term: Term) -> Result<(), Reject> {\n-        if term <= self.term {\n+        if term > /* ~ changed by cargo-mutants ~ */ self.term {\n             return Err(Reject::StaleTerm);\n         }\n         self.term = term;\n         self.role = Role::Follower;\n         self.vote = None;\n         self.lead = None;\n         Ok(())\n     }\n"
+      }
+    },
+    {
+      "id": "raft-030",
+      "name": "crates/raft/src/lib.rs:147:9: replace Node<S>::handle_vote_request -> Result<Vote<S>, Reject> with Ok(Vote::new())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::handle_vote_request -> Result<Vote<S>, Reject> with Ok(Vote::new())\n@@ -139,39 +139,17 @@\n         self.role = Role::Follower;\n         self.vote = None;\n         self.lead = None;\n         Ok(())\n     }\n \n     /// A RequestVote in this node's term: etcd-raft's `canVote` and `isUpToDate`.\n     pub fn handle_vote_request(&mut self, m: &VoteRequest<S>) -> Result<Vote<S>, Reject> {\n-        if m.from == self.id {\n-            return Err(Reject::OwnMessage);\n-        }\n-        if m.term < self.term {\n-            return Err(Reject::StaleTerm);\n-        }\n-        if m.term > self.term {\n-            return Err(Reject::LaterTerm);\n-        }\n-        let can_vote =\n-            self.vote.as_ref() == Some(&m.from) || (self.vote.is_none() && self.lead.is_none());\n-        if !can_vote {\n-            return Err(Reject::AlreadyVoted);\n-        }\n-        if !self.is_up_to_date(m.last_term, m.last_index) {\n-            return Err(Reject::LogBehind);\n-        }\n-        self.vote = Some(m.from.clone());\n-        Ok(Vote {\n-            from: self.id.clone(),\n-            to: m.from.clone(),\n-            term: self.term,\n-        })\n+        Ok(Vote::new()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Become leader once a quorum (counting this node) voted for it in its term.\n     pub fn tally(\n         &mut self,\n         votes: &BTreeSet<Vote<S>>,\n         quorums: &[BTreeSet<S>],\n     ) -> Result<(), Reject> {\n"
+      }
+    },
+    {
+      "id": "raft-031",
+      "name": "crates/raft/src/lib.rs:147:9: replace Node<S>::handle_vote_request -> Result<Vote<S>, Reject> with Ok(Vote::from_iter([Default::default()]))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::handle_vote_request -> Result<Vote<S>, Reject> with Ok(Vote::from_iter([Default::default()]))\n@@ -139,39 +139,17 @@\n         self.role = Role::Follower;\n         self.vote = None;\n         self.lead = None;\n         Ok(())\n     }\n \n     /// A RequestVote in this node's term: etcd-raft's `canVote` and `isUpToDate`.\n     pub fn handle_vote_request(&mut self, m: &VoteRequest<S>) -> Result<Vote<S>, Reject> {\n-        if m.from == self.id {\n-            return Err(Reject::OwnMessage);\n-        }\n-        if m.term < self.term {\n-            return Err(Reject::StaleTerm);\n-        }\n-        if m.term > self.term {\n-            return Err(Reject::LaterTerm);\n-        }\n-        let can_vote =\n-            self.vote.as_ref() == Some(&m.from) || (self.vote.is_none() && self.lead.is_none());\n-        if !can_vote {\n-            return Err(Reject::AlreadyVoted);\n-        }\n-        if !self.is_up_to_date(m.last_term, m.last_index) {\n-            return Err(Reject::LogBehind);\n-        }\n-        self.vote = Some(m.from.clone());\n-        Ok(Vote {\n-            from: self.id.clone(),\n-            to: m.from.clone(),\n-            term: self.term,\n-        })\n+        Ok(Vote::from_iter([Default::default()])) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Become leader once a quorum (counting this node) voted for it in its term.\n     pub fn tally(\n         &mut self,\n         votes: &BTreeSet<Vote<S>>,\n         quorums: &[BTreeSet<S>],\n     ) -> Result<(), Reject> {\n"
+      }
+    },
+    {
+      "id": "raft-032",
+      "name": "crates/raft/src/lib.rs:147:9: replace Node<S>::handle_vote_request -> Result<Vote<S>, Reject> with Ok(Vote::new(Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::handle_vote_request -> Result<Vote<S>, Reject> with Ok(Vote::new(Default::default()))\n@@ -139,39 +139,17 @@\n         self.role = Role::Follower;\n         self.vote = None;\n         self.lead = None;\n         Ok(())\n     }\n \n     /// A RequestVote in this node's term: etcd-raft's `canVote` and `isUpToDate`.\n     pub fn handle_vote_request(&mut self, m: &VoteRequest<S>) -> Result<Vote<S>, Reject> {\n-        if m.from == self.id {\n-            return Err(Reject::OwnMessage);\n-        }\n-        if m.term < self.term {\n-            return Err(Reject::StaleTerm);\n-        }\n-        if m.term > self.term {\n-            return Err(Reject::LaterTerm);\n-        }\n-        let can_vote =\n-            self.vote.as_ref() == Some(&m.from) || (self.vote.is_none() && self.lead.is_none());\n-        if !can_vote {\n-            return Err(Reject::AlreadyVoted);\n-        }\n-        if !self.is_up_to_date(m.last_term, m.last_index) {\n-            return Err(Reject::LogBehind);\n-        }\n-        self.vote = Some(m.from.clone());\n-        Ok(Vote {\n-            from: self.id.clone(),\n-            to: m.from.clone(),\n-            term: self.term,\n-        })\n+        Ok(Vote::new(Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Become leader once a quorum (counting this node) voted for it in its term.\n     pub fn tally(\n         &mut self,\n         votes: &BTreeSet<Vote<S>>,\n         quorums: &[BTreeSet<S>],\n     ) -> Result<(), Reject> {\n"
+      }
+    },
+    {
+      "id": "raft-033",
+      "name": "crates/raft/src/lib.rs:147:9: replace Node<S>::handle_vote_request -> Result<Vote<S>, Reject> with Ok(Vote::from(Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::handle_vote_request -> Result<Vote<S>, Reject> with Ok(Vote::from(Default::default()))\n@@ -139,39 +139,17 @@\n         self.role = Role::Follower;\n         self.vote = None;\n         self.lead = None;\n         Ok(())\n     }\n \n     /// A RequestVote in this node's term: etcd-raft's `canVote` and `isUpToDate`.\n     pub fn handle_vote_request(&mut self, m: &VoteRequest<S>) -> Result<Vote<S>, Reject> {\n-        if m.from == self.id {\n-            return Err(Reject::OwnMessage);\n-        }\n-        if m.term < self.term {\n-            return Err(Reject::StaleTerm);\n-        }\n-        if m.term > self.term {\n-            return Err(Reject::LaterTerm);\n-        }\n-        let can_vote =\n-            self.vote.as_ref() == Some(&m.from) || (self.vote.is_none() && self.lead.is_none());\n-        if !can_vote {\n-            return Err(Reject::AlreadyVoted);\n-        }\n-        if !self.is_up_to_date(m.last_term, m.last_index) {\n-            return Err(Reject::LogBehind);\n-        }\n-        self.vote = Some(m.from.clone());\n-        Ok(Vote {\n-            from: self.id.clone(),\n-            to: m.from.clone(),\n-            term: self.term,\n-        })\n+        Ok(Vote::from(Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Become leader once a quorum (counting this node) voted for it in its term.\n     pub fn tally(\n         &mut self,\n         votes: &BTreeSet<Vote<S>>,\n         quorums: &[BTreeSet<S>],\n     ) -> Result<(), Reject> {\n"
+      }
+    },
+    {
+      "id": "raft-034",
+      "name": "crates/raft/src/lib.rs:147:19: replace == with != in Node<S>::handle_vote_request",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace == with != in Node<S>::handle_vote_request\n@@ -139,17 +139,17 @@\n         self.role = Role::Follower;\n         self.vote = None;\n         self.lead = None;\n         Ok(())\n     }\n \n     /// A RequestVote in this node's term: etcd-raft's `canVote` and `isUpToDate`.\n     pub fn handle_vote_request(&mut self, m: &VoteRequest<S>) -> Result<Vote<S>, Reject> {\n-        if m.from == self.id {\n+        if m.from != /* ~ changed by cargo-mutants ~ */ self.id {\n             return Err(Reject::OwnMessage);\n         }\n         if m.term < self.term {\n             return Err(Reject::StaleTerm);\n         }\n         if m.term > self.term {\n             return Err(Reject::LaterTerm);\n         }\n"
+      }
+    },
+    {
+      "id": "raft-035",
+      "name": "crates/raft/src/lib.rs:150:19: replace < with == in Node<S>::handle_vote_request",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace < with == in Node<S>::handle_vote_request\n@@ -142,17 +142,17 @@\n         Ok(())\n     }\n \n     /// A RequestVote in this node's term: etcd-raft's `canVote` and `isUpToDate`.\n     pub fn handle_vote_request(&mut self, m: &VoteRequest<S>) -> Result<Vote<S>, Reject> {\n         if m.from == self.id {\n             return Err(Reject::OwnMessage);\n         }\n-        if m.term < self.term {\n+        if m.term == /* ~ changed by cargo-mutants ~ */ self.term {\n             return Err(Reject::StaleTerm);\n         }\n         if m.term > self.term {\n             return Err(Reject::LaterTerm);\n         }\n         let can_vote =\n             self.vote.as_ref() == Some(&m.from) || (self.vote.is_none() && self.lead.is_none());\n         if !can_vote {\n"
+      }
+    },
+    {
+      "id": "raft-036",
+      "name": "crates/raft/src/lib.rs:150:19: replace < with > in Node<S>::handle_vote_request",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace < with > in Node<S>::handle_vote_request\n@@ -142,17 +142,17 @@\n         Ok(())\n     }\n \n     /// A RequestVote in this node's term: etcd-raft's `canVote` and `isUpToDate`.\n     pub fn handle_vote_request(&mut self, m: &VoteRequest<S>) -> Result<Vote<S>, Reject> {\n         if m.from == self.id {\n             return Err(Reject::OwnMessage);\n         }\n-        if m.term < self.term {\n+        if m.term > /* ~ changed by cargo-mutants ~ */ self.term {\n             return Err(Reject::StaleTerm);\n         }\n         if m.term > self.term {\n             return Err(Reject::LaterTerm);\n         }\n         let can_vote =\n             self.vote.as_ref() == Some(&m.from) || (self.vote.is_none() && self.lead.is_none());\n         if !can_vote {\n"
+      }
+    },
+    {
+      "id": "raft-037",
+      "name": "crates/raft/src/lib.rs:150:19: replace < with <= in Node<S>::handle_vote_request",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace < with <= in Node<S>::handle_vote_request\n@@ -142,17 +142,17 @@\n         Ok(())\n     }\n \n     /// A RequestVote in this node's term: etcd-raft's `canVote` and `isUpToDate`.\n     pub fn handle_vote_request(&mut self, m: &VoteRequest<S>) -> Result<Vote<S>, Reject> {\n         if m.from == self.id {\n             return Err(Reject::OwnMessage);\n         }\n-        if m.term < self.term {\n+        if m.term <= /* ~ changed by cargo-mutants ~ */ self.term {\n             return Err(Reject::StaleTerm);\n         }\n         if m.term > self.term {\n             return Err(Reject::LaterTerm);\n         }\n         let can_vote =\n             self.vote.as_ref() == Some(&m.from) || (self.vote.is_none() && self.lead.is_none());\n         if !can_vote {\n"
+      }
+    },
+    {
+      "id": "raft-038",
+      "name": "crates/raft/src/lib.rs:153:19: replace > with == in Node<S>::handle_vote_request",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace > with == in Node<S>::handle_vote_request\n@@ -145,17 +145,17 @@\n     /// A RequestVote in this node's term: etcd-raft's `canVote` and `isUpToDate`.\n     pub fn handle_vote_request(&mut self, m: &VoteRequest<S>) -> Result<Vote<S>, Reject> {\n         if m.from == self.id {\n             return Err(Reject::OwnMessage);\n         }\n         if m.term < self.term {\n             return Err(Reject::StaleTerm);\n         }\n-        if m.term > self.term {\n+        if m.term == /* ~ changed by cargo-mutants ~ */ self.term {\n             return Err(Reject::LaterTerm);\n         }\n         let can_vote =\n             self.vote.as_ref() == Some(&m.from) || (self.vote.is_none() && self.lead.is_none());\n         if !can_vote {\n             return Err(Reject::AlreadyVoted);\n         }\n         if !self.is_up_to_date(m.last_term, m.last_index) {\n"
+      }
+    },
+    {
+      "id": "raft-039",
+      "name": "crates/raft/src/lib.rs:153:19: replace > with < in Node<S>::handle_vote_request",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace > with < in Node<S>::handle_vote_request\n@@ -145,17 +145,17 @@\n     /// A RequestVote in this node's term: etcd-raft's `canVote` and `isUpToDate`.\n     pub fn handle_vote_request(&mut self, m: &VoteRequest<S>) -> Result<Vote<S>, Reject> {\n         if m.from == self.id {\n             return Err(Reject::OwnMessage);\n         }\n         if m.term < self.term {\n             return Err(Reject::StaleTerm);\n         }\n-        if m.term > self.term {\n+        if m.term < /* ~ changed by cargo-mutants ~ */ self.term {\n             return Err(Reject::LaterTerm);\n         }\n         let can_vote =\n             self.vote.as_ref() == Some(&m.from) || (self.vote.is_none() && self.lead.is_none());\n         if !can_vote {\n             return Err(Reject::AlreadyVoted);\n         }\n         if !self.is_up_to_date(m.last_term, m.last_index) {\n"
+      }
+    },
+    {
+      "id": "raft-040",
+      "name": "crates/raft/src/lib.rs:153:19: replace > with >= in Node<S>::handle_vote_request",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace > with >= in Node<S>::handle_vote_request\n@@ -145,17 +145,17 @@\n     /// A RequestVote in this node's term: etcd-raft's `canVote` and `isUpToDate`.\n     pub fn handle_vote_request(&mut self, m: &VoteRequest<S>) -> Result<Vote<S>, Reject> {\n         if m.from == self.id {\n             return Err(Reject::OwnMessage);\n         }\n         if m.term < self.term {\n             return Err(Reject::StaleTerm);\n         }\n-        if m.term > self.term {\n+        if m.term >= /* ~ changed by cargo-mutants ~ */ self.term {\n             return Err(Reject::LaterTerm);\n         }\n         let can_vote =\n             self.vote.as_ref() == Some(&m.from) || (self.vote.is_none() && self.lead.is_none());\n         if !can_vote {\n             return Err(Reject::AlreadyVoted);\n         }\n         if !self.is_up_to_date(m.last_term, m.last_index) {\n"
+      }
+    },
+    {
+      "id": "raft-041",
+      "name": "crates/raft/src/lib.rs:157:49: replace || with && in Node<S>::handle_vote_request",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace || with && in Node<S>::handle_vote_request\n@@ -149,17 +149,17 @@\n         }\n         if m.term < self.term {\n             return Err(Reject::StaleTerm);\n         }\n         if m.term > self.term {\n             return Err(Reject::LaterTerm);\n         }\n         let can_vote =\n-            self.vote.as_ref() == Some(&m.from) || (self.vote.is_none() && self.lead.is_none());\n+            self.vote.as_ref() == Some(&m.from) && /* ~ changed by cargo-mutants ~ */ (self.vote.is_none() && self.lead.is_none());\n         if !can_vote {\n             return Err(Reject::AlreadyVoted);\n         }\n         if !self.is_up_to_date(m.last_term, m.last_index) {\n             return Err(Reject::LogBehind);\n         }\n         self.vote = Some(m.from.clone());\n         Ok(Vote {\n"
+      }
+    },
+    {
+      "id": "raft-042",
+      "name": "crates/raft/src/lib.rs:157:32: replace == with != in Node<S>::handle_vote_request",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace == with != in Node<S>::handle_vote_request\n@@ -149,17 +149,17 @@\n         }\n         if m.term < self.term {\n             return Err(Reject::StaleTerm);\n         }\n         if m.term > self.term {\n             return Err(Reject::LaterTerm);\n         }\n         let can_vote =\n-            self.vote.as_ref() == Some(&m.from) || (self.vote.is_none() && self.lead.is_none());\n+            self.vote.as_ref() != /* ~ changed by cargo-mutants ~ */ Some(&m.from) || (self.vote.is_none() && self.lead.is_none());\n         if !can_vote {\n             return Err(Reject::AlreadyVoted);\n         }\n         if !self.is_up_to_date(m.last_term, m.last_index) {\n             return Err(Reject::LogBehind);\n         }\n         self.vote = Some(m.from.clone());\n         Ok(Vote {\n"
+      }
+    },
+    {
+      "id": "raft-043",
+      "name": "crates/raft/src/lib.rs:157:73: replace && with || in Node<S>::handle_vote_request",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace && with || in Node<S>::handle_vote_request\n@@ -149,17 +149,17 @@\n         }\n         if m.term < self.term {\n             return Err(Reject::StaleTerm);\n         }\n         if m.term > self.term {\n             return Err(Reject::LaterTerm);\n         }\n         let can_vote =\n-            self.vote.as_ref() == Some(&m.from) || (self.vote.is_none() && self.lead.is_none());\n+            self.vote.as_ref() == Some(&m.from) || (self.vote.is_none() || /* ~ changed by cargo-mutants ~ */ self.lead.is_none());\n         if !can_vote {\n             return Err(Reject::AlreadyVoted);\n         }\n         if !self.is_up_to_date(m.last_term, m.last_index) {\n             return Err(Reject::LogBehind);\n         }\n         self.vote = Some(m.from.clone());\n         Ok(Vote {\n"
+      }
+    },
+    {
+      "id": "raft-044",
+      "name": "crates/raft/src/lib.rs:158:12: delete ! in Node<S>::handle_vote_request",
+      "genre": "UnaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ delete ! in Node<S>::handle_vote_request\n@@ -150,17 +150,17 @@\n         if m.term < self.term {\n             return Err(Reject::StaleTerm);\n         }\n         if m.term > self.term {\n             return Err(Reject::LaterTerm);\n         }\n         let can_vote =\n             self.vote.as_ref() == Some(&m.from) || (self.vote.is_none() && self.lead.is_none());\n-        if !can_vote {\n+        if  /* ~ changed by cargo-mutants ~ */can_vote {\n             return Err(Reject::AlreadyVoted);\n         }\n         if !self.is_up_to_date(m.last_term, m.last_index) {\n             return Err(Reject::LogBehind);\n         }\n         self.vote = Some(m.from.clone());\n         Ok(Vote {\n             from: self.id.clone(),\n"
+      }
+    },
+    {
+      "id": "raft-045",
+      "name": "crates/raft/src/lib.rs:161:12: delete ! in Node<S>::handle_vote_request",
+      "genre": "UnaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ delete ! in Node<S>::handle_vote_request\n@@ -153,17 +153,17 @@\n         if m.term > self.term {\n             return Err(Reject::LaterTerm);\n         }\n         let can_vote =\n             self.vote.as_ref() == Some(&m.from) || (self.vote.is_none() && self.lead.is_none());\n         if !can_vote {\n             return Err(Reject::AlreadyVoted);\n         }\n-        if !self.is_up_to_date(m.last_term, m.last_index) {\n+        if  /* ~ changed by cargo-mutants ~ */self.is_up_to_date(m.last_term, m.last_index) {\n             return Err(Reject::LogBehind);\n         }\n         self.vote = Some(m.from.clone());\n         Ok(Vote {\n             from: self.id.clone(),\n             to: m.from.clone(),\n             term: self.term,\n         })\n"
+      }
+    },
+    {
+      "id": "raft-046",
+      "name": "crates/raft/src/lib.rs:178:9: replace Node<S>::tally -> Result<(), Reject> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::tally -> Result<(), Reject> with Ok(())\n@@ -170,31 +170,17 @@\n     }\n \n     /// Become leader once a quorum (counting this node) voted for it in its term.\n     pub fn tally(\n         &mut self,\n         votes: &BTreeSet<Vote<S>>,\n         quorums: &[BTreeSet<S>],\n     ) -> Result<(), Reject> {\n-        if self.role != Role::Candidate {\n-            return Err(Reject::NotCandidate);\n-        }\n-        let voted = |s: &S| {\n-            *s == self.id\n-                || votes\n-                    .iter()\n-                    .any(|v| v.from == *s && v.to == self.id && v.term == self.term)\n-        };\n-        if !quorums.iter().any(|q| q.iter().all(voted)) {\n-            return Err(Reject::NoQuorum);\n-        }\n-        self.role = Role::Leader;\n-        self.lead = Some(self.id.clone());\n-        Ok(())\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A client request: the leader appends an entry of its term.\n     pub fn propose(&mut self) -> Result<(), Reject> {\n         if self.role != Role::Leader {\n             return Err(Reject::NotLeader);\n         }\n         self.log.push(self.term);\n"
+      }
+    },
+    {
+      "id": "raft-047",
+      "name": "crates/raft/src/lib.rs:178:22: replace != with == in Node<S>::tally",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace != with == in Node<S>::tally\n@@ -170,17 +170,17 @@\n     }\n \n     /// Become leader once a quorum (counting this node) voted for it in its term.\n     pub fn tally(\n         &mut self,\n         votes: &BTreeSet<Vote<S>>,\n         quorums: &[BTreeSet<S>],\n     ) -> Result<(), Reject> {\n-        if self.role != Role::Candidate {\n+        if self.role == /* ~ changed by cargo-mutants ~ */ Role::Candidate {\n             return Err(Reject::NotCandidate);\n         }\n         let voted = |s: &S| {\n             *s == self.id\n                 || votes\n                     .iter()\n                     .any(|v| v.from == *s && v.to == self.id && v.term == self.term)\n         };\n"
+      }
+    },
+    {
+      "id": "raft-048",
+      "name": "crates/raft/src/lib.rs:183:17: replace || with && in Node<S>::tally",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace || with && in Node<S>::tally\n@@ -175,17 +175,17 @@\n         votes: &BTreeSet<Vote<S>>,\n         quorums: &[BTreeSet<S>],\n     ) -> Result<(), Reject> {\n         if self.role != Role::Candidate {\n             return Err(Reject::NotCandidate);\n         }\n         let voted = |s: &S| {\n             *s == self.id\n-                || votes\n+                && /* ~ changed by cargo-mutants ~ */ votes\n                     .iter()\n                     .any(|v| v.from == *s && v.to == self.id && v.term == self.term)\n         };\n         if !quorums.iter().any(|q| q.iter().all(voted)) {\n             return Err(Reject::NoQuorum);\n         }\n         self.role = Role::Leader;\n         self.lead = Some(self.id.clone());\n"
+      }
+    },
+    {
+      "id": "raft-049",
+      "name": "crates/raft/src/lib.rs:182:16: replace == with != in Node<S>::tally",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace == with != in Node<S>::tally\n@@ -174,17 +174,17 @@\n         &mut self,\n         votes: &BTreeSet<Vote<S>>,\n         quorums: &[BTreeSet<S>],\n     ) -> Result<(), Reject> {\n         if self.role != Role::Candidate {\n             return Err(Reject::NotCandidate);\n         }\n         let voted = |s: &S| {\n-            *s == self.id\n+            *s != /* ~ changed by cargo-mutants ~ */ self.id\n                 || votes\n                     .iter()\n                     .any(|v| v.from == *s && v.to == self.id && v.term == self.term)\n         };\n         if !quorums.iter().any(|q| q.iter().all(voted)) {\n             return Err(Reject::NoQuorum);\n         }\n         self.role = Role::Leader;\n"
+      }
+    },
+    {
+      "id": "raft-050",
+      "name": "crates/raft/src/lib.rs:185:62: replace && with || in Node<S>::tally",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace && with || in Node<S>::tally\n@@ -177,17 +177,17 @@\n     ) -> Result<(), Reject> {\n         if self.role != Role::Candidate {\n             return Err(Reject::NotCandidate);\n         }\n         let voted = |s: &S| {\n             *s == self.id\n                 || votes\n                     .iter()\n-                    .any(|v| v.from == *s && v.to == self.id && v.term == self.term)\n+                    .any(|v| v.from == *s && v.to == self.id || /* ~ changed by cargo-mutants ~ */ v.term == self.term)\n         };\n         if !quorums.iter().any(|q| q.iter().all(voted)) {\n             return Err(Reject::NoQuorum);\n         }\n         self.role = Role::Leader;\n         self.lead = Some(self.id.clone());\n         Ok(())\n     }\n"
+      }
+    },
+    {
+      "id": "raft-051",
+      "name": "crates/raft/src/lib.rs:185:43: replace && with || in Node<S>::tally",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace && with || in Node<S>::tally\n@@ -177,17 +177,17 @@\n     ) -> Result<(), Reject> {\n         if self.role != Role::Candidate {\n             return Err(Reject::NotCandidate);\n         }\n         let voted = |s: &S| {\n             *s == self.id\n                 || votes\n                     .iter()\n-                    .any(|v| v.from == *s && v.to == self.id && v.term == self.term)\n+                    .any(|v| v.from == *s || /* ~ changed by cargo-mutants ~ */ v.to == self.id && v.term == self.term)\n         };\n         if !quorums.iter().any(|q| q.iter().all(voted)) {\n             return Err(Reject::NoQuorum);\n         }\n         self.role = Role::Leader;\n         self.lead = Some(self.id.clone());\n         Ok(())\n     }\n"
+      }
+    },
+    {
+      "id": "raft-052",
+      "name": "crates/raft/src/lib.rs:185:37: replace == with != in Node<S>::tally",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace == with != in Node<S>::tally\n@@ -177,17 +177,17 @@\n     ) -> Result<(), Reject> {\n         if self.role != Role::Candidate {\n             return Err(Reject::NotCandidate);\n         }\n         let voted = |s: &S| {\n             *s == self.id\n                 || votes\n                     .iter()\n-                    .any(|v| v.from == *s && v.to == self.id && v.term == self.term)\n+                    .any(|v| v.from != /* ~ changed by cargo-mutants ~ */ *s && v.to == self.id && v.term == self.term)\n         };\n         if !quorums.iter().any(|q| q.iter().all(voted)) {\n             return Err(Reject::NoQuorum);\n         }\n         self.role = Role::Leader;\n         self.lead = Some(self.id.clone());\n         Ok(())\n     }\n"
+      }
+    },
+    {
+      "id": "raft-053",
+      "name": "crates/raft/src/lib.rs:185:51: replace == with != in Node<S>::tally",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace == with != in Node<S>::tally\n@@ -177,17 +177,17 @@\n     ) -> Result<(), Reject> {\n         if self.role != Role::Candidate {\n             return Err(Reject::NotCandidate);\n         }\n         let voted = |s: &S| {\n             *s == self.id\n                 || votes\n                     .iter()\n-                    .any(|v| v.from == *s && v.to == self.id && v.term == self.term)\n+                    .any(|v| v.from == *s && v.to != /* ~ changed by cargo-mutants ~ */ self.id && v.term == self.term)\n         };\n         if !quorums.iter().any(|q| q.iter().all(voted)) {\n             return Err(Reject::NoQuorum);\n         }\n         self.role = Role::Leader;\n         self.lead = Some(self.id.clone());\n         Ok(())\n     }\n"
+      }
+    },
+    {
+      "id": "raft-054",
+      "name": "crates/raft/src/lib.rs:185:72: replace == with != in Node<S>::tally",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace == with != in Node<S>::tally\n@@ -177,17 +177,17 @@\n     ) -> Result<(), Reject> {\n         if self.role != Role::Candidate {\n             return Err(Reject::NotCandidate);\n         }\n         let voted = |s: &S| {\n             *s == self.id\n                 || votes\n                     .iter()\n-                    .any(|v| v.from == *s && v.to == self.id && v.term == self.term)\n+                    .any(|v| v.from == *s && v.to == self.id && v.term != /* ~ changed by cargo-mutants ~ */ self.term)\n         };\n         if !quorums.iter().any(|q| q.iter().all(voted)) {\n             return Err(Reject::NoQuorum);\n         }\n         self.role = Role::Leader;\n         self.lead = Some(self.id.clone());\n         Ok(())\n     }\n"
+      }
+    },
+    {
+      "id": "raft-055",
+      "name": "crates/raft/src/lib.rs:187:12: delete ! in Node<S>::tally",
+      "genre": "UnaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ delete ! in Node<S>::tally\n@@ -179,17 +179,17 @@\n             return Err(Reject::NotCandidate);\n         }\n         let voted = |s: &S| {\n             *s == self.id\n                 || votes\n                     .iter()\n                     .any(|v| v.from == *s && v.to == self.id && v.term == self.term)\n         };\n-        if !quorums.iter().any(|q| q.iter().all(voted)) {\n+        if  /* ~ changed by cargo-mutants ~ */quorums.iter().any(|q| q.iter().all(voted)) {\n             return Err(Reject::NoQuorum);\n         }\n         self.role = Role::Leader;\n         self.lead = Some(self.id.clone());\n         Ok(())\n     }\n \n     /// A client request: the leader appends an entry of its term.\n"
+      }
+    },
+    {
+      "id": "raft-056",
+      "name": "crates/raft/src/lib.rs:197:9: replace Node<S>::propose -> Result<(), Reject> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::propose -> Result<(), Reject> with Ok(())\n@@ -189,21 +189,17 @@\n         }\n         self.role = Role::Leader;\n         self.lead = Some(self.id.clone());\n         Ok(())\n     }\n \n     /// A client request: the leader appends an entry of its term.\n     pub fn propose(&mut self) -> Result<(), Reject> {\n-        if self.role != Role::Leader {\n-            return Err(Reject::NotLeader);\n-        }\n-        self.log.push(self.term);\n-        Ok(())\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The leader's AppendEntries.\n     pub fn append(&self) -> Result<Append<S>, Reject> {\n         if self.role != Role::Leader {\n             return Err(Reject::NotLeader);\n         }\n         Ok(Append {\n"
+      }
+    },
+    {
+      "id": "raft-057",
+      "name": "crates/raft/src/lib.rs:197:22: replace != with == in Node<S>::propose",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace != with == in Node<S>::propose\n@@ -189,17 +189,17 @@\n         }\n         self.role = Role::Leader;\n         self.lead = Some(self.id.clone());\n         Ok(())\n     }\n \n     /// A client request: the leader appends an entry of its term.\n     pub fn propose(&mut self) -> Result<(), Reject> {\n-        if self.role != Role::Leader {\n+        if self.role == /* ~ changed by cargo-mutants ~ */ Role::Leader {\n             return Err(Reject::NotLeader);\n         }\n         self.log.push(self.term);\n         Ok(())\n     }\n \n     /// The leader's AppendEntries.\n     pub fn append(&self) -> Result<Append<S>, Reject> {\n"
+      }
+    },
+    {
+      "id": "raft-058",
+      "name": "crates/raft/src/lib.rs:206:9: replace Node<S>::append -> Result<Append<S>, Reject> with Ok(Append::new())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::append -> Result<Append<S>, Reject> with Ok(Append::new())\n@@ -198,24 +198,17 @@\n             return Err(Reject::NotLeader);\n         }\n         self.log.push(self.term);\n         Ok(())\n     }\n \n     /// The leader's AppendEntries.\n     pub fn append(&self) -> Result<Append<S>, Reject> {\n-        if self.role != Role::Leader {\n-            return Err(Reject::NotLeader);\n-        }\n-        Ok(Append {\n-            from: self.id.clone(),\n-            term: self.term,\n-            entries: self.log.clone(),\n-        })\n+        Ok(Append::new()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// An AppendEntries: follow its leader, in its term, with its log.\n     pub fn handle_append(&mut self, m: &Append<S>) -> Result<(), Reject> {\n         if m.from == self.id {\n             return Err(Reject::OwnMessage);\n         }\n         if m.term < self.term {\n"
+      }
+    },
+    {
+      "id": "raft-059",
+      "name": "crates/raft/src/lib.rs:206:9: replace Node<S>::append -> Result<Append<S>, Reject> with Ok(Append::from_iter([Default::default()]))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::append -> Result<Append<S>, Reject> with Ok(Append::from_iter([Default::default()]))\n@@ -198,24 +198,17 @@\n             return Err(Reject::NotLeader);\n         }\n         self.log.push(self.term);\n         Ok(())\n     }\n \n     /// The leader's AppendEntries.\n     pub fn append(&self) -> Result<Append<S>, Reject> {\n-        if self.role != Role::Leader {\n-            return Err(Reject::NotLeader);\n-        }\n-        Ok(Append {\n-            from: self.id.clone(),\n-            term: self.term,\n-            entries: self.log.clone(),\n-        })\n+        Ok(Append::from_iter([Default::default()])) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// An AppendEntries: follow its leader, in its term, with its log.\n     pub fn handle_append(&mut self, m: &Append<S>) -> Result<(), Reject> {\n         if m.from == self.id {\n             return Err(Reject::OwnMessage);\n         }\n         if m.term < self.term {\n"
+      }
+    },
+    {
+      "id": "raft-060",
+      "name": "crates/raft/src/lib.rs:206:9: replace Node<S>::append -> Result<Append<S>, Reject> with Ok(Append::new(Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::append -> Result<Append<S>, Reject> with Ok(Append::new(Default::default()))\n@@ -198,24 +198,17 @@\n             return Err(Reject::NotLeader);\n         }\n         self.log.push(self.term);\n         Ok(())\n     }\n \n     /// The leader's AppendEntries.\n     pub fn append(&self) -> Result<Append<S>, Reject> {\n-        if self.role != Role::Leader {\n-            return Err(Reject::NotLeader);\n-        }\n-        Ok(Append {\n-            from: self.id.clone(),\n-            term: self.term,\n-            entries: self.log.clone(),\n-        })\n+        Ok(Append::new(Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// An AppendEntries: follow its leader, in its term, with its log.\n     pub fn handle_append(&mut self, m: &Append<S>) -> Result<(), Reject> {\n         if m.from == self.id {\n             return Err(Reject::OwnMessage);\n         }\n         if m.term < self.term {\n"
+      }
+    },
+    {
+      "id": "raft-061",
+      "name": "crates/raft/src/lib.rs:206:9: replace Node<S>::append -> Result<Append<S>, Reject> with Ok(Append::from(Default::default()))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::append -> Result<Append<S>, Reject> with Ok(Append::from(Default::default()))\n@@ -198,24 +198,17 @@\n             return Err(Reject::NotLeader);\n         }\n         self.log.push(self.term);\n         Ok(())\n     }\n \n     /// The leader's AppendEntries.\n     pub fn append(&self) -> Result<Append<S>, Reject> {\n-        if self.role != Role::Leader {\n-            return Err(Reject::NotLeader);\n-        }\n-        Ok(Append {\n-            from: self.id.clone(),\n-            term: self.term,\n-            entries: self.log.clone(),\n-        })\n+        Ok(Append::from(Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// An AppendEntries: follow its leader, in its term, with its log.\n     pub fn handle_append(&mut self, m: &Append<S>) -> Result<(), Reject> {\n         if m.from == self.id {\n             return Err(Reject::OwnMessage);\n         }\n         if m.term < self.term {\n"
+      }
+    },
+    {
+      "id": "raft-062",
+      "name": "crates/raft/src/lib.rs:206:22: replace != with == in Node<S>::append",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace != with == in Node<S>::append\n@@ -198,17 +198,17 @@\n             return Err(Reject::NotLeader);\n         }\n         self.log.push(self.term);\n         Ok(())\n     }\n \n     /// The leader's AppendEntries.\n     pub fn append(&self) -> Result<Append<S>, Reject> {\n-        if self.role != Role::Leader {\n+        if self.role == /* ~ changed by cargo-mutants ~ */ Role::Leader {\n             return Err(Reject::NotLeader);\n         }\n         Ok(Append {\n             from: self.id.clone(),\n             term: self.term,\n             entries: self.log.clone(),\n         })\n     }\n"
+      }
+    },
+    {
+      "id": "raft-063",
+      "name": "crates/raft/src/lib.rs:218:9: replace Node<S>::handle_append -> Result<(), Reject> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace Node<S>::handle_append -> Result<(), Reject> with Ok(())\n@@ -210,30 +210,17 @@\n             from: self.id.clone(),\n             term: self.term,\n             entries: self.log.clone(),\n         })\n     }\n \n     /// An AppendEntries: follow its leader, in its term, with its log.\n     pub fn handle_append(&mut self, m: &Append<S>) -> Result<(), Reject> {\n-        if m.from == self.id {\n-            return Err(Reject::OwnMessage);\n-        }\n-        if m.term < self.term {\n-            return Err(Reject::StaleTerm);\n-        }\n-        if m.term > self.term {\n-            self.term = m.term;\n-            self.vote = None;\n-        }\n-        self.role = Role::Follower;\n-        self.lead = Some(m.from.clone());\n-        self.log = m.entries.clone();\n-        Ok(())\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n /// The majorities of `ids`.\n pub fn majorities<S: Clone + Ord>(ids: &[S]) -> Vec<BTreeSet<S>> {\n     let n = ids.len();\n     (0u32..1 << n)\n         .filter(|bits| bits.count_ones() as usize * 2 > n)\n"
+      }
+    },
+    {
+      "id": "raft-064",
+      "name": "crates/raft/src/lib.rs:218:19: replace == with != in Node<S>::handle_append",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace == with != in Node<S>::handle_append\n@@ -210,17 +210,17 @@\n             from: self.id.clone(),\n             term: self.term,\n             entries: self.log.clone(),\n         })\n     }\n \n     /// An AppendEntries: follow its leader, in its term, with its log.\n     pub fn handle_append(&mut self, m: &Append<S>) -> Result<(), Reject> {\n-        if m.from == self.id {\n+        if m.from != /* ~ changed by cargo-mutants ~ */ self.id {\n             return Err(Reject::OwnMessage);\n         }\n         if m.term < self.term {\n             return Err(Reject::StaleTerm);\n         }\n         if m.term > self.term {\n             self.term = m.term;\n             self.vote = None;\n"
+      }
+    },
+    {
+      "id": "raft-065",
+      "name": "crates/raft/src/lib.rs:221:19: replace < with == in Node<S>::handle_append",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace < with == in Node<S>::handle_append\n@@ -213,17 +213,17 @@\n         })\n     }\n \n     /// An AppendEntries: follow its leader, in its term, with its log.\n     pub fn handle_append(&mut self, m: &Append<S>) -> Result<(), Reject> {\n         if m.from == self.id {\n             return Err(Reject::OwnMessage);\n         }\n-        if m.term < self.term {\n+        if m.term == /* ~ changed by cargo-mutants ~ */ self.term {\n             return Err(Reject::StaleTerm);\n         }\n         if m.term > self.term {\n             self.term = m.term;\n             self.vote = None;\n         }\n         self.role = Role::Follower;\n         self.lead = Some(m.from.clone());\n"
+      }
+    },
+    {
+      "id": "raft-066",
+      "name": "crates/raft/src/lib.rs:221:19: replace < with > in Node<S>::handle_append",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace < with > in Node<S>::handle_append\n@@ -213,17 +213,17 @@\n         })\n     }\n \n     /// An AppendEntries: follow its leader, in its term, with its log.\n     pub fn handle_append(&mut self, m: &Append<S>) -> Result<(), Reject> {\n         if m.from == self.id {\n             return Err(Reject::OwnMessage);\n         }\n-        if m.term < self.term {\n+        if m.term > /* ~ changed by cargo-mutants ~ */ self.term {\n             return Err(Reject::StaleTerm);\n         }\n         if m.term > self.term {\n             self.term = m.term;\n             self.vote = None;\n         }\n         self.role = Role::Follower;\n         self.lead = Some(m.from.clone());\n"
+      }
+    },
+    {
+      "id": "raft-067",
+      "name": "crates/raft/src/lib.rs:221:19: replace < with <= in Node<S>::handle_append",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace < with <= in Node<S>::handle_append\n@@ -213,17 +213,17 @@\n         })\n     }\n \n     /// An AppendEntries: follow its leader, in its term, with its log.\n     pub fn handle_append(&mut self, m: &Append<S>) -> Result<(), Reject> {\n         if m.from == self.id {\n             return Err(Reject::OwnMessage);\n         }\n-        if m.term < self.term {\n+        if m.term <= /* ~ changed by cargo-mutants ~ */ self.term {\n             return Err(Reject::StaleTerm);\n         }\n         if m.term > self.term {\n             self.term = m.term;\n             self.vote = None;\n         }\n         self.role = Role::Follower;\n         self.lead = Some(m.from.clone());\n"
+      }
+    },
+    {
+      "id": "raft-068",
+      "name": "crates/raft/src/lib.rs:224:19: replace > with == in Node<S>::handle_append",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace > with == in Node<S>::handle_append\n@@ -216,17 +216,17 @@\n     /// An AppendEntries: follow its leader, in its term, with its log.\n     pub fn handle_append(&mut self, m: &Append<S>) -> Result<(), Reject> {\n         if m.from == self.id {\n             return Err(Reject::OwnMessage);\n         }\n         if m.term < self.term {\n             return Err(Reject::StaleTerm);\n         }\n-        if m.term > self.term {\n+        if m.term == /* ~ changed by cargo-mutants ~ */ self.term {\n             self.term = m.term;\n             self.vote = None;\n         }\n         self.role = Role::Follower;\n         self.lead = Some(m.from.clone());\n         self.log = m.entries.clone();\n         Ok(())\n     }\n"
+      }
+    },
+    {
+      "id": "raft-069",
+      "name": "crates/raft/src/lib.rs:224:19: replace > with < in Node<S>::handle_append",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace > with < in Node<S>::handle_append\n@@ -216,17 +216,17 @@\n     /// An AppendEntries: follow its leader, in its term, with its log.\n     pub fn handle_append(&mut self, m: &Append<S>) -> Result<(), Reject> {\n         if m.from == self.id {\n             return Err(Reject::OwnMessage);\n         }\n         if m.term < self.term {\n             return Err(Reject::StaleTerm);\n         }\n-        if m.term > self.term {\n+        if m.term < /* ~ changed by cargo-mutants ~ */ self.term {\n             self.term = m.term;\n             self.vote = None;\n         }\n         self.role = Role::Follower;\n         self.lead = Some(m.from.clone());\n         self.log = m.entries.clone();\n         Ok(())\n     }\n"
+      }
+    },
+    {
+      "id": "raft-070",
+      "name": "crates/raft/src/lib.rs:224:19: replace > with >= in Node<S>::handle_append",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace > with >= in Node<S>::handle_append\n@@ -216,17 +216,17 @@\n     /// An AppendEntries: follow its leader, in its term, with its log.\n     pub fn handle_append(&mut self, m: &Append<S>) -> Result<(), Reject> {\n         if m.from == self.id {\n             return Err(Reject::OwnMessage);\n         }\n         if m.term < self.term {\n             return Err(Reject::StaleTerm);\n         }\n-        if m.term > self.term {\n+        if m.term >= /* ~ changed by cargo-mutants ~ */ self.term {\n             self.term = m.term;\n             self.vote = None;\n         }\n         self.role = Role::Follower;\n         self.lead = Some(m.from.clone());\n         self.log = m.entries.clone();\n         Ok(())\n     }\n"
+      }
+    },
+    {
+      "id": "raft-071",
+      "name": "crates/raft/src/lib.rs:237:5: replace majorities -> Vec<BTreeSet<S>> with vec![]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace majorities -> Vec<BTreeSet<S>> with vec![]\n@@ -229,19 +229,10 @@\n         self.lead = Some(m.from.clone());\n         self.log = m.entries.clone();\n         Ok(())\n     }\n }\n \n /// The majorities of `ids`.\n pub fn majorities<S: Clone + Ord>(ids: &[S]) -> Vec<BTreeSet<S>> {\n-    let n = ids.len();\n-    (0u32..1 << n)\n-        .filter(|bits| bits.count_ones() as usize * 2 > n)\n-        .map(|bits| {\n-            (0..n)\n-                .filter(|i| bits >> i & 1 == 1)\n-                .map(|i| ids[i].clone())\n-                .collect()\n-        })\n-        .collect()\n+    vec![] /* ~ changed by cargo-mutants ~ */\n }\n"
+      }
+    },
+    {
+      "id": "raft-072",
+      "name": "crates/raft/src/lib.rs:237:5: replace majorities -> Vec<BTreeSet<S>> with vec![BTreeSet::new()]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace majorities -> Vec<BTreeSet<S>> with vec![BTreeSet::new()]\n@@ -229,19 +229,10 @@\n         self.lead = Some(m.from.clone());\n         self.log = m.entries.clone();\n         Ok(())\n     }\n }\n \n /// The majorities of `ids`.\n pub fn majorities<S: Clone + Ord>(ids: &[S]) -> Vec<BTreeSet<S>> {\n-    let n = ids.len();\n-    (0u32..1 << n)\n-        .filter(|bits| bits.count_ones() as usize * 2 > n)\n-        .map(|bits| {\n-            (0..n)\n-                .filter(|i| bits >> i & 1 == 1)\n-                .map(|i| ids[i].clone())\n-                .collect()\n-        })\n-        .collect()\n+    vec![BTreeSet::new()] /* ~ changed by cargo-mutants ~ */\n }\n"
+      }
+    },
+    {
+      "id": "raft-073",
+      "name": "crates/raft/src/lib.rs:237:5: replace majorities -> Vec<BTreeSet<S>> with vec![BTreeSet::from_iter([Default::default()])]",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace majorities -> Vec<BTreeSet<S>> with vec![BTreeSet::from_iter([Default::default()])]\n@@ -229,19 +229,10 @@\n         self.lead = Some(m.from.clone());\n         self.log = m.entries.clone();\n         Ok(())\n     }\n }\n \n /// The majorities of `ids`.\n pub fn majorities<S: Clone + Ord>(ids: &[S]) -> Vec<BTreeSet<S>> {\n-    let n = ids.len();\n-    (0u32..1 << n)\n-        .filter(|bits| bits.count_ones() as usize * 2 > n)\n-        .map(|bits| {\n-            (0..n)\n-                .filter(|i| bits >> i & 1 == 1)\n-                .map(|i| ids[i].clone())\n-                .collect()\n-        })\n-        .collect()\n+    vec![BTreeSet::from_iter([Default::default()])] /* ~ changed by cargo-mutants ~ */\n }\n"
+      }
+    },
+    {
+      "id": "raft-074",
+      "name": "crates/raft/src/lib.rs:238:14: replace << with >> in majorities",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace << with >> in majorities\n@@ -230,17 +230,17 @@\n         self.log = m.entries.clone();\n         Ok(())\n     }\n }\n \n /// The majorities of `ids`.\n pub fn majorities<S: Clone + Ord>(ids: &[S]) -> Vec<BTreeSet<S>> {\n     let n = ids.len();\n-    (0u32..1 << n)\n+    (0u32..1 >> /* ~ changed by cargo-mutants ~ */ n)\n         .filter(|bits| bits.count_ones() as usize * 2 > n)\n         .map(|bits| {\n             (0..n)\n                 .filter(|i| bits >> i & 1 == 1)\n                 .map(|i| ids[i].clone())\n                 .collect()\n         })\n         .collect()\n"
+      }
+    },
+    {
+      "id": "raft-075",
+      "name": "crates/raft/src/lib.rs:239:55: replace > with == in majorities",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace > with == in majorities\n@@ -231,17 +231,17 @@\n         Ok(())\n     }\n }\n \n /// The majorities of `ids`.\n pub fn majorities<S: Clone + Ord>(ids: &[S]) -> Vec<BTreeSet<S>> {\n     let n = ids.len();\n     (0u32..1 << n)\n-        .filter(|bits| bits.count_ones() as usize * 2 > n)\n+        .filter(|bits| bits.count_ones() as usize * 2 == /* ~ changed by cargo-mutants ~ */ n)\n         .map(|bits| {\n             (0..n)\n                 .filter(|i| bits >> i & 1 == 1)\n                 .map(|i| ids[i].clone())\n                 .collect()\n         })\n         .collect()\n }\n"
+      }
+    },
+    {
+      "id": "raft-076",
+      "name": "crates/raft/src/lib.rs:239:55: replace > with < in majorities",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace > with < in majorities\n@@ -231,17 +231,17 @@\n         Ok(())\n     }\n }\n \n /// The majorities of `ids`.\n pub fn majorities<S: Clone + Ord>(ids: &[S]) -> Vec<BTreeSet<S>> {\n     let n = ids.len();\n     (0u32..1 << n)\n-        .filter(|bits| bits.count_ones() as usize * 2 > n)\n+        .filter(|bits| bits.count_ones() as usize * 2 < /* ~ changed by cargo-mutants ~ */ n)\n         .map(|bits| {\n             (0..n)\n                 .filter(|i| bits >> i & 1 == 1)\n                 .map(|i| ids[i].clone())\n                 .collect()\n         })\n         .collect()\n }\n"
+      }
+    },
+    {
+      "id": "raft-077",
+      "name": "crates/raft/src/lib.rs:239:55: replace > with >= in majorities",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace > with >= in majorities\n@@ -231,17 +231,17 @@\n         Ok(())\n     }\n }\n \n /// The majorities of `ids`.\n pub fn majorities<S: Clone + Ord>(ids: &[S]) -> Vec<BTreeSet<S>> {\n     let n = ids.len();\n     (0u32..1 << n)\n-        .filter(|bits| bits.count_ones() as usize * 2 > n)\n+        .filter(|bits| bits.count_ones() as usize * 2 >= /* ~ changed by cargo-mutants ~ */ n)\n         .map(|bits| {\n             (0..n)\n                 .filter(|i| bits >> i & 1 == 1)\n                 .map(|i| ids[i].clone())\n                 .collect()\n         })\n         .collect()\n }\n"
+      }
+    },
+    {
+      "id": "raft-078",
+      "name": "crates/raft/src/lib.rs:239:51: replace * with + in majorities",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace * with + in majorities\n@@ -231,17 +231,17 @@\n         Ok(())\n     }\n }\n \n /// The majorities of `ids`.\n pub fn majorities<S: Clone + Ord>(ids: &[S]) -> Vec<BTreeSet<S>> {\n     let n = ids.len();\n     (0u32..1 << n)\n-        .filter(|bits| bits.count_ones() as usize * 2 > n)\n+        .filter(|bits| bits.count_ones() as usize + /* ~ changed by cargo-mutants ~ */ 2 > n)\n         .map(|bits| {\n             (0..n)\n                 .filter(|i| bits >> i & 1 == 1)\n                 .map(|i| ids[i].clone())\n                 .collect()\n         })\n         .collect()\n }\n"
+      }
+    },
+    {
+      "id": "raft-079",
+      "name": "crates/raft/src/lib.rs:239:51: replace * with / in majorities",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace * with / in majorities\n@@ -231,17 +231,17 @@\n         Ok(())\n     }\n }\n \n /// The majorities of `ids`.\n pub fn majorities<S: Clone + Ord>(ids: &[S]) -> Vec<BTreeSet<S>> {\n     let n = ids.len();\n     (0u32..1 << n)\n-        .filter(|bits| bits.count_ones() as usize * 2 > n)\n+        .filter(|bits| bits.count_ones() as usize / /* ~ changed by cargo-mutants ~ */ 2 > n)\n         .map(|bits| {\n             (0..n)\n                 .filter(|i| bits >> i & 1 == 1)\n                 .map(|i| ids[i].clone())\n                 .collect()\n         })\n         .collect()\n }\n"
+      }
+    },
+    {
+      "id": "raft-080",
+      "name": "crates/raft/src/lib.rs:242:43: replace == with != in majorities",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace == with != in majorities\n@@ -234,14 +234,14 @@\n \n /// The majorities of `ids`.\n pub fn majorities<S: Clone + Ord>(ids: &[S]) -> Vec<BTreeSet<S>> {\n     let n = ids.len();\n     (0u32..1 << n)\n         .filter(|bits| bits.count_ones() as usize * 2 > n)\n         .map(|bits| {\n             (0..n)\n-                .filter(|i| bits >> i & 1 == 1)\n+                .filter(|i| bits >> i & 1 != /* ~ changed by cargo-mutants ~ */ 1)\n                 .map(|i| ids[i].clone())\n                 .collect()\n         })\n         .collect()\n }\n"
+      }
+    },
+    {
+      "id": "raft-081",
+      "name": "crates/raft/src/lib.rs:242:39: replace & with | in majorities",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace & with | in majorities\n@@ -234,14 +234,14 @@\n \n /// The majorities of `ids`.\n pub fn majorities<S: Clone + Ord>(ids: &[S]) -> Vec<BTreeSet<S>> {\n     let n = ids.len();\n     (0u32..1 << n)\n         .filter(|bits| bits.count_ones() as usize * 2 > n)\n         .map(|bits| {\n             (0..n)\n-                .filter(|i| bits >> i & 1 == 1)\n+                .filter(|i| bits >> i | /* ~ changed by cargo-mutants ~ */ 1 == 1)\n                 .map(|i| ids[i].clone())\n                 .collect()\n         })\n         .collect()\n }\n"
+      }
+    },
+    {
+      "id": "raft-082",
+      "name": "crates/raft/src/lib.rs:242:39: replace & with ^ in majorities",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace & with ^ in majorities\n@@ -234,14 +234,14 @@\n \n /// The majorities of `ids`.\n pub fn majorities<S: Clone + Ord>(ids: &[S]) -> Vec<BTreeSet<S>> {\n     let n = ids.len();\n     (0u32..1 << n)\n         .filter(|bits| bits.count_ones() as usize * 2 > n)\n         .map(|bits| {\n             (0..n)\n-                .filter(|i| bits >> i & 1 == 1)\n+                .filter(|i| bits >> i ^ /* ~ changed by cargo-mutants ~ */ 1 == 1)\n                 .map(|i| ids[i].clone())\n                 .collect()\n         })\n         .collect()\n }\n"
+      }
+    },
+    {
+      "id": "raft-083",
+      "name": "crates/raft/src/lib.rs:242:34: replace >> with << in majorities",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/raft/src/lib.rs\n+++ replace >> with << in majorities\n@@ -234,14 +234,14 @@\n \n /// The majorities of `ids`.\n pub fn majorities<S: Clone + Ord>(ids: &[S]) -> Vec<BTreeSet<S>> {\n     let n = ids.len();\n     (0u32..1 << n)\n         .filter(|bits| bits.count_ones() as usize * 2 > n)\n         .map(|bits| {\n             (0..n)\n-                .filter(|i| bits >> i & 1 == 1)\n+                .filter(|i| bits << /* ~ changed by cargo-mutants ~ */ i & 1 == 1)\n                 .map(|i| ids[i].clone())\n                 .collect()\n         })\n         .collect()\n }\n"
+      }
+    }
+  ]
+}

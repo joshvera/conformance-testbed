@@ -386,6 +386,21 @@ the observed runs with `vitest-spock`'s `checkTrace`. Its mutants score as the R
     SPOCK_BIN=../../spock/target/release/spock npx vitest run
     SPOCK_BIN=../../spock/target/release/spock npm run mutants
 
+## Evidence program (`cargo xtask eval`)
+
+Which generated-test families earn their place, measured on mutants nobody chose: the rule
+is pre-registered in [`eval/RULE.md`](eval/RULE.md), with cargo-mutants' mutants of Paxos,
+Multi-Paxos and Raft (joshvera/raft-vote-testbed) frozen in `eval/mutants/`. The default tier
+is 10 seeds of random walks with strict probes; each family is charged its generation and
+replay time as extra default walks. Mutants are applied in scratch copies under
+`target/eval/`, never in this tree. Long runs go to the `Eval` workflow
+(`.github/workflows/eval.yml`); `cargo xtask eval report` writes `eval/report.md`.
+
+    cargo xtask eval freeze paxos|multipaxos|raft [--raft-root ../raft-vote-testbed]
+    cargo xtask eval measure PROTOCOL            # clean run: freezes witnesses, times tiers
+    cargo xtask eval run PROTOCOL [--set seeded] [--shard K/N] [--mutant ID]... [--resume]
+    cargo xtask eval report
+
 ## Running
 
 Needs a `spock` built from the `shrink` branch of
@@ -408,5 +423,7 @@ temporary directory by binary, spec and arguments.
 - `specs/ring/`, `crates/drivers/ring`: the circular buffer (`consensus::ring`).
 - `specs/lossy/`, `crates/drivers/lossy`, `crates/consensus/src/lossy.rs`: Paxos over a
   lossy network, and the refusals testbed (`harness::refusals`, `tests/refusals.rs`).
-- `crates/xtask`: `cargo xtask mutants`, `cargo xtask shrink` and `cargo xtask refusals`.
+- `crates/xtask`: `cargo xtask mutants`, `cargo xtask shrink`, `cargo xtask refusals` and
+  `cargo xtask eval`.
+- `eval/`: the evidence program's rule, frozen mutant sets, and its runs.
 - `ts/`: the Paxos port, its generated TypeScript driver, and Vitest replay tests.
