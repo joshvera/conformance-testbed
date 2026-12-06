@@ -3,6 +3,16 @@
 version = 4
 
 [[package]]
+name = "circbuf-driver"
+version = "0.1.0"
+dependencies = [
+ "consensus",
+ "harness",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "consensus"
 version = "0.1.0"
 
@@ -35,6 +45,16 @@ name = "memchr"
 version = "2.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
+
+[[package]]
+name = "memref-driver"
+version = "0.1.0"
+dependencies = [
+ "consensus",
+ "harness",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "multipaxos-driver"
@@ -143,6 +163,16 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+
+[[package]]
+name = "unrelated-driver"
+version = "0.1.0"
+dependencies = [
+ "consensus",
+ "harness",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "xtask"

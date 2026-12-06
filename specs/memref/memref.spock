@@ -1,0 +1,78 @@
+// A mutable reference cell, after quickcheck-state-machine's MemoryReference example
+// (stevana/quickcheck-state-machine, test/MemoryReference.hs): `create` makes the cell
+// (holding 0), `write` stores a value, and an increment by process p runs from
+// `incr_start(p)` to `incr_end(p)`, so two processes' increments can overlap. The cell is
+// read after every step, which stands in for the source's `Read` command.
+//
+// An increment takes effect at its end: the spec is the source's atomic increment, and two
+// overlapping increments add two. A write waits for no increment to be in flight, so an
+// increment's effect has one place to land.
+//
+// The source's bugs: `Logic`, a write of 5 to 10 stores one more, and `Race`, an increment
+// that reads the cell at its start and writes that plus one at its end, losing an
+// overlapping increment.
+
+type Proc;
+
+const MAX_VAL: Int;
+const MAX_INCRS: Int;
+
+type Val = 0..=MAX_VAL;
+
+struct State {
+    made: Bool,
+    value: Int,
+    // The processes with an increment in flight.
+    busy: Set<Proc>,
+    // Increments started, to bound the model.
+    incrs: Int,
+}
+
+impl State {
+    action init() -> State {
+        State { made: false, value: 0, busy: {}, incrs: 0 }
+    }
+
+    action create(self) -> State {
+        require !self.made;
+        Self { ..self, made: true }
+    }
+
+    action write(self, x: Val) -> State {
+        require self.made;
+        require self.busy.is_empty();
+        Self { ..self, value: x }
+    }
+
+    action incr_start(self, p: Proc) -> State {
+        require self.made;
+        require !(p in self.busy);
+        require self.incrs < MAX_INCRS;
+        Self { ..self, busy: self.busy | {p}, incrs: self.incrs + 1 }
+    }
+
+    action incr_end(self, p: Proc) -> State {
+        require p in self.busy;
+        Self { ..self, busy: self.busy - {p}, value: self.value + 1 }
+    }
+
+    action next(self) -> State {
+        any {
+            self.create(),
+            any x: Val { self.write(x) },
+            any p: Proc { self.incr_start(p) },
+            any p: Proc { self.incr_end(p) },
+        }
+    }
+
+    fn idle_ok(self) -> Bool { true }
+}
+
+model small {
+    type Proc = {p1, p2};
+    const MAX_VAL = 6;
+    const MAX_INCRS = 4;
+    init = State::init;
+    next = State::next;
+    terminal = State::idle_ok;
+}

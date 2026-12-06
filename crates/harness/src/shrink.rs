@@ -260,7 +260,13 @@ impl<'a, T: Target> Shrinker<'a, T> {
             trigger: trigger.trigger.clone(),
             probe: trigger.probe,
         };
-        let key = candidate.steps_with_trigger();
+        let mut key = candidate.steps_with_trigger();
+        if candidate.probe {
+            key.push(Input {
+                action: "(probe)".into(),
+                args: Value::Null,
+            });
+        }
         if let Some((known, passed)) = self.tried.get(&key).cloned() {
             if passed && self.pass.is_none() {
                 self.pass = Some(candidate.steps_with_trigger());
@@ -279,6 +285,18 @@ impl<'a, T: Target> Shrinker<'a, T> {
                 Some(i) if self.variant == Variant::Repair && i < candidate.prefix.len() => {
                     candidate.prefix.remove(i);
                 }
+                // A trigger step the model no longer takes: the last input before it is the
+                // trigger now (the signature decides whether that's the same bug).
+                Some(_) if self.variant == Variant::Repair && !candidate.probe => {
+                    match candidate.prefix.pop() {
+                        Some(last) => candidate.trigger = last,
+                        None => {
+                            self.stats.invalid += 1;
+                            self.tried.insert(key, (None, false));
+                            return Ok(None);
+                        }
+                    }
+                }
                 Some(_) => {
                     self.stats.invalid += 1;
                     self.tried.insert(key, (None, false));
@@ -287,7 +305,12 @@ impl<'a, T: Target> Shrinker<'a, T> {
             }
         }
         let passed_before = self.stats.passed;
-        let found = match self.replay(&candidate)? {
+        let verdict = self.replay(&candidate)?;
+        let last = match &verdict {
+            Verdict::Fail(f) => f.signature(),
+            Verdict::Pass => "pass".into(),
+        };
+        let found = match verdict {
             Verdict::Fail(f) if f.signature() == self.signature => {
                 let steps = candidate.steps();
                 let mut cut = Case::of(&steps, &f);
@@ -309,6 +332,19 @@ impl<'a, T: Target> Shrinker<'a, T> {
             }
         };
         let passed = found.is_none() && self.stats.passed > passed_before;
+        if std::env::var_os("SHRINK_DEBUG").is_some() {
+            eprintln!(
+                "    try {:?} probe={} -> {:?} {}",
+                candidate
+                    .steps_with_trigger()
+                    .iter()
+                    .map(|i| format!("{}{}", i.action, i.args))
+                    .collect::<Vec<_>>(),
+                candidate.probe,
+                found.as_ref().map(|(c, _)| c.len()),
+                last
+            );
+        }
         self.tried.insert(key, (found.clone(), passed));
         Ok(found)
     }
@@ -391,6 +427,21 @@ impl<'a, T: Target> Shrinker<'a, T> {
             c.len() < than.len() || (c.len() == than.len() && rank(c) < rank(than))
         };
         'rounds: loop {
+            // A probe trigger taken as a step instead.
+            if case.probe {
+                let candidate = Case {
+                    probe: false,
+                    ..case.clone()
+                };
+                if let Some((c, f)) = self.test(candidate.prefix.clone(), &candidate)? {
+                    // As long or shorter, and once a step it stays one.
+                    let (c, f) = self.delete(c, f)?;
+                    if c.len() <= case.len() {
+                        (case, failure) = (c, f);
+                        continue 'rounds;
+                    }
+                }
+            }
             for i in (1..case.prefix.len()).rev() {
                 let mut prefix = case.prefix.clone();
                 prefix.drain(i - 1..=i);
@@ -510,7 +561,9 @@ impl<'a, T: Target> Shrinker<'a, T> {
             }
         }
         let best = best.expect("three variants ran");
-        let mut n = Shrinker::new(spec, model, make, strict, Variant::Delete, &failure);
+        // Normalizing repairs: a swap or rename that disables a later input drops it, rather
+        // than losing the candidate (a smaller capacity disables the put that filled it).
+        let mut n = Shrinker::new(spec, model, make, strict, Variant::Repair, &failure);
         let (case, failure) = n.normalize(best.case.clone(), best.failure.clone(), alternatives)?;
         let mut shrunk = n.shrink(case, failure)?;
         stats.add(&shrunk.stats);
@@ -736,6 +789,63 @@ pub fn walks<T: Target>(
         }
     }
     Ok(records)
+}
+
+/// The shortest inputs the model takes on which the implementation fails, by breadth-first
+/// search over `inputs` up to `max` long: the ground truth a shrunk case is scored against.
+/// Only small models: the search tries every behavior up to the shortest failing one, with
+/// two `spock trace` calls each. The record has every failing input of the shortest length.
+pub fn shortest<T: Target>(
+    spec: &Path,
+    model: &str,
+    make: &dyn Fn() -> T,
+    inputs: &[Input],
+    max: usize,
+) -> Result<Value, String> {
+    let start = Instant::now();
+    let init = make().observe();
+    let (mut frontier, mut tried) = (vec![Vec::<Input>::new()], 0);
+    for length in 1..=max {
+        let (mut next, mut failing) = (vec![], vec![]);
+        for prefix in &frontier {
+            for input in inputs {
+                let mut candidate = prefix.clone();
+                candidate.push(input.clone());
+                tried += 1;
+                if valid(spec, model, &init, &candidate)?.is_some() {
+                    continue;
+                }
+                let witness = Witness {
+                    action: String::new(),
+                    inputs: candidate.clone(),
+                    probe: None,
+                };
+                let mut seen = Default::default();
+                match crate::replay(spec, model, make(), &witness, &[], false, &mut seen)? {
+                    Verdict::Pass => next.push(candidate),
+                    Verdict::Fail(f) => failing.push(json!({
+                        "case": candidate.iter().map(|i| json!({"action": i.action, "args": i.args})).collect::<Vec<_>>(),
+                        "signature": f.signature(),
+                    })),
+                }
+            }
+        }
+        if !failing.is_empty() {
+            eprintln!(
+                "shortest: {length} inputs, {} cases, {tried} tried",
+                failing.len()
+            );
+            return Ok(json!({
+                "kind": "shortest",
+                "length": length,
+                "cases": failing,
+                "tried": tried,
+                "seconds": start.elapsed().as_secs_f64(),
+            }));
+        }
+        frontier = next;
+    }
+    Ok(json!({"kind": "shortest", "length": null, "max": max, "tried": tried}))
 }
 
 /// Writes `records` as JSON lines to `$SHRINK_OUT`, or stderr when unset.
