@@ -456,8 +456,11 @@ fn wrote(pin: &Value) -> String {
 /// mutant (the first failing walk is pinned), and the probing. Golden runs also shrink the
 /// pinned walk once with the default variant, whose length `lengths.json` records.
 fn golden_plan(name: &str) -> Plan {
+    // Walks pick an action before its arguments (spock#26), which moved the first failing
+    // seed of Paxos `vote-keeps-old-value` to 36 and inbox `ring-wraps-to-one` to 55.
     let (seeds, probe_every) = match name {
-        "paxos" => ((1, 11), 3),
+        "paxos" => ((1, 51), 3),
+        "inbox" => ((1, 61), 1),
         // Strict probes over Multi-Paxos's 144 inputs cost about 30 s a state probed, so
         // probe only the first and last states.
         "multipaxos" => ((1, 4), 1000),

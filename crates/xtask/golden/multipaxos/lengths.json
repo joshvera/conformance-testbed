@@ -1,0 +1,64 @@
+{
+  "ack-new-value": {
+    "best": 6,
+    "default": {
+      "length": 6,
+      "signature": {
+        "action": "State::handle_accept_replies",
+        "fields": [
+          "observed"
+        ],
+        "kind": "diverged",
+        "whys": [
+          "differs"
+        ]
+      },
+      "variant": "delete"
+    },
+    "seed": 1
+  },
+  "prepare-on-equal": {
+    "best": 4,
+    "default": {
+      "length": 4,
+      "signature": {
+        "action": "State::handle_prepare",
+        "fields": [],
+        "kind": "took_disabled",
+        "whys": [
+          "not_enabled"
+        ]
+      },
+      "variant": "delete"
+    },
+    "seed": 1
+  },
+  "propose-duplicate": {
+    "best": 6,
+    "default": {
+      "length": 6,
+      "signature": {
+        "action": "State::handle_accept",
+        "fields": [],
+        "kind": "refused_enabled",
+        "whys": []
+      },
+      "variant": "delete"
+    },
+    "seed": 1
+  },
+  "refuse-later-notice": {
+    "best": 11,
+    "default": {
+      "length": 11,
+      "signature": {
+        "action": "State::handle_commit_notice",
+        "fields": [],
+        "kind": "refused_enabled",
+        "whys": []
+      },
+      "variant": "delete"
+    },
+    "seed": 1
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "bad-rem": {
+    "best": 4,
+    "default": {
+      "length": 4,
+      "signature": {
+        "action": "State::put",
+        "fields": [
+          "items"
+        ],
+        "kind": "diverged",
+        "whys": [
+          "differs"
+        ]
+      },
+      "variant": "delete"
+    },
+    "seed": 1
+  },
+  "full-is-empty": {
+    "best": 2,
+    "default": {
+      "length": 2,
+      "signature": {
+        "action": "State::put",
+        "fields": [
+          "items"
+        ],
+        "kind": "diverged",
+        "whys": [
+          "differs"
+        ]
+      },
+      "variant": "delete"
+    },
+    "seed": 1
+  },
+  "no-size-check": {
+    "best": 3,
+    "default": {
+      "length": 3,
+      "signature": {
+        "action": "State::put",
+        "fields": [],
+        "kind": "took_disabled",
+        "whys": [
+          "not_enabled"
+        ]
+      },
+      "variant": "delete"
+    },
+    "seed": 1
+  },
+  "still-bad-rem": {
+    "best": 5,
+    "default": {
+      "length": 5,
+      "signature": {
+        "action": "State::put",
+        "fields": [
+          "items"
+        ],
+        "kind": "diverged",
+        "whys": [
+          "differs"
+        ]
+      },
+      "variant": "delete"
+    },
+    "seed": 1
+  }
+}
