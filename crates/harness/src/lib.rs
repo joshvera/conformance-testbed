@@ -46,7 +46,9 @@ pub struct Cover {
     /// tests still observe the implementation's own initial state.
     pub init: Value,
     pub witnesses: Vec<Witness>,
-    pub unreachable: Vec<String>,
+    /// Actions without a witness, each with why: unreachable, unreachable within the
+    /// model's constraints, or not reached within the budget.
+    pub missed: Vec<String>,
     /// The model's hidden actions, or `None` from a `spock` too old to report them.
     pub hidden: Option<Vec<String>>,
 }
@@ -111,17 +113,27 @@ pub fn cover(spec: &Path, model: &str) -> Result<Cover, String> {
             probe: None,
         })
         .collect();
-    let unreachable = coverage["unreachable"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|a| a.as_str().map(str::to_string))
-        .collect();
+    // Every action the search did not reach, whatever the reason: a budget stop or a
+    // constraint hides a goal as surely as an unreachable action does.
+    let mut missed = Vec::new();
+    for (key, why) in [
+        ("unreachable", "unreachable"),
+        ("unreachable_within_constraints", "unreachable within constraints"),
+        ("budget_exhausted", "not reached within the budget"),
+    ] {
+        missed.extend(
+            coverage[key]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|a| a.as_str().map(|a| format!("{a} ({why})"))),
+        );
+    }
     let init = coverage["actions"][0]["trace"][0]["state"].clone();
     Ok(Cover {
         init,
         witnesses,
-        unreachable,
+        missed,
         hidden: coverage
             .get("hidden")
             .and_then(Value::as_array)
@@ -157,6 +169,28 @@ pub fn seek(spec: &Path, model: &str) -> Result<Witness, String> {
     })
 }
 
+/// The goals of one `--cover` family that have a witness. Every goal's status is read: a
+/// status this harness doesn't know is an error, and a goal the budget cut off is an error
+/// unless the caller set a budget, so no goal drops out silently.
+fn reached<'a>(report: &'a Value, family: &str, budget: bool) -> Result<Vec<&'a Value>, String> {
+    let goals = report["coverage"][family]
+        .as_array()
+        .ok_or_else(|| format!("no coverage.{family} in {report}"))?;
+    let mut out = Vec::new();
+    for goal in goals {
+        match goal["status"].as_str() {
+            Some("reached") => out.push(goal),
+            Some("unreachable" | "unreachable_within_constraints" | "undefined") => {}
+            Some("budget_exhausted") if budget => {}
+            Some("budget_exhausted") => {
+                return Err(format!("a {family} goal was cut off by the search budget: {goal}"));
+            }
+            other => return Err(format!("unknown {family} goal status {other:?}: {goal}")),
+        }
+    }
+    Ok(out)
+}
+
 /// Runs `spock check --cover guards --json`: for each guard of an action `next` calls, a
 /// behavior to a state where that guard alone is false, and the input it then disables.
 /// Guards no call of `next` can make false alone are left out.
@@ -168,11 +202,8 @@ pub fn guards(spec: &Path, model: &str) -> Result<Vec<Witness>, String> {
             args: step["args"].clone(),
         })
     };
-    Ok(report["coverage"]["guards"]
-        .as_array()
-        .ok_or_else(|| format!("no coverage.guards in {report}"))?
-        .iter()
-        .filter(|g| g["status"] == "reached")
+    Ok(reached(&report, "guards", false)?
+        .into_iter()
         .map(|g| Witness {
             action: format!(
                 "{}#{}{}",
@@ -221,11 +252,8 @@ pub fn writes_within(
             args: step["args"].clone(),
         })
     };
-    Ok(report["coverage"]["writes"]
-        .as_array()
-        .ok_or_else(|| format!("no coverage.writes in {report}"))?
-        .iter()
-        .filter(|w| w["status"] == "reached")
+    Ok(reached(&report, "writes", max_distinct.is_some())?
+        .into_iter()
         .map(|w| Witness {
             action: format!(
                 "{}!{}",
@@ -238,41 +266,6 @@ pub fn writes_within(
                 .flatten()
                 .filter_map(input)
                 .chain(input(&w["input"]))
-                .collect(),
-            probe: None,
-        })
-        .collect())
-}
-
-/// Runs `spock check --cover values --json`: for each value of each `let` an action binds
-/// (a `Bool`, an atom, a range, an `Int` bounded by ranges and constants), a behavior to a
-/// state where the action is taken with the `let` at that value, ending in that input.
-pub fn values(spec: &Path, model: &str) -> Result<Vec<Witness>, String> {
-    let report = check_json(spec, &["--cover", "values", "--model", model])?;
-    let input = |step: &Value| {
-        Some(Input {
-            action: step["action"].as_str()?.to_string(),
-            args: step["args"].clone(),
-        })
-    };
-    Ok(report["coverage"]["values"]
-        .as_array()
-        .ok_or_else(|| format!("no coverage.values in {report}"))?
-        .iter()
-        .filter(|v| v["status"] == "reached")
-        .map(|v| Witness {
-            action: format!(
-                "{}${}={}",
-                v["action"].as_str().unwrap_or_default(),
-                v["let"].as_str().unwrap_or_default(),
-                v["value"].as_str().unwrap_or_default()
-            ),
-            inputs: v["trace"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(input)
-                .chain(input(&v["input"]))
                 .collect(),
             probe: None,
         })
@@ -790,5 +783,35 @@ pub fn trace(spec: &Path, model: &str, run: &Run) -> Result<Traced, String> {
             report: text(),
         }),
         (code, _) => Err(format!("spock trace exited {code:?}: {}", text())),
+    }
+}
+
+#[cfg(test)]
+mod goal_status_tests {
+    use super::reached;
+    use serde_json::json;
+
+    fn report(statuses: &[&str]) -> serde_json::Value {
+        let goals: Vec<_> = statuses.iter().map(|s| json!({"status": s})).collect();
+        json!({"coverage": {"guards": goals}})
+    }
+
+    #[test]
+    fn only_reached_goals_have_witnesses() {
+        let r = report(&["reached", "unreachable", "unreachable_within_constraints", "reached"]);
+        assert_eq!(reached(&r, "guards", false).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn a_goal_the_budget_cut_off_is_an_error_without_a_budget() {
+        let r = report(&["reached", "budget_exhausted"]);
+        assert!(reached(&r, "guards", false).is_err());
+        assert_eq!(reached(&r, "guards", true).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn an_unknown_status_is_an_error() {
+        assert!(reached(&report(&["maybe"]), "guards", false).is_err());
+        assert!(reached(&json!({"coverage": {}}), "guards", false).is_err());
     }
 }

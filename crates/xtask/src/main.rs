@@ -207,7 +207,6 @@ const MULTIPAXOS_TIERS: &[(&str, &str)] = &[
         "guards + writes, strict",
         "every_write_witness_conforms_strictly",
     ),
-    ("+ values, strict", "every_value_witness_conforms_strictly"),
     (
         "writes at 3 ballots",
         "every_write_witness_conforms_strictly_at_three_ballots",

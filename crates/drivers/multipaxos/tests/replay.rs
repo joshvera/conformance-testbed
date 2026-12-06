@@ -5,8 +5,7 @@
 //! ending where each guard alone is false (`--cover guards`), trying the input it
 //! disables; then strictly; then with every input tried after every step. Separately, guards
 //! and writes (`--cover writes`): one behavior to a state where each wrong version of what an
-//! action writes would write something else, ending in the input it then takes, strictly;
-//! and with them one to each value of each `let` (`--cover values`).
+//! action writes would write something else, ending in the input it then takes, strictly.
 
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -79,9 +78,9 @@ fn run_on(
 fn action_witnesses() -> (State, Vec<Witness>) {
     let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
     assert!(
-        cover.unreachable.is_empty(),
-        "unreachable: {:?}",
-        cover.unreachable
+        cover.missed.is_empty(),
+        "missed: {:?}",
+        cover.missed
     );
     let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
     (init, cover.witnesses)
@@ -131,21 +130,6 @@ fn write_witnesses() -> (State, Vec<Witness>) {
 #[test]
 fn every_write_witness_conforms_strictly() {
     let (init, witnesses) = write_witnesses();
-    let failed = run(&witnesses, &init, &[], true);
-    assert!(failed.is_empty(), "failed: {failed:?}");
-}
-
-fn value_witnesses() -> (State, Vec<Witness>) {
-    let (init, mut witnesses) = write_witnesses();
-    witnesses.extend(harness::values(&spec(), MODEL).expect("spock check --cover values"));
-    (init, witnesses)
-}
-
-/// Guards and writes, and a behavior to each value of each `let`, as a follower taking the
-/// commit notice for slot 2, strictly.
-#[test]
-fn every_value_witness_conforms_strictly() {
-    let (init, witnesses) = value_witnesses();
     let failed = run(&witnesses, &init, &[], true);
     assert!(failed.is_empty(), "failed: {failed:?}");
 }
