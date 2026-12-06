@@ -1,0 +1,438 @@
+{
+  "protocol": "inbox",
+  "tool": "cargo-mutants 27.1.0",
+  "source_commit": "aff932646694e5640bebb94c131ea4328037b108",
+  "file": "crates/consensus/src/inbox.rs",
+  "mutants": [
+    {
+      "id": "inbox-000",
+      "name": "crates/consensus/src/inbox.rs:27:9: replace Window::contains -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Window::contains -> bool with true\n@@ -19,17 +19,17 @@\n     pub fn new(capacity: usize) -> Window {\n         Window {\n             slots: vec![None; capacity.max(1)],\n             next: 0,\n         }\n     }\n \n     pub fn contains(&self, row: usize) -> bool {\n-        self.slots.iter().any(|s| *s == Some(row))\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Remembers `row`, forgetting the oldest row when the ring is full.\n     pub fn remember(&mut self, row: usize) {\n         self.slots[self.next] = Some(row);\n         self.next = (self.next + 1) % self.slots.len();\n     }\n }\n"
+      }
+    },
+    {
+      "id": "inbox-001",
+      "name": "crates/consensus/src/inbox.rs:27:9: replace Window::contains -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Window::contains -> bool with false\n@@ -19,17 +19,17 @@\n     pub fn new(capacity: usize) -> Window {\n         Window {\n             slots: vec![None; capacity.max(1)],\n             next: 0,\n         }\n     }\n \n     pub fn contains(&self, row: usize) -> bool {\n-        self.slots.iter().any(|s| *s == Some(row))\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Remembers `row`, forgetting the oldest row when the ring is full.\n     pub fn remember(&mut self, row: usize) {\n         self.slots[self.next] = Some(row);\n         self.next = (self.next + 1) % self.slots.len();\n     }\n }\n"
+      }
+    },
+    {
+      "id": "inbox-002",
+      "name": "crates/consensus/src/inbox.rs:27:38: replace == with != in Window::contains",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace == with != in Window::contains\n@@ -19,17 +19,17 @@\n     pub fn new(capacity: usize) -> Window {\n         Window {\n             slots: vec![None; capacity.max(1)],\n             next: 0,\n         }\n     }\n \n     pub fn contains(&self, row: usize) -> bool {\n-        self.slots.iter().any(|s| *s == Some(row))\n+        self.slots.iter().any(|s| *s != /* ~ changed by cargo-mutants ~ */ Some(row))\n     }\n \n     /// Remembers `row`, forgetting the oldest row when the ring is full.\n     pub fn remember(&mut self, row: usize) {\n         self.slots[self.next] = Some(row);\n         self.next = (self.next + 1) % self.slots.len();\n     }\n }\n"
+      }
+    },
+    {
+      "id": "inbox-003",
+      "name": "crates/consensus/src/inbox.rs:32:9: replace Window::remember with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Window::remember with ()\n@@ -24,18 +24,17 @@\n     }\n \n     pub fn contains(&self, row: usize) -> bool {\n         self.slots.iter().any(|s| *s == Some(row))\n     }\n \n     /// Remembers `row`, forgetting the oldest row when the ring is full.\n     pub fn remember(&mut self, row: usize) {\n-        self.slots[self.next] = Some(row);\n-        self.next = (self.next + 1) % self.slots.len();\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n /// The task handlers: each applies a row once, dropping a row its window remembers.\n #[derive(Clone, Debug)]\n pub struct Tasks<T: Ord> {\n     capacity: usize,\n     windows: BTreeMap<T, Window>,\n"
+      }
+    },
+    {
+      "id": "inbox-004",
+      "name": "crates/consensus/src/inbox.rs:33:37: replace % with / in Window::remember",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace % with / in Window::remember\n@@ -25,17 +25,17 @@\n \n     pub fn contains(&self, row: usize) -> bool {\n         self.slots.iter().any(|s| *s == Some(row))\n     }\n \n     /// Remembers `row`, forgetting the oldest row when the ring is full.\n     pub fn remember(&mut self, row: usize) {\n         self.slots[self.next] = Some(row);\n-        self.next = (self.next + 1) % self.slots.len();\n+        self.next = (self.next + 1) / /* ~ changed by cargo-mutants ~ */ self.slots.len();\n     }\n }\n \n /// The task handlers: each applies a row once, dropping a row its window remembers.\n #[derive(Clone, Debug)]\n pub struct Tasks<T: Ord> {\n     capacity: usize,\n     windows: BTreeMap<T, Window>,\n"
+      }
+    },
+    {
+      "id": "inbox-005",
+      "name": "crates/consensus/src/inbox.rs:33:37: replace % with + in Window::remember",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace % with + in Window::remember\n@@ -25,17 +25,17 @@\n \n     pub fn contains(&self, row: usize) -> bool {\n         self.slots.iter().any(|s| *s == Some(row))\n     }\n \n     /// Remembers `row`, forgetting the oldest row when the ring is full.\n     pub fn remember(&mut self, row: usize) {\n         self.slots[self.next] = Some(row);\n-        self.next = (self.next + 1) % self.slots.len();\n+        self.next = (self.next + 1) + /* ~ changed by cargo-mutants ~ */ self.slots.len();\n     }\n }\n \n /// The task handlers: each applies a row once, dropping a row its window remembers.\n #[derive(Clone, Debug)]\n pub struct Tasks<T: Ord> {\n     capacity: usize,\n     windows: BTreeMap<T, Window>,\n"
+      }
+    },
+    {
+      "id": "inbox-006",
+      "name": "crates/consensus/src/inbox.rs:33:32: replace + with - in Window::remember",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace + with - in Window::remember\n@@ -25,17 +25,17 @@\n \n     pub fn contains(&self, row: usize) -> bool {\n         self.slots.iter().any(|s| *s == Some(row))\n     }\n \n     /// Remembers `row`, forgetting the oldest row when the ring is full.\n     pub fn remember(&mut self, row: usize) {\n         self.slots[self.next] = Some(row);\n-        self.next = (self.next + 1) % self.slots.len();\n+        self.next = (self.next - /* ~ changed by cargo-mutants ~ */ 1) % self.slots.len();\n     }\n }\n \n /// The task handlers: each applies a row once, dropping a row its window remembers.\n #[derive(Clone, Debug)]\n pub struct Tasks<T: Ord> {\n     capacity: usize,\n     windows: BTreeMap<T, Window>,\n"
+      }
+    },
+    {
+      "id": "inbox-007",
+      "name": "crates/consensus/src/inbox.rs:33:32: replace + with * in Window::remember",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace + with * in Window::remember\n@@ -25,17 +25,17 @@\n \n     pub fn contains(&self, row: usize) -> bool {\n         self.slots.iter().any(|s| *s == Some(row))\n     }\n \n     /// Remembers `row`, forgetting the oldest row when the ring is full.\n     pub fn remember(&mut self, row: usize) {\n         self.slots[self.next] = Some(row);\n-        self.next = (self.next + 1) % self.slots.len();\n+        self.next = (self.next * /* ~ changed by cargo-mutants ~ */ 1) % self.slots.len();\n     }\n }\n \n /// The task handlers: each applies a row once, dropping a row its window remembers.\n #[derive(Clone, Debug)]\n pub struct Tasks<T: Ord> {\n     capacity: usize,\n     windows: BTreeMap<T, Window>,\n"
+      }
+    },
+    {
+      "id": "inbox-008",
+      "name": "crates/consensus/src/inbox.rs:56:9: replace Tasks<T>::deliver -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Tasks<T>::deliver -> bool with true\n@@ -48,27 +48,17 @@\n             capacity,\n             windows: BTreeMap::new(),\n             applied: BTreeMap::new(),\n         }\n     }\n \n     /// Handles a delivery of `row` to `task`; true when the task applied it.\n     pub fn deliver(&mut self, task: &T, row: usize) -> bool {\n-        let capacity = self.capacity;\n-        let window = self\n-            .windows\n-            .entry(task.clone())\n-            .or_insert_with(|| Window::new(capacity));\n-        if window.contains(row) {\n-            return false;\n-        }\n-        window.remember(row);\n-        *self.applied.entry(row).or_default() += 1;\n-        true\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// How many times a task applied `row`.\n     pub fn applied(&self, row: usize) -> u32 {\n         self.applied.get(&row).copied().unwrap_or(0)\n     }\n }\n \n"
+      }
+    },
+    {
+      "id": "inbox-009",
+      "name": "crates/consensus/src/inbox.rs:56:9: replace Tasks<T>::deliver -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Tasks<T>::deliver -> bool with false\n@@ -48,27 +48,17 @@\n             capacity,\n             windows: BTreeMap::new(),\n             applied: BTreeMap::new(),\n         }\n     }\n \n     /// Handles a delivery of `row` to `task`; true when the task applied it.\n     pub fn deliver(&mut self, task: &T, row: usize) -> bool {\n-        let capacity = self.capacity;\n-        let window = self\n-            .windows\n-            .entry(task.clone())\n-            .or_insert_with(|| Window::new(capacity));\n-        if window.contains(row) {\n-            return false;\n-        }\n-        window.remember(row);\n-        *self.applied.entry(row).or_default() += 1;\n-        true\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// How many times a task applied `row`.\n     pub fn applied(&self, row: usize) -> u32 {\n         self.applied.get(&row).copied().unwrap_or(0)\n     }\n }\n \n"
+      }
+    },
+    {
+      "id": "inbox-010",
+      "name": "crates/consensus/src/inbox.rs:65:47: replace += with -= in Tasks<T>::deliver",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace += with -= in Tasks<T>::deliver\n@@ -57,17 +57,17 @@\n         let window = self\n             .windows\n             .entry(task.clone())\n             .or_insert_with(|| Window::new(capacity));\n         if window.contains(row) {\n             return false;\n         }\n         window.remember(row);\n-        *self.applied.entry(row).or_default() += 1;\n+        *self.applied.entry(row).or_default() -= /* ~ changed by cargo-mutants ~ */ 1;\n         true\n     }\n \n     /// How many times a task applied `row`.\n     pub fn applied(&self, row: usize) -> u32 {\n         self.applied.get(&row).copied().unwrap_or(0)\n     }\n }\n"
+      }
+    },
+    {
+      "id": "inbox-011",
+      "name": "crates/consensus/src/inbox.rs:65:47: replace += with *= in Tasks<T>::deliver",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace += with *= in Tasks<T>::deliver\n@@ -57,17 +57,17 @@\n         let window = self\n             .windows\n             .entry(task.clone())\n             .or_insert_with(|| Window::new(capacity));\n         if window.contains(row) {\n             return false;\n         }\n         window.remember(row);\n-        *self.applied.entry(row).or_default() += 1;\n+        *self.applied.entry(row).or_default() *= /* ~ changed by cargo-mutants ~ */ 1;\n         true\n     }\n \n     /// How many times a task applied `row`.\n     pub fn applied(&self, row: usize) -> u32 {\n         self.applied.get(&row).copied().unwrap_or(0)\n     }\n }\n"
+      }
+    },
+    {
+      "id": "inbox-012",
+      "name": "crates/consensus/src/inbox.rs:71:9: replace Tasks<T>::applied -> u32 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Tasks<T>::applied -> u32 with 0\n@@ -63,17 +63,17 @@\n         }\n         window.remember(row);\n         *self.applied.entry(row).or_default() += 1;\n         true\n     }\n \n     /// How many times a task applied `row`.\n     pub fn applied(&self, row: usize) -> u32 {\n-        self.applied.get(&row).copied().unwrap_or(0)\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n /// The inbox and its poller.\n #[derive(Clone, Debug)]\n pub struct Inbox<T: Ord> {\n     batch: usize,\n     rows: Vec<T>,\n"
+      }
+    },
+    {
+      "id": "inbox-013",
+      "name": "crates/consensus/src/inbox.rs:71:9: replace Tasks<T>::applied -> u32 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Tasks<T>::applied -> u32 with 1\n@@ -63,17 +63,17 @@\n         }\n         window.remember(row);\n         *self.applied.entry(row).or_default() += 1;\n         true\n     }\n \n     /// How many times a task applied `row`.\n     pub fn applied(&self, row: usize) -> u32 {\n-        self.applied.get(&row).copied().unwrap_or(0)\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n /// The inbox and its poller.\n #[derive(Clone, Debug)]\n pub struct Inbox<T: Ord> {\n     batch: usize,\n     rows: Vec<T>,\n"
+      }
+    },
+    {
+      "id": "inbox-014",
+      "name": "crates/consensus/src/inbox.rs:98:9: replace Inbox<T>::admit with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Inbox<T>::admit with ()\n@@ -90,17 +90,17 @@\n             rows: Vec::new(),\n             cursor: 0,\n             failures: 0,\n             tasks: Tasks::new(batch),\n         }\n     }\n \n     pub fn admit(&mut self, task: T) {\n-        self.rows.push(task);\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The rows a poll serves: up to a batch of unacked rows from the cursor.\n     fn served(&self) -> std::ops::Range<usize> {\n         self.cursor..(self.cursor + self.batch).min(self.rows.len())\n     }\n \n     /// A poll that delivers what it serves and acks it. None when there is nothing to serve.\n"
+      }
+    },
+    {
+      "id": "inbox-015",
+      "name": "crates/consensus/src/inbox.rs:103:9: replace Inbox<T>::served -> std::ops::Range<usize> with Range::new()",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Inbox<T>::served -> std::ops::Range<usize> with Range::new()\n@@ -95,17 +95,17 @@\n     }\n \n     pub fn admit(&mut self, task: T) {\n         self.rows.push(task);\n     }\n \n     /// The rows a poll serves: up to a batch of unacked rows from the cursor.\n     fn served(&self) -> std::ops::Range<usize> {\n-        self.cursor..(self.cursor + self.batch).min(self.rows.len())\n+        Range::new() /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A poll that delivers what it serves and acks it. None when there is nothing to serve.\n     pub fn poll(&mut self) -> Option<()> {\n         let served = self.served();\n         if served.is_empty() {\n             return None;\n         }\n"
+      }
+    },
+    {
+      "id": "inbox-016",
+      "name": "crates/consensus/src/inbox.rs:103:9: replace Inbox<T>::served -> std::ops::Range<usize> with Range::from_iter([0])",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Inbox<T>::served -> std::ops::Range<usize> with Range::from_iter([0])\n@@ -95,17 +95,17 @@\n     }\n \n     pub fn admit(&mut self, task: T) {\n         self.rows.push(task);\n     }\n \n     /// The rows a poll serves: up to a batch of unacked rows from the cursor.\n     fn served(&self) -> std::ops::Range<usize> {\n-        self.cursor..(self.cursor + self.batch).min(self.rows.len())\n+        Range::from_iter([0]) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A poll that delivers what it serves and acks it. None when there is nothing to serve.\n     pub fn poll(&mut self) -> Option<()> {\n         let served = self.served();\n         if served.is_empty() {\n             return None;\n         }\n"
+      }
+    },
+    {
+      "id": "inbox-017",
+      "name": "crates/consensus/src/inbox.rs:103:9: replace Inbox<T>::served -> std::ops::Range<usize> with Range::new(0)",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Inbox<T>::served -> std::ops::Range<usize> with Range::new(0)\n@@ -95,17 +95,17 @@\n     }\n \n     pub fn admit(&mut self, task: T) {\n         self.rows.push(task);\n     }\n \n     /// The rows a poll serves: up to a batch of unacked rows from the cursor.\n     fn served(&self) -> std::ops::Range<usize> {\n-        self.cursor..(self.cursor + self.batch).min(self.rows.len())\n+        Range::new(0) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A poll that delivers what it serves and acks it. None when there is nothing to serve.\n     pub fn poll(&mut self) -> Option<()> {\n         let served = self.served();\n         if served.is_empty() {\n             return None;\n         }\n"
+      }
+    },
+    {
+      "id": "inbox-018",
+      "name": "crates/consensus/src/inbox.rs:103:9: replace Inbox<T>::served -> std::ops::Range<usize> with Range::from(0)",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Inbox<T>::served -> std::ops::Range<usize> with Range::from(0)\n@@ -95,17 +95,17 @@\n     }\n \n     pub fn admit(&mut self, task: T) {\n         self.rows.push(task);\n     }\n \n     /// The rows a poll serves: up to a batch of unacked rows from the cursor.\n     fn served(&self) -> std::ops::Range<usize> {\n-        self.cursor..(self.cursor + self.batch).min(self.rows.len())\n+        Range::from(0) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A poll that delivers what it serves and acks it. None when there is nothing to serve.\n     pub fn poll(&mut self) -> Option<()> {\n         let served = self.served();\n         if served.is_empty() {\n             return None;\n         }\n"
+      }
+    },
+    {
+      "id": "inbox-019",
+      "name": "crates/consensus/src/inbox.rs:103:9: replace Inbox<T>::served -> std::ops::Range<usize> with Range::from_iter([1])",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Inbox<T>::served -> std::ops::Range<usize> with Range::from_iter([1])\n@@ -95,17 +95,17 @@\n     }\n \n     pub fn admit(&mut self, task: T) {\n         self.rows.push(task);\n     }\n \n     /// The rows a poll serves: up to a batch of unacked rows from the cursor.\n     fn served(&self) -> std::ops::Range<usize> {\n-        self.cursor..(self.cursor + self.batch).min(self.rows.len())\n+        Range::from_iter([1]) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A poll that delivers what it serves and acks it. None when there is nothing to serve.\n     pub fn poll(&mut self) -> Option<()> {\n         let served = self.served();\n         if served.is_empty() {\n             return None;\n         }\n"
+      }
+    },
+    {
+      "id": "inbox-020",
+      "name": "crates/consensus/src/inbox.rs:103:9: replace Inbox<T>::served -> std::ops::Range<usize> with Range::new(1)",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Inbox<T>::served -> std::ops::Range<usize> with Range::new(1)\n@@ -95,17 +95,17 @@\n     }\n \n     pub fn admit(&mut self, task: T) {\n         self.rows.push(task);\n     }\n \n     /// The rows a poll serves: up to a batch of unacked rows from the cursor.\n     fn served(&self) -> std::ops::Range<usize> {\n-        self.cursor..(self.cursor + self.batch).min(self.rows.len())\n+        Range::new(1) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A poll that delivers what it serves and acks it. None when there is nothing to serve.\n     pub fn poll(&mut self) -> Option<()> {\n         let served = self.served();\n         if served.is_empty() {\n             return None;\n         }\n"
+      }
+    },
+    {
+      "id": "inbox-021",
+      "name": "crates/consensus/src/inbox.rs:103:9: replace Inbox<T>::served -> std::ops::Range<usize> with Range::from(1)",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Inbox<T>::served -> std::ops::Range<usize> with Range::from(1)\n@@ -95,17 +95,17 @@\n     }\n \n     pub fn admit(&mut self, task: T) {\n         self.rows.push(task);\n     }\n \n     /// The rows a poll serves: up to a batch of unacked rows from the cursor.\n     fn served(&self) -> std::ops::Range<usize> {\n-        self.cursor..(self.cursor + self.batch).min(self.rows.len())\n+        Range::from(1) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A poll that delivers what it serves and acks it. None when there is nothing to serve.\n     pub fn poll(&mut self) -> Option<()> {\n         let served = self.served();\n         if served.is_empty() {\n             return None;\n         }\n"
+      }
+    },
+    {
+      "id": "inbox-022",
+      "name": "crates/consensus/src/inbox.rs:103:35: replace + with - in Inbox<T>::served",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace + with - in Inbox<T>::served\n@@ -95,17 +95,17 @@\n     }\n \n     pub fn admit(&mut self, task: T) {\n         self.rows.push(task);\n     }\n \n     /// The rows a poll serves: up to a batch of unacked rows from the cursor.\n     fn served(&self) -> std::ops::Range<usize> {\n-        self.cursor..(self.cursor + self.batch).min(self.rows.len())\n+        self.cursor..(self.cursor - /* ~ changed by cargo-mutants ~ */ self.batch).min(self.rows.len())\n     }\n \n     /// A poll that delivers what it serves and acks it. None when there is nothing to serve.\n     pub fn poll(&mut self) -> Option<()> {\n         let served = self.served();\n         if served.is_empty() {\n             return None;\n         }\n"
+      }
+    },
+    {
+      "id": "inbox-023",
+      "name": "crates/consensus/src/inbox.rs:103:35: replace + with * in Inbox<T>::served",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace + with * in Inbox<T>::served\n@@ -95,17 +95,17 @@\n     }\n \n     pub fn admit(&mut self, task: T) {\n         self.rows.push(task);\n     }\n \n     /// The rows a poll serves: up to a batch of unacked rows from the cursor.\n     fn served(&self) -> std::ops::Range<usize> {\n-        self.cursor..(self.cursor + self.batch).min(self.rows.len())\n+        self.cursor..(self.cursor * /* ~ changed by cargo-mutants ~ */ self.batch).min(self.rows.len())\n     }\n \n     /// A poll that delivers what it serves and acks it. None when there is nothing to serve.\n     pub fn poll(&mut self) -> Option<()> {\n         let served = self.served();\n         if served.is_empty() {\n             return None;\n         }\n"
+      }
+    },
+    {
+      "id": "inbox-024",
+      "name": "crates/consensus/src/inbox.rs:108:9: replace Inbox<T>::poll -> Option<()> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Inbox<T>::poll -> Option<()> with None\n@@ -100,26 +100,17 @@\n \n     /// The rows a poll serves: up to a batch of unacked rows from the cursor.\n     fn served(&self) -> std::ops::Range<usize> {\n         self.cursor..(self.cursor + self.batch).min(self.rows.len())\n     }\n \n     /// A poll that delivers what it serves and acks it. None when there is nothing to serve.\n     pub fn poll(&mut self) -> Option<()> {\n-        let served = self.served();\n-        if served.is_empty() {\n-            return None;\n-        }\n-        for row in served.clone() {\n-            let task = self.rows[row].clone();\n-            self.tasks.deliver(&task, row);\n-        }\n-        self.cursor = served.end;\n-        Some(())\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A poll that delivers the first `k` rows it serves and then fails, acking nothing.\n     /// None when it serves fewer than `k` rows.\n     pub fn poll_failing_after(&mut self, k: usize) -> Option<()> {\n         let served = self.served();\n         if k == 0 || served.len() < k {\n             return None;\n"
+      }
+    },
+    {
+      "id": "inbox-025",
+      "name": "crates/consensus/src/inbox.rs:108:9: replace Inbox<T>::poll -> Option<()> with Some(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Inbox<T>::poll -> Option<()> with Some(())\n@@ -100,26 +100,17 @@\n \n     /// The rows a poll serves: up to a batch of unacked rows from the cursor.\n     fn served(&self) -> std::ops::Range<usize> {\n         self.cursor..(self.cursor + self.batch).min(self.rows.len())\n     }\n \n     /// A poll that delivers what it serves and acks it. None when there is nothing to serve.\n     pub fn poll(&mut self) -> Option<()> {\n-        let served = self.served();\n-        if served.is_empty() {\n-            return None;\n-        }\n-        for row in served.clone() {\n-            let task = self.rows[row].clone();\n-            self.tasks.deliver(&task, row);\n-        }\n-        self.cursor = served.end;\n-        Some(())\n+        Some(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A poll that delivers the first `k` rows it serves and then fails, acking nothing.\n     /// None when it serves fewer than `k` rows.\n     pub fn poll_failing_after(&mut self, k: usize) -> Option<()> {\n         let served = self.served();\n         if k == 0 || served.len() < k {\n             return None;\n"
+      }
+    },
+    {
+      "id": "inbox-026",
+      "name": "crates/consensus/src/inbox.rs:123:9: replace Inbox<T>::poll_failing_after -> Option<()> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Inbox<T>::poll_failing_after -> Option<()> with None\n@@ -115,26 +115,17 @@\n         }\n         self.cursor = served.end;\n         Some(())\n     }\n \n     /// A poll that delivers the first `k` rows it serves and then fails, acking nothing.\n     /// None when it serves fewer than `k` rows.\n     pub fn poll_failing_after(&mut self, k: usize) -> Option<()> {\n-        let served = self.served();\n-        if k == 0 || served.len() < k {\n-            return None;\n-        }\n-        for row in served.start..served.start + k {\n-            let task = self.rows[row].clone();\n-            self.tasks.deliver(&task, row);\n-        }\n-        self.failures += 1;\n-        Some(())\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn rows(&self) -> &[T] {\n         &self.rows\n     }\n \n     pub fn cursor(&self) -> usize {\n         self.cursor\n"
+      }
+    },
+    {
+      "id": "inbox-027",
+      "name": "crates/consensus/src/inbox.rs:123:9: replace Inbox<T>::poll_failing_after -> Option<()> with Some(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Inbox<T>::poll_failing_after -> Option<()> with Some(())\n@@ -115,26 +115,17 @@\n         }\n         self.cursor = served.end;\n         Some(())\n     }\n \n     /// A poll that delivers the first `k` rows it serves and then fails, acking nothing.\n     /// None when it serves fewer than `k` rows.\n     pub fn poll_failing_after(&mut self, k: usize) -> Option<()> {\n-        let served = self.served();\n-        if k == 0 || served.len() < k {\n-            return None;\n-        }\n-        for row in served.start..served.start + k {\n-            let task = self.rows[row].clone();\n-            self.tasks.deliver(&task, row);\n-        }\n-        self.failures += 1;\n-        Some(())\n+        Some(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn rows(&self) -> &[T] {\n         &self.rows\n     }\n \n     pub fn cursor(&self) -> usize {\n         self.cursor\n"
+      }
+    },
+    {
+      "id": "inbox-028",
+      "name": "crates/consensus/src/inbox.rs:124:19: replace || with && in Inbox<T>::poll_failing_after",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace || with && in Inbox<T>::poll_failing_after\n@@ -116,17 +116,17 @@\n         self.cursor = served.end;\n         Some(())\n     }\n \n     /// A poll that delivers the first `k` rows it serves and then fails, acking nothing.\n     /// None when it serves fewer than `k` rows.\n     pub fn poll_failing_after(&mut self, k: usize) -> Option<()> {\n         let served = self.served();\n-        if k == 0 || served.len() < k {\n+        if k == 0 && /* ~ changed by cargo-mutants ~ */ served.len() < k {\n             return None;\n         }\n         for row in served.start..served.start + k {\n             let task = self.rows[row].clone();\n             self.tasks.deliver(&task, row);\n         }\n         self.failures += 1;\n         Some(())\n"
+      }
+    },
+    {
+      "id": "inbox-029",
+      "name": "crates/consensus/src/inbox.rs:124:14: replace == with != in Inbox<T>::poll_failing_after",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace == with != in Inbox<T>::poll_failing_after\n@@ -116,17 +116,17 @@\n         self.cursor = served.end;\n         Some(())\n     }\n \n     /// A poll that delivers the first `k` rows it serves and then fails, acking nothing.\n     /// None when it serves fewer than `k` rows.\n     pub fn poll_failing_after(&mut self, k: usize) -> Option<()> {\n         let served = self.served();\n-        if k == 0 || served.len() < k {\n+        if k != /* ~ changed by cargo-mutants ~ */ 0 || served.len() < k {\n             return None;\n         }\n         for row in served.start..served.start + k {\n             let task = self.rows[row].clone();\n             self.tasks.deliver(&task, row);\n         }\n         self.failures += 1;\n         Some(())\n"
+      }
+    },
+    {
+      "id": "inbox-030",
+      "name": "crates/consensus/src/inbox.rs:124:35: replace < with == in Inbox<T>::poll_failing_after",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace < with == in Inbox<T>::poll_failing_after\n@@ -116,17 +116,17 @@\n         self.cursor = served.end;\n         Some(())\n     }\n \n     /// A poll that delivers the first `k` rows it serves and then fails, acking nothing.\n     /// None when it serves fewer than `k` rows.\n     pub fn poll_failing_after(&mut self, k: usize) -> Option<()> {\n         let served = self.served();\n-        if k == 0 || served.len() < k {\n+        if k == 0 || served.len() == /* ~ changed by cargo-mutants ~ */ k {\n             return None;\n         }\n         for row in served.start..served.start + k {\n             let task = self.rows[row].clone();\n             self.tasks.deliver(&task, row);\n         }\n         self.failures += 1;\n         Some(())\n"
+      }
+    },
+    {
+      "id": "inbox-031",
+      "name": "crates/consensus/src/inbox.rs:124:35: replace < with > in Inbox<T>::poll_failing_after",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace < with > in Inbox<T>::poll_failing_after\n@@ -116,17 +116,17 @@\n         self.cursor = served.end;\n         Some(())\n     }\n \n     /// A poll that delivers the first `k` rows it serves and then fails, acking nothing.\n     /// None when it serves fewer than `k` rows.\n     pub fn poll_failing_after(&mut self, k: usize) -> Option<()> {\n         let served = self.served();\n-        if k == 0 || served.len() < k {\n+        if k == 0 || served.len() > /* ~ changed by cargo-mutants ~ */ k {\n             return None;\n         }\n         for row in served.start..served.start + k {\n             let task = self.rows[row].clone();\n             self.tasks.deliver(&task, row);\n         }\n         self.failures += 1;\n         Some(())\n"
+      }
+    },
+    {
+      "id": "inbox-032",
+      "name": "crates/consensus/src/inbox.rs:124:35: replace < with <= in Inbox<T>::poll_failing_after",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace < with <= in Inbox<T>::poll_failing_after\n@@ -116,17 +116,17 @@\n         self.cursor = served.end;\n         Some(())\n     }\n \n     /// A poll that delivers the first `k` rows it serves and then fails, acking nothing.\n     /// None when it serves fewer than `k` rows.\n     pub fn poll_failing_after(&mut self, k: usize) -> Option<()> {\n         let served = self.served();\n-        if k == 0 || served.len() < k {\n+        if k == 0 || served.len() <= /* ~ changed by cargo-mutants ~ */ k {\n             return None;\n         }\n         for row in served.start..served.start + k {\n             let task = self.rows[row].clone();\n             self.tasks.deliver(&task, row);\n         }\n         self.failures += 1;\n         Some(())\n"
+      }
+    },
+    {
+      "id": "inbox-033",
+      "name": "crates/consensus/src/inbox.rs:127:47: replace + with - in Inbox<T>::poll_failing_after",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace + with - in Inbox<T>::poll_failing_after\n@@ -119,17 +119,17 @@\n \n     /// A poll that delivers the first `k` rows it serves and then fails, acking nothing.\n     /// None when it serves fewer than `k` rows.\n     pub fn poll_failing_after(&mut self, k: usize) -> Option<()> {\n         let served = self.served();\n         if k == 0 || served.len() < k {\n             return None;\n         }\n-        for row in served.start..served.start + k {\n+        for row in served.start..served.start - /* ~ changed by cargo-mutants ~ */ k {\n             let task = self.rows[row].clone();\n             self.tasks.deliver(&task, row);\n         }\n         self.failures += 1;\n         Some(())\n     }\n \n     pub fn rows(&self) -> &[T] {\n"
+      }
+    },
+    {
+      "id": "inbox-034",
+      "name": "crates/consensus/src/inbox.rs:127:47: replace + with * in Inbox<T>::poll_failing_after",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace + with * in Inbox<T>::poll_failing_after\n@@ -119,17 +119,17 @@\n \n     /// A poll that delivers the first `k` rows it serves and then fails, acking nothing.\n     /// None when it serves fewer than `k` rows.\n     pub fn poll_failing_after(&mut self, k: usize) -> Option<()> {\n         let served = self.served();\n         if k == 0 || served.len() < k {\n             return None;\n         }\n-        for row in served.start..served.start + k {\n+        for row in served.start..served.start * /* ~ changed by cargo-mutants ~ */ k {\n             let task = self.rows[row].clone();\n             self.tasks.deliver(&task, row);\n         }\n         self.failures += 1;\n         Some(())\n     }\n \n     pub fn rows(&self) -> &[T] {\n"
+      }
+    },
+    {
+      "id": "inbox-035",
+      "name": "crates/consensus/src/inbox.rs:131:23: replace += with -= in Inbox<T>::poll_failing_after",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace += with -= in Inbox<T>::poll_failing_after\n@@ -123,17 +123,17 @@\n         let served = self.served();\n         if k == 0 || served.len() < k {\n             return None;\n         }\n         for row in served.start..served.start + k {\n             let task = self.rows[row].clone();\n             self.tasks.deliver(&task, row);\n         }\n-        self.failures += 1;\n+        self.failures -= /* ~ changed by cargo-mutants ~ */ 1;\n         Some(())\n     }\n \n     pub fn rows(&self) -> &[T] {\n         &self.rows\n     }\n \n     pub fn cursor(&self) -> usize {\n"
+      }
+    },
+    {
+      "id": "inbox-036",
+      "name": "crates/consensus/src/inbox.rs:131:23: replace += with *= in Inbox<T>::poll_failing_after",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace += with *= in Inbox<T>::poll_failing_after\n@@ -123,17 +123,17 @@\n         let served = self.served();\n         if k == 0 || served.len() < k {\n             return None;\n         }\n         for row in served.start..served.start + k {\n             let task = self.rows[row].clone();\n             self.tasks.deliver(&task, row);\n         }\n-        self.failures += 1;\n+        self.failures *= /* ~ changed by cargo-mutants ~ */ 1;\n         Some(())\n     }\n \n     pub fn rows(&self) -> &[T] {\n         &self.rows\n     }\n \n     pub fn cursor(&self) -> usize {\n"
+      }
+    },
+    {
+      "id": "inbox-037",
+      "name": "crates/consensus/src/inbox.rs:136:9: replace Inbox<T>::rows -> &[T] with Vec::leak(Vec::new())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Inbox<T>::rows -> &[T] with Vec::leak(Vec::new())\n@@ -128,17 +128,17 @@\n             let task = self.rows[row].clone();\n             self.tasks.deliver(&task, row);\n         }\n         self.failures += 1;\n         Some(())\n     }\n \n     pub fn rows(&self) -> &[T] {\n-        &self.rows\n+        Vec::leak(Vec::new()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn cursor(&self) -> usize {\n         self.cursor\n     }\n \n     pub fn failures(&self) -> u32 {\n         self.failures\n"
+      }
+    },
+    {
+      "id": "inbox-038",
+      "name": "crates/consensus/src/inbox.rs:136:9: replace Inbox<T>::rows -> &[T] with Vec::leak(vec![Default::default()])",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Inbox<T>::rows -> &[T] with Vec::leak(vec![Default::default()])\n@@ -128,17 +128,17 @@\n             let task = self.rows[row].clone();\n             self.tasks.deliver(&task, row);\n         }\n         self.failures += 1;\n         Some(())\n     }\n \n     pub fn rows(&self) -> &[T] {\n-        &self.rows\n+        Vec::leak(vec![Default::default()]) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn cursor(&self) -> usize {\n         self.cursor\n     }\n \n     pub fn failures(&self) -> u32 {\n         self.failures\n"
+      }
+    },
+    {
+      "id": "inbox-039",
+      "name": "crates/consensus/src/inbox.rs:140:9: replace Inbox<T>::cursor -> usize with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Inbox<T>::cursor -> usize with 0\n@@ -132,15 +132,15 @@\n         Some(())\n     }\n \n     pub fn rows(&self) -> &[T] {\n         &self.rows\n     }\n \n     pub fn cursor(&self) -> usize {\n-        self.cursor\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn failures(&self) -> u32 {\n         self.failures\n     }\n }\n"
+      }
+    },
+    {
+      "id": "inbox-040",
+      "name": "crates/consensus/src/inbox.rs:140:9: replace Inbox<T>::cursor -> usize with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Inbox<T>::cursor -> usize with 1\n@@ -132,15 +132,15 @@\n         Some(())\n     }\n \n     pub fn rows(&self) -> &[T] {\n         &self.rows\n     }\n \n     pub fn cursor(&self) -> usize {\n-        self.cursor\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn failures(&self) -> u32 {\n         self.failures\n     }\n }\n"
+      }
+    },
+    {
+      "id": "inbox-041",
+      "name": "crates/consensus/src/inbox.rs:144:9: replace Inbox<T>::failures -> u32 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Inbox<T>::failures -> u32 with 0\n@@ -136,11 +136,11 @@\n         &self.rows\n     }\n \n     pub fn cursor(&self) -> usize {\n         self.cursor\n     }\n \n     pub fn failures(&self) -> u32 {\n-        self.failures\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "inbox-042",
+      "name": "crates/consensus/src/inbox.rs:144:9: replace Inbox<T>::failures -> u32 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/inbox.rs\n+++ replace Inbox<T>::failures -> u32 with 1\n@@ -136,11 +136,11 @@\n         &self.rows\n     }\n \n     pub fn cursor(&self) -> usize {\n         self.cursor\n     }\n \n     pub fn failures(&self) -> u32 {\n-        self.failures\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    }
+  ]
+}

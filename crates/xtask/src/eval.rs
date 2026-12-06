@@ -112,6 +112,24 @@ pub enum Protocol {
     Paxos,
     Multipaxos,
     Raft,
+    Ring,
+    Circbuf,
+    Inbox,
+    Memref,
+    Unrelated,
+}
+
+impl Protocol {
+    pub const ALL: [Protocol; 8] = [
+        Protocol::Paxos,
+        Protocol::Multipaxos,
+        Protocol::Raft,
+        Protocol::Ring,
+        Protocol::Circbuf,
+        Protocol::Inbox,
+        Protocol::Memref,
+        Protocol::Unrelated,
+    ];
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
@@ -128,6 +146,11 @@ impl Protocol {
             Protocol::Paxos => "paxos",
             Protocol::Multipaxos => "multipaxos",
             Protocol::Raft => "raft",
+            Protocol::Ring => "ring",
+            Protocol::Circbuf => "circbuf",
+            Protocol::Inbox => "inbox",
+            Protocol::Memref => "memref",
+            Protocol::Unrelated => "unrelated",
         }
     }
 
@@ -147,6 +170,11 @@ impl Protocol {
             Protocol::Paxos => ("crates/consensus/src/paxos.rs", "consensus"),
             Protocol::Multipaxos => ("crates/consensus/src/multipaxos.rs", "consensus"),
             Protocol::Raft => ("crates/raft/src/lib.rs", "raft"),
+            Protocol::Ring => ("crates/consensus/src/ring.rs", "consensus"),
+            Protocol::Circbuf => ("crates/consensus/src/circbuf.rs", "consensus"),
+            Protocol::Inbox => ("crates/consensus/src/inbox.rs", "consensus"),
+            Protocol::Memref => ("crates/consensus/src/memref.rs", "consensus"),
+            Protocol::Unrelated => ("crates/consensus/src/unrelated.rs", "consensus"),
         }
     }
 
@@ -156,6 +184,11 @@ impl Protocol {
             Protocol::Paxos => "paxos-driver",
             Protocol::Multipaxos => "multipaxos-driver",
             Protocol::Raft => "raft-driver",
+            Protocol::Ring => "ring-driver",
+            Protocol::Circbuf => "circbuf-driver",
+            Protocol::Inbox => "inbox-driver",
+            Protocol::Memref => "memref-driver",
+            Protocol::Unrelated => "unrelated-driver",
         }
     }
 }
@@ -227,6 +260,11 @@ fn seeded(p: Protocol) -> &'static [Seeded] {
     match p {
         Protocol::Paxos => crate::PAXOS_MUTANTS,
         Protocol::Multipaxos => crate::MULTIPAXOS_MUTANTS,
+        Protocol::Ring => crate::RING_MUTANTS,
+        Protocol::Inbox => crate::INBOX_MUTANTS,
+        Protocol::Circbuf => crate::CIRCBUF_MUTANTS,
+        Protocol::Memref => crate::MEMREF_MUTANTS,
+        Protocol::Unrelated => crate::UNRELATED_MUTANTS,
         Protocol::Raft => &[],
     }
 }
@@ -847,7 +885,7 @@ fn report() -> ExitCode {
     let mut counted: BTreeMap<String, BTreeMap<Protocol, Vec<String>>> = BTreeMap::new();
     let mut pending: Vec<String> = vec![];
     let mut sufficient: BTreeMap<Protocol, bool> = BTreeMap::new();
-    for p in [Protocol::Paxos, Protocol::Multipaxos, Protocol::Raft] {
+    for p in Protocol::ALL {
         let path = set_path(p, Set::Machine);
         if !path.exists() {
             continue;
@@ -969,7 +1007,7 @@ fn report() -> ExitCode {
         }
         writeln!(md).unwrap();
     }
-    for p in [Protocol::Paxos, Protocol::Multipaxos, Protocol::Raft] {
+    for p in Protocol::ALL {
         let path = set_path(p, Set::Seeded);
         if !path.exists() {
             continue;
