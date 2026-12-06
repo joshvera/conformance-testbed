@@ -65,3 +65,11 @@ model three_accounts {
     invariants = [State::no_overdraft];
     deadlock = false;
 }
+
+model four_accounts {
+    type Account = {A, B, C, D};
+    init = State::init;
+    next = State::next;
+    invariants = [State::no_overdraft];
+    deadlock = false;
+}
