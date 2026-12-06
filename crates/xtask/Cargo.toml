@@ -8,3 +8,5 @@ description = "`cargo xtask mutants`: seeds known Paxos bugs and reports which t
 
 [dependencies]
 serde_json.workspace = true
+clap = { version = "4", features = ["derive"] }
+serde = { workspace = true }

@@ -11,6 +11,7 @@
 //! driver's refusals test, and prints the refusal arms' metrics (see `refusals.rs`). With
 //! `--fold` it only folds the records already in `target/refusals`.
 
+mod eval;
 mod refusals;
 
 use std::path::{Path, PathBuf};
@@ -974,6 +975,9 @@ const USAGE: &str = "usage: cargo xtask shrink [--pin] [PROTOCOL [MUTANT...]]
 PROTOCOL: paxos|multipaxos|inbox|ring|circbuf|memref|unrelated";
 
 fn main() -> ExitCode {
+    if std::env::args().nth(1).as_deref() == Some("eval") {
+        return eval::main();
+    }
     if std::env::args().nth(1).as_deref() == Some("refusals") {
         return refusals::main();
     }
