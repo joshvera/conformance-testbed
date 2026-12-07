@@ -6,7 +6,7 @@ family goal, how many of them reach it (`spock check --cover ... --walk-seed`). 
 eval/reach/T.json with the counts, the W60 scheme chosen (largest minimum over the goals any
 scheme reaches, then largest sum, then first listed), the strongest arm, and the gate.
 
-Usage: SPOCK_BIN=... python3 -I eval/reach.py TARGET... [--raft-root ../raft-vote-testbed]
+Usage: SPOCK_BIN=... [REACH_OUT=DIR WEIGHTS_OUT=DIR] python3 -I eval/reach.py TARGET... [--raft-root ../raft-vote-testbed]
 """
 import json
 import math
@@ -34,6 +34,14 @@ TARGETS = {
     "unrelated": ("specs/unrelated/unrelated.spock", "small", "small"),
     "memref": ("specs/memref/memref.spock", "small", "small"),
     "multipaxos": ("specs/multipaxos/multipaxos.spock", "small", "small"),
+    "lsm": ("specs/lsm/lsm.spock", "small", "small"),
+    "locks": ("specs/locks/locks.spock", "small", "small"),
+    "admit": ("eval/targets/specs/admit.spock", "small", "small"),
+    "admit_deep": ("eval/targets/specs/admit.spock", "deep", "deep"),
+    "ebr": ("eval/targets/specs/ebr.spock", "small", "small"),
+    "ebr_deep": ("eval/targets/specs/ebr.spock", "deep", "deep"),
+    "locks_deep": ("specs/locks/locks.spock", "deep", "deep"),
+    "buddy": ("eval/targets/specs/buddy.spock", "small", "small"),
     "raft": ("RAFT/specs/raft_vote.spock", "three", "three"),
 }
 
@@ -119,7 +127,8 @@ def main():
         i = argv.index("--raft-root")
         raft_root = Path(argv[i + 1]).resolve()
         del argv[i : i + 2]
-    out_dir = ROOT / "eval" / "reach"
+    # Targets proposed for later rounds keep their tables apart (REACH_OUT=eval/targets/reach).
+    out_dir = ROOT / os.environ.get("REACH_OUT", "eval/reach")
     out_dir.mkdir(parents=True, exist_ok=True)
     for t in argv:
         spec, cm, wm = TARGETS[t]
@@ -160,7 +169,7 @@ def main():
             "counts": counts,
         }
         # W60's weights, read by `cargo xtask eval run --arm w60` (empty: uniform).
-        wdir = ROOT / "eval" / "weights"
+        wdir = ROOT / os.environ.get("WEIGHTS_OUT", "eval/weights")
         wdir.mkdir(parents=True, exist_ok=True)
         (wdir / f"{t}.json").write_text(json.dumps(sch[w60][1], indent=2, sort_keys=True) + "\n")
         (out_dir / f"{t}.json").write_text(json.dumps(res, indent=1, sort_keys=True) + "\n")

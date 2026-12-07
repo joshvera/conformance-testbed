@@ -47,7 +47,7 @@ def main():
     for t in sys.argv[1:]:
         spec, cm, wm = TARGETS[t]
         spec = str(raft_root / spec[5:]) if spec.startswith("RAFT/") else str(ROOT / spec)
-        reach = json.loads((ROOT / "eval" / "reach" / f"{t}.json").read_text())
+        reach = json.loads((ROOT / os.environ.get("REACH_OUT", "eval/reach") / f"{t}.json").read_text())
         w60 = reach["w60"]
         arm = reach["strongest_arm"]
         counts = reach["counts"][{"d60": "uniform", "d300": "d300", "w60": w60}[arm]]

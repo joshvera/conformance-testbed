@@ -1,0 +1,538 @@
+{
+  "protocol": "locks",
+  "tool": "cargo-mutants 27.1.0",
+  "source_commit": "670d6c3faf5bcc9cbc8fb71c79d6b8dffeae9c33",
+  "file": "crates/consensus/src/locks.rs",
+  "mutants": [
+    {
+      "id": "locks-000",
+      "name": "crates/consensus/src/locks.rs:46:9: replace Lock::holders -> &BTreeMap<u32, Mode> with Box::leak(Box::new(BTreeMap::new()))",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Lock::holders -> &BTreeMap<u32, Mode> with Box::leak(Box::new(BTreeMap::new()))\n@@ -38,17 +38,17 @@\n #[derive(Clone, Debug, Default)]\n pub struct Lock {\n     holders: BTreeMap<u32, Mode>,\n     queue: VecDeque<(u32, Mode)>,\n }\n \n impl Lock {\n     pub fn holders(&self) -> &BTreeMap<u32, Mode> {\n-        &self.holders\n+        Box::leak(Box::new(BTreeMap::new())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn queue(&self) -> impl Iterator<Item = &(u32, Mode)> {\n         self.queue.iter()\n     }\n \n     /// Whether `t` could hold `m` beside the other holders.\n     fn fits(&self, t: u32, m: Mode) -> bool {\n"
+      }
+    },
+    {
+      "id": "locks-001",
+      "name": "crates/consensus/src/locks.rs:46:9: replace Lock::holders -> &BTreeMap<u32, Mode> with Box::leak(Box::new(BTreeMap::from_iter([(0, Default::default())])))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Lock::holders -> &BTreeMap<u32, Mode> with Box::leak(Box::new(BTreeMap::from_iter([(0, Default::default())])))\n@@ -38,17 +38,17 @@\n #[derive(Clone, Debug, Default)]\n pub struct Lock {\n     holders: BTreeMap<u32, Mode>,\n     queue: VecDeque<(u32, Mode)>,\n }\n \n impl Lock {\n     pub fn holders(&self) -> &BTreeMap<u32, Mode> {\n-        &self.holders\n+        Box::leak(Box::new(BTreeMap::from_iter([(0, Default::default())]))) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn queue(&self) -> impl Iterator<Item = &(u32, Mode)> {\n         self.queue.iter()\n     }\n \n     /// Whether `t` could hold `m` beside the other holders.\n     fn fits(&self, t: u32, m: Mode) -> bool {\n"
+      }
+    },
+    {
+      "id": "locks-002",
+      "name": "crates/consensus/src/locks.rs:46:9: replace Lock::holders -> &BTreeMap<u32, Mode> with Box::leak(Box::new(BTreeMap::from_iter([(1, Default::default())])))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Lock::holders -> &BTreeMap<u32, Mode> with Box::leak(Box::new(BTreeMap::from_iter([(1, Default::default())])))\n@@ -38,17 +38,17 @@\n #[derive(Clone, Debug, Default)]\n pub struct Lock {\n     holders: BTreeMap<u32, Mode>,\n     queue: VecDeque<(u32, Mode)>,\n }\n \n impl Lock {\n     pub fn holders(&self) -> &BTreeMap<u32, Mode> {\n-        &self.holders\n+        Box::leak(Box::new(BTreeMap::from_iter([(1, Default::default())]))) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn queue(&self) -> impl Iterator<Item = &(u32, Mode)> {\n         self.queue.iter()\n     }\n \n     /// Whether `t` could hold `m` beside the other holders.\n     fn fits(&self, t: u32, m: Mode) -> bool {\n"
+      }
+    },
+    {
+      "id": "locks-003",
+      "name": "crates/consensus/src/locks.rs:50:9: replace Lock::queue -> impl Iterator<Item =&(u32, Mode)> with ::std::iter::empty()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Lock::queue -> impl Iterator<Item =&(u32, Mode)> with ::std::iter::empty()\n@@ -42,17 +42,17 @@\n }\n \n impl Lock {\n     pub fn holders(&self) -> &BTreeMap<u32, Mode> {\n         &self.holders\n     }\n \n     pub fn queue(&self) -> impl Iterator<Item = &(u32, Mode)> {\n-        self.queue.iter()\n+        ::std::iter::empty() /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Whether `t` could hold `m` beside the other holders.\n     fn fits(&self, t: u32, m: Mode) -> bool {\n         self.holders\n             .iter()\n             .all(|(&u, &h)| u == t || (m == Mode::Shared && h == Mode::Shared))\n     }\n"
+      }
+    },
+    {
+      "id": "locks-004",
+      "name": "crates/consensus/src/locks.rs:50:9: replace Lock::queue -> impl Iterator<Item =&(u32, Mode)> with ::std::iter::once(Box::leak(Box::new((0, Default::default()))))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Lock::queue -> impl Iterator<Item =&(u32, Mode)> with ::std::iter::once(Box::leak(Box::new((0, Default::default()))))\n@@ -42,17 +42,17 @@\n }\n \n impl Lock {\n     pub fn holders(&self) -> &BTreeMap<u32, Mode> {\n         &self.holders\n     }\n \n     pub fn queue(&self) -> impl Iterator<Item = &(u32, Mode)> {\n-        self.queue.iter()\n+        ::std::iter::once(Box::leak(Box::new((0, Default::default())))) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Whether `t` could hold `m` beside the other holders.\n     fn fits(&self, t: u32, m: Mode) -> bool {\n         self.holders\n             .iter()\n             .all(|(&u, &h)| u == t || (m == Mode::Shared && h == Mode::Shared))\n     }\n"
+      }
+    },
+    {
+      "id": "locks-005",
+      "name": "crates/consensus/src/locks.rs:50:9: replace Lock::queue -> impl Iterator<Item =&(u32, Mode)> with ::std::iter::once(Box::leak(Box::new((1, Default::default()))))",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Lock::queue -> impl Iterator<Item =&(u32, Mode)> with ::std::iter::once(Box::leak(Box::new((1, Default::default()))))\n@@ -42,17 +42,17 @@\n }\n \n impl Lock {\n     pub fn holders(&self) -> &BTreeMap<u32, Mode> {\n         &self.holders\n     }\n \n     pub fn queue(&self) -> impl Iterator<Item = &(u32, Mode)> {\n-        self.queue.iter()\n+        ::std::iter::once(Box::leak(Box::new((1, Default::default())))) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Whether `t` could hold `m` beside the other holders.\n     fn fits(&self, t: u32, m: Mode) -> bool {\n         self.holders\n             .iter()\n             .all(|(&u, &h)| u == t || (m == Mode::Shared && h == Mode::Shared))\n     }\n"
+      }
+    },
+    {
+      "id": "locks-006",
+      "name": "crates/consensus/src/locks.rs:55:9: replace Lock::fits -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Lock::fits -> bool with true\n@@ -47,19 +47,17 @@\n     }\n \n     pub fn queue(&self) -> impl Iterator<Item = &(u32, Mode)> {\n         self.queue.iter()\n     }\n \n     /// Whether `t` could hold `m` beside the other holders.\n     fn fits(&self, t: u32, m: Mode) -> bool {\n-        self.holders\n-            .iter()\n-            .all(|(&u, &h)| u == t || (m == Mode::Shared && h == Mode::Shared))\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Grants from the front of the queue while the front fits; returns who woke.\n     fn wake(&mut self) -> Vec<u32> {\n         let mut woke = vec![];\n         while let Some(&(t, m)) = self.queue.front() {\n             if !self.fits(t, m) {\n                 break;\n"
+      }
+    },
+    {
+      "id": "locks-007",
+      "name": "crates/consensus/src/locks.rs:55:9: replace Lock::fits -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Lock::fits -> bool with false\n@@ -47,19 +47,17 @@\n     }\n \n     pub fn queue(&self) -> impl Iterator<Item = &(u32, Mode)> {\n         self.queue.iter()\n     }\n \n     /// Whether `t` could hold `m` beside the other holders.\n     fn fits(&self, t: u32, m: Mode) -> bool {\n-        self.holders\n-            .iter()\n-            .all(|(&u, &h)| u == t || (m == Mode::Shared && h == Mode::Shared))\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Grants from the front of the queue while the front fits; returns who woke.\n     fn wake(&mut self) -> Vec<u32> {\n         let mut woke = vec![];\n         while let Some(&(t, m)) = self.queue.front() {\n             if !self.fits(t, m) {\n                 break;\n"
+      }
+    },
+    {
+      "id": "locks-008",
+      "name": "crates/consensus/src/locks.rs:57:36: replace || with && in Lock::fits",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace || with && in Lock::fits\n@@ -49,17 +49,17 @@\n     pub fn queue(&self) -> impl Iterator<Item = &(u32, Mode)> {\n         self.queue.iter()\n     }\n \n     /// Whether `t` could hold `m` beside the other holders.\n     fn fits(&self, t: u32, m: Mode) -> bool {\n         self.holders\n             .iter()\n-            .all(|(&u, &h)| u == t || (m == Mode::Shared && h == Mode::Shared))\n+            .all(|(&u, &h)| u == t && /* ~ changed by cargo-mutants ~ */ (m == Mode::Shared && h == Mode::Shared))\n     }\n \n     /// Grants from the front of the queue while the front fits; returns who woke.\n     fn wake(&mut self) -> Vec<u32> {\n         let mut woke = vec![];\n         while let Some(&(t, m)) = self.queue.front() {\n             if !self.fits(t, m) {\n                 break;\n"
+      }
+    },
+    {
+      "id": "locks-009",
+      "name": "crates/consensus/src/locks.rs:57:31: replace == with != in Lock::fits",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace == with != in Lock::fits\n@@ -49,17 +49,17 @@\n     pub fn queue(&self) -> impl Iterator<Item = &(u32, Mode)> {\n         self.queue.iter()\n     }\n \n     /// Whether `t` could hold `m` beside the other holders.\n     fn fits(&self, t: u32, m: Mode) -> bool {\n         self.holders\n             .iter()\n-            .all(|(&u, &h)| u == t || (m == Mode::Shared && h == Mode::Shared))\n+            .all(|(&u, &h)| u != /* ~ changed by cargo-mutants ~ */ t || (m == Mode::Shared && h == Mode::Shared))\n     }\n \n     /// Grants from the front of the queue while the front fits; returns who woke.\n     fn wake(&mut self) -> Vec<u32> {\n         let mut woke = vec![];\n         while let Some(&(t, m)) = self.queue.front() {\n             if !self.fits(t, m) {\n                 break;\n"
+      }
+    },
+    {
+      "id": "locks-010",
+      "name": "crates/consensus/src/locks.rs:57:58: replace && with || in Lock::fits",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace && with || in Lock::fits\n@@ -49,17 +49,17 @@\n     pub fn queue(&self) -> impl Iterator<Item = &(u32, Mode)> {\n         self.queue.iter()\n     }\n \n     /// Whether `t` could hold `m` beside the other holders.\n     fn fits(&self, t: u32, m: Mode) -> bool {\n         self.holders\n             .iter()\n-            .all(|(&u, &h)| u == t || (m == Mode::Shared && h == Mode::Shared))\n+            .all(|(&u, &h)| u == t || (m == Mode::Shared || /* ~ changed by cargo-mutants ~ */ h == Mode::Shared))\n     }\n \n     /// Grants from the front of the queue while the front fits; returns who woke.\n     fn wake(&mut self) -> Vec<u32> {\n         let mut woke = vec![];\n         while let Some(&(t, m)) = self.queue.front() {\n             if !self.fits(t, m) {\n                 break;\n"
+      }
+    },
+    {
+      "id": "locks-011",
+      "name": "crates/consensus/src/locks.rs:57:42: replace == with != in Lock::fits",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace == with != in Lock::fits\n@@ -49,17 +49,17 @@\n     pub fn queue(&self) -> impl Iterator<Item = &(u32, Mode)> {\n         self.queue.iter()\n     }\n \n     /// Whether `t` could hold `m` beside the other holders.\n     fn fits(&self, t: u32, m: Mode) -> bool {\n         self.holders\n             .iter()\n-            .all(|(&u, &h)| u == t || (m == Mode::Shared && h == Mode::Shared))\n+            .all(|(&u, &h)| u == t || (m != /* ~ changed by cargo-mutants ~ */ Mode::Shared && h == Mode::Shared))\n     }\n \n     /// Grants from the front of the queue while the front fits; returns who woke.\n     fn wake(&mut self) -> Vec<u32> {\n         let mut woke = vec![];\n         while let Some(&(t, m)) = self.queue.front() {\n             if !self.fits(t, m) {\n                 break;\n"
+      }
+    },
+    {
+      "id": "locks-012",
+      "name": "crates/consensus/src/locks.rs:57:63: replace == with != in Lock::fits",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace == with != in Lock::fits\n@@ -49,17 +49,17 @@\n     pub fn queue(&self) -> impl Iterator<Item = &(u32, Mode)> {\n         self.queue.iter()\n     }\n \n     /// Whether `t` could hold `m` beside the other holders.\n     fn fits(&self, t: u32, m: Mode) -> bool {\n         self.holders\n             .iter()\n-            .all(|(&u, &h)| u == t || (m == Mode::Shared && h == Mode::Shared))\n+            .all(|(&u, &h)| u == t || (m == Mode::Shared && h != /* ~ changed by cargo-mutants ~ */ Mode::Shared))\n     }\n \n     /// Grants from the front of the queue while the front fits; returns who woke.\n     fn wake(&mut self) -> Vec<u32> {\n         let mut woke = vec![];\n         while let Some(&(t, m)) = self.queue.front() {\n             if !self.fits(t, m) {\n                 break;\n"
+      }
+    },
+    {
+      "id": "locks-013",
+      "name": "crates/consensus/src/locks.rs:62:9: replace Lock::wake -> Vec<u32> with vec![]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Lock::wake -> Vec<u32> with vec![]\n@@ -54,26 +54,17 @@\n     fn fits(&self, t: u32, m: Mode) -> bool {\n         self.holders\n             .iter()\n             .all(|(&u, &h)| u == t || (m == Mode::Shared && h == Mode::Shared))\n     }\n \n     /// Grants from the front of the queue while the front fits; returns who woke.\n     fn wake(&mut self) -> Vec<u32> {\n-        let mut woke = vec![];\n-        while let Some(&(t, m)) = self.queue.front() {\n-            if !self.fits(t, m) {\n-                break;\n-            }\n-            self.queue.pop_front();\n-            self.holders.insert(t, m);\n-            woke.push(t);\n-        }\n-        woke\n+        vec![] /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n #[derive(Clone, Debug)]\n pub struct Manager {\n     locks: Vec<Lock>,\n     /// The lock each parked transaction waits on.\n     parked: BTreeMap<u32, usize>,\n"
+      }
+    },
+    {
+      "id": "locks-014",
+      "name": "crates/consensus/src/locks.rs:62:9: replace Lock::wake -> Vec<u32> with vec![0]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Lock::wake -> Vec<u32> with vec![0]\n@@ -54,26 +54,17 @@\n     fn fits(&self, t: u32, m: Mode) -> bool {\n         self.holders\n             .iter()\n             .all(|(&u, &h)| u == t || (m == Mode::Shared && h == Mode::Shared))\n     }\n \n     /// Grants from the front of the queue while the front fits; returns who woke.\n     fn wake(&mut self) -> Vec<u32> {\n-        let mut woke = vec![];\n-        while let Some(&(t, m)) = self.queue.front() {\n-            if !self.fits(t, m) {\n-                break;\n-            }\n-            self.queue.pop_front();\n-            self.holders.insert(t, m);\n-            woke.push(t);\n-        }\n-        woke\n+        vec![0] /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n #[derive(Clone, Debug)]\n pub struct Manager {\n     locks: Vec<Lock>,\n     /// The lock each parked transaction waits on.\n     parked: BTreeMap<u32, usize>,\n"
+      }
+    },
+    {
+      "id": "locks-015",
+      "name": "crates/consensus/src/locks.rs:62:9: replace Lock::wake -> Vec<u32> with vec![1]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Lock::wake -> Vec<u32> with vec![1]\n@@ -54,26 +54,17 @@\n     fn fits(&self, t: u32, m: Mode) -> bool {\n         self.holders\n             .iter()\n             .all(|(&u, &h)| u == t || (m == Mode::Shared && h == Mode::Shared))\n     }\n \n     /// Grants from the front of the queue while the front fits; returns who woke.\n     fn wake(&mut self) -> Vec<u32> {\n-        let mut woke = vec![];\n-        while let Some(&(t, m)) = self.queue.front() {\n-            if !self.fits(t, m) {\n-                break;\n-            }\n-            self.queue.pop_front();\n-            self.holders.insert(t, m);\n-            woke.push(t);\n-        }\n-        woke\n+        vec![1] /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n #[derive(Clone, Debug)]\n pub struct Manager {\n     locks: Vec<Lock>,\n     /// The lock each parked transaction waits on.\n     parked: BTreeMap<u32, usize>,\n"
+      }
+    },
+    {
+      "id": "locks-016",
+      "name": "crates/consensus/src/locks.rs:64:16: delete ! in Lock::wake",
+      "genre": "UnaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ delete ! in Lock::wake\n@@ -56,17 +56,17 @@\n             .iter()\n             .all(|(&u, &h)| u == t || (m == Mode::Shared && h == Mode::Shared))\n     }\n \n     /// Grants from the front of the queue while the front fits; returns who woke.\n     fn wake(&mut self) -> Vec<u32> {\n         let mut woke = vec![];\n         while let Some(&(t, m)) = self.queue.front() {\n-            if !self.fits(t, m) {\n+            if  /* ~ changed by cargo-mutants ~ */self.fits(t, m) {\n                 break;\n             }\n             self.queue.pop_front();\n             self.holders.insert(t, m);\n             woke.push(t);\n         }\n         woke\n     }\n"
+      }
+    },
+    {
+      "id": "locks-017",
+      "name": "crates/consensus/src/locks.rs:91:9: replace Manager::lock_state -> &Lock with Box::leak(Box::new(Default::default()))",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Manager::lock_state -> &Lock with Box::leak(Box::new(Default::default()))\n@@ -83,17 +83,17 @@\n     pub fn new(resources: usize) -> Manager {\n         Manager {\n             locks: vec![Lock::default(); resources],\n             parked: BTreeMap::new(),\n         }\n     }\n \n     pub fn lock_state(&self, r: usize) -> &Lock {\n-        &self.locks[r]\n+        Box::leak(Box::new(Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn lock(&mut self, t: u32, r: usize, m: Mode) -> Result<Outcome, Refusal> {\n         if self.parked.contains_key(&t) {\n             return Err(Refusal::Waiting);\n         }\n         let lock = &mut self.locks[r];\n         if lock.holders.contains_key(&t) {\n"
+      }
+    },
+    {
+      "id": "locks-018",
+      "name": "crates/consensus/src/locks.rs:95:9: replace Manager::lock -> Result<Outcome, Refusal> with Ok(Default::default())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Manager::lock -> Result<Outcome, Refusal> with Ok(Default::default())\n@@ -87,30 +87,17 @@\n         }\n     }\n \n     pub fn lock_state(&self, r: usize) -> &Lock {\n         &self.locks[r]\n     }\n \n     pub fn lock(&mut self, t: u32, r: usize, m: Mode) -> Result<Outcome, Refusal> {\n-        if self.parked.contains_key(&t) {\n-            return Err(Refusal::Waiting);\n-        }\n-        let lock = &mut self.locks[r];\n-        if lock.holders.contains_key(&t) {\n-            return Err(Refusal::AlreadyHeld);\n-        }\n-        if lock.queue.is_empty() && lock.fits(t, m) {\n-            lock.holders.insert(t, m);\n-            return Ok(Outcome::Granted);\n-        }\n-        lock.queue.push_back((t, m));\n-        self.parked.insert(t, r);\n-        Ok(Outcome::Parked)\n+        Ok(Default::default()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// NOWAIT: grants at once, or refuses without queueing.\n     pub fn try_lock(&mut self, t: u32, r: usize, m: Mode) -> Result<Outcome, Refusal> {\n         if self.parked.contains_key(&t) {\n             return Err(Refusal::Waiting);\n         }\n         let lock = &mut self.locks[r];\n"
+      }
+    },
+    {
+      "id": "locks-019",
+      "name": "crates/consensus/src/locks.rs:102:34: replace && with || in Manager::lock",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace && with || in Manager::lock\n@@ -94,17 +94,17 @@\n     pub fn lock(&mut self, t: u32, r: usize, m: Mode) -> Result<Outcome, Refusal> {\n         if self.parked.contains_key(&t) {\n             return Err(Refusal::Waiting);\n         }\n         let lock = &mut self.locks[r];\n         if lock.holders.contains_key(&t) {\n             return Err(Refusal::AlreadyHeld);\n         }\n-        if lock.queue.is_empty() && lock.fits(t, m) {\n+        if lock.queue.is_empty() || /* ~ changed by cargo-mutants ~ */ lock.fits(t, m) {\n             lock.holders.insert(t, m);\n             return Ok(Outcome::Granted);\n         }\n         lock.queue.push_back((t, m));\n         self.parked.insert(t, r);\n         Ok(Outcome::Parked)\n     }\n \n"
+      }
+    },
+    {
+      "id": "locks-020",
+      "name": "crates/consensus/src/locks.rs:113:9: replace Manager::try_lock -> Result<Outcome, Refusal> with Ok(Default::default())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Manager::try_lock -> Result<Outcome, Refusal> with Ok(Default::default())\n@@ -105,28 +105,17 @@\n         }\n         lock.queue.push_back((t, m));\n         self.parked.insert(t, r);\n         Ok(Outcome::Parked)\n     }\n \n     /// NOWAIT: grants at once, or refuses without queueing.\n     pub fn try_lock(&mut self, t: u32, r: usize, m: Mode) -> Result<Outcome, Refusal> {\n-        if self.parked.contains_key(&t) {\n-            return Err(Refusal::Waiting);\n-        }\n-        let lock = &mut self.locks[r];\n-        if lock.holders.contains_key(&t) {\n-            return Err(Refusal::AlreadyHeld);\n-        }\n-        if !lock.queue.is_empty() || !lock.fits(t, m) {\n-            return Err(Refusal::WouldWait);\n-        }\n-        lock.holders.insert(t, m);\n-        Ok(Outcome::Granted)\n+        Ok(Default::default()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Shared to exclusive. An upgrade that must wait goes to the front of the queue.\n     pub fn upgrade(&mut self, t: u32, r: usize) -> Result<Outcome, Refusal> {\n         if self.parked.contains_key(&t) {\n             return Err(Refusal::Waiting);\n         }\n         let lock = &mut self.locks[r];\n"
+      }
+    },
+    {
+      "id": "locks-021",
+      "name": "crates/consensus/src/locks.rs:120:35: replace || with && in Manager::try_lock",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace || with && in Manager::try_lock\n@@ -112,17 +112,17 @@\n     pub fn try_lock(&mut self, t: u32, r: usize, m: Mode) -> Result<Outcome, Refusal> {\n         if self.parked.contains_key(&t) {\n             return Err(Refusal::Waiting);\n         }\n         let lock = &mut self.locks[r];\n         if lock.holders.contains_key(&t) {\n             return Err(Refusal::AlreadyHeld);\n         }\n-        if !lock.queue.is_empty() || !lock.fits(t, m) {\n+        if !lock.queue.is_empty() && /* ~ changed by cargo-mutants ~ */ !lock.fits(t, m) {\n             return Err(Refusal::WouldWait);\n         }\n         lock.holders.insert(t, m);\n         Ok(Outcome::Granted)\n     }\n \n     /// Shared to exclusive. An upgrade that must wait goes to the front of the queue.\n     pub fn upgrade(&mut self, t: u32, r: usize) -> Result<Outcome, Refusal> {\n"
+      }
+    },
+    {
+      "id": "locks-022",
+      "name": "crates/consensus/src/locks.rs:120:12: delete ! in Manager::try_lock",
+      "genre": "UnaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ delete ! in Manager::try_lock\n@@ -112,17 +112,17 @@\n     pub fn try_lock(&mut self, t: u32, r: usize, m: Mode) -> Result<Outcome, Refusal> {\n         if self.parked.contains_key(&t) {\n             return Err(Refusal::Waiting);\n         }\n         let lock = &mut self.locks[r];\n         if lock.holders.contains_key(&t) {\n             return Err(Refusal::AlreadyHeld);\n         }\n-        if !lock.queue.is_empty() || !lock.fits(t, m) {\n+        if  /* ~ changed by cargo-mutants ~ */lock.queue.is_empty() || !lock.fits(t, m) {\n             return Err(Refusal::WouldWait);\n         }\n         lock.holders.insert(t, m);\n         Ok(Outcome::Granted)\n     }\n \n     /// Shared to exclusive. An upgrade that must wait goes to the front of the queue.\n     pub fn upgrade(&mut self, t: u32, r: usize) -> Result<Outcome, Refusal> {\n"
+      }
+    },
+    {
+      "id": "locks-023",
+      "name": "crates/consensus/src/locks.rs:120:38: delete ! in Manager::try_lock",
+      "genre": "UnaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ delete ! in Manager::try_lock\n@@ -112,17 +112,17 @@\n     pub fn try_lock(&mut self, t: u32, r: usize, m: Mode) -> Result<Outcome, Refusal> {\n         if self.parked.contains_key(&t) {\n             return Err(Refusal::Waiting);\n         }\n         let lock = &mut self.locks[r];\n         if lock.holders.contains_key(&t) {\n             return Err(Refusal::AlreadyHeld);\n         }\n-        if !lock.queue.is_empty() || !lock.fits(t, m) {\n+        if !lock.queue.is_empty() ||  /* ~ changed by cargo-mutants ~ */lock.fits(t, m) {\n             return Err(Refusal::WouldWait);\n         }\n         lock.holders.insert(t, m);\n         Ok(Outcome::Granted)\n     }\n \n     /// Shared to exclusive. An upgrade that must wait goes to the front of the queue.\n     pub fn upgrade(&mut self, t: u32, r: usize) -> Result<Outcome, Refusal> {\n"
+      }
+    },
+    {
+      "id": "locks-024",
+      "name": "crates/consensus/src/locks.rs:129:9: replace Manager::upgrade -> Result<Outcome, Refusal> with Ok(Default::default())",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Manager::upgrade -> Result<Outcome, Refusal> with Ok(Default::default())\n@@ -121,30 +121,17 @@\n             return Err(Refusal::WouldWait);\n         }\n         lock.holders.insert(t, m);\n         Ok(Outcome::Granted)\n     }\n \n     /// Shared to exclusive. An upgrade that must wait goes to the front of the queue.\n     pub fn upgrade(&mut self, t: u32, r: usize) -> Result<Outcome, Refusal> {\n-        if self.parked.contains_key(&t) {\n-            return Err(Refusal::Waiting);\n-        }\n-        let lock = &mut self.locks[r];\n-        if lock.holders.get(&t) != Some(&Mode::Shared) {\n-            return Err(Refusal::NotShared);\n-        }\n-        if lock.holders.len() == 1 {\n-            lock.holders.insert(t, Mode::Exclusive);\n-            return Ok(Outcome::Granted);\n-        }\n-        lock.queue.push_front((t, Mode::Exclusive));\n-        self.parked.insert(t, r);\n-        Ok(Outcome::Parked)\n+        Ok(Default::default()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Releases every lock `t` holds; returns the transactions that woke.\n     pub fn commit(&mut self, t: u32) -> Result<Vec<u32>, Refusal> {\n         if self.parked.contains_key(&t) {\n             return Err(Refusal::Waiting);\n         }\n         if !self.locks.iter().any(|l| l.holders.contains_key(&t)) {\n"
+      }
+    },
+    {
+      "id": "locks-025",
+      "name": "crates/consensus/src/locks.rs:133:33: replace != with == in Manager::upgrade",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace != with == in Manager::upgrade\n@@ -125,17 +125,17 @@\n     }\n \n     /// Shared to exclusive. An upgrade that must wait goes to the front of the queue.\n     pub fn upgrade(&mut self, t: u32, r: usize) -> Result<Outcome, Refusal> {\n         if self.parked.contains_key(&t) {\n             return Err(Refusal::Waiting);\n         }\n         let lock = &mut self.locks[r];\n-        if lock.holders.get(&t) != Some(&Mode::Shared) {\n+        if lock.holders.get(&t) == /* ~ changed by cargo-mutants ~ */ Some(&Mode::Shared) {\n             return Err(Refusal::NotShared);\n         }\n         if lock.holders.len() == 1 {\n             lock.holders.insert(t, Mode::Exclusive);\n             return Ok(Outcome::Granted);\n         }\n         lock.queue.push_front((t, Mode::Exclusive));\n         self.parked.insert(t, r);\n"
+      }
+    },
+    {
+      "id": "locks-026",
+      "name": "crates/consensus/src/locks.rs:136:31: replace == with != in Manager::upgrade",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace == with != in Manager::upgrade\n@@ -128,17 +128,17 @@\n     pub fn upgrade(&mut self, t: u32, r: usize) -> Result<Outcome, Refusal> {\n         if self.parked.contains_key(&t) {\n             return Err(Refusal::Waiting);\n         }\n         let lock = &mut self.locks[r];\n         if lock.holders.get(&t) != Some(&Mode::Shared) {\n             return Err(Refusal::NotShared);\n         }\n-        if lock.holders.len() == 1 {\n+        if lock.holders.len() != /* ~ changed by cargo-mutants ~ */ 1 {\n             lock.holders.insert(t, Mode::Exclusive);\n             return Ok(Outcome::Granted);\n         }\n         lock.queue.push_front((t, Mode::Exclusive));\n         self.parked.insert(t, r);\n         Ok(Outcome::Parked)\n     }\n \n"
+      }
+    },
+    {
+      "id": "locks-027",
+      "name": "crates/consensus/src/locks.rs:147:9: replace Manager::commit -> Result<Vec<u32>, Refusal> with Ok(vec![])",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Manager::commit -> Result<Vec<u32>, Refusal> with Ok(vec![])\n@@ -139,23 +139,17 @@\n         }\n         lock.queue.push_front((t, Mode::Exclusive));\n         self.parked.insert(t, r);\n         Ok(Outcome::Parked)\n     }\n \n     /// Releases every lock `t` holds; returns the transactions that woke.\n     pub fn commit(&mut self, t: u32) -> Result<Vec<u32>, Refusal> {\n-        if self.parked.contains_key(&t) {\n-            return Err(Refusal::Waiting);\n-        }\n-        if !self.locks.iter().any(|l| l.holders.contains_key(&t)) {\n-            return Err(Refusal::HoldsNothing);\n-        }\n-        Ok(self.leave(t))\n+        Ok(vec![]) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Aborts `t` if it waits on a cycle and is the youngest transaction on it.\n     pub fn break_deadlock(&mut self, t: u32) -> Result<Vec<u32>, Refusal> {\n         let cycle = self.cycle_through(t);\n         if cycle.is_empty() || cycle.iter().any(|&u| u > t) {\n             return Err(Refusal::NotAVictim);\n         }\n"
+      }
+    },
+    {
+      "id": "locks-028",
+      "name": "crates/consensus/src/locks.rs:147:9: replace Manager::commit -> Result<Vec<u32>, Refusal> with Ok(vec![0])",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Manager::commit -> Result<Vec<u32>, Refusal> with Ok(vec![0])\n@@ -139,23 +139,17 @@\n         }\n         lock.queue.push_front((t, Mode::Exclusive));\n         self.parked.insert(t, r);\n         Ok(Outcome::Parked)\n     }\n \n     /// Releases every lock `t` holds; returns the transactions that woke.\n     pub fn commit(&mut self, t: u32) -> Result<Vec<u32>, Refusal> {\n-        if self.parked.contains_key(&t) {\n-            return Err(Refusal::Waiting);\n-        }\n-        if !self.locks.iter().any(|l| l.holders.contains_key(&t)) {\n-            return Err(Refusal::HoldsNothing);\n-        }\n-        Ok(self.leave(t))\n+        Ok(vec![0]) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Aborts `t` if it waits on a cycle and is the youngest transaction on it.\n     pub fn break_deadlock(&mut self, t: u32) -> Result<Vec<u32>, Refusal> {\n         let cycle = self.cycle_through(t);\n         if cycle.is_empty() || cycle.iter().any(|&u| u > t) {\n             return Err(Refusal::NotAVictim);\n         }\n"
+      }
+    },
+    {
+      "id": "locks-029",
+      "name": "crates/consensus/src/locks.rs:147:9: replace Manager::commit -> Result<Vec<u32>, Refusal> with Ok(vec![1])",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Manager::commit -> Result<Vec<u32>, Refusal> with Ok(vec![1])\n@@ -139,23 +139,17 @@\n         }\n         lock.queue.push_front((t, Mode::Exclusive));\n         self.parked.insert(t, r);\n         Ok(Outcome::Parked)\n     }\n \n     /// Releases every lock `t` holds; returns the transactions that woke.\n     pub fn commit(&mut self, t: u32) -> Result<Vec<u32>, Refusal> {\n-        if self.parked.contains_key(&t) {\n-            return Err(Refusal::Waiting);\n-        }\n-        if !self.locks.iter().any(|l| l.holders.contains_key(&t)) {\n-            return Err(Refusal::HoldsNothing);\n-        }\n-        Ok(self.leave(t))\n+        Ok(vec![1]) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Aborts `t` if it waits on a cycle and is the youngest transaction on it.\n     pub fn break_deadlock(&mut self, t: u32) -> Result<Vec<u32>, Refusal> {\n         let cycle = self.cycle_through(t);\n         if cycle.is_empty() || cycle.iter().any(|&u| u > t) {\n             return Err(Refusal::NotAVictim);\n         }\n"
+      }
+    },
+    {
+      "id": "locks-030",
+      "name": "crates/consensus/src/locks.rs:150:12: delete ! in Manager::commit",
+      "genre": "UnaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ delete ! in Manager::commit\n@@ -142,17 +142,17 @@\n         Ok(Outcome::Parked)\n     }\n \n     /// Releases every lock `t` holds; returns the transactions that woke.\n     pub fn commit(&mut self, t: u32) -> Result<Vec<u32>, Refusal> {\n         if self.parked.contains_key(&t) {\n             return Err(Refusal::Waiting);\n         }\n-        if !self.locks.iter().any(|l| l.holders.contains_key(&t)) {\n+        if  /* ~ changed by cargo-mutants ~ */self.locks.iter().any(|l| l.holders.contains_key(&t)) {\n             return Err(Refusal::HoldsNothing);\n         }\n         Ok(self.leave(t))\n     }\n \n     /// Aborts `t` if it waits on a cycle and is the youngest transaction on it.\n     pub fn break_deadlock(&mut self, t: u32) -> Result<Vec<u32>, Refusal> {\n         let cycle = self.cycle_through(t);\n"
+      }
+    },
+    {
+      "id": "locks-031",
+      "name": "crates/consensus/src/locks.rs:158:9: replace Manager::break_deadlock -> Result<Vec<u32>, Refusal> with Ok(vec![])",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Manager::break_deadlock -> Result<Vec<u32>, Refusal> with Ok(vec![])\n@@ -150,21 +150,17 @@\n         if !self.locks.iter().any(|l| l.holders.contains_key(&t)) {\n             return Err(Refusal::HoldsNothing);\n         }\n         Ok(self.leave(t))\n     }\n \n     /// Aborts `t` if it waits on a cycle and is the youngest transaction on it.\n     pub fn break_deadlock(&mut self, t: u32) -> Result<Vec<u32>, Refusal> {\n-        let cycle = self.cycle_through(t);\n-        if cycle.is_empty() || cycle.iter().any(|&u| u > t) {\n-            return Err(Refusal::NotAVictim);\n-        }\n-        Ok(self.leave(t))\n+        Ok(vec![]) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Drops `t` from every lock, as holder and as waiter, and wakes each queue.\n     fn leave(&mut self, t: u32) -> Vec<u32> {\n         self.parked.remove(&t);\n         let mut woke = vec![];\n         for lock in &mut self.locks {\n             lock.holders.remove(&t);\n"
+      }
+    },
+    {
+      "id": "locks-032",
+      "name": "crates/consensus/src/locks.rs:158:9: replace Manager::break_deadlock -> Result<Vec<u32>, Refusal> with Ok(vec![0])",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Manager::break_deadlock -> Result<Vec<u32>, Refusal> with Ok(vec![0])\n@@ -150,21 +150,17 @@\n         if !self.locks.iter().any(|l| l.holders.contains_key(&t)) {\n             return Err(Refusal::HoldsNothing);\n         }\n         Ok(self.leave(t))\n     }\n \n     /// Aborts `t` if it waits on a cycle and is the youngest transaction on it.\n     pub fn break_deadlock(&mut self, t: u32) -> Result<Vec<u32>, Refusal> {\n-        let cycle = self.cycle_through(t);\n-        if cycle.is_empty() || cycle.iter().any(|&u| u > t) {\n-            return Err(Refusal::NotAVictim);\n-        }\n-        Ok(self.leave(t))\n+        Ok(vec![0]) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Drops `t` from every lock, as holder and as waiter, and wakes each queue.\n     fn leave(&mut self, t: u32) -> Vec<u32> {\n         self.parked.remove(&t);\n         let mut woke = vec![];\n         for lock in &mut self.locks {\n             lock.holders.remove(&t);\n"
+      }
+    },
+    {
+      "id": "locks-033",
+      "name": "crates/consensus/src/locks.rs:158:9: replace Manager::break_deadlock -> Result<Vec<u32>, Refusal> with Ok(vec![1])",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Manager::break_deadlock -> Result<Vec<u32>, Refusal> with Ok(vec![1])\n@@ -150,21 +150,17 @@\n         if !self.locks.iter().any(|l| l.holders.contains_key(&t)) {\n             return Err(Refusal::HoldsNothing);\n         }\n         Ok(self.leave(t))\n     }\n \n     /// Aborts `t` if it waits on a cycle and is the youngest transaction on it.\n     pub fn break_deadlock(&mut self, t: u32) -> Result<Vec<u32>, Refusal> {\n-        let cycle = self.cycle_through(t);\n-        if cycle.is_empty() || cycle.iter().any(|&u| u > t) {\n-            return Err(Refusal::NotAVictim);\n-        }\n-        Ok(self.leave(t))\n+        Ok(vec![1]) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Drops `t` from every lock, as holder and as waiter, and wakes each queue.\n     fn leave(&mut self, t: u32) -> Vec<u32> {\n         self.parked.remove(&t);\n         let mut woke = vec![];\n         for lock in &mut self.locks {\n             lock.holders.remove(&t);\n"
+      }
+    },
+    {
+      "id": "locks-034",
+      "name": "crates/consensus/src/locks.rs:159:29: replace || with && in Manager::break_deadlock",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace || with && in Manager::break_deadlock\n@@ -151,17 +151,17 @@\n             return Err(Refusal::HoldsNothing);\n         }\n         Ok(self.leave(t))\n     }\n \n     /// Aborts `t` if it waits on a cycle and is the youngest transaction on it.\n     pub fn break_deadlock(&mut self, t: u32) -> Result<Vec<u32>, Refusal> {\n         let cycle = self.cycle_through(t);\n-        if cycle.is_empty() || cycle.iter().any(|&u| u > t) {\n+        if cycle.is_empty() && /* ~ changed by cargo-mutants ~ */ cycle.iter().any(|&u| u > t) {\n             return Err(Refusal::NotAVictim);\n         }\n         Ok(self.leave(t))\n     }\n \n     /// Drops `t` from every lock, as holder and as waiter, and wakes each queue.\n     fn leave(&mut self, t: u32) -> Vec<u32> {\n         self.parked.remove(&t);\n"
+      }
+    },
+    {
+      "id": "locks-035",
+      "name": "crates/consensus/src/locks.rs:159:56: replace > with == in Manager::break_deadlock",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace > with == in Manager::break_deadlock\n@@ -151,17 +151,17 @@\n             return Err(Refusal::HoldsNothing);\n         }\n         Ok(self.leave(t))\n     }\n \n     /// Aborts `t` if it waits on a cycle and is the youngest transaction on it.\n     pub fn break_deadlock(&mut self, t: u32) -> Result<Vec<u32>, Refusal> {\n         let cycle = self.cycle_through(t);\n-        if cycle.is_empty() || cycle.iter().any(|&u| u > t) {\n+        if cycle.is_empty() || cycle.iter().any(|&u| u == /* ~ changed by cargo-mutants ~ */ t) {\n             return Err(Refusal::NotAVictim);\n         }\n         Ok(self.leave(t))\n     }\n \n     /// Drops `t` from every lock, as holder and as waiter, and wakes each queue.\n     fn leave(&mut self, t: u32) -> Vec<u32> {\n         self.parked.remove(&t);\n"
+      }
+    },
+    {
+      "id": "locks-036",
+      "name": "crates/consensus/src/locks.rs:159:56: replace > with < in Manager::break_deadlock",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace > with < in Manager::break_deadlock\n@@ -151,17 +151,17 @@\n             return Err(Refusal::HoldsNothing);\n         }\n         Ok(self.leave(t))\n     }\n \n     /// Aborts `t` if it waits on a cycle and is the youngest transaction on it.\n     pub fn break_deadlock(&mut self, t: u32) -> Result<Vec<u32>, Refusal> {\n         let cycle = self.cycle_through(t);\n-        if cycle.is_empty() || cycle.iter().any(|&u| u > t) {\n+        if cycle.is_empty() || cycle.iter().any(|&u| u < /* ~ changed by cargo-mutants ~ */ t) {\n             return Err(Refusal::NotAVictim);\n         }\n         Ok(self.leave(t))\n     }\n \n     /// Drops `t` from every lock, as holder and as waiter, and wakes each queue.\n     fn leave(&mut self, t: u32) -> Vec<u32> {\n         self.parked.remove(&t);\n"
+      }
+    },
+    {
+      "id": "locks-037",
+      "name": "crates/consensus/src/locks.rs:159:56: replace > with >= in Manager::break_deadlock",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace > with >= in Manager::break_deadlock\n@@ -151,17 +151,17 @@\n             return Err(Refusal::HoldsNothing);\n         }\n         Ok(self.leave(t))\n     }\n \n     /// Aborts `t` if it waits on a cycle and is the youngest transaction on it.\n     pub fn break_deadlock(&mut self, t: u32) -> Result<Vec<u32>, Refusal> {\n         let cycle = self.cycle_through(t);\n-        if cycle.is_empty() || cycle.iter().any(|&u| u > t) {\n+        if cycle.is_empty() || cycle.iter().any(|&u| u >= /* ~ changed by cargo-mutants ~ */ t) {\n             return Err(Refusal::NotAVictim);\n         }\n         Ok(self.leave(t))\n     }\n \n     /// Drops `t` from every lock, as holder and as waiter, and wakes each queue.\n     fn leave(&mut self, t: u32) -> Vec<u32> {\n         self.parked.remove(&t);\n"
+      }
+    },
+    {
+      "id": "locks-038",
+      "name": "crates/consensus/src/locks.rs:167:9: replace Manager::leave -> Vec<u32> with vec![]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Manager::leave -> Vec<u32> with vec![]\n@@ -159,27 +159,17 @@\n         if cycle.is_empty() || cycle.iter().any(|&u| u > t) {\n             return Err(Refusal::NotAVictim);\n         }\n         Ok(self.leave(t))\n     }\n \n     /// Drops `t` from every lock, as holder and as waiter, and wakes each queue.\n     fn leave(&mut self, t: u32) -> Vec<u32> {\n-        self.parked.remove(&t);\n-        let mut woke = vec![];\n-        for lock in &mut self.locks {\n-            lock.holders.remove(&t);\n-            lock.queue.retain(|&(u, _)| u != t);\n-            woke.extend(lock.wake());\n-        }\n-        for u in &woke {\n-            self.parked.remove(u);\n-        }\n-        woke\n+        vec![] /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Whom `t` waits for: the other holders of the lock it is parked on.\n     fn waits_for(&self, t: u32) -> Vec<u32> {\n         match self.parked.get(&t) {\n             Some(&r) => self.locks[r]\n                 .holders\n                 .keys()\n"
+      }
+    },
+    {
+      "id": "locks-039",
+      "name": "crates/consensus/src/locks.rs:167:9: replace Manager::leave -> Vec<u32> with vec![0]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Manager::leave -> Vec<u32> with vec![0]\n@@ -159,27 +159,17 @@\n         if cycle.is_empty() || cycle.iter().any(|&u| u > t) {\n             return Err(Refusal::NotAVictim);\n         }\n         Ok(self.leave(t))\n     }\n \n     /// Drops `t` from every lock, as holder and as waiter, and wakes each queue.\n     fn leave(&mut self, t: u32) -> Vec<u32> {\n-        self.parked.remove(&t);\n-        let mut woke = vec![];\n-        for lock in &mut self.locks {\n-            lock.holders.remove(&t);\n-            lock.queue.retain(|&(u, _)| u != t);\n-            woke.extend(lock.wake());\n-        }\n-        for u in &woke {\n-            self.parked.remove(u);\n-        }\n-        woke\n+        vec![0] /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Whom `t` waits for: the other holders of the lock it is parked on.\n     fn waits_for(&self, t: u32) -> Vec<u32> {\n         match self.parked.get(&t) {\n             Some(&r) => self.locks[r]\n                 .holders\n                 .keys()\n"
+      }
+    },
+    {
+      "id": "locks-040",
+      "name": "crates/consensus/src/locks.rs:167:9: replace Manager::leave -> Vec<u32> with vec![1]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Manager::leave -> Vec<u32> with vec![1]\n@@ -159,27 +159,17 @@\n         if cycle.is_empty() || cycle.iter().any(|&u| u > t) {\n             return Err(Refusal::NotAVictim);\n         }\n         Ok(self.leave(t))\n     }\n \n     /// Drops `t` from every lock, as holder and as waiter, and wakes each queue.\n     fn leave(&mut self, t: u32) -> Vec<u32> {\n-        self.parked.remove(&t);\n-        let mut woke = vec![];\n-        for lock in &mut self.locks {\n-            lock.holders.remove(&t);\n-            lock.queue.retain(|&(u, _)| u != t);\n-            woke.extend(lock.wake());\n-        }\n-        for u in &woke {\n-            self.parked.remove(u);\n-        }\n-        woke\n+        vec![1] /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Whom `t` waits for: the other holders of the lock it is parked on.\n     fn waits_for(&self, t: u32) -> Vec<u32> {\n         match self.parked.get(&t) {\n             Some(&r) => self.locks[r]\n                 .holders\n                 .keys()\n"
+      }
+    },
+    {
+      "id": "locks-041",
+      "name": "crates/consensus/src/locks.rs:171:43: replace != with == in Manager::leave",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace != with == in Manager::leave\n@@ -163,17 +163,17 @@\n     }\n \n     /// Drops `t` from every lock, as holder and as waiter, and wakes each queue.\n     fn leave(&mut self, t: u32) -> Vec<u32> {\n         self.parked.remove(&t);\n         let mut woke = vec![];\n         for lock in &mut self.locks {\n             lock.holders.remove(&t);\n-            lock.queue.retain(|&(u, _)| u != t);\n+            lock.queue.retain(|&(u, _)| u == /* ~ changed by cargo-mutants ~ */ t);\n             woke.extend(lock.wake());\n         }\n         for u in &woke {\n             self.parked.remove(u);\n         }\n         woke\n     }\n \n"
+      }
+    },
+    {
+      "id": "locks-042",
+      "name": "crates/consensus/src/locks.rs:182:9: replace Manager::waits_for -> Vec<u32> with vec![]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Manager::waits_for -> Vec<u32> with vec![]\n@@ -174,25 +174,17 @@\n         for u in &woke {\n             self.parked.remove(u);\n         }\n         woke\n     }\n \n     /// Whom `t` waits for: the other holders of the lock it is parked on.\n     fn waits_for(&self, t: u32) -> Vec<u32> {\n-        match self.parked.get(&t) {\n-            Some(&r) => self.locks[r]\n-                .holders\n-                .keys()\n-                .copied()\n-                .filter(|&u| u != t)\n-                .collect(),\n-            None => vec![],\n-        }\n+        vec![] /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn reachable(&self, from: u32) -> BTreeSet<u32> {\n         let mut seen = BTreeSet::new();\n         let mut todo = self.waits_for(from);\n         while let Some(u) = todo.pop() {\n             if seen.insert(u) {\n                 todo.extend(self.waits_for(u));\n"
+      }
+    },
+    {
+      "id": "locks-043",
+      "name": "crates/consensus/src/locks.rs:182:9: replace Manager::waits_for -> Vec<u32> with vec![0]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Manager::waits_for -> Vec<u32> with vec![0]\n@@ -174,25 +174,17 @@\n         for u in &woke {\n             self.parked.remove(u);\n         }\n         woke\n     }\n \n     /// Whom `t` waits for: the other holders of the lock it is parked on.\n     fn waits_for(&self, t: u32) -> Vec<u32> {\n-        match self.parked.get(&t) {\n-            Some(&r) => self.locks[r]\n-                .holders\n-                .keys()\n-                .copied()\n-                .filter(|&u| u != t)\n-                .collect(),\n-            None => vec![],\n-        }\n+        vec![0] /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn reachable(&self, from: u32) -> BTreeSet<u32> {\n         let mut seen = BTreeSet::new();\n         let mut todo = self.waits_for(from);\n         while let Some(u) = todo.pop() {\n             if seen.insert(u) {\n                 todo.extend(self.waits_for(u));\n"
+      }
+    },
+    {
+      "id": "locks-044",
+      "name": "crates/consensus/src/locks.rs:182:9: replace Manager::waits_for -> Vec<u32> with vec![1]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Manager::waits_for -> Vec<u32> with vec![1]\n@@ -174,25 +174,17 @@\n         for u in &woke {\n             self.parked.remove(u);\n         }\n         woke\n     }\n \n     /// Whom `t` waits for: the other holders of the lock it is parked on.\n     fn waits_for(&self, t: u32) -> Vec<u32> {\n-        match self.parked.get(&t) {\n-            Some(&r) => self.locks[r]\n-                .holders\n-                .keys()\n-                .copied()\n-                .filter(|&u| u != t)\n-                .collect(),\n-            None => vec![],\n-        }\n+        vec![1] /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn reachable(&self, from: u32) -> BTreeSet<u32> {\n         let mut seen = BTreeSet::new();\n         let mut todo = self.waits_for(from);\n         while let Some(u) = todo.pop() {\n             if seen.insert(u) {\n                 todo.extend(self.waits_for(u));\n"
+      }
+    },
+    {
+      "id": "locks-045",
+      "name": "crates/consensus/src/locks.rs:187:32: replace != with == in Manager::waits_for",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace != with == in Manager::waits_for\n@@ -179,17 +179,17 @@\n \n     /// Whom `t` waits for: the other holders of the lock it is parked on.\n     fn waits_for(&self, t: u32) -> Vec<u32> {\n         match self.parked.get(&t) {\n             Some(&r) => self.locks[r]\n                 .holders\n                 .keys()\n                 .copied()\n-                .filter(|&u| u != t)\n+                .filter(|&u| u == /* ~ changed by cargo-mutants ~ */ t)\n                 .collect(),\n             None => vec![],\n         }\n     }\n \n     fn reachable(&self, from: u32) -> BTreeSet<u32> {\n         let mut seen = BTreeSet::new();\n         let mut todo = self.waits_for(from);\n"
+      }
+    },
+    {
+      "id": "locks-046",
+      "name": "crates/consensus/src/locks.rs:194:9: replace Manager::reachable -> BTreeSet<u32> with BTreeSet::new()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Manager::reachable -> BTreeSet<u32> with BTreeSet::new()\n@@ -186,24 +186,17 @@\n                 .copied()\n                 .filter(|&u| u != t)\n                 .collect(),\n             None => vec![],\n         }\n     }\n \n     fn reachable(&self, from: u32) -> BTreeSet<u32> {\n-        let mut seen = BTreeSet::new();\n-        let mut todo = self.waits_for(from);\n-        while let Some(u) = todo.pop() {\n-            if seen.insert(u) {\n-                todo.extend(self.waits_for(u));\n-            }\n-        }\n-        seen\n+        BTreeSet::new() /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The transactions on a waits-for cycle through `t` (its strongly connected\n     /// component), or none when `t` is on no cycle.\n     fn cycle_through(&self, t: u32) -> BTreeSet<u32> {\n         let ahead = self.reachable(t);\n         if !ahead.contains(&t) {\n             return BTreeSet::new();\n"
+      }
+    },
+    {
+      "id": "locks-047",
+      "name": "crates/consensus/src/locks.rs:194:9: replace Manager::reachable -> BTreeSet<u32> with BTreeSet::from_iter([0])",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Manager::reachable -> BTreeSet<u32> with BTreeSet::from_iter([0])\n@@ -186,24 +186,17 @@\n                 .copied()\n                 .filter(|&u| u != t)\n                 .collect(),\n             None => vec![],\n         }\n     }\n \n     fn reachable(&self, from: u32) -> BTreeSet<u32> {\n-        let mut seen = BTreeSet::new();\n-        let mut todo = self.waits_for(from);\n-        while let Some(u) = todo.pop() {\n-            if seen.insert(u) {\n-                todo.extend(self.waits_for(u));\n-            }\n-        }\n-        seen\n+        BTreeSet::from_iter([0]) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The transactions on a waits-for cycle through `t` (its strongly connected\n     /// component), or none when `t` is on no cycle.\n     fn cycle_through(&self, t: u32) -> BTreeSet<u32> {\n         let ahead = self.reachable(t);\n         if !ahead.contains(&t) {\n             return BTreeSet::new();\n"
+      }
+    },
+    {
+      "id": "locks-048",
+      "name": "crates/consensus/src/locks.rs:194:9: replace Manager::reachable -> BTreeSet<u32> with BTreeSet::from_iter([1])",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Manager::reachable -> BTreeSet<u32> with BTreeSet::from_iter([1])\n@@ -186,24 +186,17 @@\n                 .copied()\n                 .filter(|&u| u != t)\n                 .collect(),\n             None => vec![],\n         }\n     }\n \n     fn reachable(&self, from: u32) -> BTreeSet<u32> {\n-        let mut seen = BTreeSet::new();\n-        let mut todo = self.waits_for(from);\n-        while let Some(u) = todo.pop() {\n-            if seen.insert(u) {\n-                todo.extend(self.waits_for(u));\n-            }\n-        }\n-        seen\n+        BTreeSet::from_iter([1]) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The transactions on a waits-for cycle through `t` (its strongly connected\n     /// component), or none when `t` is on no cycle.\n     fn cycle_through(&self, t: u32) -> BTreeSet<u32> {\n         let ahead = self.reachable(t);\n         if !ahead.contains(&t) {\n             return BTreeSet::new();\n"
+      }
+    },
+    {
+      "id": "locks-049",
+      "name": "crates/consensus/src/locks.rs:207:9: replace Manager::cycle_through -> BTreeSet<u32> with BTreeSet::new()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Manager::cycle_through -> BTreeSet<u32> with BTreeSet::new()\n@@ -199,18 +199,11 @@\n             }\n         }\n         seen\n     }\n \n     /// The transactions on a waits-for cycle through `t` (its strongly connected\n     /// component), or none when `t` is on no cycle.\n     fn cycle_through(&self, t: u32) -> BTreeSet<u32> {\n-        let ahead = self.reachable(t);\n-        if !ahead.contains(&t) {\n-            return BTreeSet::new();\n-        }\n-        ahead\n-            .into_iter()\n-            .filter(|&u| self.reachable(u).contains(&t))\n-            .collect()\n+        BTreeSet::new() /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "locks-050",
+      "name": "crates/consensus/src/locks.rs:207:9: replace Manager::cycle_through -> BTreeSet<u32> with BTreeSet::from_iter([0])",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Manager::cycle_through -> BTreeSet<u32> with BTreeSet::from_iter([0])\n@@ -199,18 +199,11 @@\n             }\n         }\n         seen\n     }\n \n     /// The transactions on a waits-for cycle through `t` (its strongly connected\n     /// component), or none when `t` is on no cycle.\n     fn cycle_through(&self, t: u32) -> BTreeSet<u32> {\n-        let ahead = self.reachable(t);\n-        if !ahead.contains(&t) {\n-            return BTreeSet::new();\n-        }\n-        ahead\n-            .into_iter()\n-            .filter(|&u| self.reachable(u).contains(&t))\n-            .collect()\n+        BTreeSet::from_iter([0]) /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "locks-051",
+      "name": "crates/consensus/src/locks.rs:207:9: replace Manager::cycle_through -> BTreeSet<u32> with BTreeSet::from_iter([1])",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ replace Manager::cycle_through -> BTreeSet<u32> with BTreeSet::from_iter([1])\n@@ -199,18 +199,11 @@\n             }\n         }\n         seen\n     }\n \n     /// The transactions on a waits-for cycle through `t` (its strongly connected\n     /// component), or none when `t` is on no cycle.\n     fn cycle_through(&self, t: u32) -> BTreeSet<u32> {\n-        let ahead = self.reachable(t);\n-        if !ahead.contains(&t) {\n-            return BTreeSet::new();\n-        }\n-        ahead\n-            .into_iter()\n-            .filter(|&u| self.reachable(u).contains(&t))\n-            .collect()\n+        BTreeSet::from_iter([1]) /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "locks-052",
+      "name": "crates/consensus/src/locks.rs:208:12: delete ! in Manager::cycle_through",
+      "genre": "UnaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/locks.rs\n+++ delete ! in Manager::cycle_through\n@@ -200,17 +200,17 @@\n         }\n         seen\n     }\n \n     /// The transactions on a waits-for cycle through `t` (its strongly connected\n     /// component), or none when `t` is on no cycle.\n     fn cycle_through(&self, t: u32) -> BTreeSet<u32> {\n         let ahead = self.reachable(t);\n-        if !ahead.contains(&t) {\n+        if  /* ~ changed by cargo-mutants ~ */ahead.contains(&t) {\n             return BTreeSet::new();\n         }\n         ahead\n             .into_iter()\n             .filter(|&u| self.reachable(u).contains(&t))\n             .collect()\n     }\n }\n"
+      }
+    }
+  ]
+}
