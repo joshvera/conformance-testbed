@@ -7,7 +7,8 @@
 (a') the same for A0k5, read only if (b) does not reject.
 (b)  among originals whose failing run had a `lost_incr` firing (race0) and where exactly
      one of A0 and R5_1 drifted, R5_1 is the one less often: one-sided exact sign test at
-     5%. Fewer than 15 discordant originals asks for the extension to 800, once.
+     5%. Fewer than 15 discordant originals at 400 extends the run to 800, once; the
+     clauses are then read on all 800.
 Undetermined finals are reported and count as not drifted.
 """
 import json
@@ -91,8 +92,8 @@ def main():
         outcome = "(a) passes, (b) does not reject, (a') fails: adopt R5_1 on (a) alone; skip 5b"
     else:
         outcome = "(a) fails: adopt nothing; report with gate 2's data; skip 5b"
-    if not b_ok and out["b"]["extend_to_800"]:
-        outcome += " [pending: fewer than 15 discordant, extend to 800 originals once]"
+    if out["b"]["extend_to_800"] and len(recs) < 800:
+        outcome += " [provisional: fewer than 15 discordant, so the rule extends to 800 originals once]"
     out["outcome"] = outcome
     print(json.dumps(out, indent=2))
 
