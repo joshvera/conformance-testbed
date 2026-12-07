@@ -66,3 +66,28 @@ assertion. Misses count only because the gate above held.
   seeds and B adds nothing in the trace-or-miss column. The input strategy then doesn't
   matter and the oracle does.
 - **Otherwise** the result is inconclusive and F0006 stays open.
+
+## Check 2: fresh seeds and concentrated walks
+
+Pre-registered on 2026-12-07, after stage 1b's results and Fable's review of them, before
+this check ran. Stage 1b met its rule only at the bar, and only on `hot_mask`. The review
+raised three problems:
+- The two reruns share seeds, so they aren't independent.
+- B's packer stopped at the first conflicting case, so most groups ran with no concurrency.
+- A, walks spread over all four accounts, is the weakest reasonable walk.
+
+The check:
+- **Seeds:** 101-200, one run each, at `k` = 2 and 4, on every bug.
+- **B's packer:** skips a conflicting case instead of closing the group at it. B now uses
+  24 lane inputs per seed, the same as A.
+- **New arm A2:** walks over the inputs that touch only a seeded pair of accounts, with no
+  `audit`, under the same budget.
+- **Gates** (correct store, seeds 101-200, `/tmp/f6c-none`): every arm had 0 trace
+  failures, 0 misses and 0 assertion failures.
+
+The rule, at `k = 4`:
+- **(b) earns a feature RFD** if B beats both A and A2 by at least 10 of 100 seeds on at
+  least one class bug (`hot_mask`, `floor_cache`, `slack_cache`).
+- **The finding is "bias the walks"** if A2 comes within 5 seeds of B on every class bug
+  where B beat A. F0006 then closes in favour of a walk-weighting option in F0004.
+- **Otherwise** the result is inconclusive.

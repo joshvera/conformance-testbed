@@ -22,6 +22,8 @@ use striped_driver::{Delays, GuardCase, Mixed, Rng, keys, rename, run_mixed, wal
 const MODEL: &str = "four_accounts";
 const CONCURRENT: usize = 24;
 const SEQUENTIAL: usize = 41;
+// Check 2 (PREREG_1B.md): the packer skips a conflicting case instead of closing the
+// group there, and arm A2 (walks confined to two accounts) runs beside A.
 
 fn read_cases(dir: &Path) -> Vec<GuardCase> {
     let mut out = Vec::new();
@@ -139,6 +141,7 @@ fn main() {
     } else {
         Bug::ALL.to_vec()
     };
+    let first: u64 = std::env::var("FIRST_SEED").ok().and_then(|v| v.parse().ok()).unwrap_or(1);
     let spock = PathBuf::from(std::env::var("SPOCK_BIN").unwrap_or("spock".into()));
     let spec = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../specs/bank/bank_cap8.spock");
     let delays = Delays { hold_us: 300, post_us: 300, window_us: 300 };
@@ -156,7 +159,7 @@ fn main() {
     let mut rows = Vec::new();
     for &bug in &bugs {
         for k in [2usize, 4] {
-            for seed in 1..=seeds {
+            for seed in first..=seeds {
                 let base = out.join(format!("runs/{}-k{k}-s{seed}-r{rerun}", bug.name()));
                 let go = |name: &str, lanes: &[Vec<Action>], lasts: &[GuardCase], probes: usize| {
                     run_mixed(&spock, &spec, MODEL, &base.join(name), bug, seed, lanes, lasts, probes, delays)
@@ -164,28 +167,43 @@ fn main() {
                 };
                 // A.
                 let ra = go("a", &walks(seed, k, CONCURRENT), &[], SEQUENTIAL);
+                // A2: the same walks, confined to a seeded pair of accounts.
+                let pair = {
+                    let mut ids = vec![0usize, 1, 2, 3];
+                    Rng::new(seed * 31 + 5).shuffle(&mut ids);
+                    [ids[0], ids[1]]
+                };
+                let inpair: Vec<Action> = Action::all().into_iter().filter(|x| !matches!(x, Action::Audit) && keys(x).iter().all(|y| pair.contains(y))).collect();
+                let lanes2: Vec<Vec<Action>> = (0..k).map(|l| {
+                    let mut rng = Rng::new(seed * 1000 + l as u64 + 1);
+                    (0..CONCURRENT / k).map(|_| inpair[rng.below(inpair.len() as u64) as usize].clone()).collect()
+                }).collect();
+                let ra2 = go("a2", &lanes2, &[], SEQUENTIAL);
                 // B.
                 let mut order = all.clone();
                 Rng::new(seed * 104_729 + 7).shuffle(&mut order);
                 // Groups first, up to the lane budget, so last inputs and probes can share the
                 // sequential budget: every group's last inputs, then the probes after the last.
-                let (mut groups, mut used, mut lasts, mut next): (Vec<Vec<GuardCase>>, usize, usize, usize) = (Vec::new(), 0, 0, 0);
+                let mut queue: std::collections::VecDeque<GuardCase> = order.iter().cloned().cycle().take(order.len() * 4).collect();
+                let (mut groups, mut used, mut lasts): (Vec<Vec<GuardCase>>, usize, usize) = (Vec::new(), 0, 0);
                 loop {
                     let mut group: Vec<GuardCase> = Vec::new();
                     let mut taken: Vec<usize> = Vec::new();
                     let mut size = 0;
-                    for _ in 0..order.len() {
-                        let c = &order[next % order.len()];
+                    let mut rest = std::collections::VecDeque::new();
+                    while let Some(c) = queue.pop_front() {
                         let ks = c.keys();
-                        if ks.iter().any(|x| taken.contains(x)) || used + size + c.prefix.len() > CONCURRENT {
-                            break;
+                        let fits = used + size + c.prefix.len() <= CONCURRENT && lasts + group.len() < SEQUENTIAL;
+                        if fits && !ks.iter().any(|x| taken.contains(x)) {
+                            taken.extend(ks);
+                            size += c.prefix.len();
+                            group.push(c);
+                        } else {
+                            rest.push_back(c);
                         }
-                        taken.extend(ks);
-                        size += c.prefix.len();
-                        group.push(c.clone());
-                        next += 1;
                     }
-                    if group.is_empty() || lasts + group.len() > SEQUENTIAL {
+                    queue = rest;
+                    if group.is_empty() {
                         break;
                     }
                     used += size;
@@ -214,7 +232,7 @@ fn main() {
                 }
                 let rc = go("c", &lanes, std::slice::from_ref(case), SEQUENTIAL - 1);
                 let r = json!({"bug": bug.name(), "k": k, "seed": seed, "rerun": rerun,
-                    "a": row("a", &[ra]), "b": row("b", &rb), "c": row("c", &[rc])});
+                    "a": row("a", &[ra]), "a2": row("a2", &[ra2]), "b": row("b", &rb), "c": row("c", &[rc])});
                 rows.push(r);
             }
             eprintln!("{} k={k} done", bug.name());
