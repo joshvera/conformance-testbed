@@ -567,8 +567,8 @@ were known.
       counts with their traces, that each driver
       after the four above was committed before its agent, that each spec from ba0dac1 on
       was listed before its first measure, shared action bodies (Target) and the clean
-      measure, and passes. `check18.py --pre` (everything but the clean measure) runs
-      alone or first in `run3c.sh --addendum clean`; the full `check18.py` runs first in every
+      measure, and passes. `check18.py --pre` (everything but the clean measure), which writes its own blob hash
+      into its committed output, runs alone or first in `run3c.sh --addendum clean`; the full `check18.py` runs first in every
       later `run3c.sh --addendum` stage, and the copy in the freeze is byte-identical to the
       one its latest `--pre` run used. The freeze also holds one negative fixture per check above (including
       a transitive share and a prompt differing outside the substitution table) that
@@ -603,8 +603,11 @@ were known.
       the freeze.
     - **Runs.** On the admitted targets, on the 3c machine with nothing else
       running for measures: measures (D60 generates and times the families on the clean
-      implementation), corpora R and replay times, stage 1 on every viable mutant of its
-      sets in every arm and S60 (an S60 kill corrects an "equivalent" triage, item 5), then
+      implementation), corpora R and replay times, each made once per target, its first output
+      committed before stage 1 and final (a crash is rerun once and logged; `run3c.sh
+      --addendum` refuses stage 1 without them and refuses to overwrite them; these
+      witnesses, not the admission test's, govern); stage 1 on every viable mutant of its
+      sets in every arm and S60 on seeds 0 to 9 (an S60 kill corrects an "equivalent" triage, item 5), then
       triage of contested mutants killed on no seed by three fresh claude-fable-5-2 agents per mutant (one run each, all
       three outputs committed, no rerun),
       whose committed prompt is item 5's three definitions verbatim plus the mutant, spec
@@ -614,7 +617,8 @@ were known.
       49 walked against mutants only then; no family's witnesses run against any mutant of an admitted target
       before its Sufficiency is met. Stage 3 is mandatory for such a
       family, and its runs and report are completed and published by Jan 11, 2027, 23:59
-      UTC; a family whose stage 3 is not completed by then fails. For a family, an "equivalent" label is corrected only by an S60
+      UTC; a family whose stage 3 is not completed by then fails. If stage 1 or triage is
+      not complete by then, every family takes its 3c verdict. For a family, an "equivalent" label is corrected only by an S60
       kill or that family's own witnesses, so stage 3 replays witnesses on
       equivalent-labelled mutants too.
       A crashed run is not counted (the 3a rule's Kill section), as in 3c; a crashed
@@ -638,7 +642,7 @@ were known.
       verdict (One freeze). This is a second look at B for three
       families after 3c's first, and the report says so beside item 15's multiplicity note.
     - **Disclosure.** Written after 3c's results, by the author of 3c's code. Fable reviewed
-      this item in rounds graded 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4 and 4 before this revision. Its Implementation
+      this item in rounds graded 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4 and 4 before this revision. Its Implementation
       clause (14:51 UTC) was written a minute before the implementations were committed
       (06f3410, 14:52), and ba0dac1 (prompt, specs, APIs) 2.5 minutes before them; their
       agents' times are reconstructed (Implementation). Specs are designed and tuned against
@@ -650,7 +654,8 @@ were known.
       are the only test of it. Two outcomes stay choosable: not
       freezing keeps actions and guards unproven and moves writes (One freeze), and missing
       the Jan 11 stage-3 date fails a family, which moves it; the second can be chosen after
-      stage 1. Placement's first revision (K 7) failed the reach gate and was cut to K 6
+      stage-3 results are seen. Not completing stage 1 or triage by Jan 11 gives every
+      family its 3c verdict, a third choice, open after stage-1 data. Placement's first revision (K 7) failed the reach gate and was cut to K 6
       before its agent; spec text is tuned against reach, not against mutants.
       Byte-identical trivial action bodies could bar a spec by accident; none do among the
       listed specs. That the admission test and the D60 measure ran only as often as
