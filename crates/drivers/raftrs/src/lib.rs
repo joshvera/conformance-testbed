@@ -22,7 +22,7 @@ use generated::{
 use raft::eraftpb::{ConfState, Message, MessageType};
 use raft::prelude::*;
 use raft::storage::MemStorage;
-use raft::{Error, ProgressState, StateRole};
+use raft::{Error, GetEntriesContext, ProgressState, StateRole, Storage};
 
 const NODES: [Node; 3] = [Node::N1, Node::N2, Node::N3];
 
@@ -247,6 +247,85 @@ impl RaftRs {
             votes,
             prs,
         })
+    }
+}
+
+/// The `Raft` methods [`RaftRs::internal`] calls to read private fields. A mutant of one of
+/// these changes the dump itself, not only the node.
+pub const INTERNAL_ACCESSORS: &[&str] = &[
+    "Raft<T>::prs",
+    "Raft<T>::heartbeat_elapsed",
+    "Raft<T>::election_timeout",
+    "Raft<T>::heartbeat_timeout",
+    "Raft<T>::promotable",
+    "Raft<T>::uncommitted_size",
+];
+
+impl RaftRs {
+    /// Everything this driver can read of the three nodes and the network, far beyond what
+    /// [`generated::Driver::observe`] shows the model: each field rendered as text, keyed by
+    /// `node.field`. For telling a mutant that never changes state from one that changes
+    /// state the observation leaves out (eval/raftrs/infection.py). Reads public fields and
+    /// the accessors in [`INTERNAL_ACCESSORS`], never raft.rs's derived getters such as
+    /// `hard_state()`. Leaves out `randomized_election_timeout`, which raft-rs draws at random
+    /// (the driver never ticks, so it decides nothing here).
+    pub fn internal(&self) -> BTreeMap<String, String> {
+        let mut out = BTreeMap::new();
+        for (n, rn) in &self.nodes {
+            let r = &rn.raft;
+            let l = &r.raft_log;
+            let store = rn.store();
+            let first = store.first_index().unwrap_or(0);
+            let last = store.last_index().unwrap_or(0);
+            let fields: Vec<(&str, String)> = vec![
+                ("term", r.term.to_string()),
+                ("vote", r.vote.to_string()),
+                ("state", format!("{:?}", r.state)),
+                ("leader_id", r.leader_id.to_string()),
+                ("lead_transferee", format!("{:?}", r.lead_transferee)),
+                ("pending_conf_index", r.pending_conf_index.to_string()),
+                ("pending_request_snapshot", r.pending_request_snapshot.to_string()),
+                ("read_states", format!("{:?}", r.read_states)),
+                ("read_only", format!("{:?}", r.read_only)),
+                ("pending_read_index_messages", format!("{:?}", r.pending_read_index_messages)),
+                ("election_elapsed", r.election_elapsed.to_string()),
+                ("max_inflight", r.max_inflight.to_string()),
+                ("max_msg_size", r.max_msg_size.to_string()),
+                ("check_quorum", r.check_quorum.to_string()),
+                ("pre_vote", r.pre_vote.to_string()),
+                ("priority", r.priority.to_string()),
+                ("msgs", format!("{:?}", r.msgs)),
+                ("heartbeat_elapsed", r.heartbeat_elapsed().to_string()),
+                ("election_timeout", r.election_timeout().to_string()),
+                ("heartbeat_timeout", r.heartbeat_timeout().to_string()),
+                ("promotable", r.promotable().to_string()),
+                ("uncommitted_size", r.uncommitted_size().to_string()),
+                ("log.committed", l.committed.to_string()),
+                ("log.applied", l.applied.to_string()),
+                ("log.persisted", l.persisted.to_string()),
+                ("log.unstable", format!("{:?}", l.unstable())),
+                ("prs.conf", format!("{:?}", r.prs().conf())),
+                ("prs.votes", format!("{:?}", r.prs().votes().iter().collect::<BTreeMap<_, _>>())),
+                (
+                    "prs.progress",
+                    format!("{:?}", r.prs().iter().collect::<BTreeMap<_, _>>()),
+                ),
+                ("store.state", format!("{:?}", store.initial_state())),
+                (
+                    "store.entries",
+                    if last < first {
+                        "[]".to_string()
+                    } else {
+                        format!("{:?}", store.entries(first, last + 1, None, GetEntriesContext::empty(false)))
+                    },
+                ),
+            ];
+            for (k, v) in fields {
+                out.insert(format!("{n:?}.{k}"), v);
+            }
+        }
+        out.insert("net".into(), format!("{:?}", self.net.values().collect::<Vec<_>>()));
+        out
     }
 }
 
