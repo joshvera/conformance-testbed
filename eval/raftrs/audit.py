@@ -32,7 +32,9 @@ TARGET = "raftrs"
 
 
 def cargo(env_extra, timeout=None):
-    env = dict(os.environ, **env_extra)
+    # The eval's tests build in the dev profile, where arithmetic overflow panics; keep that
+    # in the release build the audit uses, or an overflowing mutant reads as not infected.
+    env = dict(os.environ, CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS="true", **env_extra)
     test = ["cargo", "test", "-q", "--release", "-p", TARGETS[TARGET][0], "--test", "audit", "--", "--ignored"]
     return subprocess.run(test, cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout)
 
