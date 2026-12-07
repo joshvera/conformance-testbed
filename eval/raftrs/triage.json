@@ -1,0 +1,5 @@
+{
+  "note": "Hand triage of the mutants the pitch decision counts (B or C kills, A misses). Classes as in eval/RULE.md.",
+  "raftrs-113": {"class": "real", "why": "send() stamps the sender's priority on every message but MsgRequestVote (== -> != at raft.rs:688): a vote request carries priority 0, so a voter with higher priority rejects it. Observable: a campaign that should win is refused votes. raft-rs's tests pass; its priority tests run with priorities the trace model leaves out (marked unmodelled)."},
+  "raftrs-160": {"class": "real", "why": "RawNode::ping broadcasts heartbeats only when the node is NOT leader (== -> != at raft.rs:935). Observable through the public ping API. raft-rs's own tests never call ping (they step MsgBeat), so neither their asserts nor their traces reach it."}
+}
