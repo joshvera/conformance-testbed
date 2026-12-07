@@ -101,3 +101,25 @@ scored by `width.py`.
 Reading: on these 20 the residue was width. The 142 left are mostly code no instance reaches
 yet (snapshots, read index, conf changes, group commit; see COVERAGE.md); this run does not
 test them.
+
+## Step 0 result, 2026-12-07
+
+**1 of 27 infected (bar: more than 5). The review's ceiling for option 1 stands.**
+
+Weighted walks on unchanged `wide`, 100 seeds x 10 walks of 60 steps, every input probed,
+`RaftRs::internal()` hashed after every step and probe and compared with the clean run
+(`infection.py --seeds 100`, spock a058ad7 plus the weight patch, testbed 7c371c5). Only
+raftrs-326 (`handle_heartbeat_response`, `&&` to `||`) changes internal state: at seed 0,
+walk 0, step 21 the leader frees a progress entry's inflights it should keep
+(`Inflights { start: 1, count: 1 }` clean, `{ start: 0, count: 2 }` mutant). No view or
+observation carries inflights, so it is unobserved. The other 26 never infect in 1,000
+walks: reaching their lines on `wide` is not enough, which is the width reading again.
+
+Positive control: raftrs-049 infects at the first steps (storage hard state), as expected.
+Data: `results/width/step0.json`. 12 mutants (041 to 319) came from a run that the machine
+restart cut off after its log line and before its JSON; their result is that log line.
+
+A first attempt reported 14 of 15 infected, all with the same diff. Cause: `infection.py`
+copied scratch trees with source mtimes into kept `target/` directories, so cargo reused a
+mutant's raft-rs build as the clean binary. Fixed in 7c371c5; the committed
+`infection.json` (fresh trees) is not affected, and a rerun matched it class for class.
