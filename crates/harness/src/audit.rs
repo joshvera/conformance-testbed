@@ -254,6 +254,9 @@ pub struct Report {
     pub hidden_only: usize,
     /// The first event where anything differs: its place and the groups that differ.
     pub first: Option<Value>,
+    /// The first event where the observation or `Applied` differs (what a judged run could
+    /// fail on first).
+    pub first_observed: Option<Value>,
     /// Per internals group, the events where it differs and nothing observed does.
     pub hidden_groups: BTreeMap<String, usize>,
     /// Per observation group, the events where it differs.
@@ -335,6 +338,12 @@ impl Report {
                     *self.hidden_groups.entry(g.clone()).or_default() += 1;
                 }
             }
+        }
+        if self.first_observed.is_none() && (applied || !obs.is_empty()) {
+            self.first_observed = Some(json!({
+                "walk": e.place.0, "step": e.place.1, "probe": e.place.2,
+                "applied": [b.applied, e.applied], "observed": obs,
+            }));
         }
         if self.first.is_none() && (applied || !obs.is_empty() || !int.is_empty()) {
             self.first = Some(json!({

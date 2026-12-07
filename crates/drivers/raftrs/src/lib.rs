@@ -237,6 +237,9 @@ impl RaftRs {
         let mut nodes = serde_json::Map::new();
         for (n, rn) in &self.nodes {
             let mut m = serde_json::Map::new();
+            for (k, v) in rn.audit_fields() {
+                m.insert(format!("raw/{k}"), v.into());
+            }
             for (k, v) in rn.raft.audit_fields() {
                 m.insert(format!("raft/{}", k.replace('.', "/")), v.into());
             }
@@ -299,6 +302,12 @@ impl RaftRs {
     ///   was handed, which must be the log's first `commit` entries.
     ///
     /// As (view, [(path, value)]) with `observe`'s paths (`node.n1.term`).
+    ///
+    /// Preconditions: these hold because this driver persists and applies synchronously
+    /// inside each step (`pump`), never compacts the log and has no snapshots or read index.
+    /// With asynchronous persistence or apply, `storage` and `applied` would need to compare
+    /// at a barrier; with compaction, `applied`'s log prefix would start at the first index;
+    /// with read index, `wire` would have to allow a heartbeat's request context.
     pub fn views(&self) -> Result<Vec<(String, Vec<(String, serde_json::Value)>)>, DriverError> {
         let json = |v: &dyn erased::Ser| v.value();
         let mut storage = vec![];

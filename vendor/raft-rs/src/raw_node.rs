@@ -838,3 +838,18 @@ mod test {
         }
     }
 }
+
+// Testbed audit (conformance-testbed `harness::audit`): the RawNode's own fields. No frozen
+// mutant is in this file.
+impl<T: Storage> RawNode<T> {
+    #[doc(hidden)]
+    pub fn audit_fields(&self) -> Vec<(String, String)> {
+        vec![
+            ("prev_ss".into(), format!("{:?}", self.prev_ss)),
+            ("prev_hs".into(), format!("{:?}", self.prev_hs)),
+            ("max_number".into(), self.max_number.to_string()),
+            ("records".into(), format!("{:?}", self.records)),
+            ("commit_since_index".into(), self.commit_since_index.to_string()),
+        ]
+    }
+}
