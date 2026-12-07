@@ -1,0 +1,4505 @@
+{
+ "pinned_config": {
+  "election_tick": "3",
+  "heartbeat_tick": "2",
+  "applied": "default",
+  "max_size_per_msg": "1",
+  "max_inflight_msgs": "256",
+  "check_quorum": "true",
+  "pre_vote": "true",
+  "min_election_tick": "3",
+  "max_election_tick": "4",
+  "read_only_option": "default",
+  "skip_bcast_commit": "default",
+  "batch_append": "default",
+  "max_uncommitted_size": "2",
+  "max_committed_size_per_ready": "default",
+  "max_pending_read_index_size": "default",
+  "max_apply_unpersisted_log_limit": "default",
+  "disable_proposal_forwarding": "true"
+ },
+ "config_tags": {
+  "raftrs-006": {
+   "near_code": [
+    "max_uncommitted_size"
+   ],
+   "killing_tests_set": [
+    "max_uncommitted_size"
+   ],
+   "both": [
+    "max_uncommitted_size"
+   ],
+   "reached": true
+  },
+  "raftrs-042": {
+   "near_code": [
+    "read_only_option"
+   ],
+   "killing_tests_set": [
+    "max_pending_read_index_size",
+    "read_only_option"
+   ],
+   "both": [
+    "read_only_option"
+   ],
+   "reached": false
+  },
+  "raftrs-043": {
+   "near_code": [
+    "read_only_option"
+   ],
+   "killing_tests_set": [
+    "max_pending_read_index_size",
+    "read_only_option"
+   ],
+   "both": [
+    "read_only_option"
+   ],
+   "reached": false
+  },
+  "raftrs-044": {
+   "near_code": [
+    "read_only_option"
+   ],
+   "killing_tests_set": [
+    "max_pending_read_index_size",
+    "read_only_option"
+   ],
+   "both": [
+    "read_only_option"
+   ],
+   "reached": false
+  },
+  "raftrs-045": {
+   "near_code": [
+    "read_only_option"
+   ],
+   "killing_tests_set": [
+    "max_pending_read_index_size",
+    "read_only_option"
+   ],
+   "both": [
+    "read_only_option"
+   ],
+   "reached": false
+  },
+  "raftrs-049": {
+   "near_code": [],
+   "killing_tests_set": [
+    "max_uncommitted_size"
+   ],
+   "both": [],
+   "reached": true
+  },
+  "raftrs-054": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-055": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum",
+    "max_apply_unpersisted_log_limit",
+    "read_only_option"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-056": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum",
+    "max_apply_unpersisted_log_limit",
+    "read_only_option"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-061": {
+   "near_code": [],
+   "killing_tests_set": [
+    "election_tick",
+    "max_election_tick",
+    "min_election_tick",
+    "skip_bcast_commit"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-062": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum",
+    "election_tick",
+    "max_election_tick",
+    "min_election_tick"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-063": {
+   "near_code": [
+    "skip_bcast_commit"
+   ],
+   "killing_tests_set": [
+    "skip_bcast_commit"
+   ],
+   "both": [
+    "skip_bcast_commit"
+   ],
+   "reached": false
+  },
+  "raftrs-064": {
+   "near_code": [
+    "batch_append"
+   ],
+   "killing_tests_set": [
+    "batch_append"
+   ],
+   "both": [
+    "batch_append"
+   ],
+   "reached": false
+  },
+  "raftrs-084": {
+   "near_code": [],
+   "killing_tests_set": [
+    "max_pending_read_index_size",
+    "read_only_option"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-085": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum",
+    "max_pending_read_index_size",
+    "read_only_option"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-086": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum",
+    "max_pending_read_index_size",
+    "read_only_option"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-090": {
+   "near_code": [
+    "max_committed_size_per_ready"
+   ],
+   "killing_tests_set": [
+    "max_committed_size_per_ready"
+   ],
+   "both": [
+    "max_committed_size_per_ready"
+   ],
+   "reached": false
+  },
+  "raftrs-091": {
+   "near_code": [
+    "check_quorum"
+   ],
+   "killing_tests_set": [
+    "check_quorum"
+   ],
+   "both": [
+    "check_quorum"
+   ],
+   "reached": false
+  },
+  "raftrs-094": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum",
+    "disable_proposal_forwarding",
+    "election_tick",
+    "heartbeat_tick",
+    "max_uncommitted_size",
+    "pre_vote",
+    "read_only_option",
+    "skip_bcast_commit"
+   ],
+   "both": [],
+   "reached": true
+  },
+  "raftrs-117": {
+   "near_code": [],
+   "killing_tests_set": [
+    "pre_vote"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-118": {
+   "near_code": [],
+   "killing_tests_set": [
+    "pre_vote"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-119": {
+   "near_code": [],
+   "killing_tests_set": [
+    "pre_vote"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-121": {
+   "near_code": [],
+   "killing_tests_set": [
+    "pre_vote"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-122": {
+   "near_code": [],
+   "killing_tests_set": [
+    "batch_append",
+    "check_quorum",
+    "max_inflight_msgs",
+    "max_size_per_msg",
+    "max_uncommitted_size",
+    "pre_vote",
+    "read_only_option"
+   ],
+   "both": [],
+   "reached": true
+  },
+  "raftrs-126": {
+   "near_code": [],
+   "killing_tests_set": [
+    "batch_append"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-127": {
+   "near_code": [],
+   "killing_tests_set": [
+    "batch_append"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-128": {
+   "near_code": [],
+   "killing_tests_set": [
+    "batch_append"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-129": {
+   "near_code": [],
+   "killing_tests_set": [
+    "batch_append"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-131": {
+   "near_code": [],
+   "killing_tests_set": [
+    "batch_append"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-132": {
+   "near_code": [],
+   "killing_tests_set": [
+    "batch_append"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-139": {
+   "near_code": [],
+   "killing_tests_set": [
+    "max_size_per_msg"
+   ],
+   "both": [],
+   "reached": true
+  },
+  "raftrs-145": {
+   "near_code": [
+    "batch_append"
+   ],
+   "killing_tests_set": [
+    "max_size_per_msg"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-147": {
+   "near_code": [],
+   "killing_tests_set": [
+    "pre_vote"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-166": {
+   "near_code": [
+    "read_only_option"
+   ],
+   "killing_tests_set": [
+    "max_pending_read_index_size",
+    "read_only_option"
+   ],
+   "both": [
+    "read_only_option"
+   ],
+   "reached": true
+  },
+  "raftrs-168": {
+   "near_code": [
+    "read_only_option"
+   ],
+   "killing_tests_set": [
+    "max_pending_read_index_size",
+    "read_only_option"
+   ],
+   "both": [
+    "read_only_option"
+   ],
+   "reached": false
+  },
+  "raftrs-169": {
+   "near_code": [
+    "read_only_option"
+   ],
+   "killing_tests_set": [
+    "max_pending_read_index_size",
+    "read_only_option"
+   ],
+   "both": [
+    "read_only_option"
+   ],
+   "reached": false
+  },
+  "raftrs-170": {
+   "near_code": [
+    "read_only_option"
+   ],
+   "killing_tests_set": [
+    "read_only_option"
+   ],
+   "both": [
+    "read_only_option"
+   ],
+   "reached": false
+  },
+  "raftrs-171": {
+   "near_code": [
+    "read_only_option"
+   ],
+   "killing_tests_set": [
+    "read_only_option"
+   ],
+   "both": [
+    "read_only_option"
+   ],
+   "reached": false
+  },
+  "raftrs-172": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum",
+    "read_only_option"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-196": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum"
+   ],
+   "both": [],
+   "reached": true
+  },
+  "raftrs-257": {
+   "near_code": [
+    "check_quorum"
+   ],
+   "killing_tests_set": [
+    "check_quorum"
+   ],
+   "both": [
+    "check_quorum"
+   ],
+   "reached": true
+  },
+  "raftrs-274": {
+   "near_code": [
+    "check_quorum",
+    "pre_vote"
+   ],
+   "killing_tests_set": [
+    "check_quorum"
+   ],
+   "both": [
+    "check_quorum"
+   ],
+   "reached": true
+  },
+  "raftrs-305": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum",
+    "max_uncommitted_size",
+    "pre_vote"
+   ],
+   "both": [],
+   "reached": true
+  },
+  "raftrs-309": {
+   "near_code": [
+    "max_committed_size_per_ready"
+   ],
+   "killing_tests_set": [],
+   "both": [],
+   "reached": true
+  },
+  "raftrs-310": {
+   "near_code": [
+    "max_committed_size_per_ready"
+   ],
+   "killing_tests_set": [],
+   "both": [],
+   "reached": true
+  },
+  "raftrs-326": {
+   "near_code": [],
+   "killing_tests_set": [
+    "max_inflight_msgs"
+   ],
+   "both": [],
+   "reached": true
+  },
+  "raftrs-327": {
+   "near_code": [],
+   "killing_tests_set": [
+    "max_inflight_msgs"
+   ],
+   "both": [],
+   "reached": true
+  },
+  "raftrs-334": {
+   "near_code": [
+    "read_only_option"
+   ],
+   "killing_tests_set": [
+    "max_pending_read_index_size",
+    "read_only_option"
+   ],
+   "both": [
+    "read_only_option"
+   ],
+   "reached": true
+  },
+  "raftrs-336": {
+   "near_code": [
+    "read_only_option"
+   ],
+   "killing_tests_set": [
+    "max_pending_read_index_size",
+    "read_only_option"
+   ],
+   "both": [
+    "read_only_option"
+   ],
+   "reached": false
+  },
+  "raftrs-349": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum",
+    "max_pending_read_index_size",
+    "read_only_option"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-363": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum",
+    "max_pending_read_index_size",
+    "read_only_option"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-365": {
+   "near_code": [],
+   "killing_tests_set": [
+    "max_pending_read_index_size",
+    "read_only_option"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-366": {
+   "near_code": [],
+   "killing_tests_set": [
+    "max_pending_read_index_size",
+    "read_only_option"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-367": {
+   "near_code": [
+    "read_only_option"
+   ],
+   "killing_tests_set": [
+    "max_pending_read_index_size",
+    "read_only_option"
+   ],
+   "both": [
+    "read_only_option"
+   ],
+   "reached": false
+  },
+  "raftrs-368": {
+   "near_code": [
+    "read_only_option"
+   ],
+   "killing_tests_set": [
+    "read_only_option"
+   ],
+   "both": [
+    "read_only_option"
+   ],
+   "reached": false
+  },
+  "raftrs-412": {
+   "near_code": [],
+   "killing_tests_set": [
+    "pre_vote"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-415": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum",
+    "read_only_option"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-416": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum",
+    "read_only_option"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-417": {
+   "near_code": [
+    "disable_proposal_forwarding"
+   ],
+   "killing_tests_set": [
+    "disable_proposal_forwarding",
+    "election_tick",
+    "heartbeat_tick"
+   ],
+   "both": [
+    "disable_proposal_forwarding"
+   ],
+   "reached": true
+  },
+  "raftrs-419": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum",
+    "read_only_option"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-420": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum",
+    "read_only_option"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-433": {
+   "near_code": [],
+   "killing_tests_set": [
+    "pre_vote"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-434": {
+   "near_code": [],
+   "killing_tests_set": [
+    "pre_vote"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-435": {
+   "near_code": [],
+   "killing_tests_set": [
+    "pre_vote"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-437": {
+   "near_code": [],
+   "killing_tests_set": [
+    "pre_vote"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-443": {
+   "near_code": [],
+   "killing_tests_set": [
+    "pre_vote"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-445": {
+   "near_code": [],
+   "killing_tests_set": [
+    "pre_vote"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-457": {
+   "near_code": [],
+   "killing_tests_set": [
+    "skip_bcast_commit"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-458": {
+   "near_code": [],
+   "killing_tests_set": [
+    "skip_bcast_commit"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-460": {
+   "near_code": [],
+   "killing_tests_set": [
+    "skip_bcast_commit"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-461": {
+   "near_code": [
+    "skip_bcast_commit"
+   ],
+   "killing_tests_set": [
+    "skip_bcast_commit"
+   ],
+   "both": [
+    "skip_bcast_commit"
+   ],
+   "reached": true
+  },
+  "raftrs-465": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-467": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum",
+    "max_size_per_msg"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-470": {
+   "near_code": [],
+   "killing_tests_set": [
+    "max_committed_size_per_ready",
+    "max_size_per_msg"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-472": {
+   "near_code": [],
+   "killing_tests_set": [
+    "max_committed_size_per_ready",
+    "max_size_per_msg",
+    "max_uncommitted_size",
+    "pre_vote"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-473": {
+   "near_code": [],
+   "killing_tests_set": [
+    "max_committed_size_per_ready"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-474": {
+   "near_code": [],
+   "killing_tests_set": [
+    "max_committed_size_per_ready",
+    "max_size_per_msg",
+    "max_uncommitted_size",
+    "pre_vote"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-475": {
+   "near_code": [],
+   "killing_tests_set": [
+    "max_committed_size_per_ready",
+    "max_size_per_msg",
+    "max_uncommitted_size",
+    "pre_vote"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-476": {
+   "near_code": [],
+   "killing_tests_set": [
+    "max_committed_size_per_ready"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-477": {
+   "near_code": [],
+   "killing_tests_set": [
+    "max_committed_size_per_ready",
+    "max_size_per_msg",
+    "max_uncommitted_size",
+    "pre_vote"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-487": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum",
+    "max_pending_read_index_size",
+    "read_only_option"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-488": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum",
+    "max_pending_read_index_size",
+    "read_only_option"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-489": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum",
+    "read_only_option"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-490": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum",
+    "max_pending_read_index_size",
+    "read_only_option"
+   ],
+   "both": [],
+   "reached": false
+  },
+  "raftrs-491": {
+   "near_code": [],
+   "killing_tests_set": [
+    "check_quorum",
+    "max_pending_read_index_size",
+    "read_only_option"
+   ],
+   "both": [],
+   "reached": false
+  }
+ },
+ "kill_features": [
+  {
+   "feature": "consistent group commit",
+   "ids": [
+    "raftrs-065",
+    "raftrs-066",
+    "raftrs-067",
+    "raftrs-068",
+    "raftrs-069",
+    "raftrs-071",
+    "raftrs-072",
+    "raftrs-073",
+    "raftrs-074",
+    "raftrs-075",
+    "raftrs-077",
+    "raftrs-078",
+    "raftrs-079",
+    "raftrs-080",
+    "raftrs-081",
+    "raftrs-082",
+    "raftrs-083",
+    "raftrs-087",
+    "raftrs-088",
+    "raftrs-089"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_group_commit_consistent",
+    "integration_cases::test_raft::test_group_commit"
+   ],
+   "unreached": [
+    "raftrs-065",
+    "raftrs-066",
+    "raftrs-067",
+    "raftrs-068",
+    "raftrs-069",
+    "raftrs-071",
+    "raftrs-072",
+    "raftrs-073",
+    "raftrs-074",
+    "raftrs-075",
+    "raftrs-077",
+    "raftrs-078",
+    "raftrs-079",
+    "raftrs-080",
+    "raftrs-081",
+    "raftrs-082",
+    "raftrs-083",
+    "raftrs-087",
+    "raftrs-088",
+    "raftrs-089"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "discarded context empty",
+   "ids": [
+    "raftrs-042",
+    "raftrs-043",
+    "raftrs-044",
+    "raftrs-045",
+    "raftrs-084",
+    "raftrs-166",
+    "raftrs-168",
+    "raftrs-169",
+    "raftrs-365",
+    "raftrs-366",
+    "raftrs-367"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_read_index_with_empty_context_not_postponed",
+    "integration_cases::test_raft::test_postponed_read_index_bounded_by_config",
+    "integration_cases::test_raft::test_postponed_read_index_discarded_on_step_down",
+    "integration_cases::test_raft::test_postponed_read_index_released_in_lease_based_mode"
+   ],
+   "unreached": [
+    "raftrs-042",
+    "raftrs-043",
+    "raftrs-044",
+    "raftrs-045",
+    "raftrs-084",
+    "raftrs-168",
+    "raftrs-169",
+    "raftrs-365",
+    "raftrs-366",
+    "raftrs-367"
+   ],
+   "reached": [
+    "raftrs-166"
+   ],
+   "config": [
+    "read_only_option"
+   ]
+  },
+  {
+   "feature": "committed fast rejection",
+   "ids": [
+    "raftrs-196",
+    "raftrs-307",
+    "raftrs-318",
+    "raftrs-319",
+    "raftrs-326",
+    "raftrs-327",
+    "raftrs-383",
+    "raftrs-384",
+    "raftrs-418",
+    "raftrs-455",
+    "raftrs-500"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_progress_committed_index",
+    "integration_cases::test_raft::test_fast_log_rejection",
+    "integration_cases::test_raft_flow_control::test_msg_app_flow_control_recv_heartbeat",
+    "integration_cases::test_raft::test_non_promotable_voter_with_check_quorum"
+   ],
+   "unreached": [
+    "raftrs-455",
+    "raftrs-500"
+   ],
+   "reached": [
+    "raftrs-196",
+    "raftrs-307",
+    "raftrs-318",
+    "raftrs-319",
+    "raftrs-326",
+    "raftrs-327",
+    "raftrs-383",
+    "raftrs-384",
+    "raftrs-418"
+   ],
+   "config": []
+  },
+  {
+   "feature": "direct response advance",
+   "ids": [
+    "raftrs-309",
+    "raftrs-310",
+    "raftrs-311",
+    "raftrs-355",
+    "raftrs-357",
+    "raftrs-381",
+    "raftrs-382",
+    "raftrs-387",
+    "raftrs-388"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_advance_commit_index_by_prevote_response",
+    "integration_cases::test_raft::test_advance_commit_index_by_direct_vote_response",
+    "integration_cases::test_raft::test_progress_committed_index",
+    "integration_cases::test_raft::test_conf_change_check_before_campaign"
+   ],
+   "unreached": [
+    "raftrs-355",
+    "raftrs-357"
+   ],
+   "reached": [
+    "raftrs-309",
+    "raftrs-310",
+    "raftrs-311",
+    "raftrs-381",
+    "raftrs-382",
+    "raftrs-387",
+    "raftrs-388"
+   ],
+   "config": []
+  },
+  {
+   "feature": "frees mem discarded",
+   "ids": [
+    "raftrs-085",
+    "raftrs-086",
+    "raftrs-172",
+    "raftrs-349",
+    "raftrs-363",
+    "raftrs-487",
+    "raftrs-488",
+    "raftrs-490"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_advance_commit_index_by_read_index_response",
+    "integration_cases::test_raft::test_raft_frees_read_only_mem",
+    "integration_cases::test_raw_node::test_raw_node_read_index",
+    "integration_cases::test_raft::test_postponed_read_index_discarded_on_step_down"
+   ],
+   "unreached": [
+    "raftrs-085",
+    "raftrs-086",
+    "raftrs-172",
+    "raftrs-349",
+    "raftrs-363",
+    "raftrs-487",
+    "raftrs-488",
+    "raftrs-490"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "batch append msg",
+   "ids": [
+    "raftrs-064",
+    "raftrs-126",
+    "raftrs-127",
+    "raftrs-128",
+    "raftrs-129",
+    "raftrs-131",
+    "raftrs-132"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_batch_msg_append"
+   ],
+   "unreached": [
+    "raftrs-064",
+    "raftrs-126",
+    "raftrs-127",
+    "raftrs-128",
+    "raftrs-129",
+    "raftrs-131",
+    "raftrs-132"
+   ],
+   "reached": [],
+   "config": [
+    "batch_append"
+   ]
+  },
+  {
+   "feature": "freeing resources app",
+   "ids": [
+    "raftrs-149",
+    "raftrs-150",
+    "raftrs-151",
+    "raftrs-152",
+    "raftrs-153",
+    "raftrs-154",
+    "raftrs-499"
+   ],
+   "tests": [
+    "integration_cases::test_raft_flow_control::test_msg_app_flow_control_with_freeing_resources",
+    "integration_cases::test_raft::test_progress_committed_index"
+   ],
+   "unreached": [
+    "raftrs-149",
+    "raftrs-150",
+    "raftrs-151",
+    "raftrs-152",
+    "raftrs-153",
+    "raftrs-154",
+    "raftrs-499"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "none role replicate",
+   "ids": [
+    "raftrs-041",
+    "raftrs-421",
+    "raftrs-422",
+    "raftrs-423",
+    "raftrs-424",
+    "raftrs-425"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_request_snapshot_on_role_change",
+    "integration_cases::test_raft::test_request_snapshot_after_term_change",
+    "integration_cases::test_raft::test_request_snapshot_none_replicate"
+   ],
+   "unreached": [
+    "raftrs-421",
+    "raftrs-422",
+    "raftrs-423",
+    "raftrs-424",
+    "raftrs-425"
+   ],
+   "reached": [
+    "raftrs-041"
+   ],
+   "config": []
+  },
+  {
+   "feature": "provide sending providing",
+   "ids": [
+    "raftrs-117",
+    "raftrs-118",
+    "raftrs-119",
+    "raftrs-121",
+    "raftrs-147"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_provide_snap",
+    "integration_cases::test_raft_snap::test_sending_snapshot_set_pending_snapshot",
+    "integration_cases::test_raft::test_ignore_providing_snapshot",
+    "integration_cases::test_raft::test_slow_node_restore"
+   ],
+   "unreached": [
+    "raftrs-117",
+    "raftrs-118",
+    "raftrs-119",
+    "raftrs-121",
+    "raftrs-147"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "auto joint leave",
+   "ids": [
+    "raftrs-179",
+    "raftrs-180",
+    "raftrs-182",
+    "raftrs-359",
+    "raftrs-361"
+   ],
+   "tests": [
+    "integration_cases::test_raw_node::test_raw_node_propose_and_conf_change",
+    "integration_cases::test_raw_node::test_raw_node_joint_auto_leave",
+    "integration_cases::test_raft::test_progress_committed_index"
+   ],
+   "unreached": [
+    "raftrs-179",
+    "raftrs-180",
+    "raftrs-182",
+    "raftrs-359",
+    "raftrs-361"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "skip bcast config",
+   "ids": [
+    "raftrs-063",
+    "raftrs-457",
+    "raftrs-461"
+   ],
+   "tests": [
+    "integration_cases::test_raw_node::test_skip_bcast_commit",
+    "integration_cases::test_raft::test_step_ignore_config",
+    "integration_cases::test_raft::test_new_leader_pending_config",
+    "integration_cases::test_raft::test_progress_committed_index"
+   ],
+   "unreached": [
+    "raftrs-063",
+    "raftrs-457"
+   ],
+   "reached": [
+    "raftrs-461"
+   ],
+   "config": [
+    "skip_bcast_commit"
+   ]
+  },
+  {
+   "feature": "pagination growth partition",
+   "ids": [
+    "raftrs-090",
+    "raftrs-475",
+    "raftrs-477"
+   ],
+   "tests": [
+    "integration_cases::test_raw_node::test_committed_entries_pagination",
+    "integration_cases::test_raft::test_bcast_beat",
+    "integration_cases::test_raw_node::test_bounded_uncommitted_entries_growth_with_partition"
+   ],
+   "unreached": [
+    "raftrs-090",
+    "raftrs-475",
+    "raftrs-477"
+   ],
+   "reached": [],
+   "config": [
+    "max_committed_size_per_ready"
+   ]
+  },
+  {
+   "feature": "old lease option",
+   "ids": [
+    "raftrs-108",
+    "raftrs-415",
+    "raftrs-419"
+   ],
+   "tests": [
+    "integration_cases::test_raw_node::test_raw_node_read_index_to_old_leader",
+    "integration_cases::test_raft::test_read_only_option_lease_without_check_quorum",
+    "integration_cases::test_raft::test_read_only_option_lease"
+   ],
+   "unreached": [
+    "raftrs-415",
+    "raftrs-419"
+   ],
+   "reached": [
+    "raftrs-108"
+   ],
+   "config": []
+  },
+  {
+   "feature": "down step request",
+   "ids": [
+    "raftrs-138",
+    "raftrs-436",
+    "raftrs-438"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_request_snapshot_step_down",
+    "integration_cases::test_raft::test_follower_request_snapshot",
+    "integration_cases::test_raft::test_progress_committed_index",
+    "integration_cases::test_raft_snap::test_request_snapshot"
+   ],
+   "unreached": [
+    "raftrs-138",
+    "raftrs-436",
+    "raftrs-438"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "direct advance request",
+   "ids": [
+    "raftrs-173",
+    "raftrs-174",
+    "raftrs-181"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_advance_commit_index_by_prevote_request",
+    "integration_cases::test_raft::test_advance_commit_index_by_direct_vote_request",
+    "integration_cases::test_raft_paper::test_leader_commit_entry",
+    "integration_cases::test_raw_node::test_raw_node_joint_auto_leave"
+   ],
+   "unreached": [
+    "raftrs-181"
+   ],
+   "reached": [
+    "raftrs-173",
+    "raftrs-174"
+   ],
+   "config": []
+  },
+  {
+   "feature": "abort pause pending",
+   "ids": [
+    "raftrs-201",
+    "raftrs-443",
+    "raftrs-445"
+   ],
+   "tests": [
+    "integration_cases::test_raft_snap::test_snapshot_abort",
+    "integration_cases::test_raft_snap::test_pending_snapshot_pause_replication",
+    "integration_cases::test_raft::test_restore_from_snap_msg",
+    "integration_cases::test_raft_snap::test_snapshot_failure"
+   ],
+   "unreached": [
+    "raftrs-201",
+    "raftrs-443",
+    "raftrs-445"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "failure succeed snapshot",
+   "ids": [
+    "raftrs-341",
+    "raftrs-342",
+    "raftrs-371"
+   ],
+   "tests": [
+    "integration_cases::test_raft_snap::test_snapshot_succeed",
+    "integration_cases::test_raft_snap::test_snapshot_failure",
+    "integration_cases::test_raft_snap::test_request_snapshot"
+   ],
+   "unreached": [
+    "raftrs-341",
+    "raftrs-342",
+    "raftrs-371"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "reordered unreachable committed",
+   "ids": [
+    "raftrs-343",
+    "raftrs-344",
+    "raftrs-372"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_recv_msg_unreachable",
+    "integration_cases::test_raft::test_progress_committed_index",
+    "integration_cases::test_raft::test_log_replication_with_reordered_message"
+   ],
+   "unreached": [
+    "raftrs-343",
+    "raftrs-344",
+    "raftrs-372"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "lease option without",
+   "ids": [
+    "raftrs-416",
+    "raftrs-420",
+    "raftrs-491"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_read_only_option_lease_without_check_quorum",
+    "integration_cases::test_raft::test_advance_commit_index_by_read_index_response",
+    "integration_cases::test_raft::test_read_only_option_lease",
+    "integration_cases::test_raw_node::test_raw_node_step"
+   ],
+   "unreached": [
+    "raftrs-416",
+    "raftrs-420",
+    "raftrs-491"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "restart pagination commits",
+   "ids": [
+    "raftrs-470",
+    "raftrs-473",
+    "raftrs-476"
+   ],
+   "tests": [
+    "integration_cases::test_raw_node::test_committed_entries_pagination_after_restart",
+    "integration_cases::test_raw_node::test_raw_node_restart",
+    "integration_cases::test_raft_paper::test_leader_only_commits_log_from_current_term",
+    "integration_cases::test_raft_paper::test_follower_check_msg_append"
+   ],
+   "unreached": [
+    "raftrs-470",
+    "raftrs-473",
+    "raftrs-476"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "lost stepdown quorum",
+   "ids": [
+    "raftrs-055",
+    "raftrs-056"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_learner_election_timeout",
+    "integration_cases::test_raft::test_leader_stepdown_when_quorum_lost",
+    "integration_cases::test_raft_paper::test_vote_request",
+    "integration_cases::test_raft::test_add_node_check_quorum"
+   ],
+   "unreached": [
+    "raftrs-055",
+    "raftrs-056"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "reset range tick",
+   "ids": [
+    "raftrs-061",
+    "raftrs-062"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_candidate_reset_term_msg_heartbeat",
+    "integration_cases::test_raft::test_candidate_reset_term_msg_append",
+    "integration_cases::test_raft::test_election_tick_range"
+   ],
+   "unreached": [
+    "raftrs-061",
+    "raftrs-062"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "unavailable matched none",
+   "ids": [
+    "raftrs-120",
+    "raftrs-486"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_request_snapshot_unavailable",
+    "integration_cases::test_raft::test_request_snapshot_matched_change",
+    "integration_cases::test_raft::test_request_snapshot_none_replicate"
+   ],
+   "unreached": [
+    "raftrs-120",
+    "raftrs-486"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "async removed entries",
+   "ids": [
+    "raftrs-139",
+    "raftrs-145"
+   ],
+   "tests": [
+    "integration_cases::test_raw_node::test_raw_node_with_async_entries",
+    "integration_cases::test_raw_node::test_raw_node_with_async_entries_to_removed_node",
+    "integration_cases::test_raw_node::test_raw_node_async_entries_with_leader_change"
+   ],
+   "unreached": [
+    "raftrs-145"
+   ],
+   "reached": [
+    "raftrs-139"
+   ],
+   "config": []
+  },
+  {
+   "feature": "based mode released",
+   "ids": [
+    "raftrs-170",
+    "raftrs-171"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_postponed_read_index_released_in_lease_based_mode",
+    "integration_cases::test_raft::test_postponed_read_index_released_on_single_voter",
+    "integration_cases::test_raft::test_postponed_read_index_confirmed_by_one_heartbeat_round"
+   ],
+   "unreached": [
+    "raftrs-170",
+    "raftrs-171"
+   ],
+   "reached": [],
+   "config": [
+    "read_only_option"
+   ]
+  },
+  {
+   "feature": "frees mem safe",
+   "ids": [
+    "raftrs-334",
+    "raftrs-336"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_raft_frees_read_only_mem",
+    "integration_cases::test_raft::test_read_only_option_safe",
+    "integration_cases::test_raft::test_read_index_with_empty_context_not_postponed"
+   ],
+   "unreached": [
+    "raftrs-336"
+   ],
+   "reached": [
+    "raftrs-334"
+   ],
+   "config": [
+    "read_only_option"
+   ]
+  },
+  {
+   "feature": "multiple ready async",
+   "ids": [
+    "raftrs-412",
+    "raftrs-433"
+   ],
+   "tests": [
+    "integration_cases::test_raw_node::test_async_ready_multiple_snapshot",
+    "integration_cases::test_raw_node::test_async_ready_follower",
+    "integration_cases::test_raw_node::test_raw_node_entries_after_snapshot"
+   ],
+   "unreached": [
+    "raftrs-412",
+    "raftrs-433"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "outgoing voters restore",
+   "ids": [
+    "raftrs-434",
+    "raftrs-444"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_restore",
+    "integration_cases::test_raft::test_restore_ignore_snapshot",
+    "integration_cases::test_raft::test_restore_with_voters_outgoing"
+   ],
+   "unreached": [
+    "raftrs-434",
+    "raftrs-444"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "depromote restore ignore",
+   "ids": [
+    "raftrs-435",
+    "raftrs-437"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_restore_ignore_snapshot",
+    "integration_cases::test_raft::test_restore_learner",
+    "integration_cases::test_raft::test_restore_depromote_voter"
+   ],
+   "unreached": [
+    "raftrs-435",
+    "raftrs-437"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "becomes less remove",
+   "ids": [
+    "raftrs-449",
+    "raftrs-450"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_commit_after_remove_node",
+    "integration_cases::test_raft::test_read_when_quorum_becomes_less",
+    "integration_cases::test_raft::test_leader_transfer_remove_node"
+   ],
+   "unreached": [],
+   "reached": [
+    "raftrs-449",
+    "raftrs-450"
+   ],
+   "config": []
+  },
+  {
+   "feature": "beat handle recv",
+   "ids": [
+    "raftrs-452",
+    "raftrs-453"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_recv_msg_beat",
+    "integration_cases::test_raft_paper::test_voter",
+    "integration_cases::test_raft::test_handle_heartbeat"
+   ],
+   "unreached": [],
+   "reached": [
+    "raftrs-452",
+    "raftrs-453"
+   ],
+   "config": []
+  },
+  {
+   "feature": "config propose ignore",
+   "ids": [
+    "raftrs-458",
+    "raftrs-460"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_step_ignore_config",
+    "integration_cases::test_raft::test_new_leader_pending_config",
+    "integration_cases::test_raw_node::test_raw_node_propose_add_learner_node"
+   ],
+   "unreached": [
+    "raftrs-458",
+    "raftrs-460"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "commits current bcast",
+   "ids": [
+    "raftrs-472",
+    "raftrs-474"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_bcast_beat",
+    "integration_cases::test_raft::test_commit",
+    "integration_cases::test_raft_paper::test_leader_only_commits_log_from_current_term"
+   ],
+   "unreached": [
+    "raftrs-472",
+    "raftrs-474"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "limit size uncommitted",
+   "ids": [
+    "raftrs-006"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_uncommitted_entries_size_limit"
+   ],
+   "unreached": [],
+   "reached": [
+    "raftrs-006"
+   ],
+   "config": [
+    "max_uncommitted_size"
+   ]
+  },
+  {
+   "feature": "priority set election",
+   "ids": [
+    "raftrs-036"
+   ],
+   "tests": [
+    "integration_cases::test_raw_node::test_set_priority",
+    "integration_cases::test_raft::test_election_after_change_priority",
+    "integration_cases::test_raft::test_election_with_priority_log"
+   ],
+   "unreached": [
+    "raftrs-036"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "growth partition apply",
+   "ids": [
+    "raftrs-049"
+   ],
+   "tests": [
+    "integration_cases::test_raw_node::test_raw_node_with_async_apply",
+    "integration_cases::test_raw_node::test_bounded_uncommitted_entries_growth_with_partition",
+    "integration_cases::test_raw_node::test_raw_node_overwrite_entries"
+   ],
+   "unreached": [],
+   "reached": [
+    "raftrs-049"
+   ],
+   "config": []
+  },
+  {
+   "feature": "promotion learner replication",
+   "ids": [
+    "raftrs-054"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_leader_election_with_check_quorum",
+    "integration_cases::test_raft::test_learner_promotion",
+    "integration_cases::test_raft::test_learner_log_replication"
+   ],
+   "unreached": [
+    "raftrs-054"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "matched probe send",
+   "ids": [
+    "raftrs-057"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_request_snapshot_matched_change",
+    "integration_cases::test_raft::test_send_append_for_progress_probe"
+   ],
+   "unreached": [
+    "raftrs-057"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "switching check quorum",
+   "ids": [
+    "raftrs-091"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_switching_check_quorum"
+   ],
+   "unreached": [
+    "raftrs-091"
+   ],
+   "reached": [],
+   "config": [
+    "check_quorum"
+   ]
+  },
+  {
+   "feature": "start bcast beat",
+   "ids": [
+    "raftrs-094"
+   ],
+   "tests": [
+    "integration_cases::test_raft_paper::test_candidate_start_new_election",
+    "integration_cases::test_raft_paper::test_follower_start_election",
+    "integration_cases::test_raft_paper::test_leader_bcast_beat"
+   ],
+   "unreached": [],
+   "reached": [
+    "raftrs-094"
+   ],
+   "config": []
+  },
+  {
+   "feature": "increase wait response",
+   "ids": [
+    "raftrs-122"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_leader_increase_next",
+    "integration_cases::test_raft::test_leader_append_response",
+    "integration_cases::test_raft::test_msg_append_response_wait_reset"
+   ],
+   "unreached": [],
+   "reached": [
+    "raftrs-122"
+   ],
+   "config": []
+  },
+  {
+   "feature": "superseding check committed",
+   "ids": [
+    "raftrs-257"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_progress_committed_index",
+    "integration_cases::test_raft::test_leader_election_with_check_quorum",
+    "integration_cases::test_raft::test_leader_superseding_with_check_quorum"
+   ],
+   "unreached": [],
+   "reached": [
+    "raftrs-257"
+   ],
+   "config": [
+    "check_quorum"
+   ]
+  },
+  {
+   "feature": "stuck free disruptive",
+   "ids": [
+    "raftrs-274"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_prevote_migration_with_free_stuck_pre_candidate",
+    "integration_cases::test_raft::test_disruptive_follower",
+    "integration_cases::test_raft::test_free_stuck_candidate_with_check_quorum"
+   ],
+   "unreached": [],
+   "reached": [
+    "raftrs-274"
+   ],
+   "config": [
+    "check_quorum"
+   ]
+  },
+  {
+   "feature": "without cannot entry",
+   "ids": [
+    "raftrs-305"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_commit_without_new_term_entry",
+    "integration_cases::test_raft::test_cannot_commit_without_new_term_entry",
+    "integration_cases::test_raft::test_disruptive_follower_pre_vote"
+   ],
+   "unreached": [],
+   "reached": [
+    "raftrs-305"
+   ],
+   "config": []
+  },
+  {
+   "feature": "committed conf propose",
+   "ids": [
+    "raftrs-358"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_step_ignore_config",
+    "integration_cases::test_raft::test_progress_committed_index",
+    "integration_cases::test_raw_node::test_raw_node_propose_and_conf_change"
+   ],
+   "unreached": [
+    "raftrs-358"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "confirmed round committed",
+   "ids": [
+    "raftrs-364"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_progress_committed_index",
+    "integration_cases::test_raft::test_read_only_for_new_leader",
+    "integration_cases::test_raft::test_postponed_read_index_confirmed_by_one_heartbeat_round"
+   ],
+   "unreached": [
+    "raftrs-364"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "context empty not",
+   "ids": [
+    "raftrs-368"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_postponed_read_index_with_empty_context_does_not_block_others",
+    "integration_cases::test_raft::test_progress_committed_index",
+    "integration_cases::test_raft::test_read_index_with_empty_context_not_postponed"
+   ],
+   "unreached": [
+    "raftrs-368"
+   ],
+   "reached": [],
+   "config": [
+    "read_only_option"
+   ]
+  },
+  {
+   "feature": "forwarding proposal proxy",
+   "ids": [
+    "raftrs-417"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_progress_committed_index",
+    "integration_cases::test_raw_node::test_disable_proposal_forwarding",
+    "integration_cases::test_raft::test_proposal_by_proxy"
+   ],
+   "unreached": [],
+   "reached": [
+    "raftrs-417"
+   ],
+   "config": [
+    "disable_proposal_forwarding"
+   ]
+  },
+  {
+   "feature": "promotable learner replication",
+   "ids": [
+    "raftrs-465"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_restore_learner",
+    "integration_cases::test_raft::test_learner_log_replication",
+    "integration_cases::test_raft::test_promotable"
+   ],
+   "unreached": [
+    "raftrs-465"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "depromote promotable promotion",
+   "ids": [
+    "raftrs-466"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_restore_learner_promotion",
+    "integration_cases::test_raft::test_promotable",
+    "integration_cases::test_raft::test_restore_depromote_voter"
+   ],
+   "unreached": [
+    "raftrs-466"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "add learner remove",
+   "ids": [
+    "raftrs-467"
+   ],
+   "tests": [
+    "integration_cases::test_raft::test_add_learner",
+    "integration_cases::test_raft::test_add_node",
+    "integration_cases::test_raft::test_remove_learner"
+   ],
+   "unreached": [
+    "raftrs-467"
+   ],
+   "reached": [],
+   "config": []
+  },
+  {
+   "feature": "becomes less read",
+   "ids": [
+    "raftrs-489"
+   ],
+   "tests": [
+    "integration_cases::test_raw_node::test_raw_node_read_index",
+    "integration_cases::test_raft::test_read_when_quorum_becomes_less",
+    "integration_cases::test_raft::test_read_only_option_lease"
+   ],
+   "unreached": [
+    "raftrs-489"
+   ],
+   "reached": [],
+   "config": []
+  }
+ ],
+ "reached_unkilled": [
+  "raftrs-006",
+  "raftrs-041",
+  "raftrs-049",
+  "raftrs-094",
+  "raftrs-108",
+  "raftrs-122",
+  "raftrs-139",
+  "raftrs-166",
+  "raftrs-173",
+  "raftrs-174",
+  "raftrs-191",
+  "raftrs-196",
+  "raftrs-257",
+  "raftrs-274",
+  "raftrs-305",
+  "raftrs-307",
+  "raftrs-309",
+  "raftrs-310",
+  "raftrs-311",
+  "raftrs-318",
+  "raftrs-319",
+  "raftrs-326",
+  "raftrs-327",
+  "raftrs-334",
+  "raftrs-381",
+  "raftrs-382",
+  "raftrs-383",
+  "raftrs-384",
+  "raftrs-387",
+  "raftrs-388",
+  "raftrs-417",
+  "raftrs-418",
+  "raftrs-449",
+  "raftrs-450",
+  "raftrs-452",
+  "raftrs-453",
+  "raftrs-461"
+ ],
+ "features": [
+  {
+   "feature": "group commit",
+   "mutants": 20,
+   "ref_lines": 43.0,
+   "tests": 3,
+   "example_tests": [
+    "integration_cases::test_raft::test_group_commit",
+    "integration_cases::test_raft::test_group_commit_consistent",
+    "integration_cases::test_raft::test_read_only_for_new_leader"
+   ],
+   "frontiers": [
+    "raft.rs:574",
+    "raft.rs:548",
+    "raft.rs:530",
+    "raft.rs:608",
+    "raft.rs:1065",
+    "majority.rs:100",
+    "majority.rs:102",
+    "majority.rs:106",
+    "majority.rs:107",
+    "majority.rs:108",
+    "majority.rs:110",
+    "majority.rs:112",
+    "majority.rs:114",
+    "majority.rs:115",
+    "majority.rs:119",
+    "majority.rs:120",
+    "raft.rs:395"
+   ],
+   "functions": [
+    "Configuration::committed_index",
+    "Raft::apply_to_current_term",
+    "Raft::assign_commit_groups",
+    "Raft::check_group_commit_consistent",
+    "Raft::commit_apply_internal",
+    "Raft::enable_group_commit",
+    "Raft::new"
+   ],
+   "in_spec_concepts": [
+    "applied",
+    "conf",
+    "index",
+    "matched",
+    "prs",
+    "quorum_index",
+    "raft_log"
+   ],
+   "mutant_ids": [
+    "raftrs-065",
+    "raftrs-066",
+    "raftrs-067",
+    "raftrs-068",
+    "raftrs-069",
+    "raftrs-071",
+    "raftrs-072",
+    "raftrs-073",
+    "raftrs-074",
+    "raftrs-075",
+    "raftrs-077",
+    "raftrs-078",
+    "raftrs-079",
+    "raftrs-080",
+    "raftrs-081",
+    "raftrs-082",
+    "raftrs-083",
+    "raftrs-087",
+    "raftrs-088",
+    "raftrs-089"
+   ]
+  },
+  {
+   "feature": "lease released option",
+   "mutants": 18,
+   "ref_lines": 68.7,
+   "tests": 26,
+   "example_tests": [
+    "tracker::inflights::tests::test_inflights_set_cap",
+    "integration_cases::test_raw_node::test_raw_node_step",
+    "integration_cases::test_raft::test_read_only_option_safe",
+    "read_only::tests::test_pending_read_index_messages_dedup"
+   ],
+   "frontiers": [
+    "raft.rs:980",
+    "raft.rs:2239",
+    "raft.rs:984",
+    "raft.rs:2558",
+    "raft.rs:985",
+    "raft.rs:2308",
+    "raft.rs:1997",
+    "raft.rs:2895",
+    "raft.rs:601",
+    "raft.rs:1992",
+    "raft.rs:995",
+    "raft.rs:2888",
+    "read_only.rs:183",
+    "read_only.rs:194",
+    "raft.rs:2302",
+    "raft.rs:1990",
+    "raft.rs:892",
+    "raft.rs:1988",
+    "raft.rs:2300"
+   ],
+   "functions": [
+    "Raft::commit_to_current_term",
+    "Raft::handle_heartbeat_response",
+    "Raft::post_conf_change",
+    "Raft::release_pending_read_index_messages",
+    "Raft::step_follower",
+    "Raft::step_leader",
+    "RaftCore::send_heartbeat",
+    "ReadOnly::advance",
+    "ReadOnly::recv_ack"
+   ],
+   "in_spec_concepts": [
+    "Leader",
+    "context",
+    "entries",
+    "from",
+    "index",
+    "option",
+    "prs",
+    "state"
+   ],
+   "mutant_ids": [
+    "raftrs-084",
+    "raftrs-085",
+    "raftrs-086",
+    "raftrs-168",
+    "raftrs-169",
+    "raftrs-170",
+    "raftrs-171",
+    "raftrs-172",
+    "raftrs-336",
+    "raftrs-349",
+    "raftrs-363",
+    "raftrs-416",
+    "raftrs-420",
+    "raftrs-487",
+    "raftrs-488",
+    "raftrs-489",
+    "raftrs-490",
+    "raftrs-491"
+   ]
+  },
+  {
+   "feature": "lease released option",
+   "mutants": 16,
+   "ref_lines": 236.6,
+   "tests": 33,
+   "example_tests": [
+    "tracker::inflights::tests::test_inflights_set_cap",
+    "integration_cases::test_raft::test_batch_msg_append",
+    "integration_cases::test_raw_node::test_raw_node_step",
+    "integration_cases::test_raft::test_read_only_option_safe"
+   ],
+   "frontiers": [
+    "raft.rs:852",
+    "raft.rs:453",
+    "raft.rs:2240",
+    "raft.rs:2266",
+    "raft.rs:3087",
+    "datadriven_test.rs:6",
+    "datadriven_test.rs:106",
+    "raw_node.rs:176",
+    "restore.rs:44",
+    "restore.rs:52",
+    "storage.rs:367",
+    "raft.rs:2567",
+    "raw_node.rs:521",
+    "raft.rs:2285",
+    "raft.rs:978",
+    "raft.rs:981",
+    "raft.rs:989",
+    "raft.rs:1002",
+    "raft.rs:2252",
+    "raft.rs:2264",
+    "raft.rs:2277",
+    "restore.rs:76",
+    "raft.rs:983",
+    "raw_node.rs:144",
+    "majority.rs:88",
+    "raft.rs:2571",
+    "majority.rs:87",
+    "raft.rs:459",
+    "raft.rs:2262",
+    "raft.rs:2563"
+   ],
+   "functions": [
+    "Configuration::committed_index",
+    "MemStorageCore::take_get_entries_context",
+    "Raft::adjust_max_inflight_msgs",
+    "Raft::pending_read_count",
+    "Raft::ready_read_count",
+    "Raft::release_pending_read_index_messages",
+    "Raft::step_follower",
+    "Raft::step_leader",
+    "RaftCore::maybe_send_append",
+    "RawNode::ready",
+    "Ready::take_committed_entries",
+    "Ready::take_read_states",
+    "test_quorum",
+    "to_conf_change_single"
+   ],
+   "in_spec_concepts": [
+    "Leader",
+    "committed",
+    "data",
+    "entries",
+    "ents",
+    "from",
+    "index",
+    "maybe_commit",
+    "option",
+    "prs",
+    "raft",
+    "raft_log",
+    "state",
+    "take",
+    "term",
+    "voters"
+   ],
+   "mutant_ids": [
+    "raftrs-042",
+    "raftrs-043",
+    "raftrs-044",
+    "raftrs-045",
+    "raftrs-126",
+    "raftrs-127",
+    "raftrs-128",
+    "raftrs-129",
+    "raftrs-131",
+    "raftrs-132",
+    "raftrs-364",
+    "raftrs-365",
+    "raftrs-366",
+    "raftrs-367",
+    "raftrs-368",
+    "raftrs-500"
+   ]
+  },
+  {
+   "feature": "async postponed snap",
+   "mutants": 10,
+   "ref_lines": 105.6,
+   "tests": 88,
+   "example_tests": [
+    "raft_log::test::test_scan",
+    "raft_log::test::test_term",
+    "raft_log::test::test_slice",
+    "raft_log::test::test_append"
+   ],
+   "frontiers": [
+    "raft.rs:2507",
+    "raft.rs:2440",
+    "storage.rs:242",
+    "log_unstable.rs:195",
+    "raft_log.rs:76",
+    "log_unstable.rs:86"
+   ],
+   "functions": [
+    "MemStorageCore::apply_snapshot",
+    "Raft::step_candidate",
+    "Raft::step_follower",
+    "RaftLog::fmt",
+    "Unstable::maybe_term",
+    "Unstable::truncate_and_append"
+   ],
+   "in_spec_concepts": [
+    "MessageType",
+    "MsgRequestPreVoteResponse",
+    "MsgRequestVoteResponse",
+    "after",
+    "index"
+   ],
+   "mutant_ids": [
+    "raftrs-412",
+    "raftrs-433",
+    "raftrs-434",
+    "raftrs-435",
+    "raftrs-436",
+    "raftrs-437",
+    "raftrs-438",
+    "raftrs-443",
+    "raftrs-444",
+    "raftrs-445"
+   ]
+  },
+  {
+   "feature": "snapshot request snap",
+   "mutants": 8,
+   "ref_lines": 54.0,
+   "tests": 27,
+   "example_tests": [
+    "raft_log::test::test_restore_snap",
+    "storage::test::test_storage_create_snapshot",
+    "integration_cases::test_raft::test_provide_snap",
+    "log_unstable::test::test_stable_snapshot_and_entries"
+   ],
+   "frontiers": [
+    "raft.rs:832",
+    "raft.rs:862",
+    "raw_node.rs:646",
+    "raw_node.rs:607"
+   ],
+   "functions": [
+    "RaftCore::maybe_send_append",
+    "RawNode::commit_ready",
+    "RawNode::on_persist_ready"
+   ],
+   "in_spec_concepts": [
+    "index"
+   ],
+   "mutant_ids": [
+    "raftrs-117",
+    "raftrs-118",
+    "raftrs-119",
+    "raftrs-120",
+    "raftrs-121",
+    "raftrs-138",
+    "raftrs-147",
+    "raftrs-201"
+   ]
+  },
+  {
+   "feature": "propose direct advance",
+   "mutants": 8,
+   "ref_lines": 9.0,
+   "tests": 14,
+   "example_tests": [
+    "integration_cases::test_raft::test_step_config",
+    "integration_cases::test_raft::test_step_ignore_config",
+    "integration_cases::test_raw_node::test_skip_bcast_commit",
+    "integration_cases::test_raft::test_commit_after_remove_node"
+   ],
+   "frontiers": [
+    "raft.rs:2209",
+    "raft.rs:2195",
+    "raft.rs:2921",
+    "raft.rs:2201",
+    "raft.rs:2202",
+    "raft.rs:2183",
+    "raft.rs:2184",
+    "raft.rs:2204"
+   ],
+   "functions": [
+    "Raft::should_bcast_commit",
+    "Raft::step_leader"
+   ],
+   "in_spec_concepts": [
+    "ProposalDropped",
+    "change",
+    "conf",
+    "config",
+    "empty",
+    "not",
+    "out",
+    "state"
+   ],
+   "mutant_ids": [
+    "raftrs-355",
+    "raftrs-357",
+    "raftrs-358",
+    "raftrs-359",
+    "raftrs-361",
+    "raftrs-457",
+    "raftrs-458",
+    "raftrs-460"
+   ]
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 7,
+   "ref_lines": 45.8,
+   "tests": 2,
+   "example_tests": [
+    "tracker::inflights::tests::test_inflights_set_cap",
+    "integration_cases::test_raft_flow_control::test_msg_app_flow_control_with_freeing_resources"
+   ],
+   "frontiers": [
+    "raft.rs:901",
+    "raft.rs:3079",
+    "tracker.rs:94",
+    "majority.rs:19",
+    "inflights.rs:189",
+    "inflights.rs:146"
+   ],
+   "functions": [
+    "Configuration::fmt",
+    "Inflights::buffer_is_allocated",
+    "Inflights::free_to",
+    "Raft::inflight_buffers_size",
+    "Raft::maybe_free_inflight_buffers"
+   ],
+   "in_spec_concepts": [
+    "take"
+   ],
+   "mutant_ids": [
+    "raftrs-149",
+    "raftrs-150",
+    "raftrs-151",
+    "raftrs-152",
+    "raftrs-153",
+    "raftrs-154",
+    "raftrs-499"
+   ]
+  },
+  {
+   "feature": "async pagination newer",
+   "mutants": 7,
+   "ref_lines": 7.0,
+   "tests": 44,
+   "example_tests": [
+    "integration_cases::test_raft::test_commit",
+    "integration_cases::test_raft::test_bcast_beat",
+    "integration_cases::test_raft::test_group_commit",
+    "integration_cases::test_raw_node::test_set_priority"
+   ],
+   "frontiers": [
+    "raft.rs:391"
+   ],
+   "functions": [
+    "Raft::new"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": [
+    "raftrs-470",
+    "raftrs-472",
+    "raftrs-473",
+    "raftrs-474",
+    "raftrs-475",
+    "raftrs-476",
+    "raftrs-477"
+   ]
+  },
+  {
+   "feature": "request change snapshot",
+   "mutants": 6,
+   "ref_lines": 30.9,
+   "tests": 10,
+   "example_tests": [
+    "integration_cases::test_raft::test_slow_node_restore",
+    "integration_cases::test_raft_snap::test_request_snapshot",
+    "integration_cases::test_raft::test_follower_request_snapshot",
+    "integration_cases::test_raft::test_request_snapshot_step_down"
+   ],
+   "frontiers": [
+    "raw_node.rs:757",
+    "raft.rs:2691",
+    "raft.rs:2627",
+    "storage.rs:348",
+    "progress.rs:178",
+    "raft.rs:834"
+   ],
+   "functions": [
+    "MemStorageCore::commit_to_and_set_conf_states",
+    "Progress::maybe_decr_to",
+    "Raft::handle_append_entries",
+    "Raft::handle_heartbeat",
+    "RaftCore::maybe_send_append",
+    "RawNode::request_snapshot"
+   ],
+   "in_spec_concepts": [
+    "Message",
+    "MessageType",
+    "MsgHeartbeatResponse",
+    "committed",
+    "context",
+    "from",
+    "index",
+    "raft_log"
+   ],
+   "mutant_ids": [
+    "raftrs-421",
+    "raftrs-422",
+    "raftrs-423",
+    "raftrs-424",
+    "raftrs-425",
+    "raftrs-486"
+   ]
+  },
+  {
+   "feature": "direct advance response",
+   "mutants": 4,
+   "ref_lines": 9.0,
+   "tests": 7,
+   "example_tests": [
+    "integration_cases::test_raft::test_restore_with_voters_outgoing",
+    "integration_cases::test_raw_node::test_raw_node_joint_auto_leave",
+    "integration_cases::test_raw_node::test_raw_node_propose_and_conf_change",
+    "integration_cases::test_raft::test_advance_commit_index_by_prevote_request"
+   ],
+   "frontiers": [
+    "raft.rs:1069",
+    "raft.rs:1083",
+    "raft.rs:1086",
+    "changer.rs:320",
+    "changer.rs:328",
+    "changer.rs:346",
+    "raft.rs:1076",
+    "raft.rs:1088",
+    "raft.rs:2186",
+    "raft.rs:2190"
+   ],
+   "functions": [
+    "Changer::check_invariants",
+    "Raft::commit_apply_internal",
+    "Raft::step_leader"
+   ],
+   "in_spec_concepts": [
+    "Entry",
+    "Leader",
+    "ProposalDropped",
+    "and",
+    "applied",
+    "conf",
+    "config",
+    "configuration",
+    "empty",
+    "entry",
+    "never",
+    "next",
+    "out",
+    "progress",
+    "prs",
+    "raft_log",
+    "reset",
+    "state",
+    "term",
+    "voters"
+   ],
+   "mutant_ids": [
+    "raftrs-179",
+    "raftrs-180",
+    "raftrs-181",
+    "raftrs-182"
+   ]
+  },
+  {
+   "feature": "request snapshot",
+   "mutants": 3,
+   "ref_lines": 15.0,
+   "tests": 4,
+   "example_tests": [
+    "integration_cases::test_raft_snap::test_snapshot_succeed",
+    "integration_cases::test_raft_snap::test_snapshot_failure",
+    "integration_cases::test_raft_snap::test_request_snapshot",
+    "integration_cases::test_raft::test_follower_request_snapshot"
+   ],
+   "frontiers": [
+    "raft.rs:2321"
+   ],
+   "functions": [
+    "Raft::step_leader"
+   ],
+   "in_spec_concepts": [
+    "MessageType"
+   ],
+   "mutant_ids": [
+    "raftrs-341",
+    "raftrs-342",
+    "raftrs-371"
+   ]
+  },
+  {
+   "feature": "quorum stepdown option",
+   "mutants": 3,
+   "ref_lines": 7.0,
+   "tests": 21,
+   "example_tests": [
+    "integration_cases::test_raft::test_learner_promotion",
+    "integration_cases::test_raft_paper::test_vote_request",
+    "integration_cases::test_raft::test_disruptive_follower",
+    "integration_cases::test_raft::test_read_only_option_safe"
+   ],
+   "frontiers": [
+    "raft.rs:493",
+    "raft.rs:487"
+   ],
+   "functions": [
+    "Raft::election_timeout",
+    "Raft::set_randomized_election_timeout"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": [
+    "raftrs-054",
+    "raftrs-055",
+    "raftrs-056"
+   ]
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 3,
+   "ref_lines": 6.0,
+   "tests": 2,
+   "example_tests": [
+    "integration_cases::test_raft::test_recv_msg_unreachable",
+    "integration_cases::test_raft::test_log_replication_with_reordered_message"
+   ],
+   "frontiers": [
+    "raft.rs:2324"
+   ],
+   "functions": [
+    "Raft::step_leader"
+   ],
+   "in_spec_concepts": [
+    "MessageType"
+   ],
+   "mutant_ids": [
+    "raftrs-343",
+    "raftrs-344",
+    "raftrs-372"
+   ]
+  },
+  {
+   "feature": "option only lease",
+   "mutants": 2,
+   "ref_lines": 5.0,
+   "tests": 9,
+   "example_tests": [
+    "integration_cases::test_raw_node::test_raw_node_step",
+    "integration_cases::test_raft::test_read_only_option_safe",
+    "integration_cases::test_raft::test_read_only_with_learner",
+    "integration_cases::test_raft::test_read_only_option_lease"
+   ],
+   "frontiers": [
+    "raft.rs:2546",
+    "raft.rs:2552",
+    "raft.rs:2553",
+    "raft.rs:2554",
+    "raft.rs:2565"
+   ],
+   "functions": [
+    "Raft::step_follower"
+   ],
+   "in_spec_concepts": [
+    "MessageType",
+    "send"
+   ],
+   "mutant_ids": [
+    "raftrs-415",
+    "raftrs-419"
+   ]
+  },
+  {
+   "feature": "direct advance reset",
+   "mutants": 2,
+   "ref_lines": 3.0,
+   "tests": 11,
+   "example_tests": [
+    "integration_cases::test_raft::test_disruptive_follower",
+    "integration_cases::test_raft::test_election_tick_range",
+    "integration_cases::test_raw_node::test_skip_bcast_commit",
+    "integration_cases::test_raft::test_prevote_with_check_quorum"
+   ],
+   "frontiers": [
+    "raft.rs:508"
+   ],
+   "functions": [
+    "Raft::randomized_election_timeout"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": [
+    "raftrs-061",
+    "raftrs-062"
+   ]
+  },
+  {
+   "feature": "promotion promotable voter",
+   "mutants": 2,
+   "ref_lines": 3.0,
+   "tests": 8,
+   "example_tests": [
+    "integration_cases::test_raft::test_promotable",
+    "integration_cases::test_raft::test_restore_learner",
+    "integration_cases::test_raft::test_learner_promotion",
+    "integration_cases::test_raft::test_restore_with_learner"
+   ],
+   "frontiers": [
+    "raft.rs:2926"
+   ],
+   "functions": [
+    "Raft::promotable"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": [
+    "raftrs-465",
+    "raftrs-466"
+   ]
+  },
+  {
+   "feature": "learner remove not",
+   "mutants": 1,
+   "ref_lines": 80.7,
+   "tests": 69,
+   "example_tests": [
+    "integration_cases::test_raft::test_commit",
+    "integration_cases::test_raft::test_restore",
+    "integration_cases::test_raft::test_add_node",
+    "integration_cases::test_raft::test_add_learner"
+   ],
+   "frontiers": [
+    "raw_node.rs:406",
+    "datadriven_test.rs:18",
+    "changer.rs:178"
+   ],
+   "functions": [
+    "Changer::apply",
+    "RawNode::apply_conf_change",
+    "test_conf_change_data_driven"
+   ],
+   "in_spec_concepts": [
+    "prs",
+    "voters"
+   ],
+   "mutant_ids": [
+    "raftrs-467"
+   ]
+  },
+  {
+   "feature": "async entries raw",
+   "mutants": 1,
+   "ref_lines": 16.0,
+   "tests": 4,
+   "example_tests": [
+    "integration_cases::test_raw_node::test_raw_node_with_async_entries",
+    "integration_cases::test_raw_node::test_raw_node_with_async_entries_on_follower",
+    "integration_cases::test_raw_node::test_raw_node_async_entries_with_leader_change",
+    "integration_cases::test_raw_node::test_raw_node_with_async_entries_to_removed_node"
+   ],
+   "frontiers": [
+    "raft.rs:858",
+    "raw_node.rs:429",
+    "storage.rs:463",
+    "storage.rs:362"
+   ],
+   "functions": [
+    "MemStorage::entries",
+    "MemStorageCore::trigger_log_unavailable",
+    "RaftCore::maybe_send_append",
+    "RawNode::on_entries_fetched"
+   ],
+   "in_spec_concepts": [
+    "context",
+    "core"
+   ],
+   "mutant_ids": [
+    "raftrs-145"
+   ]
+  },
+  {
+   "feature": "propose add remove",
+   "mutants": 1,
+   "ref_lines": 15.0,
+   "tests": 11,
+   "example_tests": [
+    "integration_cases::test_raft::test_learner_promotion",
+    "integration_cases::test_raft::test_add_node_check_quorum",
+    "integration_cases::test_raft::test_group_commit_consistent",
+    "integration_cases::test_raft::test_commit_after_remove_node"
+   ],
+   "frontiers": [
+    "raft.rs:2901",
+    "raft.rs:2883",
+    "raft.rs:2865",
+    "raft.rs:2879",
+    "raft.rs:2863",
+    "raft.rs:2875",
+    "raft.rs:2899",
+    "raft.rs:2907"
+   ],
+   "functions": [
+    "Raft::post_conf_change"
+   ],
+   "in_spec_concepts": [
+    "conf",
+    "lead_transferee",
+    "maybe_commit",
+    "prs",
+    "voters"
+   ],
+   "mutant_ids": [
+    "raftrs-455"
+   ]
+  },
+  {
+   "feature": "priority election",
+   "mutants": 1,
+   "ref_lines": 6.0,
+   "tests": 3,
+   "example_tests": [
+    "integration_cases::test_raw_node::test_set_priority",
+    "integration_cases::test_raft::test_election_with_priority_log",
+    "integration_cases::test_raft::test_election_after_change_priority"
+   ],
+   "frontiers": [
+    "raw_node.rs:340"
+   ],
+   "functions": [
+    "RawNode::set_priority"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": [
+    "raftrs-036"
+   ]
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 1,
+   "ref_lines": 4.0,
+   "tests": 1,
+   "example_tests": [
+    "integration_cases::test_raw_node::test_skip_bcast_commit"
+   ],
+   "frontiers": [
+    "raw_node.rs:796",
+    "raft.rs:1930"
+   ],
+   "functions": [
+    "Raft::handle_append_response",
+    "RawNode::skip_bcast_commit"
+   ],
+   "in_spec_concepts": [
+    "bcast_append",
+    "old_paused"
+   ],
+   "mutant_ids": [
+    "raftrs-063"
+   ]
+  },
+  {
+   "feature": "transfer leader",
+   "mutants": 1,
+   "ref_lines": 3.0,
+   "tests": 4,
+   "example_tests": [
+    "integration_cases::test_raft::test_leader_transfer_timeout",
+    "integration_cases::test_raft::test_send_append_for_progress_probe",
+    "integration_cases::test_raft::test_request_snapshot_matched_change",
+    "integration_cases::test_raft::test_leader_transfer_second_transfer_to_same_node"
+   ],
+   "frontiers": [
+    "raft.rs:498"
+   ],
+   "functions": [
+    "Raft::heartbeat_timeout"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": [
+    "raftrs-057"
+   ]
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 1,
+   "ref_lines": 3.0,
+   "tests": 1,
+   "example_tests": [
+    "integration_cases::test_raft::test_batch_msg_append"
+   ],
+   "frontiers": [
+    "raw_node.rs:802"
+   ],
+   "functions": [
+    "RawNode::set_batch_append"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": [
+    "raftrs-064"
+   ]
+  },
+  {
+   "feature": "pagination committed entries",
+   "mutants": 1,
+   "ref_lines": 3.0,
+   "tests": 2,
+   "example_tests": [
+    "integration_cases::test_raw_node::test_committed_entries_pagination",
+    "integration_cases::test_raw_node::test_committed_entries_pagination_after_restart"
+   ],
+   "frontiers": [
+    "raft.rs:612"
+   ],
+   "functions": [
+    "Raft::set_max_committed_size_per_ready"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": [
+    "raftrs-090"
+   ]
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 1,
+   "ref_lines": 3.0,
+   "tests": 1,
+   "example_tests": [
+    "integration_cases::test_raft::test_switching_check_quorum"
+   ],
+   "frontiers": [
+    "raft.rs:617"
+   ],
+   "functions": [
+    "Raft::set_check_quorum"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": [
+    "raftrs-091"
+   ]
+  },
+  {
+   "feature": "propose async raw",
+   "mutants": 0,
+   "ref_lines": 23.0,
+   "tests": 21,
+   "example_tests": [
+    "integration_cases::test_raw_node::test_raw_node_start",
+    "integration_cases::test_raw_node::test_raw_node_restart",
+    "integration_cases::test_raw_node::test_async_ready_leader",
+    "integration_cases::test_raw_node::test_raw_node_read_index"
+   ],
+   "frontiers": [
+    "raw_node.rs:205",
+    "raw_node.rs:170",
+    "raw_node.rs:125",
+    "raw_node.rs:138",
+    "raw_node.rs:230"
+   ],
+   "functions": [
+    "Ready::committed_entries",
+    "Ready::must_sync",
+    "Ready::persisted_messages",
+    "Ready::read_states",
+    "Ready::ss"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "node leader election",
+   "mutants": 0,
+   "ref_lines": 17.0,
+   "tests": 235,
+   "example_tests": [
+    "raft_log::test::test_scan",
+    "raft_log::test::test_term",
+    "raft_log::test::test_slice",
+    "raft_log::test::test_append"
+   ],
+   "frontiers": [
+    "datadriven_test.rs:10",
+    "datadriven_test.rs:316",
+    "lib.rs:580",
+    "raft.rs:425",
+    "raw_node.rs:334",
+    "config.rs:159",
+    "config.rs:169"
+   ],
+   "functions": [
+    "Config::max_election_tick",
+    "Config::min_election_tick",
+    "Raft::with_default_logger",
+    "RawNode::with_default_logger",
+    "default_logger",
+    "test_conf_change_data_driven",
+    "test_data_driven_quorum"
+   ],
+   "in_spec_concepts": [
+    "election_tick",
+    "max_election_tick",
+    "min_election_tick"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "ready async snapshot",
+   "mutants": 0,
+   "ref_lines": 15.0,
+   "tests": 3,
+   "example_tests": [
+    "integration_cases::test_raw_node::test_async_ready_follower",
+    "integration_cases::test_raw_node::test_async_ready_multiple_snapshot",
+    "integration_cases::test_raw_node::test_raw_node_entries_after_snapshot"
+   ],
+   "frontiers": [
+    "raw_node.rs:530",
+    "raw_node.rs:537",
+    "raw_node.rs:634",
+    "raw_node.rs:525",
+    "raw_node.rs:527",
+    "raw_node.rs:528",
+    "raw_node.rs:542"
+   ],
+   "functions": [
+    "RawNode::on_persist_ready",
+    "RawNode::ready"
+   ],
+   "in_spec_concepts": [
+    "committed",
+    "entries",
+    "has",
+    "index",
+    "raft",
+    "raft_log",
+    "record",
+    "term"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 13.2,
+   "tests": 5,
+   "example_tests": [
+    "raft_log::test::test_slice",
+    "raft_log::test::test_commit_to",
+    "raft_log::test::test_is_outofbounds",
+    "raft_log::test::test_log_maybe_append"
+   ],
+   "frontiers": [
+    "util.rs:101",
+    "util.rs:91"
+   ],
+   "functions": [
+    "FormatKeyValueList::emit_arguments",
+    "FormatKeyValueList::format_kv_list"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "released not postponed",
+   "mutants": 0,
+   "ref_lines": 13.2,
+   "tests": 30,
+   "example_tests": [
+    "integration_cases::test_raft::test_remove_node",
+    "integration_cases::test_raft::test_remove_learner",
+    "tracker::inflights::tests::test_inflights_set_cap",
+    "integration_cases::test_raft::test_remove_node_itself"
+   ],
+   "frontiers": [
+    "raft.rs:1995",
+    "raft.rs:2894",
+    "tracker.rs:382",
+    "changer.rs:179"
+   ],
+   "functions": [
+    "Changer::apply",
+    "ProgressTracker::apply_conf",
+    "Raft::handle_heartbeat_response",
+    "Raft::post_conf_change"
+   ],
+   "in_spec_concepts": [
+    "context",
+    "prs",
+    "voters"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "propose add raw",
+   "mutants": 0,
+   "ref_lines": 12.0,
+   "tests": 4,
+   "example_tests": [
+    "integration_cases::test_raw_node::test_raw_node_joint_auto_leave",
+    "integration_cases::test_raw_node::test_raw_node_propose_and_conf_change",
+    "integration_cases::test_raw_node::test_raw_node_propose_add_learner_node",
+    "integration_cases::test_raw_node::test_raw_node_propose_add_duplicate_node"
+   ],
+   "frontiers": [
+    "raw_node.rs:383"
+   ],
+   "functions": [
+    "RawNode::propose_conf_change"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "compaction storage leader",
+   "mutants": 0,
+   "ref_lines": 9.0,
+   "tests": 7,
+   "example_tests": [
+    "raft_log::test::test_compaction",
+    "storage::test::test_storage_compact",
+    "storage::test::test_storage_first_index",
+    "raft_log::test::test_compaction_side_effects"
+   ],
+   "frontiers": [
+    "storage.rs:294"
+   ],
+   "functions": [
+    "MemStorageCore::compact"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "snapshot request",
+   "mutants": 0,
+   "ref_lines": 9.0,
+   "tests": 11,
+   "example_tests": [
+    "tracker::progress::tests::test_progress_become_probe",
+    "integration_cases::test_raft::test_slow_node_restore",
+    "integration_cases::test_raft_snap::test_snapshot_abort",
+    "integration_cases::test_raft_snap::test_request_snapshot"
+   ],
+   "frontiers": [
+    "raft.rs:1915",
+    "progress.rs:95",
+    "raft.rs:1921"
+   ],
+   "functions": [
+    "Progress::become_probe",
+    "Raft::handle_append_response"
+   ],
+   "in_spec_concepts": [
+    "Replicate",
+    "become_probe",
+    "maybe_commit",
+    "state"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "postponed remove released",
+   "mutants": 0,
+   "ref_lines": 8.9,
+   "tests": 41,
+   "example_tests": [
+    "integration_cases::test_raft::test_remove_node",
+    "integration_cases::test_raft::test_remove_learner",
+    "tracker::inflights::tests::test_inflights_set_cap",
+    "integration_cases::test_raft::test_restore_learner"
+   ],
+   "frontiers": [
+    "restore.rs:70",
+    "changer.rs:196",
+    "changer.rs:197"
+   ],
+   "functions": [
+    "Changer::make_voter",
+    "to_conf_change_single"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "raw node",
+   "mutants": 0,
+   "ref_lines": 8.0,
+   "tests": 2,
+   "example_tests": [
+    "integration_cases::test_raw_node::test_raw_node_step",
+    "integration_cases::test_raw_node::test_raw_node_read_index_to_old_leader"
+   ],
+   "frontiers": [
+    "raw_node.rs:416",
+    "raft.rs:2547",
+    "raft.rs:2559",
+    "raw_node.rs:417",
+    "raw_node.rs:418"
+   ],
+   "functions": [
+    "Raft::step_follower",
+    "RawNode::step"
+   ],
+   "in_spec_concepts": [
+    "entries",
+    "from",
+    "index",
+    "leader",
+    "msg",
+    "prs",
+    "raft",
+    "read",
+    "step",
+    "term"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "ready async leader",
+   "mutants": 0,
+   "ref_lines": 7.0,
+   "tests": 4,
+   "example_tests": [
+    "integration_cases::test_raw_node::test_async_ready_leader",
+    "integration_cases::test_raw_node::test_async_ready_follower",
+    "integration_cases::test_raw_node::test_async_ready_become_leader",
+    "integration_cases::test_raw_node::test_async_ready_multiple_snapshot"
+   ],
+   "frontiers": [
+    "raw_node.rs:117",
+    "raw_node.rs:706",
+    "raw_node.rs:630"
+   ],
+   "functions": [
+    "RawNode::advance_append_async",
+    "RawNode::on_persist_ready",
+    "Ready::number"
+   ],
+   "in_spec_concepts": [
+    "record"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "append",
+   "mutants": 0,
+   "ref_lines": 7.0,
+   "tests": 2,
+   "example_tests": [
+    "raft_log::test::test_log_maybe_append",
+    "log_unstable::test::test_truncate_and_append"
+   ],
+   "frontiers": [
+    "log_unstable.rs:207",
+    "log_unstable.rs:204",
+    "log_unstable.rs:209",
+    "log_unstable.rs:210",
+    "raft_log.rs:272",
+    "raft_log.rs:273"
+   ],
+   "functions": [
+    "RaftLog::maybe_append",
+    "Unstable::truncate_and_append"
+   ],
+   "in_spec_concepts": [
+    "after",
+    "committed",
+    "entries",
+    "entry",
+    "ents",
+    "off",
+    "with"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 6.0,
+   "tests": 2,
+   "example_tests": [
+    "integration_cases::test_raft::test_request_snapshot_unavailable",
+    "integration_cases::test_raw_node::test_committed_entries_pagination"
+   ],
+   "frontiers": [
+    "raw_node.rs:784"
+   ],
+   "functions": [
+    "RawNode::store"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 6.0,
+   "tests": 3,
+   "example_tests": [
+    "tracker::inflights::tests::test_inflight_free_first_one",
+    "integration_cases::test_raft_flow_control::test_disable_progress",
+    "integration_cases::test_raft_flow_control::test_msg_app_flow_control_recv_heartbeat"
+   ],
+   "frontiers": [
+    "raft.rs:1976"
+   ],
+   "functions": [
+    "Raft::handle_heartbeat_response"
+   ],
+   "in_spec_concepts": [
+    "Replicate",
+    "state"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "direct advance conf",
+   "mutants": 0,
+   "ref_lines": 5.5,
+   "tests": 9,
+   "example_tests": [
+    "confchange::datadriven_test::test_conf_change_data_driven",
+    "integration_cases::test_raft::test_restore_with_voters_outgoing",
+    "integration_cases::test_raw_node::test_raw_node_joint_auto_leave",
+    "integration_cases::test_raw_node::test_raw_node_propose_and_conf_change"
+   ],
+   "frontiers": [
+    "restore.rs:103"
+   ],
+   "functions": [
+    "restore"
+   ],
+   "in_spec_concepts": [
+    "changes",
+    "next_idx",
+    "tracker"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "compaction newer logs",
+   "mutants": 0,
+   "ref_lines": 5.0,
+   "tests": 18,
+   "example_tests": [
+    "raft_log::test::test_scan",
+    "raft_log::test::test_slice",
+    "raft_log::test::test_append",
+    "raft_log::test::test_compaction"
+   ],
+   "frontiers": [
+    "raft_log.rs:417"
+   ],
+   "functions": [
+    "RaftLog::all_entries"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 5.0,
+   "tests": 1,
+   "example_tests": [
+    "integration_cases::test_raw_node::test_raw_node_read_index"
+   ],
+   "frontiers": [
+    "raw_node.rs:773"
+   ],
+   "functions": [
+    "RawNode::read_index"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 5.0,
+   "tests": 1,
+   "example_tests": [
+    "integration_cases::test_raft::test_election_tick_range"
+   ],
+   "frontiers": [
+    "config.rs:197",
+    "config.rs:204"
+   ],
+   "functions": [
+    "Config::validate"
+   ],
+   "in_spec_concepts": [
+    "election",
+    "election_tick",
+    "max_inflight_msgs",
+    "not",
+    "than",
+    "tick"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "error equal uncommitted",
+   "mutants": 0,
+   "ref_lines": 5.0,
+   "tests": 14,
+   "example_tests": [
+    "raft_log::test::test_slice",
+    "errors::tests::test_error_equal",
+    "storage::test::test_storage_term",
+    "raft_log::test::test_is_outofbounds"
+   ],
+   "frontiers": [
+    "errors.rs:92",
+    "errors.rs:53"
+   ],
+   "functions": [
+    "Error::eq",
+    "StorageError::eq"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "learner direct promotion",
+   "mutants": 0,
+   "ref_lines": 5.0,
+   "tests": 22,
+   "example_tests": [
+    "integration_cases::test_raft::test_add_learner",
+    "integration_cases::test_raft::test_remove_learner",
+    "integration_cases::test_raft::test_restore_learner",
+    "integration_cases::test_raft::test_learner_promotion"
+   ],
+   "frontiers": [
+    "changer.rs:263",
+    "changer.rs:302",
+    "changer.rs:308",
+    "changer.rs:313"
+   ],
+   "functions": [
+    "Changer::check_invariants",
+    "Changer::init_progress"
+   ],
+   "in_spec_concepts": [
+    "and",
+    "progress",
+    "voters"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 4.4,
+   "tests": 2,
+   "example_tests": [
+    "confchange::datadriven_test::test_conf_change_data_driven",
+    "integration_cases::test_raft::test_restore_with_voters_outgoing"
+   ],
+   "frontiers": [
+    "datadriven_test.rs:9",
+    "restore.rs:100",
+    "raw_node.rs:730"
+   ],
+   "functions": [
+    "RawNode::status",
+    "restore",
+    "test_conf_change_data_driven"
+   ],
+   "in_spec_concepts": [
+    "changes",
+    "next_idx",
+    "tracker"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "control flow app",
+   "mutants": 0,
+   "ref_lines": 4.0,
+   "tests": 29,
+   "example_tests": [
+    "raft_log::test::test_term",
+    "raft_log::test::test_is_up_to_date",
+    "raft_log::test::test_find_conflict",
+    "log_unstable::test::test_maybe_term"
+   ],
+   "frontiers": [
+    "log_unstable.rs:92",
+    "log_unstable.rs:91"
+   ],
+   "functions": [
+    "Unstable::maybe_term"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "snap",
+   "mutants": 0,
+   "ref_lines": 4.0,
+   "tests": 4,
+   "example_tests": [
+    "raft_log::test::test_restore_snap",
+    "raft_log::test::test_maybe_persist_with_snap",
+    "raft_log::test::test_has_next_ents_and_next_ents",
+    "integration_cases::test_raw_node::test_raw_node_async_entries_with_leader_change"
+   ],
+   "frontiers": [
+    "raft_log.rs:130",
+    "raft_log.rs:565"
+   ],
+   "functions": [
+    "RaftLog::maybe_persist",
+    "RaftLog::mut_store"
+   ],
+   "in_spec_concepts": [
+    "index"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "advance uncommitted proposal",
+   "mutants": 0,
+   "ref_lines": 4.0,
+   "tests": 105,
+   "example_tests": [
+    "integration_cases::test_raft::test_proposal",
+    "integration_cases::test_raft_paper::test_voter",
+    "integration_cases::test_raft::test_old_messages",
+    "integration_cases::test_raft::test_leader_cycle"
+   ],
+   "frontiers": [
+    "raft.rs:1671",
+    "raft.rs:312",
+    "raft.rs:691"
+   ],
+   "functions": [
+    "Raft::hup",
+    "RaftCore::send",
+    "get_priority"
+   ],
+   "in_spec_concepts": [
+    "Message",
+    "MessageType",
+    "Progress",
+    "priority"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "option uptodate lease",
+   "mutants": 0,
+   "ref_lines": 4.0,
+   "tests": 10,
+   "example_tests": [
+    "integration_cases::test_raft::test_proposal_by_proxy",
+    "integration_cases::test_raft::test_read_only_option_safe",
+    "integration_cases::test_raft::test_read_only_with_learner",
+    "integration_cases::test_raft::test_read_only_option_lease"
+   ],
+   "frontiers": [
+    "raft.rs:684",
+    "raft.rs:2492",
+    "raft.rs:2493",
+    "raft.rs:2494"
+   ],
+   "functions": [
+    "Raft::step_follower",
+    "RaftCore::send"
+   ],
+   "in_spec_concepts": [
+    "MessageType",
+    "MsgAppend",
+    "MsgRequestPreVote",
+    "MsgRequestVote",
+    "ProposalDropped",
+    "send",
+    "term"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 4.0,
+   "tests": 1,
+   "example_tests": [
+    "integration_cases::test_raft::test_step_ignore_config"
+   ],
+   "frontiers": [
+    "raft.rs:2212",
+    "raft.rs:2213",
+    "raft.rs:2221",
+    "raft.rs:2222"
+   ],
+   "functions": [
+    "Raft::step_leader"
+   ],
+   "in_spec_concepts": [
+    "Entry",
+    "applied",
+    "change",
+    "conf",
+    "config",
+    "index",
+    "prs",
+    "raft_log"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "entry after commit",
+   "mutants": 0,
+   "ref_lines": 3.0,
+   "tests": 8,
+   "example_tests": [
+    "raft_log::test::test_has_next_ents_and_next_ents",
+    "integration_cases::test_raft::test_log_replication",
+    "integration_cases::test_raft::test_slow_node_restore",
+    "integration_cases::test_raft::test_commit_after_remove_node"
+   ],
+   "frontiers": [
+    "raft_log.rs:470"
+   ],
+   "functions": [
+    "RaftLog::next_entries"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 3.0,
+   "tests": 1,
+   "example_tests": [
+    "raft_log::test::test_has_next_ents_and_next_ents"
+   ],
+   "frontiers": [
+    "raft_log.rs:483"
+   ],
+   "functions": [
+    "RaftLog::has_next_entries"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "propose raw add",
+   "mutants": 0,
+   "ref_lines": 3.0,
+   "tests": 9,
+   "example_tests": [
+    "integration_cases::test_raw_node::test_raw_node_start",
+    "integration_cases::test_raw_node::test_async_ready_leader",
+    "integration_cases::test_raw_node::test_raw_node_read_index",
+    "integration_cases::test_raw_node::test_raw_node_with_async_apply"
+   ],
+   "frontiers": [
+    "raw_node.rs:687"
+   ],
+   "functions": [
+    "RawNode::advance_append"
+   ],
+   "in_spec_concepts": [
+    "commit"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "newer logs overwrite",
+   "mutants": 0,
+   "ref_lines": 3.0,
+   "tests": 3,
+   "example_tests": [
+    "integration_cases::test_raft::test_leader_election_overwrite_newer_logs",
+    "integration_cases::test_raft::test_leader_election_overwrite_newer_logs_pre_vote",
+    "integration_cases::test_raw_node::test_committed_entries_pagination_after_restart"
+   ],
+   "frontiers": [
+    "storage.rs:192"
+   ],
+   "functions": [
+    "MemStorageCore::mut_hard_state"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "snapshot",
+   "mutants": 0,
+   "ref_lines": 3.0,
+   "tests": 2,
+   "example_tests": [
+    "storage::test::test_storage_create_snapshot",
+    "integration_cases::test_raft::test_request_snapshot_unavailable"
+   ],
+   "frontiers": [
+    "storage.rs:357"
+   ],
+   "functions": [
+    "MemStorageCore::trigger_snap_unavailable"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "response advance commit",
+   "mutants": 0,
+   "ref_lines": 3.0,
+   "tests": 3,
+   "example_tests": [
+    "integration_cases::test_raft::test_conf_change_check_before_campaign",
+    "integration_cases::test_raft::test_advance_commit_index_by_prevote_response",
+    "integration_cases::test_raft::test_advance_commit_index_by_direct_vote_response"
+   ],
+   "frontiers": [
+    "raft.rs:2370",
+    "raft.rs:1690"
+   ],
+   "functions": [
+    "Raft::?",
+    "Raft::maybe_commit_by_vote"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "inflight flow control",
+   "mutants": 0,
+   "ref_lines": 3.0,
+   "tests": 6,
+   "example_tests": [
+    "tracker::inflights::tests::test_inflight_add",
+    "tracker::inflights::tests::test_inflight_free_to",
+    "tracker::inflights::tests::test_inflights_set_cap",
+    "integration_cases::test_raft::test_progress_flow_control"
+   ],
+   "frontiers": [
+    "inflights.rs:111",
+    "inflights.rs:105"
+   ],
+   "functions": [
+    "Inflights::add"
+   ],
+   "in_spec_concepts": [
+    "next"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "direct advance response",
+   "mutants": 0,
+   "ref_lines": 3.0,
+   "tests": 8,
+   "example_tests": [
+    "integration_cases::test_raft::test_learner_promotion",
+    "integration_cases::test_raft::test_learner_respond_vote",
+    "integration_cases::test_raft::test_restore_with_voters_outgoing",
+    "integration_cases::test_raft::test_advance_commit_index_by_prevote_request"
+   ],
+   "frontiers": [
+    "changer.rs:192",
+    "changer.rs:193",
+    "changer.rs:194"
+   ],
+   "functions": [
+    "Changer::make_voter"
+   ],
+   "in_spec_concepts": [
+    "voters"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 3.0,
+   "tests": 1,
+   "example_tests": [
+    "integration_cases::test_raft::test_conf_change_check_before_campaign"
+   ],
+   "frontiers": [
+    "raft.rs:1654",
+    "raft.rs:1655",
+    "raft.rs:1657"
+   ],
+   "functions": [
+    "Raft::hup"
+   ],
+   "in_spec_concepts": [
+    "apply",
+    "are",
+    "campaign",
+    "changes",
+    "configuration",
+    "still",
+    "term",
+    "there"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 3.0,
+   "tests": 1,
+   "example_tests": [
+    "raft_log::test::test_commit_to"
+   ],
+   "frontiers": [
+    "raft_log.rs:304",
+    "raft_log.rs:305",
+    "raft_log.rs:308"
+   ],
+   "functions": [
+    "RaftLog::commit_to"
+   ],
+   "in_spec_concepts": [
+    "committed",
+    "out"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 3.0,
+   "tests": 2,
+   "example_tests": [
+    "raft_log::test::test_slice",
+    "raft_log::test::test_is_outofbounds"
+   ],
+   "frontiers": [
+    "raft_log.rs:511",
+    "raft_log.rs:512",
+    "raft_log.rs:517"
+   ],
+   "functions": [
+    "RaftLog::must_check_outofbounds"
+   ],
+   "in_spec_concepts": [
+    "bound",
+    "out"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 3.0,
+   "tests": 1,
+   "example_tests": [
+    "storage::test::test_storage_append"
+   ],
+   "frontiers": [
+    "storage.rs:325",
+    "storage.rs:326",
+    "storage.rs:328"
+   ],
+   "functions": [
+    "MemStorageCore::append"
+   ],
+   "in_spec_concepts": [
+    "append",
+    "ents",
+    "index",
+    "logs",
+    "raft"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(no reference test)",
+   "mutants": 0,
+   "ref_lines": 2.0,
+   "tests": 0,
+   "example_tests": [],
+   "frontiers": [
+    "changer.rs:138"
+   ],
+   "functions": [
+    "Changer::simple"
+   ],
+   "in_spec_concepts": [
+    "apply",
+    "change",
+    "config",
+    "prs"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(no reference test)",
+   "mutants": 0,
+   "ref_lines": 2.0,
+   "tests": 0,
+   "example_tests": [],
+   "frontiers": [
+    "changer.rs:152"
+   ],
+   "functions": [
+    "Changer::simple"
+   ],
+   "in_spec_concepts": [
+    "config",
+    "more",
+    "one",
+    "prs",
+    "than",
+    "voter",
+    "without"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(no reference test)",
+   "mutants": 0,
+   "ref_lines": 2.0,
+   "tests": 0,
+   "example_tests": [],
+   "frontiers": [
+    "majority.rs:197"
+   ],
+   "functions": [
+    "Configuration::describe"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "read",
+   "mutants": 0,
+   "ref_lines": 2.0,
+   "tests": 2,
+   "example_tests": [
+    "integration_cases::test_raft::test_read_only_for_new_leader",
+    "integration_cases::test_raft::test_postponed_read_index_confirmed_by_one_heartbeat_round"
+   ],
+   "frontiers": [
+    "raft.rs:2243"
+   ],
+   "functions": [
+    "Raft::step_leader"
+   ],
+   "in_spec_concepts": [
+    "committed",
+    "entries",
+    "has",
+    "index",
+    "its",
+    "leader",
+    "msg",
+    "not",
+    "read",
+    "term",
+    "yet"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 2.0,
+   "tests": 1,
+   "example_tests": [
+    "integration_cases::test_raft::test_malformed_read_index_not_postponed"
+   ],
+   "frontiers": [
+    "raft.rs:2255"
+   ],
+   "functions": [
+    "Raft::step_leader"
+   ],
+   "in_spec_concepts": [
+    "entries",
+    "from"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "context empty not",
+   "mutants": 0,
+   "ref_lines": 2.0,
+   "tests": 2,
+   "example_tests": [
+    "integration_cases::test_raft::test_read_index_with_empty_context_not_postponed",
+    "integration_cases::test_raft::test_postponed_read_index_with_empty_context_does_not_block_others"
+   ],
+   "frontiers": [
+    "raft.rs:2268"
+   ],
+   "functions": [
+    "Raft::step_leader"
+   ],
+   "in_spec_concepts": [
+    "committed",
+    "context",
+    "empty",
+    "from",
+    "has",
+    "index",
+    "its",
+    "leader",
+    "msg",
+    "not",
+    "read",
+    "term",
+    "with",
+    "yet"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 2.0,
+   "tests": 1,
+   "example_tests": [
+    "integration_cases::test_raft::test_leader_transfer_after_snapshot"
+   ],
+   "frontiers": [
+    "raft_log.rs:144"
+   ],
+   "functions": [
+    "RaftLog::term"
+   ],
+   "in_spec_concepts": [
+    "term"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "request snapshot",
+   "mutants": 0,
+   "ref_lines": 2.0,
+   "tests": 3,
+   "example_tests": [
+    "integration_cases::test_raft::test_request_snapshot_step_down",
+    "integration_cases::test_raft::test_request_snapshot_unavailable",
+    "integration_cases::test_raft::test_request_snapshot_none_replicate"
+   ],
+   "frontiers": [
+    "progress.rs:198"
+   ],
+   "functions": [
+    "Progress::maybe_decr_to"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(no reference test)",
+   "mutants": 0,
+   "ref_lines": 2.0,
+   "tests": 0,
+   "example_tests": [],
+   "frontiers": [
+    "state.rs:33"
+   ],
+   "functions": [
+    "ProgressState::fmt"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 2.0,
+   "tests": 1,
+   "example_tests": [
+    "log_unstable::test::test_maybe_shrink_entries"
+   ],
+   "frontiers": [
+    "log_unstable.rs:118",
+    "log_unstable.rs:122"
+   ],
+   "functions": [
+    "Unstable::maybe_shrink_entries"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "single propose while",
+   "mutants": 0,
+   "ref_lines": 2.0,
+   "tests": 24,
+   "example_tests": [
+    "integration_cases::test_raw_node::test_raw_node_step",
+    "integration_cases::test_raft::test_learner_promotion",
+    "integration_cases::test_raw_node::test_raw_node_start",
+    "integration_cases::test_raft::test_single_node_commit"
+   ],
+   "frontiers": [
+    "raft.rs:1165",
+    "raft.rs:1381"
+   ],
+   "functions": [
+    "Raft::campaign",
+    "Raft::on_persist_entries"
+   ],
+   "in_spec_concepts": [
+    "commit",
+    "commit_term",
+    "index",
+    "maybe_commit",
+    "raft_log",
+    "voters"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 2.0,
+   "tests": 1,
+   "example_tests": [
+    "integration_cases::test_raft::test_leader_transfer_to_non_existing_node"
+   ],
+   "frontiers": [
+    "raft.rs:2004",
+    "raft.rs:2009"
+   ],
+   "functions": [
+    "Raft::handle_transfer_leader"
+   ],
+   "in_spec_concepts": [
+    "conf",
+    "from",
+    "progress",
+    "prs"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 2.0,
+   "tests": 1,
+   "example_tests": [
+    "integration_cases::test_raft::test_leader_transfer_to_learner"
+   ],
+   "frontiers": [
+    "raft.rs:2014",
+    "raft.rs:2019"
+   ],
+   "functions": [
+    "Raft::handle_transfer_leader"
+   ],
+   "in_spec_concepts": [
+    "conf",
+    "from",
+    "ignored",
+    "lead_transferee",
+    "prs"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 2.0,
+   "tests": 1,
+   "example_tests": [
+    "integration_cases::test_raft::test_transfer_non_member"
+   ],
+   "frontiers": [
+    "raft.rs:2537",
+    "raft.rs:2538"
+   ],
+   "functions": [
+    "Raft::step_follower"
+   ],
+   "in_spec_concepts": [
+    "MessageType",
+    "MsgTimeoutNow",
+    "from",
+    "not"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "option only lease",
+   "mutants": 0,
+   "ref_lines": 2.0,
+   "tests": 7,
+   "example_tests": [
+    "integration_cases::test_raft::test_read_only_option_safe",
+    "integration_cases::test_raft::test_read_only_with_learner",
+    "integration_cases::test_raft::test_read_only_option_lease",
+    "integration_cases::test_raft::test_read_only_for_new_leader"
+   ],
+   "frontiers": [
+    "raft.rs:2570",
+    "raft.rs:2572"
+   ],
+   "functions": [
+    "Raft::step_follower"
+   ],
+   "in_spec_concepts": [
+    "index",
+    "maybe_commit",
+    "raft_log",
+    "term"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "overwrite newer logs",
+   "mutants": 0,
+   "ref_lines": 2.0,
+   "tests": 10,
+   "example_tests": [
+    "raft_log::test::test_find_conflict",
+    "raft_log::test::test_log_maybe_append",
+    "integration_cases::test_raft::test_handle_msg_append",
+    "integration_cases::test_raft_paper::test_follower_append_entries"
+   ],
+   "frontiers": [
+    "raft_log.rs:198",
+    "raft_log.rs:282"
+   ],
+   "functions": [
+    "RaftLog::find_conflict",
+    "RaftLog::maybe_append"
+   ],
+   "in_spec_concepts": [
+    "index",
+    "persisted",
+    "term"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 2.0,
+   "tests": 1,
+   "example_tests": [
+    "integration_cases::test_raw_node::test_async_ready_become_leader"
+   ],
+   "frontiers": [
+    "raw_node.rs:501",
+    "raw_node.rs:505"
+   ],
+   "functions": [
+    "RawNode::ready"
+   ],
+   "in_spec_concepts": [
+    "raft",
+    "record"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(no reference test)",
+   "mutants": 0,
+   "ref_lines": 1.0,
+   "tests": 0,
+   "example_tests": [],
+   "frontiers": [
+    "changer.rs:171"
+   ],
+   "functions": [
+    "Changer::apply"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 1.0,
+   "tests": 1,
+   "example_tests": [
+    "log_unstable::test::test_maybe_term"
+   ],
+   "frontiers": [
+    "log_unstable.rs:87"
+   ],
+   "functions": [
+    "Unstable::maybe_term"
+   ],
+   "in_spec_concepts": [
+    "term"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 1.0,
+   "tests": 1,
+   "example_tests": [
+    "integration_cases::test_raft::test_group_commit"
+   ],
+   "frontiers": [
+    "majority.rs:111"
+   ],
+   "functions": [
+    "Configuration::committed_index"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "snapshot",
+   "mutants": 0,
+   "ref_lines": 1.0,
+   "tests": 7,
+   "example_tests": [
+    "integration_cases::test_raft::test_provide_snap",
+    "integration_cases::test_raft::test_slow_node_restore",
+    "integration_cases::test_raft::test_learner_receive_snapshot",
+    "integration_cases::test_raft::test_ignore_providing_snapshot"
+   ],
+   "frontiers": [
+    "raft.rs:864"
+   ],
+   "functions": [
+    "RaftCore::maybe_send_append"
+   ],
+   "in_spec_concepts": [
+    "send"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "released postponed read",
+   "mutants": 0,
+   "ref_lines": 1.0,
+   "tests": 2,
+   "example_tests": [
+    "integration_cases::test_raft::test_postponed_read_index_released_on_single_voter",
+    "integration_cases::test_raft::test_postponed_read_index_released_in_lease_based_mode"
+   ],
+   "frontiers": [
+    "raft.rs:988"
+   ],
+   "functions": [
+    "Raft::release_pending_read_index_messages"
+   ],
+   "in_spec_concepts": [
+    "committed",
+    "raft_log"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "transfer leader",
+   "mutants": 0,
+   "ref_lines": 1.0,
+   "tests": 4,
+   "example_tests": [
+    "integration_cases::test_raw_node::test_skip_bcast_commit",
+    "integration_cases::test_raft::test_switching_check_quorum",
+    "integration_cases::test_raft::test_leader_transfer_timeout",
+    "integration_cases::test_raft::test_leader_transfer_second_transfer_to_same_node"
+   ],
+   "frontiers": [
+    "raft.rs:1214"
+   ],
+   "functions": [
+    "Raft::tick_heartbeat"
+   ],
+   "in_spec_concepts": [
+    "Leader",
+    "lead_transferee",
+    "state",
+    "step"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "postponed read index",
+   "mutants": 0,
+   "ref_lines": 1.0,
+   "tests": 2,
+   "example_tests": [
+    "integration_cases::test_raft::test_postponed_read_index_bounded_by_config",
+    "integration_cases::test_raft::test_postponed_read_index_confirmed_by_one_heartbeat_round"
+   ],
+   "frontiers": [
+    "raft.rs:2292"
+   ],
+   "functions": [
+    "Raft::step_leader"
+   ],
+   "in_spec_concepts": [
+    "from",
+    "index",
+    "msg",
+    "read",
+    "the"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "advance request commit",
+   "mutants": 0,
+   "ref_lines": 1.0,
+   "tests": 3,
+   "example_tests": [
+    "integration_cases::test_raft_paper::test_leader_sync_follower_log",
+    "integration_cases::test_raft::test_advance_commit_index_by_prevote_request",
+    "integration_cases::test_raft::test_advance_commit_index_by_direct_vote_request"
+   ],
+   "frontiers": [
+    "raft.rs:2360"
+   ],
+   "functions": [
+    "Raft::maybe_commit_by_vote"
+   ],
+   "in_spec_concepts": [
+    "Candidate",
+    "PreCandidate",
+    "committed",
+    "raft_log",
+    "state"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "request snapshot",
+   "mutants": 0,
+   "ref_lines": 1.0,
+   "tests": 2,
+   "example_tests": [
+    "integration_cases::test_raft::test_request_snapshot_step_down",
+    "integration_cases::test_raft::test_request_snapshot_matched_change"
+   ],
+   "frontiers": [
+    "raft.rs:2690"
+   ],
+   "functions": [
+    "Raft::handle_heartbeat"
+   ],
+   "in_spec_concepts": [
+    "Message",
+    "MessageType",
+    "MsgHeartbeatResponse"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "newer logs overwrite",
+   "mutants": 0,
+   "ref_lines": 1.0,
+   "tests": 5,
+   "example_tests": [
+    "integration_cases::test_raft::test_fast_log_rejection",
+    "integration_cases::test_raft_paper::test_leader_sync_follower_log",
+    "integration_cases::test_raft_paper::test_follower_check_msg_append",
+    "integration_cases::test_raft::test_leader_election_overwrite_newer_logs"
+   ],
+   "frontiers": [
+    "raft_log.rs:239"
+   ],
+   "functions": [
+    "RaftLog::find_conflict_by_term"
+   ],
+   "in_spec_concepts": [
+    "term"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 1.0,
+   "tests": 2,
+   "example_tests": [
+    "tracker::inflights::tests::test_inflight_free_to",
+    "integration_cases::test_raft::test_progress_flow_control"
+   ],
+   "frontiers": [
+    "inflights.rs:134"
+   ],
+   "functions": [
+    "Inflights::free_to"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "complete can newer",
+   "mutants": 0,
+   "ref_lines": 1.0,
+   "tests": 20,
+   "example_tests": [
+    "tracker::progress::tests::test_progress_resume",
+    "integration_cases::test_raft::test_provide_snap",
+    "tracker::progress::tests::test_progress_maybe_decr",
+    "integration_cases::test_raft::test_fast_log_rejection"
+   ],
+   "frontiers": [
+    "progress.rs:196"
+   ],
+   "functions": [
+    "Progress::maybe_decr_to"
+   ],
+   "in_spec_concepts": [
+    "matched",
+    "next_idx"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "group commit",
+   "mutants": 0,
+   "ref_lines": 0.2,
+   "tests": 3,
+   "example_tests": [
+    "integration_cases::test_raft::test_group_commit",
+    "integration_cases::test_raft::test_group_commit_consistent",
+    "integration_cases::test_raft_flow_control::test_msg_app_flow_control_with_freeing_resources"
+   ],
+   "frontiers": [
+    "majority.rs:105"
+   ],
+   "functions": [
+    "Configuration::committed_index"
+   ],
+   "in_spec_concepts": [
+    "matched"
+   ],
+   "mutant_ids": []
+  }
+ ]
+}
