@@ -63,10 +63,10 @@ were known.
    runs on seed s, and it kills if either kills; its time is the sum. A goal is rare on
    Paxos if it is rare on either pair, counted once by description. Multi-Paxos runs a random sample of 30
    implementation mutants (the viable ids of `eval/mutants/multipaxos.json` plus the
-   `multipaxos-del` ids) and 30 spec mutants (the ids `cargo xtask eval spec-freeze
+   viable `multipaxos-del` ids) and 30 spec mutants (the ids `cargo xtask eval spec-freeze
    multipaxos` classes wrong model or same-counts, frozen before the sample): in each pool
    the ids sorted by the 64-bit FNV-1a hash (over UTF-8 bytes) of "3c:" plus the id, the
-   first 30 taken. It is frozen in `eval/mutants/multipaxos-3c.json`. Its D300 arm is skipped
+   first 30 taken (a pool under 30 is taken whole). It is frozen in `eval/mutants/multipaxos-3c.json`. Its D300 arm is skipped
    if one clean walk takes over 60 s.
 
 3. **Mutants.** Both of v3's arms run, and their counted kills are pooled (a target counts
@@ -80,7 +80,7 @@ were known.
    - an assignment or compound assignment to a place: `x = e;`, `self.f = e;`, `v[i] = e;`,
      `*x = e;`, and any compound assignment (`+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `|=`, `^=`,
      `<<=`, `>>=`);
-   - a call statement to a method whose receiver is mutably borrowed: `x.push(e);`,
+   - a call statement to exactly these methods, on a mutably borrowed receiver: `x.push(e);`,
      `x.insert(..);`, `x.remove(..);`, `x.clear();`, `x.extend(..);`, `x.retain(..);`,
      `x.truncate(..);`, `x.pop();` used as a statement.
    `let` bindings are not deleted. A mutant that doesn't compile is unviable. cargo-mutants
@@ -100,8 +100,8 @@ were known.
    - **D300:** uniform walks of up to 300 steps.
    - **W60:** weighted walks of up to 60 steps.
    W60's weights are derived once from the clean spec, using seeds 1000 to 1099, which no eval
-   walk uses (eval run seed s walks seeds s × 1,000,000 + k; the harness refuses a seed that
-   would walk 1,000 times or more):
+   walk uses (eval run seed s walks seeds s × 1,000,000 + k; the harness caps a seed's walks at 999 and
+   reports any cap it applied):
    1. Run 100 uniform 60-step walks.
    2. An action taken in a fraction p of all steps weighs `min(12, ceil(p_max / p))`.
    3. An action never taken weighs 12.
@@ -194,7 +194,7 @@ were known.
    kill question is otherwise insufficient (item 5).
    - **Assessable:** a family (or write operator) is assessable when at least 4 eligible
      mutants (2 for an operator) lie on at least 3 deciding targets (2 for an operator) where
-     its criterion yields goals. A target where it did not generate counts as one with goals.
+     it yields witnesses. A target where it did not generate counts as one with witnesses.
      One that isn't assessable is reported "unassessed", with the targets that would assess
      it, and item 15's table decides. Conditions is the expected case.
    - **Redundancy:** among the four families only, the report lists each shortlisted
@@ -238,8 +238,8 @@ were known.
 
 13. **A: which walk scheme becomes Spock's default (decides the default, not families).**
     - Arms: D60, D300, W60 and S60 (item 4), on the deciding targets (Paxos, two_phase, Raft
-      vote, Multi-Paxos) only. A mutant is **A-contested** when some arm (of the four) kills
-      it on some seed of 0 to 9, or it is triaged real (item 5), and at least one of the four
+      vote, Multi-Paxos) only. A mutant is **A-contested** when (some arm of the four kills
+      it on some seed of 0 to 9, or it is triaged real (item 5)) and at least one of the four
       arms misses it on at least one of seeds 0 to 9. So a mutant D60 kills every time but a
       challenger sometimes misses enters A. Only A-contested mutants enter A.
     - **Runs:** every A-contested mutant runs every arm on seeds 10 to 49 (Multi-Paxos 10 to
@@ -252,7 +252,7 @@ were known.
       mutants, weighted equally.
     - **Decision:** a challenger replaces D60 only if it is non-inferior on every target with
       at least 5 A-contested mutants (90% interval of the mean delay difference, challenger
-      minus D60, below +0.5 runs per mutant) and better pooled by at least 1 run per
+      minus D60, whose upper end is below +0.5 runs per mutant) and better pooled by at least 1 run per
       A-contested mutant. If several challengers qualify, the one with the lowest pooled
       mean delay wins.
     - **Insufficient:** fewer than 2 targets with at least 5 A-contested mutants. D60 stays.
@@ -277,8 +277,10 @@ were known.
         family goal not yet in R is reached by a walk of the slice, take that goal reached by
         the fewest walks of the slice (ties: lowest goal id), add the whole lowest-seed walk
         of the slice that reaches it; stop when the next walk would push R's replay time
-        past T/2. Cost: the slice's walk time. On the wrong-model arm, R is rebuilt from each
-        wrong model's own calibration walks.
+        past T/2. Cost: 20 × t_walk(W\*). On the wrong-model arm, R is rebuilt from each
+        wrong model's own calibration walks. A wrong model's R is not measured: its replay time
+        is its number of walks × t_walk(W\*), and its F uses the clean F's measured replay
+        time (v3). No wrong-model replay runs before the freeze.
       - **W\*+F:** the family's witnesses replayed, then the fill. Cost: generation time.
       Replay time: each F and each R is replayed 5 times on the clean implementation at the
       freeze commit (`eval/measure/`), and its replay time is the median total. While R is
@@ -299,7 +301,8 @@ were known.
       witnesses that never kill can't win B through the time they leave to walks.
       delta_F = the mean over targets of the per-target mean, both mutant arms pooled. A
       family with p_F = 0 on every mutant fails B.
-    - **Bar:** max(1 run, twice the noise floor). The noise floor is the 95th percentile of
+    - **Bar:** max(1 run, twice the noise floor). The noise floor is the 95th percentile (nearest rank: the
+      190th of 200, ascending) of
       |delta| between the control on one half of the seeds and on the other, aggregated
       exactly as delta_F (per family, its own control and targets), over 200 random
       half-splits, computed on 3c's data. A family passes B if delta_F meets the bar,
@@ -307,14 +310,17 @@ were known.
       supplying more than 75% of the positive sum.
     - **Sufficiency (per family):** B is assessable for a family when it has rare witness
       goals (item 12) on at least 2 deciding targets and at least 8 real contested mutants
-      on deciding targets where it yields witnesses. Otherwise B is **insufficient**.
+      on deciding targets where it yields witnesses. Otherwise B is **insufficient**. Sufficiency is
+      tested first: an insufficient B is neither pass nor fail, whatever p_F is.
     - **Intervals** (items 13 and 14) are two-level percentile bootstraps, 2,000 replicates:
       per replicate, resample mutants within each target, then seeds within each mutant,
       the same seed indexes for every configuration (paired). Each comparison has its own SplitMix64
       stream, seeded with the 64-bit FNV-1a hash (over UTF-8 bytes) of "3c:A:" plus the
       challenger's arm name, or "3c:B:" plus the family name. It draws targets in the order
       Paxos, two_phase, Raft vote, Multi-Paxos, mutants in byte order of id; an index is floor(u × size)
-      for a draw u (item 4); seeds are drawn for resampled mutants in draw order. "90% interval"
+      for a draw u (item 4); per target, all mutant draws come first, then each
+      drawn mutant's n seed draws in draw order; targets left out of a statistic draw
+      nothing. "90% interval"
       is the 5th to 95th percentile of the 2,000 replicates (nearest rank, no interpolation).
       The control (above) is re-chosen in each replicate, and in each half-split separately
       on each half, by the lowest mean delay on that half. The half-splits draw from the same
@@ -358,8 +364,8 @@ were known.
       families.
 
 17. **Disclosure for items 12 to 16.** They were written after 3b's results, the reach
-    tables and item 12's counts were known, and after four Fable reviews of this text (this is
-    the fifth round's text). Round 4 reversed the rater prompt's tie order to favour
+    tables and item 12's counts were known, and after five Fable reviews of this text (this is
+    the sixth round's text; the freeze commit states the final count). Round 4 reversed the rater prompt's tie order to favour
     "intended", after the unreachable counts below were known.
     - Section 5 of the steering report required zero-reach goals (no calibration walk
       reaches them) on 2 targets for B to be assessable. Under that test B would be
