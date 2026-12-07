@@ -382,10 +382,38 @@ def check_clean(f):
     return errs
 
 
+def check_reproduction(f):
+    """Switch off, the patched report3c.py reproduces 3c's committed report byte for byte."""
+    p = subprocess.run([sys.executable, "-I", str(EVAL / "report3c.py")], capture_output=True)
+    if p.returncode != 0:
+        return ["report3c.py (switch off) failed"]
+    if not git_ok("diff", "--quiet", "HEAD", "--", "eval/report3c.json", "eval/report3c.md"):
+        git("checkout", "HEAD", "--", "eval/report3c.json", "eval/report3c.md")
+        return ["report3c.py (switch off) does not reproduce report3c.{json,md}"]
+    return []
+
+
+FROZEN = ["crates", "specs", "eval/report3c.py", "eval/run3c.sh", "eval/corpus3c.py",
+          "eval/reach.py", "eval/witness_reach.py", "eval/clean18.py", "eval/check18.py",
+          "eval/fixtures18", "eval/triage18/PROMPT.md", "eval/mutants", "eval/weights", "eval/reach"]
+
+
+def check_frozen(f):
+    """After the freeze (the commit adding eval/clean18/), no code or frozen input changes."""
+    adds = git("log", "--format=%H", "--diff-filter=A", "--", "eval/clean18/hints_v3.json").split()
+    if not adds:
+        return ["no freeze commit (eval/clean18/ is not committed)"]
+    freeze = adds[-1]
+    if not git_ok("diff", "--quiet", freeze, "HEAD", "--", *FROZEN):
+        return [f"frozen files changed since the freeze {freeze[:7]}"]
+    return []
+
+
 PRE_CHECKS = [check_reach, check_agents_exist, check_agent_records, check_prompts,
               check_driver_order, check_model_pairs, check_counts, check_rows, check_shares,
               check_listing]
-ALL_CHECKS = PRE_CHECKS + [check_clean]
+PRE_CHECKS.append(check_reproduction)
+ALL_CHECKS = PRE_CHECKS + [check_clean, check_frozen]
 
 
 # --- fixtures ------------------------------------------------------------------------------
