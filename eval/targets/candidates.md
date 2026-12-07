@@ -25,7 +25,23 @@ commit. Reach is `eval/reach.py` (100 walks per scheme); "rare" is the best arm'
 |---|---|---|---|---|---|
 | `hints` (main) | hints | 2026-12-07 | f7fad72 | spec, API, BRIEF.md | yes (3 contested): not admissible |
 | `hints_control` | hints | 2026-12-07 | f7fad72 | spec, API | yes (3 contested): not admissible |
-| `hints_v3` | hints | 2026-12-07 | pending | spec, `API_v3.md`, `specs/PROMPT.md` | no |
-| `sweep` | sweep | 2026-12-07 | pending | spec, API, prompt | no |
-| `defrag` | defrag | 2026-12-07 | pending | spec, API, prompt | no |
-| `ckpt` | ckpt | 2026-12-07 | pending | spec, API, prompt | no |
+| `hints_v3` | hints | 2026-12-07 | 06f3410 | spec, `API_v3.md`, `specs/PROMPT.md` | no; first attempt, clean measure passes |
+| `sweep` | sweep | 2026-12-07 | 06f3410 | spec, API, `specs/PROMPT.md` | no; first attempt, clean measure passes |
+| `defrag` | defrag | 2026-12-07 | 06f3410 | spec, API, `specs/PROMPT.md` | no; first attempt, clean measure passes |
+| `ckpt` | ckpt | 2026-12-07 | 06f3410 | spec, API, `specs/PROMPT.md` | no; first attempt, clean measure passes |
+
+Every attempt was the agent's first. Agents saw only the spec, the API file and the prompt
+(the hints_v3 agent edited one of its own unit tests once after its first test run). The
+sweep agent noted that `sweep.spock`'s header comment still describes `truncate_hints`
+from hints; it followed the action's code. The comment is left as committed.
+
+## Clean measures (D60, 100 walks, scratch worktree with main's peek harness)
+
+| target | one walk | extra walks per seed (actions, guards, writes) | clean walks and witnesses |
+|---|---|---|---|
+| hints_v3 | 0.3 s | 1, 1, 7 | all pass |
+| sweep | 0.3 s | 1, 1, 15 | all pass |
+| defrag | 0.2 s | 1, 1, 9 | all pass |
+| ckpt | 0.2 s | 3, 5, 11 | all pass |
+
+Pools are not frozen and no kill run has been made; both wait for item 18 to freeze.
