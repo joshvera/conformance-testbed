@@ -86,3 +86,38 @@ rerun with probes over `three_ballots`' whole domain (the ballot-2 inputs added)
 lowest-vote-wins and, for false alarms, 400 clean walks (seeds 1000 to 1039). Experiment M is
 unchanged: every arm's Paxos instances with three ballots share the gap, so the comparison is
 like for like, and its instances keep the eval's probes.
+
+## Result, 2026-12-07
+
+Runs: conformance-testbed dad5297 (plus `eval/sizes/analyze.py`), raft-vote-testbed fff4801,
+spock 19890ce, in a 4-core cloud container. Data: `eval/runs/*-at-*`, `eval/measure/*-at-*`,
+`eval/sizes/RESULT.json` (`python3 -I eval/sizes/analyze.py`).
+
+**Experiment M: not adopted under the pre-registered rule (criterion 2 fails on one mutant).**
+
+| criterion | result |
+|---|---|
+| 1. quorum mutants on >= 5 of 10 seeds | 4 of 4, each on 10 of 10 (shipped: 0 of 10 each) |
+| 2. no regression | **fails**: paxos-036 falls from 6 to 4 of 10 seeds |
+| 3. seed-kills not lower | Paxos 364 vs 356, Raft 844 vs 816 |
+
+- New kills: exactly the four quorum mutants (paxos-019, raft-052, raft-077, raft-078). No
+  other mutant the shipped arm misses on every seed dies in the matrix, so the run gives no
+  untriaged evidence beyond what the triage predicted.
+- Losses: paxos-036 (6 -> 4; per size 0/2/6/4 of 10 at 1/2/3/4 acceptors with 10 walks each:
+  its walks at size 3 drop from 10 to 5) and raft-del-013 (10 -> 8; 0 at sizes 1 and 2).
+  Both are budget dilution, not a size that hides the bug.
+- One-server Raft kills nothing (0 of 85 at every seed): a quorum of one has no vote to
+  get wrong. Two-acceptor Paxos and one-acceptor Paxos each kill mutants no other size does
+  (paxos-019 at 2 and 4; paxos-020 at 1 and 2).
+- Clean walks: 400 per new size, no false alarm. Time per seed (median walk seconds x walks):
+  Paxos 1.57 s shipped vs 1.68 s matrix (1.07x); Raft 0.99 s vs 0.76 s (0.77x).
+
+**Experiment W.** Generated writes goals: prediction failed (amendment 1). W60 walks on
+`three_ballots`: 1 of 100 seeds (996 walks; seed 13, walk 5) kills lowest-vote-wins, within the
+prediction (at most 10 of 1,000).
+
+**W2 (reported only).** With ballot-2 probes added: the same 1 of 100 seeds (seed 13, walk 5),
+and 0 false alarms in 400 clean walks. Closing the probe gap does not help walks here: they
+rarely reach the mixed-votes state at all. The hand-written goal plus ballot-2 probes kills it
+on every run.
