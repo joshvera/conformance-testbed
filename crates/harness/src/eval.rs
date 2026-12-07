@@ -691,6 +691,9 @@ fn corpus_walk<T: Target>(
     })
 }
 
+/// A corpus walk: its walk seed, steps and weights.
+type CorpusWalk = (u64, u32, Vec<(String, u32)>);
+
 /// `mutant` mode's corpora: each distinct walk of any corpus replayed once, on every core; a
 /// corpus kills when one of its walks does. One `corpus` record per corpus.
 fn replay_corpora<T: Target>(s: &Subject<T>, plan: &Plan, sink: &std::sync::Mutex<Sink>) {
@@ -703,9 +706,8 @@ fn replay_corpora<T: Target>(s: &Subject<T>, plan: &Plan, sink: &std::sync::Mute
             .collect()
     };
     let next = std::sync::atomic::AtomicUsize::new(0);
-    let outcomes: std::sync::Mutex<
-        std::collections::HashMap<(u64, u32, Vec<(String, u32)>), Outcome>,
-    > = Default::default();
+    let outcomes: std::sync::Mutex<std::collections::HashMap<CorpusWalk, Outcome>> =
+        Default::default();
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
     std::thread::scope(|scope| {
         for _ in 0..threads {
