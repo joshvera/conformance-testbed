@@ -1100,7 +1100,7 @@ Runs: {"finished": 11, "unviable": 22}. The default kills 10 at its base budget;
 | two_phase-spec-026 | line 59: `rm_state` keeps its old value in rm_choose_to_abort | finished | 10/10 | actions, guards, writes |  |  |
 | two_phase-spec-027 | line 63: require negated in rm_rcv_commit | unviable | 0/10 |  |  |  |
 | two_phase-spec-028 | line 63: require deleted in rm_rcv_commit | unviable | 0/10 |  |  |  |
-| two_phase-spec-029 | line 64: `rm_state` keeps its old value in rm_rcv_commit | finished | 0/10 | actions, guards, writes | actions, guards, writes, writes:its initial value, writes:left side only, writes:old value kept, writes:old value kept once set |  |
+| two_phase-spec-029 | line 64: `rm_state` keeps its old value in rm_rcv_commit | finished | 0/10 | actions, guards, writes | actions, guards, writes, writes:its initial value, writes:left side only, writes:old value kept, writes:old value kept once set | real: The wrong model makes rm_rcv_commit a no-op (rm_state kept), while the implementation commits the RM, which observe() shows. Generated cases take rm_rcv_commit and compare the next state. The default misses it on every seed, likely because a step that leaves the state unchanged is not a new successor for walks, and a probe checks only whether the step is taken, not its effect. |
 | two_phase-spec-030 | line 68: require negated in rm_rcv_abort | unviable | 0/10 |  |  |  |
 | two_phase-spec-031 | line 68: require deleted in rm_rcv_abort | unviable | 0/10 |  |  |  |
 | two_phase-spec-032 | line 69: `rm_state` keeps its old value in rm_rcv_abort | finished | 10/10 | actions, guards, writes |  |  |
@@ -1167,12 +1167,15 @@ Pool: 169 spec mutants run over 10 targets (sufficient).
 
 | family or operator | counted kills per target | small / medium / large | confirmation (Multi-Paxos, Raft) | verdict |
 |---|---|---|---|---|
-| actions |  | 0 / 0 / 0 |  | not shortlisted |
+| actions | two_phase 1 | 1 / 0 / 0 |  | not shortlisted |
 | conditions |  | 0 / 0 / 0 |  | not shortlisted |
-| guards |  | 0 / 0 / 0 |  | not shortlisted |
-| writes |  | 0 / 0 / 0 |  | not shortlisted |
+| guards | two_phase 1 | 1 / 0 / 0 |  | not shortlisted |
+| writes | two_phase 1 | 1 / 0 / 0 |  | not shortlisted |
+| writes:its initial value | two_phase 1 | 1 / 0 / 0 |  | not shortlisted |
+| writes:left side only | two_phase 1 | 1 / 0 / 0 |  | not shortlisted |
+| writes:old value kept | two_phase 1 | 1 / 0 / 0 |  | not shortlisted |
+| writes:old value kept once set | two_phase 1 | 1 / 0 / 0 |  | not shortlisted |
 
-Awaiting triage (not counted): two_phase-spec-029.
 ## Decision (a group stays if shortlisted on either arm)
 
 | family or operator | implementation arm | wrong-model arm | verdict |
@@ -1181,3 +1184,7 @@ Awaiting triage (not counted): two_phase-spec-029.
 | conditions | not shortlisted | not shortlisted | cut proposed (Josh rules) |
 | guards | not shortlisted | not shortlisted | cut proposed (Josh rules) |
 | writes | not shortlisted | not shortlisted | cut proposed (Josh rules) |
+| writes:its initial value | no kills | not shortlisted | cut proposed (Josh rules) |
+| writes:left side only | no kills | not shortlisted | cut proposed (Josh rules) |
+| writes:old value kept | no kills | not shortlisted | cut proposed (Josh rules) |
+| writes:old value kept once set | no kills | not shortlisted | cut proposed (Josh rules) |

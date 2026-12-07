@@ -1369,7 +1369,7 @@ fn report() -> ExitCode {
     } else {
         BTreeMap::new()
     };
-    writeln!(md, "## Decision (a group stays if shortlisted on either arm)\n").unwrap();
+    writeln!(md, "\n## Decision (a group stays if shortlisted on either arm)\n").unwrap();
     writeln!(md, "| family or operator | implementation arm | wrong-model arm | verdict |\n|---|---|---|---|").unwrap();
     let groups: BTreeSet<&String> = implementation.keys().chain(wrong_model.keys()).collect();
     let mark = |v: Option<&bool>| match v {
