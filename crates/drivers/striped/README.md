@@ -48,3 +48,42 @@ both oracles, the other two by the stress test alone. `k = 2` and the failure ki
   It never saw the assertions or the harness. The assertions were written by the store's
   author, who knew the class, though not the bugs. The bank's torn transfer and leaked
   hold were not ported as controls.
+
+## Stage 1b: guard cases on separate keys against walks (`PREREG_1B.md`)
+
+This stage uses `--features cap8`, a model with `CAP = 8` where walks rarely reach the cap
+guards. The three class bugs couple accounts the model calls independent and do harm only
+near a limit. Another agent wrote them blind, after the harness and the correct-store
+gates were committed. Arms:
+- **A:** walks plus probes.
+- **B:** guard cases with per-key copies, grouped on disjoint accounts.
+- **C:** one case, plus walks on the other accounts.
+
+Every arm gets 24 lane inputs and 41 sequential calls per seed. The table gives seeds
+caught out of 100, for reruns 1 and 2 (`results/1b/table.md`). The trace columns count a
+trace failure or a missed case (there were none); the +assert columns add `check.rs`.
+
+| bug | k | A trace | B trace | C trace | A +assert | B +assert | C +assert |
+|---|---|---|---|---|---|---|---|
+| hot_mask | 4 | 0, 0 | 10, 12 | 2, 3 | 0, 0 | 10, 12 | 2, 3 |
+| floor_cache | 4 | 7, 3 | 0, 0 | 3, 3 | 7, 3 | 0, 0 | 3, 3 |
+| slack_cache | 4 | 1, 2 | 6, 6 | 8, 11 | 1, 2 | 6, 6 | 8, 11 |
+| stale_row | 4 | 79, 77 | 50, 50 | 91, 91 | 79, 77 | 50, 50 | 91, 91 |
+| total_guard | 4 | 5, 4 | 2, 2 | 32, 30 | 99, 99 | 74, 76 | 100, 100 |
+| held_leak | 4 | 11, 10 | 0, 0 | 12, 5 | 14, 18 | 0, 0 | 27, 19 |
+| lost_update | 4 | 58, 62 | 0, 0 | 76, 81 | 58, 62 | 0, 0 | 76, 81 |
+| overdraft | 4 | 51, 48 | 0, 0 | 24, 20 | 51, 48 | 0, 0 | 24, 20 |
+| none | 4 | 0, 0 | 0, 0 | 0, 0 | 0, 0 | 0, 0 | 0, 0 |
+
+Under the pre-registered rule, B beats A by at least 10 seeds at `k = 4` in both reruns on
+`hot_mask`, at 10 and 12 against 0. So (b) earns a feature RFD, and only just: one bug of
+three, right at the bar.
+
+The two strategies catch different bugs:
+- A never caught `hot_mask` in 400 runs, because its walks rarely push an account past half
+  the cap.
+- B caught none of the bugs that need two operations on one account (`lost_update`,
+  `overdraft`, `held_leak`) or a source account left nearly empty (`floor_cache`).
+
+The assertions add nothing for the three new bugs, which harm without breaking what
+`check.rs` checks.
