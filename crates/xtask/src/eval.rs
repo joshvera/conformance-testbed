@@ -35,6 +35,7 @@ pub const STEPS: u32 = 60;
 pub const LONG_STEPS: u32 = 300;
 pub const WEIGHT_WALKS: u64 = 100;
 pub const WEIGHT_CAP: u32 = 12;
+pub const WEIGHT_SEED: u64 = 1000;
 pub const COUNTED_MAX_SEEDS: usize = 3;
 /// The pool must hold this many compiling mutants over at least `MIN_TARGETS` targets.
 pub const MIN_MUTANTS: usize = 200;
@@ -447,7 +448,8 @@ fn weights(p: Protocol, roots: &Roots) -> ExitCode {
     };
     let mut taken: BTreeMap<String, u64> = actions.iter().map(|a| (a.clone(), 0)).collect();
     let mut steps = 0u64;
-    for seed in 0..WEIGHT_WALKS {
+    // Seeds no eval walk uses (eval/RULE.md v4, item 4).
+    for seed in WEIGHT_SEED..WEIGHT_SEED + WEIGHT_WALKS {
         let out = Command::new(spock_bin())
             .args(["walk", "--json", "--model", walk_model, "--seed", &seed.to_string()])
             .args(["--steps", &STEPS.to_string()])

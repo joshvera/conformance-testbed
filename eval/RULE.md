@@ -1,57 +1,107 @@
 # Evidence program: the pre-registered rule (3c, v4)
 
-**Run 3c rule (v4). Draft, not yet frozen: it freezes with a commit that says so, before any 3c
-mutant runs.** 3b (v3, below) shortlisted nothing on either arm. Josh chose (Dec 7, card) to
-hold the cut and rerun on targets where a family can show a kill. A review of 3b found three
-things: no family could kill any of the default's 9 code survivors; all 9 wrong-model
-survivors are equivalent; and the families' wins come from reaching states the walks miss
-(two_phase-spec-029: the default's 140 walks never take 2 of 7 actions), or from killing
-deterministically what the default kills on only some seeds. v4 keeps v3 except:
+**Run 3c rule (v4). Draft, not yet frozen.** It freezes with a commit that says so, names the
+commit of the 3c report code (`cargo xtask eval report3c`) by hash, and comes before any 3c
+mutant runs. Where v4 says nothing, v3 (below) applies.
 
-1. **Engine.** The same spock trunk as 3b (f1a3448), plus `spock walk --weight ACTION=N`
-   (conformance-testbed `eval/raftrs/spock-walk-weight.patch`, 7217077), landed on the fork
-   trunk before the freeze. The harness passes walk options through typed `Plan` fields,
-   not environment variables. Generation fixes that land before the freeze are allowed
-   (findings row 48, the tail-call blind spot). None land after.
-2. **Three default arms.** Each seed runs 10 walks in every arm:
-   - **D60:** uniform, up to 60 steps (3b's default).
-   - **D300:** uniform, up to 300 steps.
-   - **W60:** weighted, up to 60 steps. Weights come from a fixed rule applied to the
-     clean model before any mutant runs. Run 100 uniform 60-step walks on the clean
-     spec. An action enabled in a fraction p of visited states gets weight
-     `min(12, ceil(p_max / p))`, where p_max is the largest p. The weights are frozen in
-     `eval/weights/T.json`. raft-rs's hand-picked weights are not used for deciding.
-   Every arm probes every input in every state, strictly. Each arm is timed alone, and
-   each family's equal-time budget is computed against each arm.
-3. **Counted kill (changed).** A mutant is a counted kill for group g if all of these hold:
-   - its run finished;
-   - some witness of g kills it (witnesses are fixed, so a kill is deterministic);
-   - in every default arm, at most **k = 3** of the 10 seeds kill it within
-     `10 + ceil(T_g / t_walk(arm))` walks;
-   - hand triage marks it real.
-   v3 counted only mutants that every seed missed.
-4. **Targets: headroom first.** The candidate targets are Paxos (every model the spec
-   declares, not only three_acceptors), two_phase, kvs, inbox, abp, and raft-rs. A candidate decides only if the strongest default arm, at base budget, leaves
-   at least 3 viable mutants alive on 4 or more of 10 seeds. That is measured on the
-   default alone, before any family witness is replayed on a mutant. Multi-Paxos and Raft
-   vote stay confirmation only (Josh, Dec 6). ring, circbuf, unrelated and memref are
-   expected to fail the headroom test, and they run only if they pass it. If fewer than 3
-   targets pass, 3c reports "insufficient" and decides nothing. The F0006 striped store
-   (conformance-testbed claude/project-thread-hbofx1, 4f8ec7a) is reported beside 3c and never
-   decides. Its bugs are hand-written, and they show only in concurrent lanes. In check 2,
-   keyed guard cases caught hot_mask in 21 of 100 runs at k = 4, against 0 and 5 for walks.
-5. **Thresholds unchanged.** A family is shortlisted with at least 4 counted kills from at
-   least 3 deciding targets, none supplying more than half. A write operator needs at least
-   2 from 2. Both arms run, implementation and wrong model (v3 item 5). A group stays if it
-   is shortlisted on either arm.
-6. **Equal-time arm (reported, never decides).** For each family, its witnesses plus D60
-   walks filling the rest of one D60 seed's time, against one D60 seed alone. This answers
-   "family plus fewer walks" without changing the decision.
-7. **What 3c decides.** A family not shortlisted in 3c moves to `exp/`, built in CI behind
-   an experimental flag (Josh's card, Dec 7). The default's action coverage, the case and
-   goal format, and anything F0007 needs stay on trunk.
-8. **conditions.** By design, `--cover conditions` covers only requires with `||` or `==>`.
-   A target with none gives it no witnesses. That is reported, not treated as a bug.
+**Disclosure.** v4 was written after 3b's results (nothing shortlisted) and raft-rs's (no
+counted kills) were known, and after a review of 3b found three things. No family could kill
+any of the default's 9 code survivors. The 9 wrong-model survivors are equivalent. And the
+families' wins came from reaching states that walks miss (two_phase-spec-029: the default's
+140 walks never take 2 of 7 actions), or from killing every time what the default kills on
+only some seeds. Josh chose (Dec 7, card) to hold the cut and rerun 3c on targets where
+covers and walks can be compared as two ways of searching the spec.
+
+**The question.** Covers aim at goals, and walks sample behaviors. Each reaches states the
+other misses. 3c asks, per family: at equal cost, does the family catch bugs that the
+strongest walks miss, often enough to be worth keeping? The verdict covers sequential
+targets only. Concurrent lanes are out of scope (item 10).
+
+1. **Engine.** spock test-generation f1a3448 plus `spock walk --weight` (joshvera/spock PR
+   75), at the commit named in the freeze. The harness passes walk options as typed `Plan`
+   fields. Generation fixes that land before the freeze are allowed, such as findings row 48
+   (the tail-call blind spot). None land after.
+
+2. **Targets.** *Pending Josh's ruling (card, Dec 7).* Recommended: Paxos, two_phase, kvs,
+   inbox, abp, Multi-Paxos and Raft vote all decide; ring, circbuf, unrelated and memref
+   run too. raft-rs decides only if it runs through this harness (`cargo xtask eval`) at
+   the frozen commit; otherwise it is named out of scope. All of a spec's models are one
+   target. Paxos runs on `three_acceptors`/`three_ballots` and on `one_acceptor_walk`, and a
+   mutant killed under either counts once, for Paxos.
+
+3. **Mutants.** Both of v3's arms run:
+   - cargo-mutants' mutants (the implementation arm);
+   - spec mutants (the wrong-model arm).
+   One operator is added before any run: **assignment deletion**. In each target's
+   implementation file, one deletion per statement that assigns to a field or a local
+   (`x = e;`, `self.f = e;`, `x += e;`, ...), outside `fn main` and tests. Each compiles or
+   is unviable. It is frozen with the others. cargo-mutants never deletes an assignment,
+   and that is the fault class writes targets.
+
+4. **Default arms.** Each seed runs 10 walks in each arm. Every arm is strict and probes every
+   input in every state.
+   - **D60:** uniform walks of up to 60 steps (3b's default).
+   - **D300:** uniform walks of up to 300 steps.
+   - **W60:** weighted walks of up to 60 steps.
+   W60's weights are derived once from the clean spec, using seeds 1000 to 1099, which no eval
+   walk uses:
+   1. Run 100 uniform 60-step walks.
+   2. An action taken in a fraction p of all steps weighs `min(12, ceil(p_max / p))`.
+   3. An action never taken weighs 12.
+   The weights are frozen in `eval/weights/T.json`.
+   An arm whose 100 clean walks are step-for-step identical to D60's is reported as
+   identical and does not count as a separate arm. Before any mutant runs, a **reach table**
+   is frozen: for each target, how many of the clean 100 walks in each arm take each action,
+   and how many of each family's goals each arm's walks reach.
+
+5. **Contested mutants (replaces v3's pool threshold and v4-draft's headroom gate).** First,
+   every viable mutant runs every default arm at its base budget, with no family replayed.
+   A mutant is **contested** if no arm kills it on all 10 seeds. Every contested mutant is
+   triaged by hand before any family is replayed on it:
+   - **equivalent:** no behaviour a user can observe differs, shown by argument or a
+     bounded check;
+   - **not_behavioural**;
+   - **real**.
+   Only real contested mutants can be counted kills. 3c is sufficient if there are at least
+   20 real contested mutants, over at least 3 targets, across both arms. Otherwise it
+   reports "insufficient" and decides nothing.
+
+6. **Counted kill (replaces v3's).** A real contested mutant is a counted kill for group g
+   when some witness of g kills it, and every default arm misses it often enough. The bar,
+   within that arm's budget plus g's extra walks (`ceil(T_g / t_walk(arm))`):
+   - every arm kills it on 0 of 10 seeds; or
+   - an arm killed it on 1 to 9 seeds: rerun it on seeds 10 to 39 in every arm, and it
+     counts if no arm kills it on more than 12 of the 40 seeds (30%).
+   The report also gives, per group, the sum over its killed mutants of
+   (1 - the strongest arm's kill rate). That is how much luck the group removes.
+
+7. **Cost.** Generating one family on one target is capped at 30 minutes. A family that
+   doesn't generate within the cap is recorded as "did not generate" for that target. It is
+   reported per family and target, and its count there is 0. Each family's time (generation
+   plus replay) buys every arm extra walks, as in v3.
+
+8. **Shortlist (v3's thresholds, plus complementarity).** A family needs at least 4 counted
+   kills from at least 3 targets, with no target supplying more than half. A write operator
+   needs at least 2 kills from 2 targets. A group stays if it is shortlisted on either arm.
+   Groups are ordered by mean `T_g`, cheapest first. A group is credited only for counted
+   kills that no cheaper shortlisted group also makes. One whose credited kills fall below
+   the thresholds is not shortlisted. The report shows, per family, all of its kills and its
+   credited kills.
+
+9. **Equal-time arm (reported, never decides).** For each family: its witnesses plus D60 walks
+   filling the rest of one D60 seed's time, against one D60 seed alone.
+
+10. **Reported beside 3c, never deciding:**
+    - the striped store from F0006 (claude/project-thread-hbofx1, 4f8ec7a: hand-written bugs
+      seen only in concurrent lanes; keyed guard cases caught hot_mask in 21 of 100 runs at
+      k = 4, against 0 and 5 for walks);
+    - hand-seeded mutants;
+    - `--cover conditions` covers only requires with `||` or `==>`, so a target without
+      them gives it no witnesses. That is reported per target.
+
+11. **What 3c decides.** A family not shortlisted moves to `exp/`, built in CI behind an
+    experimental flag. The default's action coverage, the case and goal format, and anything
+    F0007 needs stay on trunk.
 
 ---
 
