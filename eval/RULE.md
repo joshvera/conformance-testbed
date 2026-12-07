@@ -77,8 +77,9 @@ were known.
    family kept only through them is labelled so.
 
 4. **Default arms.** Each arm gets the same wall time per seed: T = 10 × t_walk(D60), and
-   arm a walks max(1, round(T / t_walk(a))) times per seed, with t_walk the clean measure of
-   one walk in that arm (D60 walks 10). Every arm is strict and probes every
+   arm a walks max(1, round(T / t_walk(a))) times per seed, with t_walk(a) the median wall time of
+   one walk of arm a on the clean implementation over seeds 1000 to 1019 (`cargo xtask eval
+   measure --arm a`, frozen in `eval/measure/`; D60 walks 10). Every arm is strict and probes every
    input in every state.
    - **D60:** uniform walks of up to 60 steps (3b's default).
    - **D300:** uniform walks of up to 300 steps.
@@ -93,8 +94,7 @@ were known.
      round's weighted walks;
    - **goal path:** weight 12 on every action of every `--cover actions` case that reaches an
      action that uniform walks take in fewer than 10 of the 100 walks, and 1 on the others.
-   Per target, W60 uses the scheme with the largest minimum, over the family goals any
-   scheme reaches, of the number of its 100 clean walks (seeds 1000 to 1099) that reach the
+   Per target, W60 uses the scheme with the largest minimum, over item 2's goal universe, of the number of its 100 clean walks (seeds 1000 to 1099) that reach the
    goal. Ties go to the larger sum, then to the first scheme listed. If uniform wins, W60 is
    reported identical to D60. A walk reaches a goal when `spock check --cover F --walk-seed S`
    (item 1) reports it reached: the walk's states satisfy the goal, and its witness is the
@@ -139,8 +139,8 @@ were known.
      them. A mutant is **equivalent** when no behaviour a user can observe differs, shown by
      an argument or a bounded check. It is **not_behavioural** when a failure would come
      from the harness or driver, not the mutated behaviour. Otherwise it is **real**.
-   - **Triage errors:** a family kill of a mutant triaged equivalent is listed as a triage
-     error and counts as real.
+   - **Triage errors:** a family kill or an S60 kill of a mutant triaged equivalent is
+     listed as a triage error, and the mutant counts as real.
    A real contested mutant is **eligible** when every arm kills it on at most 3 of 10 seeds,
    or when it passes the item 6 rerun at the base budget. 3c is sufficient if there are at
    least 8 eligible mutants, twice the shortlist bar, over at least 3 deciding targets, with
@@ -170,7 +170,8 @@ were known.
 8. **Shortlist (v3's thresholds over both arms pooled).** A family needs at least 4 counted
    kills from at least 3 deciding targets, with no target supplying more than half. A write
    operator needs at least 2 from 2. The kills are counted over both arms together, and a
-   target counts once.
+   target counts once. A family that meets these thresholds is shortlisted even when the
+   kill question is otherwise insufficient (item 5).
    - **Assessable:** a family (or write operator) is assessable when at least 4 eligible
      mutants (2 for an operator) lie on at least 3 deciding targets (2 for an operator) where
      its criterion yields goals. A target where it did not generate counts as one with goals.
@@ -217,58 +218,72 @@ were known.
 
 13. **A: which walk scheme becomes Spock's default (decides the default, not families).**
     - Arms: D60, D300, W60 and S60 (item 4). A mutant is **A-contested** when it is real
-      (item 5) and none of the four arms kills it on all 10 seeds. Only A-contested mutants
-      enter A.
-    - **Runs:** every A-contested mutant runs every arm on seeds 0 to 39 (Multi-Paxos 0 to
-      19), each seed one run at item 4's equal time T. p and d are as in item 14.
-    - Arms are compared on those eval seeds only. Nothing about an arm is tuned on them:
-      W60's weights come from seeds 1000 to 1099, and S60 has no tuned parameters.
-    - Metric: mean detection delay (item 14, N = 20) per A-contested mutant, per target.
+      (item 5) and none of the four arms kills it on all of seeds 0 to 9. Only A-contested
+      mutants enter A.
+    - **Runs:** every A-contested mutant runs every arm on seeds 10 to 49 (Multi-Paxos 10 to
+      29), held out from the seeds that selected it; each seed is one run at item 4's equal
+      time T. p and d are as in item 14 (walks only, smoothed).
+    - Nothing about an arm is tuned on eval seeds: W60's weights come from seeds 1000 to
+      1099, and S60 has no tuned parameters.
+    - Metric: mean detection delay (item 14, N = 20) per A-contested mutant, per target;
+      "pooled" means the mean of the per-target means, targets weighted equally.
     - **Decision:** a challenger replaces D60 only if it is non-inferior on every target with
-      at least 5 A-contested mutants (90% two-level bootstrap interval of the mean delay
-      difference, challenger minus D60, below +0.5 runs per mutant) and better pooled by at
-      least 1 run per A-contested mutant. If several challengers qualify, the one with the
-      lowest pooled mean delay wins.
+      at least 5 A-contested mutants (90% interval of the mean delay difference, challenger
+      minus D60, below +0.5 runs per mutant) and better pooled by at least 1 run per
+      A-contested mutant. If several challengers qualify, the one with the lowest pooled
+      mean delay wins.
     - **Insufficient:** fewer than 2 targets with at least 5 A-contested mutants. D60 stays.
-    - Known before the freeze: in every gated target's reach table D300 reaches each goal in
-      as many walks as D60, and Multi-Paxos's W60 is uniform, so W60 is not a separate arm
-      there. A is expected to compare few distinct arms; the rule leans toward D60 by design.
+    - Known before the freeze: on every gated target, every calibration walk stops with no
+      moves left within 25 steps, so D300 equals D60 and S60's length draw has no effect
+      there; Multi-Paxos's W60 is uniform. A compares few distinct arms on deciding targets
+      and leans toward D60 by design.
 
 14. **B: do witnesses detect bugs sooner than walks plus saved walks (decides families).**
-    Horizon: N CI runs after a bug lands, each run on a fresh seed; seed s of the eval stands
-    for run s. N = 20 decides; N = 5 and N = 100 are reported. Cost and benefit use the same N.
-    - **Configurations**, each with per-run time T (item 4):
-      - **W\*:** the strongest arm, walking T / t_walk(W\*) walks.
-      - **W\*+R:** a saved corpus R replayed, then W\* walks filling T minus R's replay time.
-        R is a rarest-goal-first greedy cover of the family's goals by the calibration walks
-        of W\*'s scheme (each step adds the walk that reaches the goal reached by fewest
-        walks, ties to the lowest seed), stopped when its replay time would pass T/2. Five
-        R's come from the disjoint seed slices 1000-1019, ..., 1080-1099. On the wrong-model
-        arm, R is rebuilt from each wrong model's own calibration walks.
-      - **W\*+F:** the family's witnesses replayed, then W\* walks filling T minus the
-        replay time.
-      Generation and calibration time are charged as cost/N, by shortening the walk fill.
-    - **Runs:** every real contested mutant (item 5) on a deciding target runs W\*, each of the
-      five W\*+R and W\*+F, on seeds 0 to 39 (Multi-Paxos 0 to 19). Witness replays are
-      deterministic, so W\*+F's walks and its replays are recorded apart.
-    - **Per-run probability.** For walks, p = (k + 0.5) / (n + 1), where k of the n seeds kill.
-      For W\*+R, the walk part's k counts seeds where R's replay or the walks kill; p is
-      averaged over the five R's. For W\*+F, p = 1 − (1 − p_F)(1 − p_walks): p_F is the
-      fraction of the n runs whose witness replay kills, **not smoothed** (a family that
-      never kills has p_F = 0), and p_walks is the smoothed rate of W\*+F's own walks.
-    - **Detection delay** d_c(m) = sum over k = 0 to N of (1 − p_c(m))^k.
-    - **Statistic:** delta_F = mean over real contested mutants of d_{W\*+R}(m) − d_{W\*+F}(m),
-      both mutant arms pooled, each target weighted equally.
+    Horizon: N CI runs after a bug lands, each on a fresh seed; seed s stands for one run.
+    N = 20 decides. N = 5 and N = 100 are reported from the same runs (only d changes; cost
+    is charged at N = 20).
+    - **Family goals** on a target are the family's witness goals there (item 12), matched
+      to walk goals by description. A target where the family yields no witnesses is left
+      out of its statistic.
+    - **Configurations**, each with per-run time T (item 4); every fill is
+      max(0, floor((T − replay time − cost/20) / t_walk(W\*))) walks of W\*, and a fill
+      floored at 0 is reported as an overrun:
+      - **W\*:** the strongest arm alone (cost 0, no replay).
+      - **W\*+R:** a saved corpus R replayed, then the fill. R is built from one 20-seed slice
+        of W\*'s calibration walks (1000-1019, ..., 1080-1099; five R's): repeat, while some
+        family goal not yet in R is reached by a walk of the slice, take that goal reached by
+        the fewest walks of the slice (ties: lowest goal id), add the whole lowest-seed walk
+        of the slice that reaches it; stop when the next walk would push R's replay time
+        past T/2. Cost: the slice's walk time. On the wrong-model arm, R is rebuilt from each
+        wrong model's own calibration walks.
+      - **W\*+F:** the family's witnesses replayed, then the fill. Cost: generation time.
+    - **Runs:** every real contested mutant (item 5) on a deciding target runs W\*, the five
+      W\*+R and W\*+F on seeds 10 to 49 (Multi-Paxos 10 to 29). Replay kills and walk kills
+      are recorded apart.
+    - **Per-run probability.** Walks: p_walks = (k + 0.5) / (n + 1), k of n seeds killing.
+      Replays are deterministic, so they are **not smoothed**: p_R and p_F are the fraction
+      of the n runs whose replay kills. W\*+R: p = 1 − (1 − p_R)(1 − p_walks), averaged over
+      the five R's; W\*+F likewise with p_F; W\*: p_walks.
+    - **Detection delay** d_c(m) = sum over k = 0 to N − 1 of (1 − p_c(m))^k (N terms).
+    - **Statistic.** For each target, the control is whichever of W\* and W\*+R has the lower
+      mean delay over the target's real contested mutants. delta_F(m) = d_control(m) −
+      d_{W\*+F}(m), except that a mutant with p_F(m) = 0 contributes min(0, delta_F(m)):
+      witnesses that never kill can't win B through the time they leave to walks.
+      delta_F = the mean over targets of the per-target mean, both mutant arms pooled. A
+      family with p_F = 0 on every mutant fails B.
     - **Bar:** max(1 run, twice the noise floor). The noise floor is the 95th percentile of
-      |delta| between W\*+R on one half of the seeds and on the other, over 200 random
-      half-splits (Multi-Paxos: its 20 seeds), computed on 3c's data. A family passes B if
-      delta_F meets the bar, the pooled two-level bootstrap 90% interval excludes 0, and at
-      least 2 targets show delta > 0 with none supplying more than 75% of the positive sum.
+      |delta| between the control on one half of the seeds and on the other, over 200
+      random half-splits, computed on 3c's data. A family passes B if delta_F meets the bar,
+      the 90% interval excludes 0, and at least 2 targets show delta > 0 with none
+      supplying more than 75% of the positive sum.
     - **Sufficiency (per family):** B is assessable for a family when it has rare witness
       goals (item 12) on at least 2 deciding targets and at least 8 real contested mutants
-      on deciding targets where it generates. Otherwise B is **insufficient** for it.
-    - Bootstraps use 2,000 replicates and, like the half-splits, SplitMix64 seeded with 3.
-      Two-level means: resample seeds within each mutant, then mutants within each target.
+      on deciding targets where it yields witnesses. Otherwise B is **insufficient**.
+    - **Intervals** (items 13 and 14) are two-level percentile bootstraps, 2,000 replicates:
+      per replicate, resample mutants within each target, then seeds within each mutant,
+      the same seed indexes for every configuration (paired). One SplitMix64 stream seeded
+      3 draws them, targets in item 2's order, mutants by id; an index is floor(u × size)
+      for a draw u (item 4). The half-splits draw from the same stream afterwards.
 
 15. **Verdict for families.** Per family, from the kill question (item 8: shortlisted, not
     shortlisted while assessable, or unassessed/insufficient) and B (item 14: pass, fail, or
@@ -278,27 +293,42 @@ were known.
     |---------------------|-------|--------------------------|--------------------------|
     | shortlisted         | stays | stays                    | stays                    |
     | not shortlisted     | stays | moves                    | moves                    |
-    | unassessed/insuff.  | stays | unproven; Josh rules     | stays, marked unproven   |
+    | unassessed/insuff.  | stays | moves                    | stays, marked unproven   |
 
-    The last cell is Josh's ruling of Dec 7 (card), applied per family. Two correlated
+    The last cell is Josh's ruling of Dec 7 (card), applied per family. The cell
+    "unassessed × fail: moves" is Josh's ruling of Dec 7, 03:05 UTC (card), before the freeze. Two correlated
     chances per family over four families: the report states this multiplicity.
-    Determinism and minimality are reported, never deciding.
+    Determinism and minimality are reported, never deciding. Write operators are judged on
+    kills only, as in v3: one not shortlisted is proposed for a cut, and Josh rules.
 
 16. **C: should unreachable goals become a lint (decides the lint, not families).**
-    - On each clean spec and on each viable wrong model alone, list the goals `--cover all`
-      reports unreachable, excluding goals of a `require` the mutant itself edits or deletes.
-    - Triage is blind: a Fable agent that is not told which spec is clean labels each goal
-      against the rubric in `eval/lint-rubric.md`, committed before the freeze: dead code,
-      model too narrow for the implementation, or intended.
+    - On each clean spec, list the goals `spock check --cover actions,guards,writes,conditions`
+      reports unreachable, on every model the target uses. On each viable wrong model, list
+      only goals unreachable there that are reachable on the clean spec, excluding goals of
+      a `require` the mutant itself edits or deletes. A goal counts once per target,
+      matched by description (item 12).
+    - Triage is blind: three raters, each a fresh claude-fable-5-2 agent given the prompt in
+      `eval/lint-rubric.md` and not told which spec is clean, label each goal; the majority
+      label counts (no majority: "intended").
     - Needs at least 10 unreachable goals over at least 3 targets, else "insufficient".
     - If more than half are dead code or too narrow (a tie is not), unreachable goals become
       a default-on warning of `spock check` (the F0008 lint RFD), whatever happens to the
       families.
 
 17. **Disclosure for items 12 to 16.** They were written after 3b's results, the reach
-    tables and the rare-goal counts of item 12 were known; B's sufficiency test and its
-    two-target bar were set after seeing those counts. Section 5 of the steering report
-    (revision 3) was not re-reviewed before it was folded in; this text was reviewed instead.
+    tables and item 12's counts were known, and after two reviews of this text.
+    - Section 5 of the steering report required zero-reach goals (no calibration walk
+      reaches them) on 2 targets for B to be assessable. Under that test B would be
+      insufficient for all four families (zero-reach goals: guards and writes on Multi-Paxos
+      only, conditions on Raft vote only, actions none). The rare-goal test (under 30 of
+      100) was chosen after seeing this, and it makes writes and conditions assessable.
+    - Every calibration walk on the gated targets stops with no moves within 25 steps.
+    - two_phase passes the gate (25) only under W60's goal-path weights, which also make
+      `rm_choose_to_abort` rare (uniform walks take it in 86 of 100, W60 in 25); that is
+      item 12's one rare actions goal, and W\* inherits it in B.
+    - The clean specs' unreachable goals (item 16) could be counted before the freeze:
+      Paxos 3, 2 and 9 on its three models, two_phase 4, Multi-Paxos 15, Raft vote 6.
+    - Section 5 (revision 3) of the steering report was not re-reviewed; this text was.
 
 ---
 
