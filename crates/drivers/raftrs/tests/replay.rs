@@ -20,14 +20,13 @@ struct Impl(RaftRs);
 
 impl Target for Impl {
     fn apply(&mut self, input: &Input) -> Result<harness::Applied, harness::DriverError> {
-        let action = Action::from_step(&input.action, &input.args).map_err(harness::DriverError)?;
-        Ok(
-            match dispatch(&mut self.0, &action).map_err(|e| harness::DriverError(e.0))? {
-                Applied::Took => harness::Applied::Took,
-                Applied::Refused(why) => harness::Applied::Refused(why),
-                Applied::Unsupported(why) => harness::Applied::Unsupported(why),
-            },
-        )
+        let action =
+            Action::from_step(&input.action, &input.args).map_err(harness::DriverError)?;
+        Ok(match dispatch(&mut self.0, &action).map_err(|e| harness::DriverError(e.0))? {
+            Applied::Took => harness::Applied::Took,
+            Applied::Refused(why) => harness::Applied::Refused(why),
+            Applied::Unsupported(why) => harness::Applied::Unsupported(why),
+        })
     }
 
     fn observe(&self) -> Result<Value, harness::DriverError> {
@@ -41,18 +40,13 @@ impl Target for Impl {
 fn probes() -> Vec<Input> {
     Action::all()
         .iter()
-        .map(|a| Input {
-            action: a.name().to_string(),
-            args: a.args(),
-        })
+        .map(|a| Input { action: a.name().to_string(), args: a.args() })
         .collect()
 }
 
 fn init() -> State {
     let out = std::process::Command::new(harness::spock())
-        .args([
-            "walk", "--json", "--steps", "0", "--seed", "0", "--model", WALK_MODEL,
-        ])
+        .args(["walk", "--json", "--steps", "0", "--seed", "0", "--model", WALK_MODEL])
         .arg(spec())
         .output()
         .expect("spock walk");
@@ -64,20 +58,13 @@ fn init() -> State {
 /// Seeded random walks of `small`, strict, every input probed in every state.
 #[test]
 fn walks_conform_strictly_under_probes() {
-    let n: u64 = std::env::var("RAFTRS_WALKS")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(5);
+    let n: u64 = std::env::var("RAFTRS_WALKS").ok().and_then(|s| s.parse().ok()).unwrap_or(5);
     let init = init();
     let mut seen = HashSet::new();
     let mut failed = vec![];
     for seed in 0..n {
         let inputs = harness::shrink::walk(&spec(), WALK_MODEL, seed, 60).expect("spock walk");
-        let w = Witness {
-            action: format!("walk {seed}"),
-            inputs,
-            probe: None,
-        };
+        let w = Witness { action: format!("walk {seed}"), inputs, probe: None };
         let target = Impl(RaftRs::init(&init).expect("start raft-rs"));
         let verdict = harness::replay(&spec(), WALK_MODEL, target, &w, &probes(), true, &mut seen)
             .expect("spock");
@@ -97,11 +84,7 @@ fn generated_code_is_current() {
         .arg(spec())
         .output()
         .expect("run spock types");
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     assert_eq!(
         String::from_utf8_lossy(&out.stdout),
         include_str!("../src/generated.rs"),
@@ -113,10 +96,7 @@ fn generated_code_is_current() {
 #[test]
 #[ignore = "debugging aid"]
 fn dump_walk() {
-    let seed: u64 = std::env::var("RAFTRS_SEED")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(0);
+    let seed: u64 = std::env::var("RAFTRS_SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
     let path = std::env::var("RAFTRS_DUMP").unwrap_or_else(|_| "/tmp/raftrs-walk.jsonl".into());
     let init = init();
     let inputs = harness::shrink::walk(&spec(), WALK_MODEL, seed, 60).expect("spock walk");

@@ -52,11 +52,7 @@ fn node(id: u64) -> Result<Node, DriverError> {
 }
 
 fn opt(id: u64) -> Result<SpockOption<Node>, DriverError> {
-    Ok(if id == raft::INVALID_ID {
-        SpockOption::None
-    } else {
-        SpockOption::Some(node(id)?)
-    })
+    Ok(if id == raft::INVALID_ID { SpockOption::None } else { SpockOption::Some(node(id)?) })
 }
 
 fn config(n: &Node) -> Config {
@@ -86,11 +82,7 @@ fn kind(t: MessageType) -> Result<Kind, DriverError> {
         MessageType::MsgTransferLeader => Kind::MsgTransferLeader,
         MessageType::MsgHeartbeat => Kind::MsgHeartbeat,
         MessageType::MsgHeartbeatResponse => Kind::MsgHeartbeatResponse,
-        other => {
-            return Err(DriverError(format!(
-                "a node sent {other:?}, which the model has no kind for"
-            )));
-        }
+        other => return Err(DriverError(format!("a node sent {other:?}, which the model has no kind for"))),
     })
 }
 
@@ -148,15 +140,10 @@ impl RaftRs {
         let mut nodes = BTreeMap::new();
         for n in NODES {
             let store = MemStorage::new_with_conf_state(ConfState::from((vec![1, 2, 3], vec![])));
-            let rn = RawNode::new(&config(&n), store, &logger)
-                .map_err(|e| DriverError(e.to_string()))?;
+            let rn = RawNode::new(&config(&n), store, &logger).map_err(|e| DriverError(e.to_string()))?;
             nodes.insert(n, rn);
         }
-        Ok(RaftRs {
-            nodes,
-            net: BTreeMap::new(),
-            history: vec![],
-        })
+        Ok(RaftRs { nodes, net: BTreeMap::new(), history: vec![] })
     }
 
     fn raw(&mut self, n: &Node) -> &mut RawNode<MemStorage> {
@@ -174,10 +161,7 @@ impl RaftRs {
                 return Err(DriverError("a Ready carried a snapshot".into()));
             }
             let store = rn.mut_store().clone();
-            store
-                .wl()
-                .append(rd.entries())
-                .map_err(|e| DriverError(e.to_string()))?;
+            store.wl().append(rd.entries()).map_err(|e| DriverError(e.to_string()))?;
             if let Some(hs) = rd.hs() {
                 store.wl().set_hardstate(hs.clone());
             }
@@ -272,8 +256,7 @@ impl generated::Driver for RaftRs {
     }
 
     fn campaign(&mut self, n: Node) -> Result<Applied, DriverError> {
-        self.history
-            .push(generated::Action::Campaign { n: n.clone() });
+        self.history.push(generated::Action::Campaign { n: n.clone() });
         self.input(&n, |rn| rn.campaign())
     }
 
@@ -286,16 +269,12 @@ impl generated::Driver for RaftRs {
     }
 
     fn propose(&mut self, n: Node) -> Result<Applied, DriverError> {
-        self.history
-            .push(generated::Action::Propose { n: n.clone() });
+        self.history.push(generated::Action::Propose { n: n.clone() });
         self.input(&n, |rn| rn.propose(vec![], b"x".to_vec()))
     }
 
     fn transfer(&mut self, n: Node, to: Node) -> Result<Applied, DriverError> {
-        self.history.push(generated::Action::Transfer {
-            n: n.clone(),
-            to: to.clone(),
-        });
+        self.history.push(generated::Action::Transfer { n: n.clone(), to: to.clone() });
         self.input(&n, |rn| {
             rn.transfer_leader(id(&to));
             Ok(())
@@ -303,8 +282,7 @@ impl generated::Driver for RaftRs {
     }
 
     fn deliver(&mut self, m: Msg) -> Result<Applied, DriverError> {
-        self.history
-            .push(generated::Action::Deliver { m: m.clone() });
+        self.history.push(generated::Action::Deliver { m: m.clone() });
         let Some(raw) = self.net.remove(&m) else {
             return Ok(Applied::Refused("the network holds no such message".into()));
         };
@@ -325,9 +303,6 @@ impl generated::Driver for RaftRs {
             .iter()
             .map(|n| Ok((n.clone(), self.observe_node(n)?)))
             .collect::<Result<Map<_, _>, DriverError>>()?;
-        Ok(Observation {
-            node: Some(node),
-            net: Some(self.net.keys().cloned().collect()),
-        })
+        Ok(Observation { node: Some(node), net: Some(self.net.keys().cloned().collect()) })
     }
 }
