@@ -14,6 +14,7 @@
 # its times set every budget.
 #
 # The addendum (eval/RULE.md item 18): eval/run3c.sh --addendum STAGE, on the new targets only:
+#   mutants      mutant sets at the freeze's parent (cargo-mutants, del-freeze, spec-freeze, sampling)
 #   clean        admission test (check18.py --pre first): every arm and S60, seeds 0-49, and the
 #                families' witnesses on each clean implementation -> eval/clean18/
 #   measure      as above, once per target; refuses to overwrite
@@ -104,12 +105,50 @@ if [ "$ADDENDUM" = 1 ]; then
     committed eval/triage18.json || refuse "commit eval/triage18.json first"
     committed eval/sufficiency18.json || refuse "commit eval/sufficiency18.json first" ;;
   esac
-  if [ "$stage" = clean ]; then
+  if [ "$stage" = clean ] || [ "$stage" = mutants ]; then
     python3 -I eval/check18.py --pre
   elif [ -n "$stage" ]; then
     python3 -I eval/check18.py
   fi
   case "$stage" in
+  mutants)
+    # Item 18, Freeze: mutant sets made at the freeze's parent commit (item 3), and a pool of
+    # more than 30 ids sampled as item 2 does (30 per pool, "3c:" prefix) into eval/mutants/T-3c.json.
+    for p in "${PAIRS[@]}"; do
+      f=$(file "$p")
+      [ -e "eval/mutants/$f.json" ] && refuse "eval/mutants/$f.json exists"
+      cargo xtask eval freeze "$p"
+      cargo xtask eval del-freeze "$p"
+      cargo xtask eval spec-freeze "$p"
+      python3 -I - "$f" <<'EOF'
+import json, sys
+from pathlib import Path
+f, root = sys.argv[1], Path("eval/mutants")
+def fnv1a64(s):
+    h = 0xCBF29CE484222325
+    for b in s.encode():
+        h = ((h ^ b) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+    return h
+def mix(z):
+    m = 0xFFFFFFFFFFFFFFFF
+    z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & m
+    z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & m
+    return z ^ (z >> 31)
+def ids(name, keep):
+    path = root / name
+    return [m["id"] for m in json.loads(path.read_text())["mutants"] if keep(m)] if path.exists() else []
+impl = ids(f"{f}.json", lambda m: m["viable"]) + ids(f"{f}-del.json", lambda m: m["viable"])
+spec = ids(f"{f}-spec.json", lambda m: m.get("genre") in ("wrong", "same-counts"))
+if len(impl) > 30 or len(spec) > 30:
+    pick = lambda pool: sorted(sorted(pool, key=lambda i: mix(fnv1a64("3c:" + i)))[:30])
+    out = {"rule": "eval/RULE.md item 18 (item 2's sampling)", "implementation_pool": len(impl),
+           "spec_pool": len(spec), "implementation": pick(impl), "spec": pick(spec)}
+    (root / f"{f}-3c.json").write_text(json.dumps(out, indent=1) + "\n")
+print(f, "implementation", len(impl), "spec", len(spec))
+EOF
+    done
+    exit 0
+    ;;
   clean)
     mkdir -p eval/clean18
     for p in "${PAIRS[@]}"; do
@@ -171,7 +210,7 @@ if [ "$ADDENDUM" = 1 ]; then
     exit 0
     ;;
   *)
-    sed -n '2,26p' "$0"
+    sed -n '2,27p' "$0"
     exit 2
     ;;
   esac
