@@ -1,0 +1,39 @@
+{
+ "id": "kvs-026",
+ "name": "crates/consensus/src/kvs.rs:140:9: replace Store<K, V, T>::written -> BTreeSet<K> with BTreeSet::new()",
+ "applied_differs": 0,
+ "class": "observed",
+ "events": 97789,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [],
+  "observed": [
+   "written.t2",
+   "written.t2.len"
+  ],
+  "probe": 7,
+  "step": 1,
+  "walk": 0
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 0,
+ "missing": 13728,
+ "observed_differs": 75203,
+ "observed_groups": {
+  "written.t1": 34503,
+  "written.t1.len": 34503,
+  "written.t2": 33611,
+  "written.t2.len": 33611,
+  "written.t3": 32128,
+  "written.t3.len": 32128
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 4.7
+}

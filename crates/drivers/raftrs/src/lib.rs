@@ -22,7 +22,7 @@ use generated::{
 use raft::eraftpb::{ConfState, Message, MessageType};
 use raft::prelude::*;
 use raft::storage::MemStorage;
-use raft::{Error, ProgressState, StateRole};
+use raft::{Error, GetEntriesContext, ProgressState, StateRole, Storage};
 
 const NODES: [Node; 3] = [Node::N1, Node::N2, Node::N3];
 
@@ -52,26 +52,74 @@ fn node(id: u64) -> Result<Node, DriverError> {
 }
 
 fn opt(id: u64) -> Result<SpockOption<Node>, DriverError> {
-    Ok(if id == raft::INVALID_ID { SpockOption::None } else { SpockOption::Some(node(id)?) })
+    Ok(if id == raft::INVALID_ID {
+        SpockOption::None
+    } else {
+        SpockOption::Some(node(id)?)
+    })
 }
 
-fn config(n: &Node) -> Config {
-    Config {
-        id: id(n),
-        election_tick: 3,
-        heartbeat_tick: 2,
-        min_election_tick: 3,
-        max_election_tick: 4,
-        pre_vote: true,
-        check_quorum: true,
-        // Two one-byte proposals (the model's MAX_UNCOMMITTED).
-        max_uncommitted_size: 2,
-        priority: priority(n),
-        // One entry per MsgAppend (raft-rs wants it at most max_uncommitted_size).
-        max_size_per_msg: 1,
-        max_inflight_msgs: 256,
-        disable_proposal_forwarding: true,
-        ..Default::default()
+/// A model instance the driver runs, and the `Config` fields it sets from that instance's
+/// constants (`specs/raftrs/raftrs.spock`). Every instance has `wide`'s ticks, check_quorum,
+/// uncommitted limit and one entry per MsgAppend; the config matrix (eval/raftrs/WIDTH.md)
+/// changes one field each.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Instance {
+    /// `wide` and `wide_restart`: pre-vote, no forwarding, commit broadcast.
+    Wide,
+    /// `wide_forward`: FORWARD (proposal forwarding on).
+    Forward,
+    /// `wide_no_pre_vote`: PRE_VOTE false, so check_quorum without pre-vote.
+    NoPreVote,
+    /// `wide_skip_bcast`: SKIP_BCAST (Config::skip_bcast_commit).
+    SkipBcast,
+}
+
+impl Instance {
+    pub const ALL: [Instance; 4] = [
+        Instance::Wide,
+        Instance::Forward,
+        Instance::NoPreVote,
+        Instance::SkipBcast,
+    ];
+
+    /// The model the instance walks (all of them with `restart`).
+    pub fn model(self) -> &'static str {
+        match self {
+            Instance::Wide => "wide_restart",
+            Instance::Forward => "wide_forward",
+            Instance::NoPreVote => "wide_no_pre_vote",
+            Instance::SkipBcast => "wide_skip_bcast",
+        }
+    }
+
+    /// The instance whose model is `model`; `wide` (no restart) runs as `Wide`.
+    pub fn of_model(model: &str) -> Option<Instance> {
+        if model == "wide" {
+            return Some(Instance::Wide);
+        }
+        Instance::ALL.into_iter().find(|i| i.model() == model)
+    }
+
+    fn config(self, n: &Node) -> Config {
+        Config {
+            id: id(n),
+            election_tick: 3,
+            heartbeat_tick: 2,
+            min_election_tick: 3,
+            max_election_tick: 4,
+            pre_vote: self != Instance::NoPreVote,
+            check_quorum: true,
+            // Two one-byte proposals (the model's MAX_UNCOMMITTED).
+            max_uncommitted_size: 2,
+            priority: priority(n),
+            // One entry per MsgAppend (raft-rs wants it at most max_uncommitted_size).
+            max_size_per_msg: 1,
+            max_inflight_msgs: 256,
+            disable_proposal_forwarding: self != Instance::Forward,
+            skip_bcast_commit: self == Instance::SkipBcast,
+            ..Default::default()
+        }
     }
 }
 
@@ -88,7 +136,11 @@ fn kind(t: MessageType) -> Result<Kind, DriverError> {
         MessageType::MsgHeartbeat => Kind::MsgHeartbeat,
         MessageType::MsgHeartbeatResponse => Kind::MsgHeartbeatResponse,
         MessageType::MsgPropose => Kind::MsgPropose,
-        other => return Err(DriverError(format!("a node sent {other:?}, which the model has no kind for"))),
+        other => {
+            return Err(DriverError(format!(
+                "a node sent {other:?}, which the model has no kind for"
+            )));
+        }
     })
 }
 
@@ -111,6 +163,18 @@ fn seen(m: &Message) -> Result<Msg, DriverError> {
     })
 }
 
+mod erased {
+    /// A value as `observe`'s JSON, for views built from the generated types.
+    pub trait Ser {
+        fn value(&self) -> serde_json::Value;
+    }
+    impl<T: serde::Serialize> Ser for T {
+        fn value(&self) -> serde_json::Value {
+            serde_json::to_value(self).unwrap_or(serde_json::Value::Null)
+        }
+    }
+}
+
 pub struct RaftRs {
     nodes: BTreeMap<Node, RawNode<MemStorage>>,
     /// The network: each message the model sees, and the message a node sent.
@@ -118,11 +182,16 @@ pub struct RaftRs {
     /// The inputs so far. A `RawNode` can't be copied, so a copy replays them on fresh nodes
     /// (the randomized election timeout has one value, so a run is deterministic).
     history: Vec<generated::Action>,
+    /// What each node handed the application to apply, as (index, term), in order. Not part of
+    /// the model's state; `internals` (the infection audit) reads it.
+    applied: BTreeMap<Node, Vec<(u64, u64)>>,
+    /// The instance whose `Config` every node runs.
+    instance: Instance,
 }
 
 impl Clone for RaftRs {
     fn clone(&self) -> Self {
-        let mut copy = RaftRs::fresh().expect("start the copy");
+        let mut copy = RaftRs::start(self.instance).expect("start the copy");
         for a in &self.history {
             generated::dispatch(&mut copy, a).expect("replay an input that ran before");
         }
@@ -141,15 +210,29 @@ fn applied(r: Result<(), Error>) -> Result<Applied, DriverError> {
 }
 
 impl RaftRs {
-    fn fresh() -> Result<Self, DriverError> {
-        let logger = slog::Logger::root(slog::Discard, slog::o!());
+    /// Three fresh nodes running `instance`'s `Config`.
+    pub fn start(instance: Instance) -> Result<Self, DriverError> {
         let mut nodes = BTreeMap::new();
         for n in NODES {
             let store = MemStorage::new_with_conf_state(ConfState::from((vec![1, 2, 3], vec![])));
-            let rn = RawNode::new(&config(&n), store, &logger).map_err(|e| DriverError(e.to_string()))?;
-            nodes.insert(n, rn);
+            nodes.insert(n.clone(), Self::node_on(instance, &n, store)?);
         }
-        Ok(RaftRs { nodes, net: BTreeMap::new(), history: vec![] })
+        Ok(RaftRs {
+            nodes,
+            net: BTreeMap::new(),
+            history: vec![],
+            applied: BTreeMap::new(),
+            instance,
+        })
+    }
+
+    fn node_on(
+        instance: Instance,
+        n: &Node,
+        store: MemStorage,
+    ) -> Result<RawNode<MemStorage>, DriverError> {
+        let logger = slog::Logger::root(slog::Discard, slog::o!());
+        RawNode::new(&instance.config(n), store, &logger).map_err(|e| DriverError(e.to_string()))
     }
 
     fn raw(&mut self, n: &Node) -> &mut RawNode<MemStorage> {
@@ -159,15 +242,20 @@ impl RaftRs {
     /// Handles n's Readys until it has none, as an application persisting synchronously.
     fn pump(&mut self, n: &Node) -> Result<(), DriverError> {
         let mut out: Vec<Message> = vec![];
-        let rn = self.raw(n);
+        let mut applied: Vec<(u64, u64)> = vec![];
+        let rn = self.nodes.get_mut(n).expect("every node runs");
         while rn.has_ready() {
             let mut rd = rn.ready();
             out.extend(rd.take_messages());
+            applied.extend(rd.committed_entries().iter().map(|e| (e.index, e.term)));
             if !rd.snapshot().is_empty() {
                 return Err(DriverError("a Ready carried a snapshot".into()));
             }
             let store = rn.mut_store().clone();
-            store.wl().append(rd.entries()).map_err(|e| DriverError(e.to_string()))?;
+            store
+                .wl()
+                .append(rd.entries())
+                .map_err(|e| DriverError(e.to_string()))?;
             if let Some(hs) = rd.hs() {
                 store.wl().set_hardstate(hs.clone());
             }
@@ -177,8 +265,10 @@ impl RaftRs {
                 store.wl().mut_hard_state().set_commit(c);
             }
             out.extend(light.take_messages());
+            applied.extend(light.committed_entries().iter().map(|e| (e.index, e.term)));
             rn.advance_apply();
         }
+        self.applied.entry(n.clone()).or_default().extend(applied);
         for m in out {
             self.net.insert(seen(&m)?, m);
         }
@@ -193,6 +283,174 @@ impl RaftRs {
         let r = applied(f(self.raw(n)))?;
         self.pump(n)?;
         Ok(r)
+    }
+
+    /// Everything the three nodes, their storage, the network and the application hold, for
+    /// the infection audit (`harness::audit`): not mapped to the model.
+    pub fn internals(&self) -> Result<serde_json::Value, DriverError> {
+        let mut nodes = serde_json::Map::new();
+        for (n, rn) in &self.nodes {
+            let mut m = serde_json::Map::new();
+            for (k, v) in rn.raft.audit_fields() {
+                m.insert(format!("raft/{}", k.replace('.', "/")), v.into());
+            }
+            let store = rn.store().rl();
+            m.insert(
+                "store/hard_state".into(),
+                format!("{:?}", store.hard_state()).into(),
+            );
+            let state = rn
+                .store()
+                .initial_state()
+                .map_err(|e| DriverError(e.to_string()))?;
+            m.insert(
+                "store/conf_state".into(),
+                format!("{:?}", state.conf_state).into(),
+            );
+            drop(store);
+            let first = rn
+                .store()
+                .first_index()
+                .map_err(|e| DriverError(e.to_string()))?;
+            let last = rn
+                .store()
+                .last_index()
+                .map_err(|e| DriverError(e.to_string()))?;
+            let ents = if last < first {
+                vec![]
+            } else {
+                rn.store()
+                    .entries(first, last + 1, None, raft::GetEntriesContext::empty(false))
+                    .map_err(|e| DriverError(e.to_string()))?
+            };
+            m.insert(
+                "store/entries".into(),
+                ents.iter()
+                    .map(|e| format!("{}:{}:{:?}", e.index, e.term, e.get_entry_type()))
+                    .collect::<Vec<_>>()
+                    .into(),
+            );
+            let app = self.applied.get(n).cloned().unwrap_or_default();
+            m.insert(
+                "app/applied".into(),
+                app.iter()
+                    .map(|(i, t)| format!("{i}:{t}"))
+                    .collect::<Vec<_>>()
+                    .into(),
+            );
+            nodes.insert(format!("{n:?}"), serde_json::Value::Object(m));
+        }
+        let net: Vec<String> = self.net.values().map(|m| format!("{m:?}")).collect();
+        Ok(serde_json::json!({ "nodes": nodes, "wire": net }))
+    }
+
+    /// Other copies of model fields raft-rs keeps (`harness::views`), each of which must
+    /// agree with `observe` once a step's `Ready`s are handled:
+    ///
+    /// - `storage`: term, vote, commit and log as persisted to `MemStorage` (what a restart
+    ///   would read back);
+    /// - `applied`: the commit index as `raft_log.applied` and as the entries the application
+    ///   was handed, which must be the log's first `commit` entries.
+    ///
+    /// As (view, [(path, value)]) with `observe`'s paths (`node.n1.term`).
+    pub fn views(&self) -> Result<Vec<(String, Vec<(String, serde_json::Value)>)>, DriverError> {
+        let json = |v: &dyn erased::Ser| v.value();
+        let mut storage = vec![];
+        let mut applied = vec![];
+        for (n, rn) in &self.nodes {
+            let name = json(n)
+                .as_str()
+                .map(str::to_string)
+                .unwrap_or_else(|| format!("{n:?}"));
+            let at = |f: &str| format!("node.{name}.{f}");
+            let hs = rn.store().rl().hard_state().clone();
+            storage.push((at("term"), serde_json::json!(hs.term as i64)));
+            storage.push((at("vote"), json(&opt(hs.vote)?)));
+            storage.push((at("commit"), serde_json::json!(hs.commit as i64)));
+            let first = rn
+                .store()
+                .first_index()
+                .map_err(|e| DriverError(e.to_string()))?;
+            let last = rn
+                .store()
+                .last_index()
+                .map_err(|e| DriverError(e.to_string()))?;
+            let terms: Vec<i64> = if last < first {
+                vec![]
+            } else {
+                rn.store()
+                    .entries(first, last + 1, None, raft::GetEntriesContext::empty(false))
+                    .map_err(|e| DriverError(e.to_string()))?
+                    .iter()
+                    .map(|e| e.term as i64)
+                    .collect()
+            };
+            storage.push((at("log"), serde_json::json!(terms)));
+            applied.push((
+                at("commit"),
+                serde_json::json!(rn.raft.raft_log.applied as i64),
+            ));
+            let handed = self.applied.get(n).cloned().unwrap_or_default();
+            applied.push((
+                at("commit"),
+                serde_json::json!(handed.last().map_or(0, |(i, _)| *i as i64)),
+            ));
+            for (i, t) in &handed {
+                applied.push((
+                    format!("{}[{}]", at("log"), i.saturating_sub(1)),
+                    serde_json::json!(*t as i64),
+                ));
+            }
+        }
+        // A leader's own progress: what it has persisted of its log (a leader's log is never
+        // empty: it appends an entry on election).
+        let mut progress = vec![];
+        for (n, rn) in &self.nodes {
+            let r = &rn.raft;
+            if r.state != StateRole::Leader {
+                continue;
+            }
+            let name = json(n)
+                .as_str()
+                .map(str::to_string)
+                .unwrap_or_else(|| format!("{n:?}"));
+            let own = r
+                .prs()
+                .get(id(n))
+                .ok_or_else(|| DriverError(format!("no own progress for {n:?}")))?;
+            progress.push((
+                format!("node.{name}.log.len"),
+                serde_json::json!(own.matched),
+            ));
+        }
+        // The wire: what `seen` drops of each message must be what its model fields imply.
+        // A vote request's `deprecated_priority` repeats a positive priority; `context` is
+        // empty or `CampaignTransfer`, which is `transfer`. `net` is in `self.net`'s order.
+        let mut wire = vec![];
+        for (i, m) in self.net.values().enumerate() {
+            let vote = matches!(
+                m.get_msg_type(),
+                MessageType::MsgRequestVote | MessageType::MsgRequestPreVote
+            );
+            let priority = if vote && m.priority > 0 {
+                m.deprecated_priority as i64
+            } else {
+                m.priority
+            };
+            wire.push((format!("net[{i}].priority"), serde_json::json!(priority)));
+            let transfer = match m.context.as_ref() {
+                b"" => serde_json::json!(false),
+                b"CampaignTransfer" => serde_json::json!(true),
+                other => serde_json::json!(format!("context {}", String::from_utf8_lossy(other))),
+            };
+            wire.push((format!("net[{i}].transfer"), transfer));
+        }
+        Ok(vec![
+            ("storage".into(), storage),
+            ("applied".into(), applied),
+            ("progress".into(), progress),
+            ("wire".into(), wire),
+        ])
     }
 
     fn observe_node(&self, n: &Node) -> Result<Raft, DriverError> {
@@ -260,13 +518,122 @@ impl RaftRs {
     }
 }
 
+/// The `Raft` methods [`RaftRs::internal`] calls to read private fields. A mutant of one of
+/// these changes the dump itself, not only the node.
+pub const INTERNAL_ACCESSORS: &[&str] = &[
+    "Raft<T>::prs",
+    "Raft<T>::heartbeat_elapsed",
+    "Raft<T>::election_timeout",
+    "Raft<T>::heartbeat_timeout",
+    "Raft<T>::promotable",
+    "Raft<T>::uncommitted_size",
+];
+
+impl RaftRs {
+    /// Everything this driver can read of the three nodes and the network, far beyond what
+    /// [`generated::Driver::observe`] shows the model: each field rendered as text, keyed by
+    /// `node.field`. For telling a mutant that never changes state from one that changes
+    /// state the observation leaves out (eval/raftrs/infection.py). Reads public fields and
+    /// the accessors in [`INTERNAL_ACCESSORS`], never raft.rs's derived getters such as
+    /// `hard_state()`. Leaves out `randomized_election_timeout`, which raft-rs draws at random
+    /// (the driver never ticks, so it decides nothing here).
+    pub fn internal(&self) -> BTreeMap<String, String> {
+        let mut out = BTreeMap::new();
+        for (n, rn) in &self.nodes {
+            let r = &rn.raft;
+            let l = &r.raft_log;
+            let store = rn.store();
+            let first = store.first_index().unwrap_or(0);
+            let last = store.last_index().unwrap_or(0);
+            let fields: Vec<(&str, String)> = vec![
+                ("term", r.term.to_string()),
+                ("vote", r.vote.to_string()),
+                ("state", format!("{:?}", r.state)),
+                ("leader_id", r.leader_id.to_string()),
+                ("lead_transferee", format!("{:?}", r.lead_transferee)),
+                ("pending_conf_index", r.pending_conf_index.to_string()),
+                (
+                    "pending_request_snapshot",
+                    r.pending_request_snapshot.to_string(),
+                ),
+                ("read_states", format!("{:?}", r.read_states)),
+                ("read_only", format!("{:?}", r.read_only)),
+                (
+                    "pending_read_index_messages",
+                    format!("{:?}", r.pending_read_index_messages),
+                ),
+                ("election_elapsed", r.election_elapsed.to_string()),
+                ("max_inflight", r.max_inflight.to_string()),
+                ("max_msg_size", r.max_msg_size.to_string()),
+                ("check_quorum", r.check_quorum.to_string()),
+                ("pre_vote", r.pre_vote.to_string()),
+                ("priority", r.priority.to_string()),
+                ("msgs", format!("{:?}", r.msgs)),
+                ("heartbeat_elapsed", r.heartbeat_elapsed().to_string()),
+                ("election_timeout", r.election_timeout().to_string()),
+                ("heartbeat_timeout", r.heartbeat_timeout().to_string()),
+                ("promotable", r.promotable().to_string()),
+                ("uncommitted_size", r.uncommitted_size().to_string()),
+                ("log.committed", l.committed.to_string()),
+                ("log.applied", l.applied.to_string()),
+                ("log.persisted", l.persisted.to_string()),
+                ("log.unstable", format!("{:?}", l.unstable())),
+                ("prs.conf", format!("{:?}", r.prs().conf())),
+                (
+                    "prs.votes",
+                    format!("{:?}", r.prs().votes().iter().collect::<BTreeMap<_, _>>()),
+                ),
+                (
+                    "prs.progress",
+                    format!("{:?}", r.prs().iter().collect::<BTreeMap<_, _>>()),
+                ),
+                ("store.state", format!("{:?}", store.initial_state())),
+                (
+                    "store.entries",
+                    if last < first {
+                        "[]".to_string()
+                    } else {
+                        format!(
+                            "{:?}",
+                            store.entries(first, last + 1, None, GetEntriesContext::empty(false))
+                        )
+                    },
+                ),
+            ];
+            for (k, v) in fields {
+                out.insert(format!("{n:?}.{k}"), v);
+            }
+        }
+        out.insert(
+            "net".into(),
+            format!("{:?}", self.net.values().collect::<Vec<_>>()),
+        );
+        out
+    }
+}
+
 impl generated::Driver for RaftRs {
     fn init(_: &State) -> Result<Self, DriverError> {
-        RaftRs::fresh()
+        RaftRs::start(Instance::Wide)
+    }
+
+    /// A new RawNode on n's MemStorage (as a process restart reads it back); the application
+    /// restarts too, so what it was handed starts over (`Config::applied` is 0, and raft-rs
+    /// hands the committed entries again).
+    fn restart(&mut self, n: Node) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::Restart { n: n.clone() });
+        let store = self.nodes[&n].store().clone();
+        let rn = Self::node_on(self.instance, &n, store)?;
+        self.nodes.insert(n.clone(), rn);
+        self.applied.remove(&n);
+        self.pump(&n)?;
+        Ok(Applied::Took)
     }
 
     fn campaign(&mut self, n: Node) -> Result<Applied, DriverError> {
-        self.history.push(generated::Action::Campaign { n: n.clone() });
+        self.history
+            .push(generated::Action::Campaign { n: n.clone() });
         self.input(&n, |rn| rn.campaign())
     }
 
@@ -287,12 +654,16 @@ impl generated::Driver for RaftRs {
     }
 
     fn propose(&mut self, n: Node) -> Result<Applied, DriverError> {
-        self.history.push(generated::Action::Propose { n: n.clone() });
+        self.history
+            .push(generated::Action::Propose { n: n.clone() });
         self.input(&n, |rn| rn.propose(vec![], b"x".to_vec()))
     }
 
     fn transfer(&mut self, n: Node, to: Node) -> Result<Applied, DriverError> {
-        self.history.push(generated::Action::Transfer { n: n.clone(), to: to.clone() });
+        self.history.push(generated::Action::Transfer {
+            n: n.clone(),
+            to: to.clone(),
+        });
         self.input(&n, |rn| {
             rn.transfer_leader(id(&to));
             Ok(())
@@ -300,12 +671,19 @@ impl generated::Driver for RaftRs {
     }
 
     fn deliver(&mut self, m: Msg) -> Result<Applied, DriverError> {
-        self.history.push(generated::Action::Deliver { m: m.clone() });
+        self.history
+            .push(generated::Action::Deliver { m: m.clone() });
         let Some(raw) = self.net.remove(&m) else {
             return Ok(Applied::Refused("the network holds no such message".into()));
         };
         let to = m.to.clone();
-        self.input(&to, |rn| rn.step(raw))
+        // A forwarded proposal the receiver can't take (no leader, a candidate, a transfer
+        // in progress, the uncommitted limit) is dropped: the network delivered it, and the
+        // model's step drops it too, so the delivery took.
+        self.input(&to, |rn| match rn.step(raw) {
+            Err(Error::ProposalDropped) => Ok(()),
+            r => r,
+        })
     }
 
     fn drop(&mut self, m: Msg) -> Result<Applied, DriverError> {
@@ -321,6 +699,9 @@ impl generated::Driver for RaftRs {
             .iter()
             .map(|n| Ok((n.clone(), self.observe_node(n)?)))
             .collect::<Result<Map<_, _>, DriverError>>()?;
-        Ok(Observation { node: Some(node), net: Some(self.net.keys().cloned().collect()) })
+        Ok(Observation {
+            node: Some(node),
+            net: Some(self.net.keys().cloned().collect()),
+        })
     }
 }

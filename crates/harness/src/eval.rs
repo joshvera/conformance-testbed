@@ -90,9 +90,11 @@ pub struct Plan {
 }
 
 impl Plan {
-    /// The plan at `root/eval-plan.json`.
+    /// The plan at `$EVAL_PLAN`, else at `root/eval-plan.json`. `EVAL_PLAN` lets several eval
+    /// processes share one build, each with its own plan (`eval/raftrs/coverage.py`).
     pub fn read(root: &Path) -> Plan {
-        let path = root.join("eval-plan.json");
+        let path = std::env::var_os("EVAL_PLAN")
+            .map_or_else(|| root.join("eval-plan.json"), PathBuf::from);
         let text = std::fs::read_to_string(&path)
             .unwrap_or_else(|e| panic!("read {}: {e}; run `cargo xtask eval`", path.display()));
         serde_json::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()))

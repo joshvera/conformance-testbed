@@ -1,0 +1,36 @@
+{
+ "id": "kvs-005",
+ "name": "crates/consensus/src/kvs.rs:79:26: replace match guard *old == v with false in Store<K, V, T>::update",
+ "applied_differs": 4353,
+ "class": "observed",
+ "events": 111517,
+ "first": {
+  "applied": [
+   "refused",
+   "took"
+  ],
+  "internals": [],
+  "observed": [],
+  "probe": 17,
+  "step": 11,
+  "walk": 0
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 1900,
+ "missing": 0,
+ "observed_differs": 1900,
+ "observed_groups": {
+  "written.t1": 658,
+  "written.t1.len": 658,
+  "written.t2": 617,
+  "written.t2.len": 617,
+  "written.t3": 625,
+  "written.t3.len": 625
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 5.0
+}

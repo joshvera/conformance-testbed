@@ -1,0 +1,37 @@
+{
+ "id": "kvs-019",
+ "name": "crates/consensus/src/kvs.rs:127:9: replace Store<K, V, T>::get -> Option<&V> with None",
+ "applied_differs": 0,
+ "class": "observed",
+ "events": 101026,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [],
+  "observed": [
+   "store.k2",
+   "store.k2.Some"
+  ],
+  "probe": 36,
+  "step": 11,
+  "walk": 0
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 0,
+ "missing": 10491,
+ "observed_differs": 64260,
+ "observed_groups": {
+  "store.k1": 43584,
+  "store.k1.Some": 43584,
+  "store.k2": 41439,
+  "store.k2.Some": 41439
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 4.7
+}

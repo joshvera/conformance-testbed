@@ -1,0 +1,54 @@
+{
+ "id": "kvs-002",
+ "name": "crates/consensus/src/kvs.rs:65:9: replace Store<K, V, T>::insert -> Result<(), TxError> with Ok(())",
+ "applied_differs": 1806,
+ "class": "observed",
+ "events": 9220,
+ "first": {
+  "applied": [
+   "refused",
+   "took"
+  ],
+  "internals": [],
+  "observed": [],
+  "probe": 3,
+  "step": 0,
+  "walk": 0
+ },
+ "hidden_groups": {
+  "store": 928
+ },
+ "hidden_only": 928,
+ "internals_differs": 6464,
+ "missing": 102297,
+ "observed_differs": 5512,
+ "observed_groups": {
+  "missed.t1": 309,
+  "missed.t1.len": 309,
+  "missed.t2": 334,
+  "missed.t2.len": 334,
+  "missed.t3": 375,
+  "missed.t3.len": 375,
+  "snapshot_store.t1.k1": 1375,
+  "snapshot_store.t1.k2": 1239,
+  "snapshot_store.t2.k1": 1332,
+  "snapshot_store.t2.k2": 1251,
+  "snapshot_store.t3.k1": 1294,
+  "snapshot_store.t3.k2": 1219,
+  "store.k1": 2396,
+  "store.k1.Some": 2396,
+  "store.k2": 2174,
+  "store.k2.Some": 2174,
+  "written.t1": 1656,
+  "written.t1.len": 1656,
+  "written.t2": 1641,
+  "written.t2.len": 1641,
+  "written.t3": 1357,
+  "written.t3.len": 1357
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 3.3
+}

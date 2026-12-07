@@ -1,0 +1,61 @@
+//! What the eval and coverage tests share: raft-rs as a [`Target`].
+
+use std::path::{Path, PathBuf};
+
+use harness::{Input, Target};
+use raftrs_driver::RaftRs;
+use raftrs_driver::generated::{Action, Applied, Driver, dispatch};
+use serde_json::Value;
+
+#[derive(Clone)]
+pub struct Impl(pub RaftRs);
+
+impl Target for Impl {
+    fn apply(&mut self, input: &Input) -> Result<harness::Applied, harness::DriverError> {
+        let action = Action::from_step(&input.action, &input.args).map_err(harness::DriverError)?;
+        Ok(
+            match dispatch(&mut self.0, &action).map_err(|e| harness::DriverError(e.0))? {
+                Applied::Took => harness::Applied::Took,
+                Applied::Refused(why) => harness::Applied::Refused(why),
+                Applied::Unsupported(why) => harness::Applied::Unsupported(why),
+            },
+        )
+    }
+
+    fn observe(&self) -> Result<Value, harness::DriverError> {
+        let observed = self.0.observe().map_err(|e| harness::DriverError(e.0))?;
+        serde_json::to_value(observed).map_err(|e| harness::DriverError(e.to_string()))
+    }
+
+    /// The driver's views (`harness::views`) with `RAFTRS_VIEWS=1`; off by default, so the
+    /// pre-registered eval (eval/raftrs/RULE.md) runs as frozen.
+    fn views(&self) -> Result<Vec<harness::views::View>, harness::DriverError> {
+        if std::env::var("RAFTRS_VIEWS").as_deref() != Ok("1") {
+            return Ok(vec![]);
+        }
+        Ok(self
+            .0
+            .views()
+            .map_err(|e| harness::DriverError(e.0))?
+            .into_iter()
+            .map(|(name, fields)| harness::views::View { name, fields })
+            .collect())
+    }
+}
+
+/// The inputs a test chooses (`Action::all()`); deliver and drop are the network's, enabled
+/// exactly when it holds the message, in the model and in the driver. `wide` has no restart.
+pub fn probes(model: &str) -> Vec<Input> {
+    Action::all()
+        .iter()
+        .filter(|a| model != "wide" || !matches!(a, Action::Restart { .. }))
+        .map(|a| Input {
+            action: a.name().to_string(),
+            args: a.args(),
+        })
+        .collect()
+}
+
+pub fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
+}

@@ -15,6 +15,14 @@ const TXS: [TxId; 3] = [TxId::T1, TxId::T2, TxId::T3];
 #[derive(Clone, Default)]
 pub struct Kvs(Store<Key, Val, TxId>);
 
+impl Kvs {
+    /// Everything the store holds, for the infection audit (`harness::audit`): not mapped to
+    /// the model.
+    pub fn internals(&self) -> serde_json::Value {
+        serde_json::json!({ "store": format!("{:?}", self.0) })
+    }
+}
+
 fn opt(v: Option<&Val>) -> SpockOption<Val> {
     v.cloned().into()
 }

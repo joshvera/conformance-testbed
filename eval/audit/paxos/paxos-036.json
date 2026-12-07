@@ -1,0 +1,38 @@
+{
+ "id": "paxos-036",
+ "name": "crates/consensus/src/paxos.rs:156:44: replace && with || in Proposer<A>::propose",
+ "applied_differs": 13,
+ "class": "observed",
+ "events": 30773,
+ "first": {
+  "applied": [
+   "refused",
+   "took"
+  ],
+  "internals": [
+   "network",
+   "proposer"
+  ],
+  "observed": [
+   "phase2a",
+   "phase2a.len"
+  ],
+  "probe": 11,
+  "step": 10,
+  "walk": 3
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 13,
+ "missing": 0,
+ "observed_differs": 13,
+ "observed_groups": {
+  "phase2a": 13,
+  "phase2a.len": 13
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 3.5
+}

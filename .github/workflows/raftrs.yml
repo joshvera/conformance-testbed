@@ -164,6 +164,8 @@ jobs:
           ulimit -v 12000000
           # dispatch.json "walk_args": extra `spock walk` flags; "mutants": run only these.
           export SPOCK_WALK_ARGS="$(jq -r '.walk_args // ""' eval/raftrs/dispatch.json)"
+          # "env": further variables for the eval test (RAFTRS_MODELS, RAFTRS_VIEWS).
+          eval "$(jq -r '(.env // {}) | to_entries[] | "export \(.key)=\(.value | @sh)"' eval/raftrs/dispatch.json)"
           only=$(jq -r '(.mutants // []) | map("--mutant " + .) | join(" ")' eval/raftrs/dispatch.json)
           if [ "${{ matrix.shard }}" = seeded ]; then
             cargo xtask eval run raft-rs --set seeded

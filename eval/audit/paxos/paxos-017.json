@@ -1,0 +1,52 @@
+{
+ "id": "paxos-017",
+ "name": "crates/consensus/src/paxos.rs:106:57: replace > with == in majorities",
+ "applied_differs": 1065,
+ "class": "observed",
+ "events": 17261,
+ "first": {
+  "applied": [
+   "start",
+   "start"
+  ],
+  "internals": [
+   "proposer"
+  ],
+  "observed": [],
+  "probe": null,
+  "step": 0,
+  "walk": 0
+ },
+ "hidden_groups": {
+  "proposer": 11739
+ },
+ "hidden_only": 11739,
+ "internals_differs": 17261,
+ "missing": 13512,
+ "observed_differs": 5522,
+ "observed_groups": {
+  "max_bal.a1": 194,
+  "max_bal.a2": 136,
+  "max_bal.a3": 123,
+  "max_val.a1": 2281,
+  "max_val.a1.Some": 2281,
+  "max_val.a2": 2627,
+  "max_val.a2.Some": 2627,
+  "max_val.a3": 2492,
+  "max_val.a3.Some": 2492,
+  "max_vbal.a1": 2281,
+  "max_vbal.a2": 2627,
+  "max_vbal.a3": 2492,
+  "phase1b": 2544,
+  "phase1b.len": 25,
+  "phase2a": 5522,
+  "phase2a.len": 5522,
+  "phase2b": 3665,
+  "phase2b.len": 3665
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 2.9
+}
