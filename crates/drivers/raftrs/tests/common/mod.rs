@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use harness::{Input, Target};
 use raftrs_driver::RaftRs;
-use raftrs_driver::generated::{Action, Applied, Driver, dispatch};
+use raftrs_driver::generated::{Action, Applied, CC, Change, Driver, Node, dispatch};
 use serde_json::Value;
 
 #[derive(Clone)]
@@ -59,6 +59,19 @@ pub fn probes(model: &str) -> Vec<Input> {
                         | Action::ReportSnapshot { .. }
                         | Action::ReportUnreachable { .. }
                 )
+        })
+        // Five conf changes per node stand for the 28 (a simple add and remove, entering a
+        // joint config with and without auto-leave, leaving): probing each input in each state
+        // costs a replay, and the CC's kind and size are what the checks read.
+        .filter(|a| match a {
+            Action::ProposeCc { c, .. } => matches!(
+                c,
+                CC::Simple(ch) if matches!(**ch, Change::AddVoter(Node::N3) | Change::Remove(Node::N3))
+            ) || matches!(
+                c,
+                CC::Joint { ch, auto } if matches!((&**ch, auto), (Change::AddLearner(Node::N3), true) | (Change::Remove(Node::N1), false))
+            ) || matches!(c, CC::Leave),
+            _ => true,
         })
         // Applying on demand is in wide_async's next only.
         .filter(|a| model == "wide_async" || !matches!(a, Action::ApplyEntries { .. }))
