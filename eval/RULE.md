@@ -453,9 +453,8 @@ were known.
       later) lists every spec measured for deep targets (reach, generation or kills), each
       revision with its reach, and every implementation attempt, with date and commit. From
       ba0dac1 on, a new spec or committed revision is listed before it is measured;
-      uncommitted revisions are described. The list is closed to new specs now except two
-      pending ones: admit deep (already listed) and one second rare-guards spec the targets
-      thread is building, not derived from hints (Target), listed under its own name. At this item's writing it lists lsm, locks (small, deep), admit, ebr, buddy,
+      uncommitted revisions are described. The list is closed at 606e4aa (targets branch): admit deep and the second rare-guards
+      spec, placement, are its last entries. At this item's writing it lists lsm, locks (small, deep), admit, ebr, buddy,
       hints, sweep, defrag and ckpt. Revisions of one spec are one spec, and only the
       revision committed when its implementing agent starts is admissible; the log records
       that commit, the spec's and API's blob hashes, the model, and the agent's start and end
@@ -469,8 +468,9 @@ were known.
       item. If a spec has several models, its cover and walk models are named in the log
       before its agent starts and form one model pair, as in item 2; the gate and rare goals
       are judged on that pair only. Specs sharing an action's text with hints are one
-      design: a spec shares text when any action body is byte-identical, after whitespace
-      normalisation, to an action body of hints or of a spec already sharing text with it
+      design: a spec shares text when any action body (the text between an `action`'s braces,
+      comments removed, every whitespace run collapsed to one space, ends stripped; `init`
+      included) is byte-identical to an action body of hints or of a spec already sharing text with it
       (transitive) (checked by `check18.py`). Hints
       counts for nothing (Admission); of the rest only the first in `candidates.md` (sweep)
       counts toward any 2-target test; any later one is treated like hints (with-hints set
@@ -516,14 +516,18 @@ were known.
       specs/admit/API.md; placement, placement, specs/placement/API.md. Agents did not get
       the heading; `check18.py` checks this,
       and the log's times (bounded by commit times, plus the tool's reported durations)
-      count as reconstructed. Otherwise it is not admitted. Their agent model is the log's
-      statement that they ran on the session's default model, claude-opus-5-5, corroborated
+      count as reconstructed. Otherwise it is not admitted. For all six agents, the model check rests on the
+      log alone; for these four, the agent model is the log's statement that they ran on the session's default model, claude-opus-5-5, corroborated
       only by the commit trailers. Their cover and walk models are the "small" in
       ba0dac1's spec rows.
     - **Clean measure.** On the clean implementation, at the freeze's parent commit, with
-      `run3c.sh --addendum clean` (the admission test): every arm and S60 on seeds 0 to 49 and the three families'
+      `run3c.sh --addendum clean` (the admission test, run once per target): every arm and S60 on seeds 0 to 49 and the three families'
       witnesses, all passing (no false alarm); output committed in the freeze and checked by
-      `check18.py`. After the freeze, only the Runs clause's own clean steps (measures and the
+      `check18.py`. A false alarm in the admission test is a clean-measure trace: it uses a repair or
+      driver fix within the caps, then the admission test runs once more; a second false
+      alarm there means failed. The targets thread's D60 measure uses seeds 0 to 99 of
+      D60 and is not rerun except after a repair or driver fix; no other clean runs are
+      made before the freeze. After the freeze, only the Runs clause's own clean steps (measures and the
       replay-time replays) can find a clean false alarm, and no other clean run is made; a
       false alarm found there drops that target from every statistic, decided before stage
       1, and the report lists it.
@@ -542,7 +546,7 @@ were known.
       computations use the same stream seed. An assessable family passes only if both pass,
       and otherwise fails.
     - **Freeze.** The addendum freeze is one commit holding `candidates.md`, the admitted
-      targets (admission order = their order in `candidates.md`) with their reach tables,
+      targets (admission order = their order in `candidates.md`'s implementation-attempts table) with their reach tables,
       weights (`eval/weights/T*`),
       implementations, drivers and mutant sets (item 3: cargo-mutants, `del-freeze`,
       `spec-freeze`, made at the freeze's parent commit; a pool of more than 30 ids sampled as item 2 does,
@@ -568,8 +572,10 @@ were known.
       `check18.py` must reject, run as part of its check, and a positive fixture: synthetic
       runs with a hand-computed `report18.json` that `report3c.py --addendum` must reproduce,
       covering Sufficiency, both target sets, the noise floor's run set and the stream
-      seed. No code changes after the freeze; a code defect found later, or a `check18.py`
-      failure at a later stage, voids the addendum, and the 3c verdicts stand. A void
+      seed. No code changes after the freeze. The addendum is void, and the 3c verdicts stand,
+      only on a mechanical trigger: a `check18.py` failure, the positive fixture, or the
+      switch-off byte reproduction failing at any stage. Any other defect found after
+      stage 1 starts is reported beside the verdicts, which stand. A void
       freeze may be replaced only before any freeze run and by Dec 21; otherwise the 3c
       verdicts stand.
     - **Code.** spock 19890ce and the 3c freeze's harnesses. Allowed changes: target entries
@@ -620,7 +626,7 @@ were known.
       verdict (One freeze). This is a second look at B for three
       families after 3c's first, and the report says so beside item 15's multiplicity note.
     - **Disclosure.** Written after 3c's results, by the author of 3c's code. Fable reviewed
-      this item in rounds graded 2, 3, 3, 3, 3, 3, 3, 4, 4 and 4 before this revision. Its Implementation
+      this item in rounds graded 2, 3, 3, 3, 3, 3, 3, 4, 4, 4 and 4 before this revision. Its Implementation
       clause (14:51 UTC) was written a minute before the implementations were committed
       (06f3410, 14:52), and ba0dac1 (prompt, specs, APIs) 2.5 minutes before them; their
       agents' times are reconstructed (Implementation). Specs are designed and tuned against
