@@ -23,18 +23,24 @@ commit. Reach is `eval/reach.py` (100 walks per scheme); "rare" is the best arm'
 
 ## Implementation attempts
 
-| module | spec | date | agent started from | spec blob there | implementation commit | driver commit | written from | kills run | admitted at |
-|---|---|---|---|---|---|---|---|---|---|
-| `hints` (main) | hints | 2026-12-07 | 0384a52 | e345ff8d | f7fad72 | f7fad72 | spec, API, BRIEF.md | yes (3 contested) | never (not admissible) |
-| `hints_control` | hints | 2026-12-07 | 0384a52 | e345ff8d | f7fad72 | f7fad72 | spec, API | yes (3 contested) | never (not admissible) |
-| `hints_v3` | hints | 2026-12-07 | ba0dac1 | e345ff8d | 06f3410 | 8112b9c (after the implementation) | spec, `API_v3.md`, `specs/PROMPT.md` | no; first attempt, clean measure passes | pending |
-| `sweep` | sweep | 2026-12-07 | ba0dac1 | 44543fba | 06f3410 | 8112b9c (after) | spec, API, `specs/PROMPT.md` | no; first attempt, clean measure passes | pending |
-| `defrag` | defrag | 2026-12-07 | ba0dac1 | a6bbe099 | 06f3410 | 8112b9c (after) | spec, API, `specs/PROMPT.md` | no; first attempt, clean measure passes | pending |
-| `ckpt` | ckpt | 2026-12-07 | ba0dac1 | 4885225d | 06f3410 | 8112b9c (after) | spec, API, `specs/PROMPT.md` | no; first attempt, clean measure passes | pending |
-| `placement` (model `small`) | placement | 2026-12-07 | see below | (rev 2) | pending | before the agent | spec, API, `specs/PROMPT.md` at ba0dac1 | no | pending |
-| `admit` (model `deep`) | admit | 2026-12-07 | see below | 408f94fb | pending | before the agent (below) | spec, API, `specs/PROMPT.md` at ba0dac1 | no | pending |
+| module | spec | cover / walk model | agent started after | spec blob | API blob | agent model | agent time (UTC) | implementation commit | driver commit | kills run | admitted at |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `hints` (main) | hints | small / small | 0384a52 | e345ff8d | API.md + BRIEF.md | this session's model | Dec 7, about 14:03 | f7fad72 | f7fad72 | yes (3 contested) | never (not admissible) |
+| `hints_control` | hints | small / small | 0384a52 | e345ff8d | API.md | this session's model | Dec 7, about 14:03 | f7fad72 | f7fad72 | yes (3 contested) | never (not admissible) |
+| `hints_v3` | hints | small / small | ba0dac1 | e345ff8d | 638eb4a3 (`API_v3.md`) | claude-opus-5-5 | 14:49:49 to 14:52:14 (ran 69 s) | 06f3410 | 8112b9c (after) | no | pending |
+| `sweep` | sweep | small / small | ba0dac1 | 44543fba | f8a16c31 | claude-opus-5-5 | 14:49:49 to 14:52:14 (ran 123 s) | 06f3410 | 8112b9c (after) | no | pending |
+| `defrag` | defrag | small / small | ba0dac1 | a6bbe099 | f8003985 | claude-opus-5-5 | 14:49:49 to 14:52:14 (ran 41 s) | 06f3410 | 8112b9c (after) | no | pending |
+| `ckpt` | ckpt | small / small | ba0dac1 | 4885225d | 5eb46b9b | claude-opus-5-5 | 14:49:49 to 14:52:14 (ran 40 s) | 06f3410 | 8112b9c (after) | no | pending |
+| `admit` | admit | deep / deep | 38beb96 | 408f94fb | dec2fddb | claude-opus-5-5 | 15:06:52 to 15:07:57 (ran 54 s) | 716edf5 | 38beb96 (before) | no | pending |
+| `placement` | placement rev 2 | small / small | 9fe4b7b | e3e64d14 | 834800ff | claude-opus-5-5 | 15:11:05 to 15:12:09 (ran 52 s) | this commit's parent | 55bc1ed, fixed 9fe4b7b (`r#gen`), both before | no | pending |
 
-Every attempt was the agent's first. Agents saw only the spec, the API file and the prompt
+Each agent's exact prompt and these facts are in `eval/targets/agents/<module>/`. The
+prompt is `specs/PROMPT.md` at ba0dac1 (blob b56865f8) with paths substituted and a working
+directory line. Every agent started after the commit named and read the spec and API from
+disk, where they matched that commit's blobs. Times are bounded by commit times; run
+lengths are the agent tool's reported durations.
+
+Every attempt was the agent's first. The admit agent made no repairs. The placement agent's first compile failed on the reserved word `gen` in a private field, which it renamed; no repair was used. Agents saw only the spec, the API file and the prompt
 (the hints_v3 agent edited one of its own unit tests once after its first test run). The
 sweep agent noted that `sweep.spock`'s header comment still describes `truncate_hints`
 from hints; it followed the action's code. The comment is left as committed.
@@ -44,6 +50,8 @@ from hints; it followed the action's code. The comment is left as committed.
 | target | one walk | extra walks per seed (actions, guards, writes) | clean walks and witnesses |
 |---|---|---|---|
 | hints_v3 | 0.3 s | 1, 1, 7 | all pass |
+| admit (deep) | under 0.05 s | 3, 4, 10 | all pass |
+| placement | 0.2 s | 1, 2, 6 | all pass |
 | sweep | 0.3 s | 1, 1, 15 | all pass |
 | defrag | 0.2 s | 1, 1, 9 | all pass |
 | ckpt | 0.2 s | 3, 5, 11 | all pass |
