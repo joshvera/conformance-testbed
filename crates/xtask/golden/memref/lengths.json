@@ -1,0 +1,38 @@
+{
+  "logic": {
+    "best": 2,
+    "default": {
+      "length": 2,
+      "signature": {
+        "action": "State::write",
+        "fields": [
+          "value"
+        ],
+        "kind": "diverged",
+        "whys": [
+          "differs"
+        ]
+      },
+      "variant": "delete"
+    },
+    "seed": 1
+  },
+  "race": {
+    "best": 5,
+    "default": {
+      "length": 5,
+      "signature": {
+        "action": "State::incr_end",
+        "fields": [
+          "value"
+        ],
+        "kind": "diverged",
+        "whys": [
+          "differs"
+        ]
+      },
+      "variant": "delete"
+    },
+    "seed": 1
+  }
+}

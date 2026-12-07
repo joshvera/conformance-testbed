@@ -1,0 +1,92 @@
+{
+  "ack-whole-batch": {
+    "best": 2,
+    "default": {
+      "length": 2,
+      "signature": {
+        "action": "State::poll_ok",
+        "fields": [
+          "cursor"
+        ],
+        "kind": "diverged",
+        "whys": [
+          "differs"
+        ]
+      },
+      "variant": "delete"
+    },
+    "seed": 1
+  },
+  "lookup-skips-last-slot": {
+    "best": 6,
+    "default": {
+      "length": 6,
+      "signature": {
+        "action": "State::poll_ok",
+        "fields": [
+          "applied"
+        ],
+        "kind": "diverged",
+        "whys": [
+          "differs"
+        ]
+      },
+      "variant": "delete"
+    },
+    "seed": 1
+  },
+  "remember-duplicates": {
+    "best": 6,
+    "default": {
+      "length": 9,
+      "signature": {
+        "action": "State::poll_ok",
+        "fields": [
+          "applied"
+        ],
+        "kind": "diverged",
+        "whys": [
+          "differs"
+        ]
+      },
+      "variant": "delete"
+    },
+    "seed": 2
+  },
+  "ring-wraps-to-one": {
+    "best": 7,
+    "default": {
+      "length": 7,
+      "signature": {
+        "action": "State::poll_ok",
+        "fields": [
+          "applied"
+        ],
+        "kind": "diverged",
+        "whys": [
+          "differs"
+        ]
+      },
+      "variant": "delete"
+    },
+    "seed": 55
+  },
+  "window-too-small": {
+    "best": 5,
+    "default": {
+      "length": 5,
+      "signature": {
+        "action": "State::poll_ok",
+        "fields": [
+          "applied"
+        ],
+        "kind": "diverged",
+        "whys": [
+          "differs"
+        ]
+      },
+      "variant": "delete"
+    },
+    "seed": 17
+  }
+}

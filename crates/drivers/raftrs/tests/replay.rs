@@ -63,7 +63,7 @@ fn walks_conform_strictly_under_probes() {
     let mut seen = HashSet::new();
     let mut failed = vec![];
     for seed in 0..n {
-        let inputs = harness::shrink::walk(&spec(), WALK_MODEL, seed, 60).expect("spock walk");
+        let inputs = harness::shrink::walk(&spec(), WALK_MODEL, seed, 60).expect("spock walk").0;
         let w = Witness { action: format!("walk {seed}"), inputs, probe: None };
         let target = Impl(RaftRs::init(&init).expect("start raft-rs"));
         let verdict = harness::replay(&spec(), WALK_MODEL, target, &w, &probes(), true, &mut seen)
@@ -99,7 +99,7 @@ fn dump_walk() {
     let seed: u64 = std::env::var("RAFTRS_SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
     let path = std::env::var("RAFTRS_DUMP").unwrap_or_else(|_| "/tmp/raftrs-walk.jsonl".into());
     let init = init();
-    let mut inputs = harness::shrink::walk(&spec(), WALK_MODEL, seed, 60).expect("spock walk");
+    let mut inputs = harness::shrink::walk(&spec(), WALK_MODEL, seed, 60).expect("spock walk").0;
     // RAFTRS_STOP=k keeps the first k inputs; RAFTRS_THEN='{"action":..,"args":[..]}' adds one
     // (a probe to look at).
     if let Some(k) = std::env::var("RAFTRS_STOP").ok().and_then(|s| s.parse::<usize>().ok()) {
