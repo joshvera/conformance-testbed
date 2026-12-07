@@ -1,0 +1,39 @@
+{
+ "id": "kvs-030",
+ "name": "crates/consensus/src/kvs.rs:150:41: replace > with == in Store<K, V, T>::missed",
+ "applied_differs": 0,
+ "class": "observed",
+ "events": 123997,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [],
+  "observed": [
+   "missed.t3",
+   "missed.t3.len"
+  ],
+  "probe": 36,
+  "step": 11,
+  "walk": 0
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 0,
+ "missing": 1482,
+ "observed_differs": 84047,
+ "observed_groups": {
+  "missed.t1": 48724,
+  "missed.t1.len": 45703,
+  "missed.t2": 46484,
+  "missed.t2.len": 44639,
+  "missed.t3": 46613,
+  "missed.t3.len": 43778
+ },
+ "unmatched": 13962,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 5.2
+}

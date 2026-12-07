@@ -1,0 +1,59 @@
+{
+ "id": "paxos-000",
+ "name": "crates/consensus/src/paxos.rs:12:26: delete -",
+ "applied_differs": 1180,
+ "class": "observed",
+ "events": 6725,
+ "first": {
+  "applied": [
+   "start",
+   "start"
+  ],
+  "internals": [
+   "acceptor/0",
+   "acceptor/1",
+   "acceptor/2"
+  ],
+  "observed": [
+   "max_bal.a1",
+   "max_bal.a2",
+   "max_bal.a3",
+   "max_vbal.a1",
+   "max_vbal.a2",
+   "max_vbal.a3"
+  ],
+  "probe": null,
+  "step": 0,
+  "walk": 0
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 6725,
+ "missing": 24048,
+ "observed_differs": 6725,
+ "observed_groups": {
+  "max_bal.a1": 3304,
+  "max_bal.a2": 3252,
+  "max_bal.a3": 3097,
+  "max_val.a1": 1036,
+  "max_val.a1.Some": 1036,
+  "max_val.a2": 1050,
+  "max_val.a2.Some": 1050,
+  "max_val.a3": 985,
+  "max_val.a3.Some": 985,
+  "max_vbal.a1": 6249,
+  "max_vbal.a2": 6194,
+  "max_vbal.a3": 6284,
+  "phase1b": 5201,
+  "phase1b.len": 3793,
+  "phase2a": 2140,
+  "phase2a.len": 2140,
+  "phase2b": 1492,
+  "phase2b.len": 1492
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 2.6
+}

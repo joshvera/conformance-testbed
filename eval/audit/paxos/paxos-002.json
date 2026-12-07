@@ -1,0 +1,37 @@
+{
+ "id": "paxos-002",
+ "name": "crates/consensus/src/paxos.rs:63:9: replace Acceptor<A, V>::max_vbal -> Ballot with Default::default()",
+ "applied_differs": 0,
+ "class": "observed",
+ "events": 30773,
+ "first": {
+  "applied": [
+   "start",
+   "start"
+  ],
+  "internals": [],
+  "observed": [
+   "max_vbal.a1",
+   "max_vbal.a2",
+   "max_vbal.a3"
+  ],
+  "probe": null,
+  "step": 0,
+  "walk": 0
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 0,
+ "missing": 0,
+ "observed_differs": 30065,
+ "observed_groups": {
+  "max_vbal.a1": 28733,
+  "max_vbal.a2": 28387,
+  "max_vbal.a3": 28819
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 3.6
+}

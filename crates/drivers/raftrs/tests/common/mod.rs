@@ -27,6 +27,21 @@ impl Target for Impl {
         let observed = self.0.observe().map_err(|e| harness::DriverError(e.0))?;
         serde_json::to_value(observed).map_err(|e| harness::DriverError(e.to_string()))
     }
+
+    /// The driver's views (`harness::views`) with `RAFTRS_VIEWS=1`; off by default, so the
+    /// pre-registered eval (eval/raftrs/RULE.md) runs as frozen.
+    fn views(&self) -> Result<Vec<harness::views::View>, harness::DriverError> {
+        if std::env::var("RAFTRS_VIEWS").as_deref() != Ok("1") {
+            return Ok(vec![]);
+        }
+        Ok(self
+            .0
+            .views()
+            .map_err(|e| harness::DriverError(e.0))?
+            .into_iter()
+            .map(|(name, fields)| harness::views::View { name, fields })
+            .collect())
+    }
 }
 
 pub fn root() -> PathBuf {
