@@ -25,7 +25,7 @@ impl generated::Driver for Buffer {
     }
 
     fn new(&mut self, n: i64) -> Result<Applied, DriverError> {
-        let n = usize::try_from(n).map_err(|_| DriverError(format!("n = {n}")))?;
+        let n = usize::try_from(n).map_err(|_| DriverError::Broken(format!("n = {n}")))?;
         self.ring = Some(Ring::new(n));
         self.out = -1;
         Ok(Applied::Took)

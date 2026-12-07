@@ -211,7 +211,7 @@ pub fn run_walks(
     let k = lanes.len();
     let mut rig = Rig::new(bug);
     let counts = Mutex::new(vec![0u64; k]);
-    let init = rig.observe().map_err(|e| e.0)?;
+    let init = rig.observe().map_err(|e| e.to_string())?;
     let logs: Vec<Vec<String>> = std::thread::scope(|scope| {
         let handles: Vec<_> = lanes
             .iter()
@@ -261,7 +261,7 @@ pub fn run_walks(
         .enumerate()
         .map(|(l, c)| (lane_name(l), json!(c)))
         .collect();
-    last.push(json!({"stutter": true, "state": rig.observe().map_err(|e| e.0)?, "clock": clk}).to_string());
+    last.push(json!({"stutter": true, "state": rig.observe().map_err(|e| e.to_string())?, "clock": clk}).to_string());
     let mut all = Action::all();
     Rng::new(seed * 7919 + 13).shuffle(&mut all);
     let mut refused = 0;
@@ -270,13 +270,13 @@ pub fn run_walks(
         let (name, args) = (action.name(), action.args());
         match dispatch(&mut rig, &action).expect("no driver error") {
             Applied::Took => {
-                let obs = rig.observe().map_err(|e| e.0)?;
+                let obs = rig.observe().map_err(|e| e.to_string())?;
                 last.push(json!({"action": name, "args": args, "state": obs}).to_string());
             }
             Applied::Refused(_) => {
                 refused += 1;
                 last.push(json!({"refused": true, "action": name, "args": args}).to_string());
-                let obs = rig.observe().map_err(|e| e.0)?;
+                let obs = rig.observe().map_err(|e| e.to_string())?;
                 last.push(json!({"stutter": true, "state": obs}).to_string());
             }
             Applied::Unsupported(_) => {}
@@ -421,7 +421,7 @@ pub fn run_mixed(
     let counts = Mutex::new(vec![0u64; k]);
     let failed: Mutex<Option<String>> = Mutex::new(None);
     let cap_refusals = std::sync::atomic::AtomicUsize::new(0);
-    let init = rig.observe().map_err(|e| e.0)?;
+    let init = rig.observe().map_err(|e| e.to_string())?;
     let logs: Vec<Vec<String>> = std::thread::scope(|scope| {
         let handles: Vec<_> = lanes
             .iter()
@@ -483,7 +483,7 @@ pub fn run_mixed(
         .enumerate()
         .map(|(l, c)| (lane_name(l), json!(c)))
         .collect();
-    last.push(json!({"stutter": true, "state": rig.observe().map_err(|e| e.0)?, "clock": clk}).to_string());
+    last.push(json!({"stutter": true, "state": rig.observe().map_err(|e| e.to_string())?, "clock": clk}).to_string());
     let mut refused = 0;
     // What each last input did: (case, expect, took, line of its refused line).
     let mut outcomes: Vec<(String, String, bool, usize)> = Vec::new();
@@ -491,7 +491,7 @@ pub fn run_mixed(
         let (name, args) = (action.name(), action.args());
         match dispatch(rig, action).expect("no driver error") {
             Applied::Took => {
-                let obs = rig.observe().map_err(|e| e.0)?;
+                let obs = rig.observe().map_err(|e| e.to_string())?;
                 last.push(json!({"action": name, "args": args, "state": obs}).to_string());
                 Ok((true, 0))
             }
@@ -499,7 +499,7 @@ pub fn run_mixed(
                 refused += 1;
                 last.push(json!({"refused": true, "action": name, "args": args}).to_string());
                 let at = last.len();
-                let obs = rig.observe().map_err(|e| e.0)?;
+                let obs = rig.observe().map_err(|e| e.to_string())?;
                 last.push(json!({"stutter": true, "state": obs}).to_string());
                 Ok((false, at))
             }
