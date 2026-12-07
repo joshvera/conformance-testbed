@@ -1,0 +1,146 @@
+{"family":"actions","gen_seconds":0.243002625,"kind":"family","model":"three","witnesses":6}
+{"family":"guards","gen_seconds":1.3372226249999999,"kind":"family","model":"three","witnesses":14}
+{"family":"writes","gen_seconds":8.567832583,"kind":"family","model":"three","witnesses":52}
+{"family":"conditions","gen_seconds":1.041124167,"kind":"family","model":"three","witnesses":19}
+{"family":"guards","group":"guards","id":"State::client_request#71c16592635f","kind":"witness","length":0,"result":{"outcome":"pass"},"seconds":0.747897084}
+{"family":"guards","group":"guards","id":"State::grant_vote#d04c7c824717","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":1.518075709}
+{"family":"guards","group":"guards","id":"State::replicate#dfba1623a586","kind":"witness","length":0,"result":{"outcome":"pass"},"seconds":0.036401833}
+{"family":"actions","group":"actions","id":"State::campaign#9a31b1e3da67","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":1.57311125}
+{"family":"guards","group":"guards","id":"State::become_leader#47642e7ff189","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":1.5869667079999998}
+{"family":"guards","group":"guards","id":"State::observe_term#875533bc93d9","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":1.6118641660000002}
+{"family":"guards","group":"guards","id":"State::grant_vote#ac34164ec119","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":1.668524125}
+{"family":"actions","group":"actions","id":"State::observe_term#d383fc94b6c0","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":2.3986273750000002}
+{"family":"guards","group":"guards","id":"State::grant_vote#465461f3d396","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":2.7019990419999997}
+{"family":"actions","group":"actions","id":"State::grant_vote#47ae4cad7d08","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":3.370953}
+{"family":"guards","group":"guards","id":"State::campaign#4fbb295ac34e","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":3.866570958}
+{"family":"guards","group":"guards","id":"State::become_leader#bf29938dba0a","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":4.181857958}
+{"family":"actions","group":"actions","id":"State::become_leader#7ee89c67e17b","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":4.264763125}
+{"family":"guards","group":"guards","id":"State::campaign#d6d3e05d0008","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":4.284025875}
+{"family":"guards","group":"guards","id":"State::replicate#8a2c83a44563","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":2.764191833}
+{"family":"writes","group":"writes:its initial value","id":"State::campaign#44d14230b83b","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":2.780355792}
+{"family":"writes","group":"writes:old value kept","id":"State::campaign#bd030f451ad8","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":1.6827963750000001}
+{"family":"actions","group":"actions","id":"State::replicate#11b10825a1ad","kind":"witness","length":5,"result":{"outcome":"pass"},"seconds":5.218543666}
+{"family":"actions","group":"actions","id":"State::client_request#d8e4b751e92a","kind":"witness","length":5,"result":{"outcome":"pass"},"seconds":5.220097}
+{"family":"writes","group":"writes:old value kept","id":"State::campaign#6305a41c06cb","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":1.742076375}
+{"family":"writes","group":"writes:old value kept","id":"State::campaign#35b064add6e8","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":1.685640833}
+{"family":"writes","group":"writes:old value kept","id":"State::campaign#10c8d9da9b76","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":1.718872958}
+{"family":"writes","group":"writes:old value kept once set","id":"State::campaign#33c20edb3703","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":2.802718125}
+{"family":"guards","group":"guards","id":"State::client_request#b4d4fd33a34f","kind":"witness","length":6,"result":{"outcome":"pass"},"seconds":5.438877666}
+{"family":"guards","group":"guards","id":"State::grant_vote#460e7e2e9133","kind":"witness","length":6,"result":{"outcome":"pass"},"seconds":6.216114916}
+{"family":"guards","group":"guards","id":"State::replicate#4cd261c67697","kind":"witness","length":5,"result":{"at":0,"outcome":"fail","signature":"took State::observe_term [\"s1\",{\"from\":\"s2\",\"last_index\":0,\"last_term\":0,\"term\":2}] after step 5, which the model refuses: error: no behavior of three matches line 7 of <stdin>\n --> <stdin>:7:1\n  |\n7 | {\"action\":\"State::observe_term\",\"args\":[\"s1\",...\"None\"],[\"s2\",{\"Some\":\"s2\"}],[\"s3\",\"None\"]]}}\n  | "},"seconds":4.6537095}
+{"family":"writes","group":"writes:old value kept","id":"State::observe_term#10c6339e86de","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.99343925}
+{"family":"writes","group":"writes:left side only","id":"State::campaign#326c284427a0","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":1.635090542}
+{"family":"writes","group":"writes:old value kept once set","id":"State::campaign#9f27c26b07e4","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":2.744655875}
+{"family":"writes","group":"writes:old value kept","id":"State::grant_vote#ab9ac5ed6a36","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.922949459}
+{"family":"writes","group":"writes:its initial value","id":"State::campaign#09c5488c666e","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":2.902105417}
+{"family":"writes","group":"writes:its initial value","id":"State::campaign#279967b75e02","kind":"witness","length":7,"result":{"at":0,"outcome":"fail","signature":"took State::observe_term [\"s1\",{\"from\":\"s2\",\"last_index\":1,\"last_term\":1,\"term\":2}] after step 7, which the model refuses: error: no behavior of three matches line 9 of <stdin>\n --> <stdin>:9:1\n  |\n9 | {\"action\":\"State::observe_term\",\"args\":[\"s1\",...\"None\"],[\"s2\",{\"Some\":\"s2\"}],[\"s3\",\"None\"]]}}\n  | "},"seconds":6.530999917}
+{"family":"writes","group":"writes:always the first branch","id":"State::campaign#ae68bd94b5bb","kind":"witness","length":7,"result":{"at":0,"outcome":"fail","signature":"took State::observe_term [\"s1\",{\"from\":\"s2\",\"last_index\":1,\"last_term\":1,\"term\":2}] after step 7, which the model refuses: error: no behavior of three matches line 9 of <stdin>\n --> <stdin>:9:1\n  |\n9 | {\"action\":\"State::observe_term\",\"args\":[\"s1\",...\"None\"],[\"s2\",{\"Some\":\"s2\"}],[\"s3\",\"None\"]]}}\n  | "},"seconds":6.656973959}
+{"family":"writes","group":"writes:old value kept once set","id":"State::campaign#2c3d5db99404","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":4.53399775}
+{"family":"writes","group":"writes:old value kept once set","id":"State::observe_term#91fee2ffa1cf","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":2.839444834}
+{"family":"writes","group":"writes:its initial value","id":"State::campaign#279968b75e02","kind":"witness","length":7,"result":{"at":0,"outcome":"fail","signature":"took State::observe_term [\"s1\",{\"from\":\"s2\",\"last_index\":1,\"last_term\":1,\"term\":2}] after step 7, which the model refuses: error: no behavior of three matches line 9 of <stdin>\n --> <stdin>:9:1\n  |\n9 | {\"action\":\"State::observe_term\",\"args\":[\"s1\",...\"None\"],[\"s2\",{\"Some\":\"s2\"}],[\"s3\",\"None\"]]}}\n  | "},"seconds":6.654807083}
+{"family":"writes","group":"writes:old value kept","id":"State::grant_vote#b7415ead30ea","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":3.45198675}
+{"family":"writes","group":"writes:old value kept","id":"State::campaign#ee7c002b3812","kind":"witness","length":6,"result":{"at":0,"outcome":"fail","signature":"took State::observe_term [\"s1\",{\"from\":\"s2\",\"last_index\":0,\"last_term\":0,\"term\":2}] after step 6, which the model refuses: error: no behavior of three matches line 8 of <stdin>\n --> <stdin>:8:1\n  |\n8 | {\"action\":\"State::observe_term\",\"args\":[\"s1\",...\"None\"],[\"s2\",{\"Some\":\"s2\"}],[\"s3\",\"None\"]]}}\n  | "},"seconds":5.606223333}
+{"family":"writes","group":"writes:old value kept once set","id":"State::campaign#04bbd8c0e7aa","kind":"witness","length":6,"result":{"at":0,"outcome":"fail","signature":"took State::observe_term [\"s1\",{\"from\":\"s2\",\"last_index\":0,\"last_term\":0,\"term\":2}] after step 6, which the model refuses: error: no behavior of three matches line 8 of <stdin>\n --> <stdin>:8:1\n  |\n8 | {\"action\":\"State::observe_term\",\"args\":[\"s1\",...\"None\"],[\"s2\",{\"Some\":\"s2\"}],[\"s3\",\"None\"]]}}\n  | "},"seconds":5.655711209}
+{"family":"writes","group":"writes:old value kept","id":"State::observe_term#ffd57d03f395","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":3.992963709}
+{"family":"writes","group":"writes:left side only","id":"State::grant_vote#c93dbb16b639","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":3.552348875}
+{"family":"writes","group":"writes:old value kept once set","id":"State::observe_term#895ce1ff8ff9","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":5.6478234579999995}
+{"family":"writes","group":"writes:old value kept once set","id":"State::observe_term#e83c30be3413","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":5.5332405}
+{"family":"writes","group":"writes:old value kept","id":"State::observe_term#5490365ac6bd","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":5.6506469169999995}
+{"family":"writes","group":"writes:old value kept once set","id":"State::grant_vote#fe2175f4dc01","kind":"witness","length":5,"result":{"outcome":"pass"},"seconds":5.394051875}
+{"family":"writes","group":"writes:old value kept once set","id":"State::become_leader#cf432307de72","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":4.253595292}
+{"family":"writes","group":"writes:old value kept","id":"State::become_leader#b948d18e3a71","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":4.416021042}
+{"family":"writes","group":"writes:old value kept","id":"State::become_leader#9dc24c0429c6","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":4.303848541}
+{"family":"writes","group":"writes:its initial value","id":"State::grant_vote#0e68b1082259","kind":"witness","length":5,"result":{"outcome":"pass"},"seconds":5.236631875}
+{"family":"writes","group":"writes:old value kept once set","id":"State::client_request#a718f5e25b0c","kind":"witness","length":6,"result":{"outcome":"pass"},"seconds":4.644667417}
+{"family":"writes","group":"writes:old value kept","id":"State::client_request#47821d71a0f5","kind":"witness","length":5,"result":{"outcome":"pass"},"seconds":5.5299075}
+{"family":"writes","group":"writes:old value kept","id":"State::replicate#ce824f5ac69d","kind":"witness","length":5,"result":{"outcome":"pass"},"seconds":5.345985709}
+{"family":"conditions","group":"conditions","id":"State::grant_vote#d83098edf867","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":2.8740757500000003}
+{"family":"conditions","group":"conditions","id":"State::grant_vote#ecbc10962766","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":3.464533}
+{"family":"conditions","group":"conditions","id":"State::become_leader#f1660a18b35f","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.035985667}
+{"family":"conditions","group":"conditions","id":"State::grant_vote#0c895b41eb66","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":3.39622975}
+{"family":"writes","group":"writes:>=","id":"State::replicate#0564c01bb7bf","kind":"witness","length":5,"result":{"outcome":"pass"},"seconds":5.265307041}
+{"family":"conditions","group":"conditions","id":"State::become_leader#638718d8128a","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":0.933103084}
+{"family":"conditions","group":"conditions","id":"State::become_leader#5614d1d7044a","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":0.890466208}
+{"family":"conditions","group":"conditions","id":"State::become_leader#fc11a1517ebf","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":1.769181208}
+{"family":"conditions","group":"conditions","id":"State::grant_vote#c2c0624b987c","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":3.5021857499999998}
+{"family":"writes","group":"writes:old value kept once set","id":"State::replicate#9bb4f72a7db6","kind":"witness","length":6,"result":{"outcome":"pass"},"seconds":7.360239}
+{"family":"conditions","group":"conditions","id":"State::become_leader#f1660b18b35f","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":2.763416417}
+{"family":"conditions","group":"conditions","id":"State::grant_vote#8f17be3ec977","kind":"witness","length":5,"result":{"outcome":"pass"},"seconds":5.250820042}
+{"family":"conditions","group":"conditions","id":"State::grant_vote#5fc06307af4c","kind":"witness","length":6,"result":{"outcome":"pass"},"seconds":5.328055584}
+{"family":"conditions","group":"conditions","id":"State::become_leader#fc11a0517ebf","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":4.189557875}
+{"family":"conditions","group":"conditions","id":"State::grant_vote#f98649d538f5","kind":"witness","length":6,"result":{"outcome":"pass"},"seconds":6.100408333}
+{"family":"conditions","group":"conditions","id":"State::grant_vote#9c371f0cb833","kind":"witness","length":9,"result":{"at":0,"outcome":"fail","signature":"took State::observe_term [\"s1\",{\"from\":\"s2\",\"last_index\":1,\"last_term\":1,\"term\":2}] after step 7, which the model refuses: error: no behavior of three matches line 9 of <stdin>\n --> <stdin>:9:1\n  |\n9 | {\"action\":\"State::observe_term\",\"args\":[\"s1\",...\"None\"],[\"s2\",{\"Some\":\"s2\"}],[\"s3\",\"None\"]]}}\n  | "},"seconds":6.567104584}
+{"family":"writes","group":"writes:old value kept once set","id":"State::replicate#b81885a29613","kind":"witness","length":7,"result":{"outcome":"pass"},"seconds":9.491012917}
+{"family":"conditions","group":"conditions","id":"State::become_leader#232166c94abd","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":3.263252167}
+{"family":"conditions","group":"conditions","id":"State::become_leader#93605a6245da","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":3.211913125}
+{"family":"conditions","group":"conditions","id":"State::become_leader#b328a76dede7","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":4.054018958}
+{"family":"writes","group":"writes:always the else branch","id":"State::replicate#b6f1159b6513","kind":"witness","length":7,"result":{"outcome":"pass"},"seconds":9.449193334}
+{"family":"writes","group":"writes:<","id":"State::replicate#85622ff5e145","kind":"witness","length":7,"result":{"outcome":"pass"},"seconds":9.194100166}
+{"family":"conditions","group":"conditions","id":"State::grant_vote#c6ac66db0941","kind":"witness","length":12,"result":{"at":0,"outcome":"fail","signature":"took State::observe_term [\"s1\",{\"from\":\"s2\",\"last_index\":1,\"last_term\":1,\"term\":2}] after step 8, which the model refuses: error: no behavior of three matches line 10 of <stdin>\n  --> <stdin>:10:1\n   |\n10 | {\"action\":\"State::observe_term\",\"args\":[\"s1\",...\"None\"],[\"s2\",{\"Some\":\"s2\"}],[\"s3\",\"None\"]]}}"},"seconds":6.710037083}
+{"family":"conditions","group":"conditions","id":"State::become_leader#9360596245da","kind":"witness","length":7,"result":{"outcome":"pass"},"seconds":5.178465667}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":14.834757833,"seed":9,"walk_seed":9000000}
+{"index":0,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::observe_term [\"s2\",{\"from\":\"s3\",\"last_index\":0,\"last_term\":0,\"term\":3}] after step 10, which the model refuses: error: no behavior of three matches line 12 of <stdin>\n  --> <stdin>:12:1\n   |\n12 | {\"action\":\"State::observe_term\",\"args\":[\"s2\",...:\"s2\"}],[\"s2\",\"None\"],[\"s3\",{\"Some\":\"s3\"}]]}"},"seconds":19.042851875,"seed":1,"walk_seed":1000000}
+{"index":0,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"error: no behavior of three matches line 14 of <stdin>\n  --> <stdin>:14:1\n   |\n14 | {\"action\":\"State::observe_term\",\"args\":[\"s2\",...:\"s1\"}],[\"s2\",\"None\"],[\"s3\",{\"Some\":\"s3\"}]]}}\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^...^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nthe spec's State::obser"},"seed":1,"walk_seed":1000000}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":19.991755958,"seed":3,"walk_seed":3000000}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":21.056671083,"seed":5,"walk_seed":5000000}
+{"index":0,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::observe_term [\"s2\",{\"from\":\"s1\",\"last_index\":0,\"last_term\":0,\"term\":3}] after step 12, which the model refuses: error: no behavior of three matches line 14 of <stdin>\n  --> <stdin>:14:1\n   |\n14 | {\"action\":\"State::observe_term\",\"args\":[\"s2\",...:\"s1\"}],[\"s2\",\"None\"],[\"s3\",{\"Some\":\"s3\"}]]}"},"seconds":23.806657291,"seed":6,"walk_seed":6000000}
+{"index":0,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"error: no behavior of three matches line 15 of <stdin>\n  --> <stdin>:15:1\n   |\n15 | {\"action\":\"State::observe_term\",\"args\":[\"s3\",...:\"s1\"}],[\"s2\",{\"Some\":\"s2\"}],[\"s3\",\"None\"]]}}\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^...^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nthe spec's State::obser"},"seed":6,"walk_seed":6000000}
+{"index":1,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::observe_term [\"s1\",{\"from\":\"s3\",\"last_index\":0,\"last_term\":0,\"term\":2}] after step 9, which the model refuses: error: no behavior of three matches line 11 of <stdin>\n  --> <stdin>:11:1\n   |\n11 | {\"action\":\"State::observe_term\",\"args\":[\"s1\",...,[\"s2\",{\"Some\":\"s2\"}],[\"s3\",{\"Some\":\"s3\"}]]}}"},"seconds":9.131634667,"seed":3,"walk_seed":3000001}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":3,"walk_seed":3000000}
+{"index":1,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"error: no behavior of three matches line 13 of <stdin>\n  --> <stdin>:13:1\n   |\n13 | {\"action\":\"State::observe_term\",\"args\":[\"s1\",...,[\"s2\",{\"Some\":\"s2\"}],[\"s3\",{\"Some\":\"s3\"}]]}}\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^...^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nthe spec's State::obser"},"seed":3,"walk_seed":3000001}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":30.754529084,"seed":2,"walk_seed":2000000}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":32.206931292,"seed":4,"walk_seed":4000000}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":32.4481395,"seed":7,"walk_seed":7000000}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":33.980080083,"seed":0,"walk_seed":0}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":36.440771916,"seed":8,"walk_seed":8000000}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":26.154141458,"seed":9,"walk_seed":9000001}
+{"index":1,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::observe_term [\"s1\",{\"from\":\"s3\",\"last_index\":2,\"last_term\":1,\"term\":2}] after step 10, which the model refuses: error: no behavior of three matches line 12 of <stdin>\n  --> <stdin>:12:1\n   |\n12 | {\"action\":\"State::observe_term\",\"args\":[\"s1\",...,[\"s2\",{\"Some\":\"s2\"}],[\"s3\",{\"Some\":\"s3\"}]]}"},"seconds":9.027459084,"seed":4,"walk_seed":4000001}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":4,"walk_seed":4000000}
+{"index":1,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"error: no behavior of three matches line 12 of <stdin>\n  --> <stdin>:12:1\n   |\n12 | {\"action\":\"State::observe_term\",\"args\":[\"s2\",...:\"s1\"}],[\"s2\",\"None\"],[\"s3\",{\"Some\":\"s3\"}]]}}\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^...^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nthe spec's State::obser"},"seed":4,"walk_seed":4000001}
+{"index":1,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::observe_term [\"s2\",{\"from\":\"s1\",\"last_index\":0,\"last_term\":0,\"term\":2}] after step 9, which the model refuses: error: no behavior of three matches line 11 of <stdin>\n  --> <stdin>:11:1\n   |\n11 | {\"action\":\"State::observe_term\",\"args\":[\"s2\",...:\"s1\"}],[\"s2\",\"None\"],[\"s3\",{\"Some\":\"s3\"}]]}}"},"seconds":6.575753584,"seed":8,"walk_seed":8000001}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":8,"walk_seed":8000000}
+{"index":1,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"error: no behavior of three matches line 11 of <stdin>\n  --> <stdin>:11:1\n   |\n11 | {\"action\":\"State::observe_term\",\"args\":[\"s3\",...:\"s1\"}],[\"s2\",{\"Some\":\"s3\"}],[\"s3\",\"None\"]]}}\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^...^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nthe spec's State::obser"},"seed":8,"walk_seed":8000001}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":13.354049125,"seed":0,"walk_seed":1}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":15.923877834,"seed":7,"walk_seed":7000001}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":28.5670575,"seed":5,"walk_seed":5000001}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":19.979349083,"seed":2,"walk_seed":2000001}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":19.832360208,"seed":9,"walk_seed":9000002}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":19.6848175,"seed":0,"walk_seed":2}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":22.779571167,"seed":7,"walk_seed":7000002}
+{"index":3,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::observe_term [\"s1\",{\"from\":\"s2\",\"last_index\":0,\"last_term\":0,\"term\":2}] after step 7, which the model refuses: error: no behavior of three matches line 9 of <stdin>\n --> <stdin>:9:1\n  |\n9 | {\"action\":\"State::observe_term\",\"args\":[\"s1\",...\"None\"],[\"s2\",{\"Some\":\"s2\"}],[\"s3\",\"None\"]]}}\n  | "},"seconds":5.145585292,"seed":0,"walk_seed":3}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":0,"walk_seed":0}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":0,"walk_seed":1}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":0,"walk_seed":2}
+{"index":3,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"error: no behavior of three matches line 10 of <stdin>\n  --> <stdin>:10:1\n   |\n10 | {\"action\":\"State::observe_term\",\"args\":[\"s1\",...\"None\"],[\"s2\",{\"Some\":\"s2\"}],[\"s3\",\"None\"]]}}\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^...^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nthe spec's State::obser"},"seed":0,"walk_seed":3}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":23.30595425,"seed":5,"walk_seed":5000002}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":27.146602042,"seed":2,"walk_seed":2000002}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":19.210804125,"seed":9,"walk_seed":9000003}
+{"index":3,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::observe_term [\"s2\",{\"from\":\"s1\",\"last_index\":0,\"last_term\":0,\"term\":3}] after step 11, which the model refuses: error: no behavior of three matches line 13 of <stdin>\n  --> <stdin>:13:1\n   |\n13 | {\"action\":\"State::observe_term\",\"args\":[\"s2\",...:\"s1\"}],[\"s2\",\"None\"],[\"s3\",{\"Some\":\"s2\"}]]}"},"seconds":8.404975208,"seed":5,"walk_seed":5000003}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000000}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000001}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000002}
+{"index":3,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"error: no behavior of three matches line 15 of <stdin>\n  --> <stdin>:15:1\n   |\n15 | {\"action\":\"State::observe_term\",\"args\":[\"s2\",...:\"s1\"}],[\"s2\",\"None\"],[\"s3\",{\"Some\":\"s3\"}]]}}\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^...^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nthe spec's State::obser"},"seed":5,"walk_seed":5000003}
+{"index":4,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::observe_term [\"s2\",{\"from\":\"s1\",\"last_index\":0,\"last_term\":0,\"term\":2}] after step 9, which the model refuses: error: no behavior of three matches line 11 of <stdin>\n  --> <stdin>:11:1\n   |\n11 | {\"action\":\"State::observe_term\",\"args\":[\"s2\",...:\"s1\"}],[\"s2\",\"None\"],[\"s3\",{\"Some\":\"s3\"}]]}}"},"seconds":5.312435167,"seed":9,"walk_seed":9000004}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000000}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000001}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000002}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000003}
+{"index":4,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"error: no behavior of three matches line 16 of <stdin>\n  --> <stdin>:16:1\n   |\n16 | {\"action\":\"State::observe_term\",\"args\":[\"s3\",...:\"s1\"}],[\"s2\",{\"Some\":\"s2\"}],[\"s3\",\"None\"]]}}\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^...^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nthe spec's State::obser"},"seed":9,"walk_seed":9000004}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":19.885224583,"seed":7,"walk_seed":7000003}
+{"index":4,"kind":"walk","result":{"outcome":"pass"},"seconds":7.00164775,"seed":7,"walk_seed":7000004}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":20.411307916,"seed":2,"walk_seed":2000003}
+{"index":4,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::observe_term [\"s2\",{\"from\":\"s3\",\"last_index\":0,\"last_term\":0,\"term\":2}] after step 5, which the model refuses: error: no behavior of three matches line 7 of <stdin>\n --> <stdin>:7:1\n  |\n7 | {\"action\":\"State::observe_term\",\"args\":[\"s2\",...\"None\"],[\"s2\",\"None\"],[\"s3\",{\"Some\":\"s3\"}]]}}\n  | "},"seconds":1.31442125,"seed":2,"walk_seed":2000004}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000000}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000001}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000002}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000003}
+{"index":4,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"error: no behavior of three matches line 8 of <stdin>\n --> <stdin>:8:1\n  |\n8 | {\"action\":\"State::observe_term\",\"args\":[\"s2\",...\"None\"],[\"s2\",\"None\"],[\"s3\",{\"Some\":\"s3\"}]]}}\n  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^...^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nthe spec's State::observe_ter"},"seed":2,"walk_seed":2000004}
+{"index":5,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::observe_term [\"s3\",{\"from\":\"s2\",\"last_index\":0,\"last_term\":0,\"term\":2}] after step 7, which the model refuses: error: no behavior of three matches line 9 of <stdin>\n --> <stdin>:9:1\n  |\n9 | {\"action\":\"State::observe_term\",\"args\":[\"s3\",...:\"s3\"}],[\"s2\",{\"Some\":\"s2\"}],[\"s3\",\"None\"]]}}\n  | "},"seconds":3.1555295,"seed":7,"walk_seed":7000005}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000000}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000001}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000002}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000003}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000004}
+{"index":5,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"error: no behavior of three matches line 13 of <stdin>\n  --> <stdin>:13:1\n   |\n13 | {\"action\":\"State::observe_term\",\"args\":[\"s3\",...:\"s1\"}],[\"s2\",{\"Some\":\"s2\"}],[\"s3\",\"None\"]]}}\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^...^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nthe spec's State::obser"},"seed":7,"walk_seed":7000005}
+{"kind":"done","walk_limit":13}
+{"detail":{"seconds":134.241550042},"id":"raft-spec-020","kind":"end","status":"finished"}
