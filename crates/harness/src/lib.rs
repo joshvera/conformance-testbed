@@ -59,6 +59,71 @@ pub struct Cover {
     pub hidden: Option<Vec<String>>,
 }
 
+/// Every input of `model`: each step action with each argument its types allow, the first
+/// argument varying slowest, as `Action::all()` lists them in code `spock types --lang rust
+/// --model M` emits. A driver's `Action::all()` is generated for one model; a walk model with
+/// wider types (Paxos's `three_ballots` has a ballot its cover model lacks) has inputs it
+/// doesn't list, and this lists them.
+pub fn inputs(spec: &Path, model: &str) -> Result<Vec<Input>, String> {
+    const START: &str = "const INPUTS: &str = r#\"";
+    let out = std::process::Command::new(spock())
+        .args(["types", "--lang", "rust", "--model", model])
+        .arg(spec)
+        .output()
+        .map_err(|e| format!("run spock types: {e}"))?;
+    if !out.status.success() {
+        return Err(String::from_utf8_lossy(&out.stderr).into_owned());
+    }
+    let code = String::from_utf8_lossy(&out.stdout);
+    let json = code
+        .lines()
+        .find_map(|l| l.strip_prefix(START)?.strip_suffix("\"#;"))
+        .ok_or_else(|| format!("spock types --model {model} emitted no INPUTS"))?;
+    let listed: Vec<(String, Vec<Vec<Value>>)> =
+        serde_json::from_str(json).map_err(|e| format!("INPUTS: {e}"))?;
+    let mut all = Vec::new();
+    for (action, domains) in listed {
+        let mut tuples: Vec<Vec<Value>> = vec![Vec::new()];
+        for values in &domains {
+            tuples = tuples
+                .iter()
+                .flat_map(|t| {
+                    values
+                        .iter()
+                        .map(move |v| t.iter().chain([v]).cloned().collect())
+                })
+                .collect();
+        }
+        all.extend(tuples.into_iter().map(|args| Input {
+            action: action.clone(),
+            args: Value::Array(args),
+        }));
+    }
+    Ok(all)
+}
+
+/// `probes` (a driver's inputs for model `cover`) plus every input of model `walk` that `cover`
+/// doesn't have, for probing walks on `walk`. Inputs both models have keep the driver's
+/// choice, so where the two models' types agree the probes are `probes` unchanged.
+pub fn walk_probes(
+    spec: &Path,
+    cover: &str,
+    walk: &str,
+    probes: &[Input],
+) -> Result<Vec<Input>, String> {
+    if cover == walk {
+        return Ok(probes.to_vec());
+    }
+    let known: std::collections::HashSet<Input> = inputs(spec, cover)?.into_iter().collect();
+    let mut all = probes.to_vec();
+    all.extend(
+        inputs(spec, walk)?
+            .into_iter()
+            .filter(|i| !known.contains(i)),
+    );
+    Ok(all)
+}
+
 /// Runs `spock check` with `args` and `--json` on `spec`. The report is cached under the
 /// system's temporary directory by the binary, the arguments, and the text of every `.spock`
 /// file in the spec's folder (a `use` reads its module from there, RFD0005), as seeded bugs
