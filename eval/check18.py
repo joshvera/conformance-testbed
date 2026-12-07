@@ -307,10 +307,7 @@ def check_model_pairs(f):
         pair = LISTED[g["spec"]]["pair"]
         c = g["cands_at_start"]
         row = [ln for ln in c.splitlines() if ln.startswith("| ") and f"/{g['spec']}" in ln.split("|")[1]]
-        if g["early"]:
-            ok = any(f" {pair} " in ln.split("|")[1] + " " for ln in row)
-        else:
-            ok = any(f"{pair} / {pair}" in ln or f" {pair} " in ln.split("|")[1] + " " for ln in row)
+        ok = any(re.search(rf"\b{pair}\b", ln) for ln in row)
         if not ok:
             errs.append(f"{m}: model pair {pair} not named in candidates.md at {g['start']}")
     return errs

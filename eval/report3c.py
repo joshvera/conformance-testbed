@@ -1133,6 +1133,11 @@ def main18():
     eval/sufficiency18.json), or the report (eval/report18.{md,json})."""
     if "--stage1" in sys.argv:
         return stage1()
+    if "--sufficiency" not in sys.argv and "--no-order-check" not in sys.argv:
+        bad = stage3_order_violations(EVAL)
+        if bad:
+            print("refused:\n" + "\n".join(bad), file=sys.stderr)
+            return 1
     triage = {}
     for f in ("triage3c.json", "triage18.json"):
         if (EVAL / f).exists():
@@ -1151,11 +1156,6 @@ def main18():
         (EVAL / "sufficiency18.json").write_text(json.dumps(suff, indent=1, sort_keys=True) + "\n")
         print(json.dumps(suff, indent=1, sort_keys=True))
         return 0
-    if "--no-order-check" not in sys.argv:
-        bad = stage3_order_violations(EVAL)
-        if bad:
-            print("refused:\n" + "\n".join(bad), file=sys.stderr)
-            return 1
     res = analyse(targets)
     (EVAL / "report18.json").write_text(json.dumps(res, indent=1, sort_keys=True, default=str) + "\n")
     (EVAL / "report18.md").write_text(markdown18(res))
