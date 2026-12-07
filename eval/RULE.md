@@ -31,8 +31,8 @@ only the default walk. The reframing was written after 3b's results and the v4 r
 were known.
 
 1. **Engine.** spock test-generation f1a3448 plus `spock walk --weight` (joshvera/spock PR
-   75) and `spock check --cover F --walk-seed S --walk-steps N --walk-weight A=N` (PR 77, including a843444, which credits a walk's short-circuit guard hits: the
-   goals one walk reaches), at the commit named in the freeze. The harness passes walk options as typed `Plan`
+   75) and `spock check --cover F --walk-seed S --walk-steps N --walk-weight A=N` (PR 77: the goals one walk reaches; its commit a843444 also reports a walk's
+   short-circuit guard hits), at the commit named in the freeze. The harness passes walk options as typed `Plan`
    fields. Generation fixes that land before the freeze are allowed, such as findings row 48
    (the tail-call blind spot). None land after.
 
@@ -115,7 +115,11 @@ were known.
    goal. Ties go to the larger sum, then to the first in the order uniform, inverse, iterated, goal path. If uniform wins, W60 is
    reported identical to D60. A walk reaches a goal when `spock check --cover F --walk-seed S`
    (item 1) reports it reached: the walk's states satisfy the goal, and its witness is the
-   walk's prefix plus the goal's step. A conditions goal is one row of its require's table.
+   walk's prefix plus the goal's step. For a guards goal, the report's `form` must also
+   equal the form of that goal in the same model's own search (`spock check --cover guards`
+   on the walk model, or on the wrong model for its walks): a walk's `short_circuit` hit
+   counts only where that search reports the goal as `short_circuit`; elsewhere it is not a
+   reach. Items 2, 12 and 14 (R) and the reach and luck labels all use this definition. A conditions goal is one row of its require's table.
    `eval/reach.py` computes this, writes every scheme, the scores and the choice into
    `eval/reach/T.json`, and writes the chosen weights to `eval/weights/T.json` (empty when
    uniform wins), which `cargo xtask eval run --arm w60` reads (Raft vote's harness in raft-vote-testbed
