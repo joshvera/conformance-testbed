@@ -738,9 +738,13 @@ were known.
       to the written expression). Useful = dead code (on a guard, condition or action goal)
       or too narrow. Not useful = dead code on a write goal and generator artifact.
       Intended goals leave the denominator. Useful must be more than half of the rest (a
-      tie is not, as in item 16). Raters as in item 16: three fresh claude-fable-5-2 agents,
-      majority label, no majority = intended. Every finding is rated: F0008 allows no
-      verdict from a sample.
+      tie is not, as in item 16). **Per goal kind** (actions, guards, conditions, writes),
+      each judged alone, as F0008 states it; a kind becomes a warning only if it passes.
+      Raters as in item 16: three fresh claude-fable-5-2 agents, majority label, no
+      majority = intended. Every finding of a rated kind is rated: F0008 allows no verdict
+      from a sample. Write goals are not rated (Josh, card, Dec 7 19:18 UTC): F0008 gives
+      them no intent form, so they stay a note whatever their precision, and rating them
+      could change no outcome.
     - **Marking intended.** A finding is marked intended by F0008's intent form (a model
       that leaves the action, or the property, out), or by a row `intended` in the census
       triage file, joined by goal id; the census fails if a row names a goal that no longer
@@ -752,7 +756,12 @@ were known.
       (rev 5) found that all 20 dead-code write goals without `undefined` look infeasible by
       construction. The precision bar's split of dead code by family, and the generator
       artifact label, were chosen knowing that this likely moves most of C's write goals out
-      of "useful". The census had not run when this item was committed.
+      of "useful". The census had not run when this item was committed. **Changed after
+      the census ran (Dec 7, Josh's card):** the precision bar went from one bar over all
+      findings to one per kind, and write goals went unrated, after the counts were known
+      (specs/ and examples/: 515 findings in 58 files, 443 of them write goals) and before
+      any finding was rated. One bar over all kinds would have been decided by the write
+      goals.
 
 ---
 
