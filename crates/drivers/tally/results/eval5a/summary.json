@@ -1,0 +1,67 @@
+{
+  "originals": 800,
+  "race0": 797,
+  "A0": {
+    "mean_len": 2.919,
+    "mean_runs": 9.9,
+    "classes": {
+      "race": 787,
+      "drifted": 10,
+      "undetermined": 3
+    },
+    "drift_of_race0": "10/797",
+    "drift_pct": 1.25
+  },
+  "A0k5": {
+    "mean_len": 2.614,
+    "mean_runs": 23.3,
+    "classes": {
+      "race": 786,
+      "drifted": 13,
+      "undetermined": 1
+    },
+    "drift_of_race0": "13/797",
+    "drift_pct": 1.63
+  },
+  "R5_1": {
+    "mean_len": 2.646,
+    "mean_runs": 40.5,
+    "classes": {
+      "race": 795,
+      "drifted": 3,
+      "undetermined": 2
+    },
+    "drift_of_race0": "3/797",
+    "drift_pct": 0.38
+  },
+  "len0_mean": 7.655,
+  "a": {
+    "diff": "R5_1 - A0",
+    "mean": -0.273,
+    "ci95": [
+      -0.373,
+      -0.172
+    ],
+    "sd": 1.45,
+    "pass": true
+  },
+  "a_prime": {
+    "diff": "A0k5 - A0",
+    "mean": -0.305,
+    "ci95": [
+      -0.398,
+      -0.212
+    ],
+    "sd": 1.34,
+    "pass": true
+  },
+  "b": {
+    "discordant": 9,
+    "only_A0_drifted": 8,
+    "only_R5_1_drifted": 1,
+    "p_one_sided": 0.0195,
+    "reject": true,
+    "extend_to_800": true
+  },
+  "outcome": "(a) and (b) pass: adopt R5_1 for lane runs (5b may run, but gate 2 failed on bank)"
+}
