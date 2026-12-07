@@ -157,8 +157,10 @@ fn lane_lines(dir: &Path, lane: usize) -> Vec<Line> {
 /// The deletion: from a failing run's files, the (lane, input index) to delete, and what
 /// was seen. `None` if no taken input precedes the failing line.
 fn pick_deletion(dir: &Path, program: u64) -> (Option<(usize, usize)>, Value) {
-    let trace: Value = serde_json::from_slice(&std::fs::read(dir.join("trace.json")).unwrap()).unwrap();
-    let record: Value = serde_json::from_slice(&std::fs::read(dir.join("run.json")).unwrap()).unwrap();
+    let trace: Value =
+        serde_json::from_slice(&std::fs::read(dir.join("trace.json")).unwrap()).unwrap();
+    let record: Value =
+        serde_json::from_slice(&std::fs::read(dir.join("run.json")).unwrap()).unwrap();
     let outcome = &trace["outcome"];
     let log = outcome["log"].as_str().unwrap_or("").to_string();
     let xline = outcome["line"].as_u64().unwrap_or(0);
@@ -214,7 +216,11 @@ fn main() {
         .canonicalize()
         .unwrap();
     std::fs::create_dir_all(&out).unwrap();
-    let ctx = Ctx { spock, spec, out: out.clone() };
+    let ctx = Ctx {
+        spock,
+        spec,
+        out: out.clone(),
+    };
 
     // 1. Screen.
     let mut screen = Vec::new();
@@ -243,7 +249,11 @@ fn main() {
 
     // 2-3. Reruns and the deletion.
     let mut programs = Vec::new();
-    for (bin, w) in mid.iter().map(|w| ("mid", *w)).chain(high.iter().map(|w| ("high", *w))) {
+    for (bin, w) in mid
+        .iter()
+        .map(|w| ("mid", *w))
+        .chain(high.iter().map(|w| ("high", *w)))
+    {
         let lanes = walk(w);
         let keep = out.join(format!("first-fail-{w}"));
         let one = sequential(&ctx, &lanes, w, Phase::One, reruns, Some(&keep));

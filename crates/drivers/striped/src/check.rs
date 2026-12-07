@@ -15,24 +15,34 @@ pub fn check(store: &Store, quiet: bool) -> Result<(), String> {
     for (s, st) in stripes.iter().enumerate() {
         for (i, b) in st.bal.iter().enumerate() {
             if !(0..=CAP).contains(b) {
-                return Err(format!("stripe {s} slot {i}: balance {b} outside 0..={CAP}"));
+                return Err(format!(
+                    "stripe {s} slot {i}: balance {b} outside 0..={CAP}"
+                ));
             }
             let h = st.held[i];
             if h < 0 {
                 return Err(format!("stripe {s} slot {i}: held {h} < 0"));
             }
             if quiet && h != 0 {
-                return Err(format!("stripe {s} slot {i}: held {h} with nothing in flight"));
+                return Err(format!(
+                    "stripe {s} slot {i}: held {h} with nothing in flight"
+                ));
             }
         }
         let total: i64 = st.bal.iter().sum();
         if st.total != total {
-            return Err(format!("stripe {s}: total {} but balances sum to {total}", st.total));
+            return Err(format!(
+                "stripe {s}: total {} but balances sum to {total}",
+                st.total
+            ));
         }
         sum += total;
     }
     if sum != ledger.deposited {
-        return Err(format!("balances sum to {sum} but {} was deposited", ledger.deposited));
+        return Err(format!(
+            "balances sum to {sum} but {} was deposited",
+            ledger.deposited
+        ));
     }
     Ok(())
 }
