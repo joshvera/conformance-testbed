@@ -1,0 +1,46 @@
+counted 451; audited 451
+
+D verdict x audit class (counted):
+  D=kill     crashed    54
+  D=kill     observed   179
+  D=pass     clean      208
+  D=pass     hidden     7
+  D=unknown  diverged   2
+  D=unknown  observed   1
+
+D misses, by A and class:
+  A=miss clean      51
+  A=miss hidden     2
+  A=kill clean      157
+  A=kill hidden     5
+
+D misses a view catches:
+  raftrs-049 A=kill hidden views=['storage'] vendor/raft-rs/src/raft.rs:473:9: replace Raft<T>::hard_state -> HardState with Default::d
+  raftrs-114 A=miss hidden views=['wire'] vendor/raft-rs/src/raft.rs:690:30: replace > with == in RaftCore<T>::send
+  raftrs-115 A=miss hidden views=['wire'] vendor/raft-rs/src/raft.rs:690:30: replace > with < in RaftCore<T>::send
+  raftrs-173 A=kill hidden views=['applied'] vendor/raft-rs/src/raft.rs:1047:9: replace Raft<T>::commit_apply with ()
+  raftrs-174 A=kill hidden views=['applied'] vendor/raft-rs/src/raft.rs:1060:9: replace Raft<T>::commit_apply_internal with ()
+
+D misses, class hidden (groups):
+  raftrs-049 A=kill views=['storage'] ['raw/max_number', 'raw/prev_hs', 'store/hard_state'] vendor/raft-rs/src/raft.rs:473:9: replace Raft<T>::hard_state -> HardState with 
+  raftrs-114 A=miss views=['wire'] ['wire'] vendor/raft-rs/src/raft.rs:690:30: replace > with == in RaftCore<T>::send
+  raftrs-115 A=miss views=['wire'] ['wire'] vendor/raft-rs/src/raft.rs:690:30: replace > with < in RaftCore<T>::send
+  raftrs-173 A=kill views=['applied'] ['raft/raft_log/applied'] vendor/raft-rs/src/raft.rs:1047:9: replace Raft<T>::commit_apply with ()
+  raftrs-174 A=kill views=['applied'] ['raft/raft_log/applied'] vendor/raft-rs/src/raft.rs:1060:9: replace Raft<T>::commit_apply_internal with (
+  raftrs-196 A=kill views=[] ['raft/prs'] vendor/raft-rs/src/raft.rs:1149:19: replace && with || in Raft<T>::on_persist_en
+  raftrs-326 A=kill views=[] ['raft/prs'] vendor/raft-rs/src/raft.rs:1978:49: replace && with || in Raft<T>::handle_heartb
+
+D misses, class observed (the model accepts a different observation):
+
+D kills the audit calls clean (check: should be none):
+
+D errors (driver could not map the implementation's state; not counted as kills):
+  raftrs-094 A=kill audit=diverged vendor/raft-rs/src/raft.rs:637:19: replace == with != in RaftCore<T>::send
+  raftrs-122 A=kill audit=diverged vendor/raft-rs/src/raft.rs:755:9: replace RaftCore<T>::prepare_send_entries with ()
+  raftrs-418 A=kill audit=observed vendor/raft-rs/src/raft.rs:2513:35: replace == with != in Raft<T>::step_follower
+
+D misses not infected, reached by the small model's walks (50):
+  maybe_commit_by_vote 8, campaign 5, handle_append_response 4, post_conf_change 4, send 3, step 3, handle_heartbeat_response 3, snap 2, hup 2, has_unapplied_conf_changes 2, is_no_limit 1, maybe_reduce_uncommitted_size 1, get_priority 1, maybe_send_append 1, release_pending_read_index_messages 1, append_entry 1, on_persist_entries 1, log_broadcast_vote 1, log_vote_approve 1, log_vote_reject 1, poll 1, step_candidate 1, step_follower 1, should_bcast_commit 1
+
+D misses not infected, unreached by the small model's walks (158):
+  step_leader 15, restore 13, load_state 8, check_group_commit_consistent 7, try_batching 7, inflight_buffers_size 6, enable_group_commit 5, prepare_send_snapshot 5, release_pending_read_index_messages 5, step_follower 5, request_snapshot 5, handle_ready_read_index 5, pending_read_count 4, in_lease 4, assign_commit_groups 4, commit_apply_internal 4, commit_to_current_term 3, apply_to_current_term 3, maybe_send_append 3, post_conf_change 3, has_pending_conf 3, maybe_reduce_uncommitted_size 2, ready_read_count 2, election_timeout 2, heartbeat_timeout 2, randomized_election_timeout 2, group_commit 2, handle_heartbeat_response 2, handle_snapshot_status 2, handle_unreachable 2, step_candidate 2, promotable 2, maybe_increase_uncommitted_size 1, set_priority 1, set_randomized_election_timeout 1, skip_bcast_commit 1, set_batch_append 1, clear_commit_group 1, set_max_committed_size_per_ready 1, set_check_quorum 1, set_max_apply_unpersisted_log_limit 1, handle_read_index 1, on_persist_snap 1, tick_heartbeat 1, step 1, has_unapplied_conf_changes 1, handle_snapshot 1, apply_conf_change 1, send_request_snapshot 1, maybe_free_inflight_buffers 1, adjust_max_inflight_msgs 1

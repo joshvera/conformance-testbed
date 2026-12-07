@@ -1,0 +1,65 @@
+{
+ "id": "raftrs-008",
+ "name": "vendor/raft-rs/src/raft.rs:121:38: replace == with != in UncommittedState::maybe_increase_uncommitted_size",
+ "applied_differs": 1384,
+ "class": "observed",
+ "events": 128089,
+ "first": {
+  "applied": [
+   "refused",
+   "took"
+  ],
+  "internals": [
+   "nodes.N2.raft/prs",
+   "nodes.N2.raft/raft_log/last_index",
+   "nodes.N2.raft/raft_log/persisted",
+   "nodes.N2.raft/raft_log/unstable",
+   "nodes.N2.raft/uncommitted_state",
+   "nodes.N2.raw/max_number",
+   "nodes.N2.store/entries"
+  ],
+  "observed": [
+   "node.n2.log",
+   "node.n2.uncommitted"
+  ],
+  "probe": 7,
+  "step": 18,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "refused",
+   "took"
+  ],
+  "observed": [
+   "node.n2.log",
+   "node.n2.uncommitted"
+  ],
+  "probe": 7,
+  "step": 18,
+  "walk": 0
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 1384,
+ "missing": 0,
+ "observed_differs": 1384,
+ "observed_groups": {
+  "net": 923,
+  "net.len": 923,
+  "node.n1.log": 590,
+  "node.n1.prs": 314,
+  "node.n1.uncommitted": 590,
+  "node.n2.log": 779,
+  "node.n2.prs": 597,
+  "node.n2.uncommitted": 779,
+  "node.n3.log": 15,
+  "node.n3.prs": 12,
+  "node.n3.uncommitted": 15
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 54.8
+}

@@ -1,0 +1,93 @@
+{
+ "id": "raftrs-267",
+ "name": "vendor/raft-rs/src/raft.rs:1494:37: replace == with != in Raft<T>::step",
+ "applied_differs": 2910,
+ "class": "observed",
+ "events": 63682,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N1.raft/leader_id",
+   "nodes.N1.raft/vote",
+   "nodes.N1.raw/prev_hs",
+   "nodes.N1.raw/prev_ss",
+   "nodes.N1.store/hard_state",
+   "wire"
+  ],
+  "observed": [
+   "net",
+   "node.n1.leader",
+   "node.n1.vote"
+  ],
+  "probe": null,
+  "step": 6,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "net",
+   "node.n1.leader",
+   "node.n1.vote"
+  ],
+  "probe": null,
+  "step": 6,
+  "walk": 0
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 40763,
+ "missing": 64428,
+ "observed_differs": 40763,
+ "observed_groups": {
+  "net": 40371,
+  "net.len": 30100,
+  "node.n1.commit": 12095,
+  "node.n1.election_elapsed": 13861,
+  "node.n1.heartbeat_elapsed": 4765,
+  "node.n1.lead_transferee": 4547,
+  "node.n1.leader": 22639,
+  "node.n1.log": 25688,
+  "node.n1.prs": 12006,
+  "node.n1.role": 17618,
+  "node.n1.term": 3538,
+  "node.n1.uncommitted": 9438,
+  "node.n1.vote": 17975,
+  "node.n1.votes": 17348,
+  "node.n2.commit": 14684,
+  "node.n2.election_elapsed": 13001,
+  "node.n2.heartbeat_elapsed": 5965,
+  "node.n2.lead_transferee": 5474,
+  "node.n2.leader": 24132,
+  "node.n2.log": 25667,
+  "node.n2.prs": 15141,
+  "node.n2.role": 20977,
+  "node.n2.term": 1884,
+  "node.n2.uncommitted": 11376,
+  "node.n2.vote": 14342,
+  "node.n2.votes": 20834,
+  "node.n3.commit": 9862,
+  "node.n3.election_elapsed": 11558,
+  "node.n3.heartbeat_elapsed": 154,
+  "node.n3.lead_transferee": 28,
+  "node.n3.leader": 19392,
+  "node.n3.log": 18901,
+  "node.n3.prs": 373,
+  "node.n3.role": 9096,
+  "node.n3.term": 5735,
+  "node.n3.uncommitted": 204,
+  "node.n3.vote": 30314,
+  "node.n3.votes": 8873
+ },
+ "unmatched": 21,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 26.5
+}

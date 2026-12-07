@@ -19,6 +19,7 @@ def main():
     ap.add_argument("--audit", required=True)
     ap.add_argument("--rows", required=True)
     ap.add_argument("--json")
+    ap.add_argument("--coverage", help="eval/raftrs/coverage.json (Gap 4 reach, model small)")
     args = ap.parse_args()
     audit = {p.stem: json.loads(p.read_text()) for p in Path(args.audit).glob("*.json")}
     rows = {r["id"]: r for r in json.loads(Path(args.rows).read_text())}
@@ -67,6 +68,23 @@ def main():
     for x in counted:
         if x["D"] == "kill" and x["class"] == "clean":
             print(f"  {x['id']} {x['name'][:100]}")
+    print("\nD errors (driver could not map the implementation's state; not counted as kills):")
+    for x in counted:
+        if x["D"] == "unknown":
+            print(f"  {x['id']} A={'kill' if x['A'] else 'miss'} audit={x['class']} {x['name'][:90]}")
+    if args.coverage:
+        cov = {m["id"]: m for m in json.loads(Path(args.coverage).read_text())["mutants"]}
+        groups = collections.defaultdict(collections.Counter)
+        for x in miss:
+            if x["class"] != "clean":
+                continue
+            c = cov[x["id"]]
+            reach = "reached" if c["reached"]["weighted60"] or c["reached"]["uniform60"] else (
+                "longer_walks" if any(c["reached"].values()) else "unreached")
+            groups[reach][c["function"].split("::")[-1]] += 1
+        for reach, fns in sorted(groups.items()):
+            print(f"\nD misses not infected, {reach} by the small model's walks ({sum(fns.values())}):")
+            print("  " + ", ".join(f"{f} {n}" for f, n in fns.most_common()))
     if args.json:
         Path(args.json).write_text(json.dumps(out, indent=1))
 

@@ -1,0 +1,90 @@
+{
+ "id": "raftrs-261",
+ "name": "vendor/raft-rs/src/raft.rs:1473:33: replace == with != in Raft<T>::step",
+ "applied_differs": 1590,
+ "class": "observed",
+ "events": 93145,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N3.raft/term",
+   "nodes.N3.raw/prev_hs",
+   "nodes.N3.store/hard_state"
+  ],
+  "observed": [
+   "node.n3.term"
+  ],
+  "probe": null,
+  "step": 2,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "node.n3.term"
+  ],
+  "probe": null,
+  "step": 2,
+  "walk": 0
+ },
+ "hidden_groups": {
+  "nodes.N1.raw/max_number": 498,
+  "nodes.N2.raw/max_number": 497,
+  "nodes.N3.raw/max_number": 499
+ },
+ "hidden_only": 499,
+ "internals_differs": 63242,
+ "missing": 35448,
+ "observed_differs": 62742,
+ "observed_groups": {
+  "net": 47225,
+  "net.len": 36828,
+  "node.n1.commit": 5248,
+  "node.n1.election_elapsed": 12780,
+  "node.n1.heartbeat_elapsed": 1302,
+  "node.n1.lead_transferee": 1585,
+  "node.n1.leader": 7466,
+  "node.n1.log": 9107,
+  "node.n1.prs": 5464,
+  "node.n1.role": 9889,
+  "node.n1.term": 17458,
+  "node.n1.uncommitted": 3089,
+  "node.n1.vote": 14247,
+  "node.n1.votes": 7483,
+  "node.n2.commit": 5547,
+  "node.n2.election_elapsed": 11560,
+  "node.n2.heartbeat_elapsed": 1998,
+  "node.n2.lead_transferee": 1572,
+  "node.n2.leader": 7216,
+  "node.n2.log": 8067,
+  "node.n2.prs": 8124,
+  "node.n2.role": 9979,
+  "node.n2.term": 12919,
+  "node.n2.uncommitted": 3375,
+  "node.n2.vote": 13875,
+  "node.n2.votes": 7427,
+  "node.n3.commit": 5021,
+  "node.n3.election_elapsed": 12774,
+  "node.n3.heartbeat_elapsed": 177,
+  "node.n3.lead_transferee": 36,
+  "node.n3.leader": 5752,
+  "node.n3.log": 7973,
+  "node.n3.prs": 457,
+  "node.n3.role": 11855,
+  "node.n3.term": 24323,
+  "node.n3.uncommitted": 248,
+  "node.n3.vote": 19493,
+  "node.n3.votes": 14638
+ },
+ "unmatched": 504,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 55.9
+}

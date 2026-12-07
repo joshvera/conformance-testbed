@@ -1,0 +1,108 @@
+{
+ "id": "raftrs-188",
+ "name": "vendor/raft-rs/src/raft.rs:1131:9: replace Raft<T>::append_entry -> bool with true",
+ "applied_differs": 2467,
+ "class": "observed",
+ "events": 82603,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N2.raft/prs",
+   "nodes.N2.raft/raft_log/last_index",
+   "nodes.N2.raft/raft_log/persisted",
+   "nodes.N2.raft/raft_log/unstable",
+   "nodes.N2.store/entries",
+   "wire"
+  ],
+  "observed": [
+   "net",
+   "node.n2.log",
+   "node.n2.prs"
+  ],
+  "probe": null,
+  "step": 8,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "net",
+   "node.n2.log",
+   "node.n2.prs"
+  ],
+  "probe": null,
+  "step": 8,
+  "walk": 0
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 47469,
+ "missing": 45486,
+ "observed_differs": 47469,
+ "observed_groups": {
+  "net": 47469,
+  "net.len": 32066,
+  "node.n1.commit": 17324,
+  "node.n1.election_elapsed": 7007,
+  "node.n1.heartbeat_elapsed": 415,
+  "node.n1.lead_transferee": 1212,
+  "node.n1.leader": 8127,
+  "node.n1.log": 39863,
+  "node.n1.prs": 20769,
+  "node.n1.role": 3955,
+  "node.n1.term": 2088,
+  "node.n1.uncommitted": 15483,
+  "node.n1.vote": 2266,
+  "node.n1.votes": 3074,
+  "node.n2.commit": 20543,
+  "node.n2.election_elapsed": 6284,
+  "node.n2.heartbeat_elapsed": 1219,
+  "node.n2.lead_transferee": 2235,
+  "node.n2.leader": 7373,
+  "node.n2.log": 40136,
+  "node.n2.prs": 24785,
+  "node.n2.role": 4837,
+  "node.n2.term": 1508,
+  "node.n2.uncommitted": 16998,
+  "node.n2.vote": 1629,
+  "node.n2.votes": 3345,
+  "node.n3.commit": 13810,
+  "node.n3.election_elapsed": 9030,
+  "node.n3.heartbeat_elapsed": 154,
+  "node.n3.lead_transferee": 28,
+  "node.n3.leader": 13135,
+  "node.n3.log": 28876,
+  "node.n3.prs": 373,
+  "node.n3.role": 7679,
+  "node.n3.term": 3154,
+  "node.n3.uncommitted": 204,
+  "node.n3.vote": 3081,
+  "node.n3.votes": 7507
+ },
+ "unmatched": 0,
+ "view_fails": 44365,
+ "view_first": {
+  "disagree": [
+   {
+    "in_view": "0",
+    "observed": null,
+    "path": "node.n2.log.len",
+    "view": "progress"
+   }
+  ],
+  "probe": null,
+  "step": 8,
+  "walk": 0
+ },
+ "view_groups": {
+  "progress:node.n1.log": 20431,
+  "progress:node.n2.log": 23934
+ },
+ "seconds": 34.6
+}

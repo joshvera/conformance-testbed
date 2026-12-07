@@ -1,0 +1,113 @@
+{
+ "id": "raftrs-406",
+ "name": "vendor/raft-rs/src/raft.rs:2449:45: replace != with == in Raft<T>::step_candidate",
+ "applied_differs": 1837,
+ "class": "observed",
+ "events": 95434,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N2.raft/election_elapsed",
+   "nodes.N2.raft/leader_id",
+   "nodes.N2.raft/prs",
+   "nodes.N2.raft/prs/votes",
+   "nodes.N2.raft/raft_log/last_index",
+   "nodes.N2.raft/raft_log/persisted",
+   "nodes.N2.raft/raft_log/unstable",
+   "nodes.N2.raft/state",
+   "nodes.N2.raw/max_number",
+   "nodes.N2.raw/prev_ss",
+   "nodes.N2.store/entries",
+   "wire",
+   "wire.len"
+  ],
+  "observed": [
+   "net",
+   "node.n2.election_elapsed",
+   "node.n2.leader",
+   "node.n2.log",
+   "node.n2.prs",
+   "node.n2.role",
+   "node.n2.votes",
+   "net.len"
+  ],
+  "probe": null,
+  "step": 7,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "net",
+   "node.n2.election_elapsed",
+   "node.n2.leader",
+   "node.n2.log",
+   "node.n2.prs",
+   "node.n2.role",
+   "node.n2.votes",
+   "net.len"
+  ],
+  "probe": null,
+  "step": 7,
+  "walk": 0
+ },
+ "hidden_groups": {
+  "nodes.N1.raw/max_number": 550,
+  "nodes.N2.raw/max_number": 3
+ },
+ "hidden_only": 553,
+ "internals_differs": 30269,
+ "missing": 32697,
+ "observed_differs": 29716,
+ "observed_groups": {
+  "net": 25944,
+  "net.len": 23129,
+  "node.n1.commit": 6525,
+  "node.n1.election_elapsed": 9484,
+  "node.n1.heartbeat_elapsed": 4524,
+  "node.n1.lead_transferee": 2395,
+  "node.n1.leader": 13494,
+  "node.n1.log": 17655,
+  "node.n1.prs": 10385,
+  "node.n1.role": 10670,
+  "node.n1.term": 2156,
+  "node.n1.uncommitted": 6038,
+  "node.n1.vote": 1066,
+  "node.n1.votes": 10168,
+  "node.n2.commit": 8401,
+  "node.n2.election_elapsed": 8447,
+  "node.n2.heartbeat_elapsed": 5387,
+  "node.n2.lead_transferee": 3317,
+  "node.n2.leader": 14296,
+  "node.n2.log": 16944,
+  "node.n2.prs": 12679,
+  "node.n2.role": 13041,
+  "node.n2.term": 1011,
+  "node.n2.uncommitted": 6882,
+  "node.n2.vote": 855,
+  "node.n2.votes": 12848,
+  "node.n3.commit": 5461,
+  "node.n3.election_elapsed": 7064,
+  "node.n3.heartbeat_elapsed": 197,
+  "node.n3.lead_transferee": 38,
+  "node.n3.leader": 9728,
+  "node.n3.log": 10829,
+  "node.n3.prs": 478,
+  "node.n3.role": 6145,
+  "node.n3.term": 3314,
+  "node.n3.uncommitted": 269,
+  "node.n3.vote": 2406,
+  "node.n3.votes": 5918
+ },
+ "unmatched": 42,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 40.5
+}

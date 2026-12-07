@@ -1,0 +1,52 @@
+{
+ "id": "raftrs-174",
+ "name": "vendor/raft-rs/src/raft.rs:1060:9: replace Raft<T>::commit_apply_internal with ()",
+ "applied_differs": 0,
+ "class": "hidden",
+ "events": 128089,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N2.raft/raft_log/applied"
+  ],
+  "observed": [],
+  "probe": null,
+  "step": 20,
+  "walk": 0
+ },
+ "first_observed": null,
+ "hidden_groups": {
+  "nodes.N1.raft/raft_log/applied": 44939,
+  "nodes.N2.raft/raft_log/applied": 52988,
+  "nodes.N3.raft/raft_log/applied": 37960
+ },
+ "hidden_only": 62276,
+ "internals_differs": 62276,
+ "missing": 0,
+ "observed_differs": 0,
+ "observed_groups": {},
+ "unmatched": 0,
+ "view_fails": 62276,
+ "view_first": {
+  "disagree": [
+   {
+    "in_view": "0",
+    "observed": "1",
+    "path": "node.n2.commit",
+    "view": "applied"
+   }
+  ],
+  "probe": null,
+  "step": 20,
+  "walk": 0
+ },
+ "view_groups": {
+  "applied:node.n1.commit": 44939,
+  "applied:node.n2.commit": 52988,
+  "applied:node.n3.commit": 37960
+ },
+ "seconds": 55.2
+}

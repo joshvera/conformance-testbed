@@ -1,0 +1,97 @@
+{
+ "id": "raftrs-140",
+ "name": "vendor/raft-rs/src/raft.rs:846:29: replace && with || in RaftCore<T>::maybe_send_append",
+ "applied_differs": 494,
+ "class": "observed",
+ "events": 118156,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N2.raft/prs",
+   "wire",
+   "wire.len"
+  ],
+  "observed": [
+   "net",
+   "node.n2.prs",
+   "net.len"
+  ],
+  "probe": null,
+  "step": 20,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "net",
+   "node.n2.prs",
+   "net.len"
+  ],
+  "probe": null,
+  "step": 20,
+  "walk": 0
+ },
+ "hidden_groups": {
+  "nodes.N1.raft/prs": 147,
+  "nodes.N1.raw/max_number": 608,
+  "nodes.N2.raft/prs": 770,
+  "nodes.N2.raw/max_number": 625,
+  "nodes.N3.raft/prs": 1,
+  "nodes.N3.raw/max_number": 1580
+ },
+ "hidden_only": 2121,
+ "internals_differs": 47519,
+ "missing": 9933,
+ "observed_differs": 45392,
+ "observed_groups": {
+  "net": 43592,
+  "net.len": 42212,
+  "node.n1.commit": 3213,
+  "node.n1.election_elapsed": 1616,
+  "node.n1.heartbeat_elapsed": 235,
+  "node.n1.lead_transferee": 355,
+  "node.n1.leader": 775,
+  "node.n1.log": 2127,
+  "node.n1.prs": 7019,
+  "node.n1.role": 558,
+  "node.n1.term": 922,
+  "node.n1.uncommitted": 759,
+  "node.n1.vote": 922,
+  "node.n1.votes": 197,
+  "node.n2.commit": 2091,
+  "node.n2.election_elapsed": 1405,
+  "node.n2.heartbeat_elapsed": 183,
+  "node.n2.lead_transferee": 233,
+  "node.n2.leader": 913,
+  "node.n2.log": 2537,
+  "node.n2.prs": 11480,
+  "node.n2.role": 703,
+  "node.n2.term": 387,
+  "node.n2.uncommitted": 1054,
+  "node.n2.vote": 486,
+  "node.n2.votes": 479,
+  "node.n3.commit": 5029,
+  "node.n3.election_elapsed": 2071,
+  "node.n3.heartbeat_elapsed": 168,
+  "node.n3.lead_transferee": 28,
+  "node.n3.leader": 1446,
+  "node.n3.log": 2915,
+  "node.n3.prs": 354,
+  "node.n3.role": 1512,
+  "node.n3.term": 370,
+  "node.n3.uncommitted": 256,
+  "node.n3.vote": 370,
+  "node.n3.votes": 1545
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 67.1
+}

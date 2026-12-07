@@ -1,0 +1,102 @@
+{
+ "id": "raftrs-403",
+ "name": "vendor/raft-rs/src/raft.rs:2447:41: replace != with == in Raft<T>::step_candidate",
+ "applied_differs": 3324,
+ "class": "observed",
+ "events": 50074,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N2.raft/state",
+   "nodes.N2.raft/term",
+   "nodes.N2.raft/vote",
+   "nodes.N2.raw/max_number",
+   "nodes.N2.raw/prev_hs",
+   "nodes.N2.raw/prev_ss",
+   "nodes.N2.store/hard_state",
+   "wire",
+   "wire.len"
+  ],
+  "observed": [
+   "net",
+   "node.n2.role",
+   "node.n2.term",
+   "node.n2.vote",
+   "net.len"
+  ],
+  "probe": null,
+  "step": 3,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "net",
+   "node.n2.role",
+   "node.n2.term",
+   "node.n2.vote",
+   "net.len"
+  ],
+  "probe": null,
+  "step": 3,
+  "walk": 0
+ },
+ "hidden_groups": {
+  "nodes.N3.raw/max_number": 328
+ },
+ "hidden_only": 328,
+ "internals_differs": 37627,
+ "missing": 78498,
+ "observed_differs": 37299,
+ "observed_groups": {
+  "net": 32659,
+  "net.len": 29877,
+  "node.n1.commit": 9218,
+  "node.n1.election_elapsed": 18319,
+  "node.n1.heartbeat_elapsed": 3420,
+  "node.n1.lead_transferee": 3181,
+  "node.n1.leader": 16621,
+  "node.n1.log": 19031,
+  "node.n1.prs": 8878,
+  "node.n1.role": 21500,
+  "node.n1.term": 28840,
+  "node.n1.uncommitted": 7019,
+  "node.n1.vote": 27124,
+  "node.n1.votes": 16809,
+  "node.n2.commit": 11135,
+  "node.n2.election_elapsed": 18827,
+  "node.n2.heartbeat_elapsed": 4608,
+  "node.n2.lead_transferee": 4091,
+  "node.n2.leader": 17374,
+  "node.n2.log": 19157,
+  "node.n2.prs": 11364,
+  "node.n2.role": 23497,
+  "node.n2.term": 29514,
+  "node.n2.uncommitted": 8285,
+  "node.n2.vote": 28799,
+  "node.n2.votes": 18033,
+  "node.n3.commit": 7447,
+  "node.n3.election_elapsed": 18845,
+  "node.n3.heartbeat_elapsed": 92,
+  "node.n3.lead_transferee": 18,
+  "node.n3.leader": 12054,
+  "node.n3.log": 14302,
+  "node.n3.prs": 268,
+  "node.n3.role": 16552,
+  "node.n3.term": 25246,
+  "node.n3.uncommitted": 119,
+  "node.n3.vote": 20283,
+  "node.n3.votes": 21149
+ },
+ "unmatched": 483,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 21.1
+}

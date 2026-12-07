@@ -1,0 +1,88 @@
+{
+ "id": "raftrs-260",
+ "name": "vendor/raft-rs/src/raft.rs:1474:17: replace || with && in Raft<T>::step",
+ "applied_differs": 3425,
+ "class": "observed",
+ "events": 49696,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N3.raft/term",
+   "nodes.N3.raw/prev_hs",
+   "nodes.N3.store/hard_state"
+  ],
+  "observed": [
+   "node.n3.term"
+  ],
+  "probe": null,
+  "step": 2,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "node.n3.term"
+  ],
+  "probe": null,
+  "step": 2,
+  "walk": 0
+ },
+ "hidden_groups": {
+  "nodes.N1.raw/max_number": 792
+ },
+ "hidden_only": 792,
+ "internals_differs": 43186,
+ "missing": 78834,
+ "observed_differs": 42393,
+ "observed_groups": {
+  "net": 39755,
+  "net.len": 34679,
+  "node.n1.commit": 10268,
+  "node.n1.election_elapsed": 19037,
+  "node.n1.heartbeat_elapsed": 4110,
+  "node.n1.lead_transferee": 3797,
+  "node.n1.leader": 18222,
+  "node.n1.log": 20848,
+  "node.n1.prs": 9782,
+  "node.n1.role": 20531,
+  "node.n1.term": 14950,
+  "node.n1.uncommitted": 7688,
+  "node.n1.vote": 28381,
+  "node.n1.votes": 13518,
+  "node.n2.commit": 12499,
+  "node.n2.election_elapsed": 17773,
+  "node.n2.heartbeat_elapsed": 5095,
+  "node.n2.lead_transferee": 4498,
+  "node.n2.leader": 19409,
+  "node.n2.log": 21180,
+  "node.n2.prs": 12442,
+  "node.n2.role": 23191,
+  "node.n2.term": 13660,
+  "node.n2.uncommitted": 9327,
+  "node.n2.vote": 30635,
+  "node.n2.votes": 13902,
+  "node.n3.commit": 8392,
+  "node.n3.election_elapsed": 16740,
+  "node.n3.heartbeat_elapsed": 153,
+  "node.n3.lead_transferee": 26,
+  "node.n3.leader": 13071,
+  "node.n3.log": 15662,
+  "node.n3.prs": 352,
+  "node.n3.role": 14145,
+  "node.n3.term": 16911,
+  "node.n3.uncommitted": 183,
+  "node.n3.vote": 22596,
+  "node.n3.votes": 16110
+ },
+ "unmatched": 441,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 28.9
+}

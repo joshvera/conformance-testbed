@@ -1,0 +1,105 @@
+{
+ "id": "raftrs-217",
+ "name": "vendor/raft-rs/src/raft.rs:1209:34: replace >= with < in Raft<T>::tick_heartbeat",
+ "applied_differs": 1089,
+ "class": "observed",
+ "events": 108349,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N2.raft/election_elapsed",
+   "nodes.N2.raft/heartbeat_elapsed",
+   "nodes.N2.raft/leader_id",
+   "nodes.N2.raft/prs",
+   "nodes.N2.raft/state",
+   "nodes.N2.raw/max_number",
+   "nodes.N2.raw/prev_ss"
+  ],
+  "observed": [
+   "node.n2.election_elapsed",
+   "node.n2.heartbeat_elapsed",
+   "node.n2.leader",
+   "node.n2.prs",
+   "node.n2.role"
+  ],
+  "probe": 10,
+  "step": 8,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "node.n2.election_elapsed",
+   "node.n2.heartbeat_elapsed",
+   "node.n2.leader",
+   "node.n2.prs",
+   "node.n2.role"
+  ],
+  "probe": 10,
+  "step": 8,
+  "walk": 0
+ },
+ "hidden_groups": {
+  "nodes.N1.raft/prs": 980,
+  "nodes.N1.raw/max_number": 220,
+  "nodes.N2.raft/prs": 519,
+  "nodes.N2.raw/max_number": 220,
+  "nodes.N3.raft/prs": 6,
+  "nodes.N3.raw/max_number": 220
+ },
+ "hidden_only": 1725,
+ "internals_differs": 38040,
+ "missing": 19761,
+ "observed_differs": 36315,
+ "observed_groups": {
+  "net": 20518,
+  "net.len": 19262,
+  "node.n1.commit": 7434,
+  "node.n1.election_elapsed": 14937,
+  "node.n1.heartbeat_elapsed": 5454,
+  "node.n1.lead_transferee": 6029,
+  "node.n1.leader": 11247,
+  "node.n1.log": 6035,
+  "node.n1.prs": 13425,
+  "node.n1.role": 10669,
+  "node.n1.term": 777,
+  "node.n1.uncommitted": 3851,
+  "node.n1.vote": 777,
+  "node.n1.votes": 2150,
+  "node.n2.commit": 8468,
+  "node.n2.election_elapsed": 18790,
+  "node.n2.heartbeat_elapsed": 6017,
+  "node.n2.lead_transferee": 6485,
+  "node.n2.leader": 12859,
+  "node.n2.log": 6414,
+  "node.n2.prs": 16332,
+  "node.n2.role": 13312,
+  "node.n2.term": 905,
+  "node.n2.uncommitted": 5106,
+  "node.n2.vote": 738,
+  "node.n2.votes": 3707,
+  "node.n3.commit": 5587,
+  "node.n3.election_elapsed": 4488,
+  "node.n3.heartbeat_elapsed": 204,
+  "node.n3.lead_transferee": 26,
+  "node.n3.leader": 3714,
+  "node.n3.log": 3975,
+  "node.n3.prs": 373,
+  "node.n3.role": 3295,
+  "node.n3.term": 1764,
+  "node.n3.uncommitted": 232,
+  "node.n3.vote": 1577,
+  "node.n3.votes": 3034
+ },
+ "unmatched": 21,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 59.5
+}

@@ -1,0 +1,92 @@
+{
+ "id": "raftrs-348",
+ "name": "vendor/raft-rs/src/raft.rs:2156:13: delete match arm MessageType::MsgPropose in Raft<T>::step_leader",
+ "applied_differs": 2716,
+ "class": "observed",
+ "events": 105724,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N2.raft/prs",
+   "nodes.N2.raft/raft_log/last_index",
+   "nodes.N2.raft/raft_log/persisted",
+   "nodes.N2.raft/raft_log/unstable",
+   "nodes.N2.raft/uncommitted_state",
+   "nodes.N2.raw/max_number",
+   "nodes.N2.store/entries"
+  ],
+  "observed": [
+   "node.n2.log",
+   "node.n2.uncommitted"
+  ],
+  "probe": 7,
+  "step": 8,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "node.n2.log",
+   "node.n2.uncommitted"
+  ],
+  "probe": 7,
+  "step": 8,
+  "walk": 0
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 51885,
+ "missing": 22386,
+ "observed_differs": 51885,
+ "observed_groups": {
+  "net": 34825,
+  "net.len": 28419,
+  "node.n1.commit": 11805,
+  "node.n1.election_elapsed": 2675,
+  "node.n1.heartbeat_elapsed": 142,
+  "node.n1.lead_transferee": 161,
+  "node.n1.leader": 1379,
+  "node.n1.log": 32458,
+  "node.n1.prs": 14100,
+  "node.n1.role": 1376,
+  "node.n1.term": 266,
+  "node.n1.uncommitted": 22090,
+  "node.n1.vote": 824,
+  "node.n1.votes": 1216,
+  "node.n2.commit": 12025,
+  "node.n2.election_elapsed": 2507,
+  "node.n2.heartbeat_elapsed": 95,
+  "node.n2.lead_transferee": 165,
+  "node.n2.leader": 1763,
+  "node.n2.log": 33096,
+  "node.n2.prs": 19479,
+  "node.n2.role": 1765,
+  "node.n2.term": 238,
+  "node.n2.uncommitted": 25222,
+  "node.n2.vote": 186,
+  "node.n2.votes": 1990,
+  "node.n3.commit": 8587,
+  "node.n3.election_elapsed": 3825,
+  "node.n3.heartbeat_elapsed": 45,
+  "node.n3.lead_transferee": 6,
+  "node.n3.leader": 2793,
+  "node.n3.log": 13939,
+  "node.n3.prs": 434,
+  "node.n3.role": 2987,
+  "node.n3.term": 462,
+  "node.n3.uncommitted": 808,
+  "node.n3.vote": 411,
+  "node.n3.votes": 2882
+ },
+ "unmatched": 21,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 43.7
+}

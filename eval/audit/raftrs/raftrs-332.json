@@ -1,0 +1,55 @@
+{
+ "id": "raftrs-332",
+ "name": "vendor/raft-rs/src/raft.rs:1982:85: replace != with == in Raft<T>::handle_heartbeat_response",
+ "applied_differs": 0,
+ "class": "observed",
+ "events": 128089,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N1.raw/max_number",
+   "wire",
+   "wire.len"
+  ],
+  "observed": [
+   "net",
+   "net.len"
+  ],
+  "probe": null,
+  "step": 34,
+  "walk": 4
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "net",
+   "net.len"
+  ],
+  "probe": null,
+  "step": 34,
+  "walk": 4
+ },
+ "hidden_groups": {
+  "nodes.N1.raw/max_number": 1695,
+  "nodes.N2.raw/max_number": 2904
+ },
+ "hidden_only": 4599,
+ "internals_differs": 5942,
+ "missing": 0,
+ "observed_differs": 1343,
+ "observed_groups": {
+  "net": 1343,
+  "net.len": 1343
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 54.9
+}

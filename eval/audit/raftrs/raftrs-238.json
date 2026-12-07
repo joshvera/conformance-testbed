@@ -1,0 +1,104 @@
+{
+ "id": "raftrs-238",
+ "name": "vendor/raft-rs/src/raft.rs:1408:30: replace == with != in Raft<T>::campaign",
+ "applied_differs": 104,
+ "class": "observed",
+ "events": 126052,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "wire"
+  ],
+  "observed": [],
+  "probe": 0,
+  "step": 0,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "net"
+  ],
+  "probe": null,
+  "step": 40,
+  "walk": 4
+ },
+ "hidden_groups": {
+  "wire": 85278
+ },
+ "hidden_only": 85278,
+ "internals_differs": 89425,
+ "missing": 2058,
+ "observed_differs": 4147,
+ "observed_groups": {
+  "net": 4147,
+  "net.len": 1856,
+  "node.n1.commit": 251,
+  "node.n1.election_elapsed": 750,
+  "node.n1.heartbeat_elapsed": 260,
+  "node.n1.lead_transferee": 378,
+  "node.n1.leader": 957,
+  "node.n1.log": 229,
+  "node.n1.prs": 426,
+  "node.n1.role": 513,
+  "node.n1.term": 1213,
+  "node.n1.uncommitted": 1,
+  "node.n1.vote": 1544,
+  "node.n1.votes": 130,
+  "node.n2.commit": 3,
+  "node.n2.election_elapsed": 532,
+  "node.n2.heartbeat_elapsed": 297,
+  "node.n2.lead_transferee": 408,
+  "node.n2.leader": 835,
+  "node.n2.log": 432,
+  "node.n2.prs": 494,
+  "node.n2.role": 496,
+  "node.n2.term": 546,
+  "node.n2.uncommitted": 49,
+  "node.n2.vote": 1100,
+  "node.n2.votes": 120,
+  "node.n3.commit": 182,
+  "node.n3.election_elapsed": 181,
+  "node.n3.heartbeat_elapsed": 200,
+  "node.n3.lead_transferee": 44,
+  "node.n3.leader": 718,
+  "node.n3.log": 611,
+  "node.n3.prs": 541,
+  "node.n3.role": 565,
+  "node.n3.term": 297,
+  "node.n3.uncommitted": 312,
+  "node.n3.vote": 297,
+  "node.n3.votes": 565
+ },
+ "unmatched": 21,
+ "view_fails": 87925,
+ "view_first": {
+  "disagree": [
+   {
+    "in_view": "\"context CampaignPreElection\"",
+    "observed": "false",
+    "path": "net[0].transfer",
+    "view": "wire"
+   },
+   {
+    "in_view": "\"context CampaignPreElection\"",
+    "observed": "false",
+    "path": "net[1].transfer",
+    "view": "wire"
+   }
+  ],
+  "probe": 0,
+  "step": 0,
+  "walk": 0
+ },
+ "view_groups": {
+  "wire:net": 202254
+ },
+ "seconds": 54.6
+}

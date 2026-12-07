@@ -1,0 +1,70 @@
+{
+ "id": "raftrs-021",
+ "name": "vendor/raft-rs/src/raft.rs:148:35: replace -= with += in UncommittedState::maybe_reduce_uncommitted_size",
+ "applied_differs": 417,
+ "class": "observed",
+ "events": 124456,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N2.raft/uncommitted_state"
+  ],
+  "observed": [
+   "node.n2.uncommitted"
+  ],
+  "probe": null,
+  "step": 23,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "node.n2.uncommitted"
+  ],
+  "probe": null,
+  "step": 23,
+  "walk": 0
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 23147,
+ "missing": 3633,
+ "observed_differs": 23147,
+ "observed_groups": {
+  "net": 10474,
+  "net.len": 9831,
+  "node.n1.commit": 1480,
+  "node.n1.election_elapsed": 308,
+  "node.n1.leader": 388,
+  "node.n1.log": 5091,
+  "node.n1.prs": 3619,
+  "node.n1.role": 388,
+  "node.n1.uncommitted": 9036,
+  "node.n1.votes": 388,
+  "node.n2.commit": 1012,
+  "node.n2.election_elapsed": 52,
+  "node.n2.leader": 133,
+  "node.n2.log": 6974,
+  "node.n2.prs": 6673,
+  "node.n2.role": 133,
+  "node.n2.uncommitted": 13703,
+  "node.n2.votes": 133,
+  "node.n3.commit": 596,
+  "node.n3.election_elapsed": 414,
+  "node.n3.leader": 51,
+  "node.n3.log": 1318,
+  "node.n3.role": 51,
+  "node.n3.votes": 51
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 72.1
+}

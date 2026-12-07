@@ -1,0 +1,92 @@
+{
+ "id": "raftrs-254",
+ "name": "vendor/raft-rs/src/raft.rs:1443:39: replace != with == in Raft<T>::step",
+ "applied_differs": 3580,
+ "class": "observed",
+ "events": 42115,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N3.raw/max_number",
+   "wire",
+   "wire.len"
+  ],
+  "observed": [
+   "net",
+   "net.len"
+  ],
+  "probe": null,
+  "step": 2,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "net",
+   "net.len"
+  ],
+  "probe": null,
+  "step": 2,
+  "walk": 0
+ },
+ "hidden_groups": {
+  "nodes.N1.raw/max_number": 261,
+  "nodes.N2.raw/max_number": 288,
+  "nodes.N3.raw/max_number": 147
+ },
+ "hidden_only": 371,
+ "internals_differs": 35773,
+ "missing": 86310,
+ "observed_differs": 35397,
+ "observed_groups": {
+  "net": 34061,
+  "net.len": 32576,
+  "node.n1.commit": 8609,
+  "node.n1.election_elapsed": 15901,
+  "node.n1.heartbeat_elapsed": 3073,
+  "node.n1.lead_transferee": 2875,
+  "node.n1.leader": 15281,
+  "node.n1.log": 17309,
+  "node.n1.prs": 7915,
+  "node.n1.role": 18060,
+  "node.n1.term": 24598,
+  "node.n1.uncommitted": 6296,
+  "node.n1.vote": 22987,
+  "node.n1.votes": 15121,
+  "node.n2.commit": 10358,
+  "node.n2.election_elapsed": 15908,
+  "node.n2.heartbeat_elapsed": 4261,
+  "node.n2.lead_transferee": 3877,
+  "node.n2.leader": 15813,
+  "node.n2.log": 17456,
+  "node.n2.prs": 10441,
+  "node.n2.role": 19772,
+  "node.n2.term": 24978,
+  "node.n2.uncommitted": 7560,
+  "node.n2.vote": 24389,
+  "node.n2.votes": 16267,
+  "node.n3.commit": 7006,
+  "node.n3.election_elapsed": 16325,
+  "node.n3.heartbeat_elapsed": 91,
+  "node.n3.lead_transferee": 16,
+  "node.n3.leader": 11115,
+  "node.n3.log": 13105,
+  "node.n3.prs": 247,
+  "node.n3.role": 14131,
+  "node.n3.term": 22453,
+  "node.n3.uncommitted": 118,
+  "node.n3.vote": 18015,
+  "node.n3.votes": 16978
+ },
+ "unmatched": 336,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 18.4
+}

@@ -1,0 +1,62 @@
+{
+ "id": "raftrs-221",
+ "name": "vendor/raft-rs/src/raft.rs:1225:35: replace >= with < in Raft<T>::tick_heartbeat",
+ "applied_differs": 0,
+ "class": "observed",
+ "events": 127375,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N2.raft/heartbeat_elapsed",
+   "nodes.N2.raw/max_number",
+   "wire",
+   "wire.len"
+  ],
+  "observed": [
+   "net",
+   "node.n2.heartbeat_elapsed",
+   "net.len"
+  ],
+  "probe": 10,
+  "step": 8,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "net",
+   "node.n2.heartbeat_elapsed",
+   "net.len"
+  ],
+  "probe": 10,
+  "step": 8,
+  "walk": 0
+ },
+ "hidden_groups": {
+  "nodes.N1.raw/max_number": 9856,
+  "nodes.N2.raw/max_number": 9993,
+  "nodes.N3.raw/max_number": 8
+ },
+ "hidden_only": 19849,
+ "internals_differs": 58988,
+ "missing": 714,
+ "observed_differs": 39139,
+ "observed_groups": {
+  "net": 20868,
+  "net.len": 20868,
+  "node.n1.heartbeat_elapsed": 13622,
+  "node.n2.heartbeat_elapsed": 17705,
+  "node.n3.heartbeat_elapsed": 579
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 75.1
+}

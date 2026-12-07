@@ -1,0 +1,91 @@
+{
+ "id": "raftrs-210",
+ "name": "vendor/raft-rs/src/raft.rs:1192:45: delete ! in Raft<T>::tick_election",
+ "applied_differs": 1459,
+ "class": "observed",
+ "events": 95875,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N3.raft/election_elapsed",
+   "nodes.N3.raw/max_number"
+  ],
+  "observed": [
+   "node.n3.election_elapsed"
+  ],
+  "probe": 11,
+  "step": 36,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "node.n3.election_elapsed"
+  ],
+  "probe": 11,
+  "step": 36,
+  "walk": 0
+ },
+ "hidden_groups": {
+  "nodes.N1.raft/prs": 197,
+  "nodes.N1.raw/max_number": 9915,
+  "nodes.N2.raw/max_number": 8862,
+  "nodes.N3.raft/prs": 6,
+  "nodes.N3.raw/max_number": 11413
+ },
+ "hidden_only": 15295,
+ "internals_differs": 41901,
+ "missing": 32697,
+ "observed_differs": 26594,
+ "observed_groups": {
+  "net": 23060,
+  "net.len": 22469,
+  "node.n1.commit": 2787,
+  "node.n1.election_elapsed": 12505,
+  "node.n1.heartbeat_elapsed": 1259,
+  "node.n1.lead_transferee": 1243,
+  "node.n1.leader": 6537,
+  "node.n1.log": 7563,
+  "node.n1.prs": 3504,
+  "node.n1.role": 9077,
+  "node.n1.term": 9585,
+  "node.n1.uncommitted": 2998,
+  "node.n1.vote": 9558,
+  "node.n1.votes": 5491,
+  "node.n2.commit": 3420,
+  "node.n2.election_elapsed": 12868,
+  "node.n2.heartbeat_elapsed": 1625,
+  "node.n2.lead_transferee": 1517,
+  "node.n2.leader": 6146,
+  "node.n2.log": 7459,
+  "node.n2.prs": 4131,
+  "node.n2.role": 9067,
+  "node.n2.term": 10420,
+  "node.n2.uncommitted": 3109,
+  "node.n2.vote": 11190,
+  "node.n2.votes": 5588,
+  "node.n3.commit": 2406,
+  "node.n3.election_elapsed": 14425,
+  "node.n3.heartbeat_elapsed": 1,
+  "node.n3.lead_transferee": 2,
+  "node.n3.leader": 5120,
+  "node.n3.log": 5148,
+  "node.n3.prs": 27,
+  "node.n3.role": 6781,
+  "node.n3.term": 9233,
+  "node.n3.uncommitted": 26,
+  "node.n3.vote": 7300,
+  "node.n3.votes": 7381
+ },
+ "unmatched": 483,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 30.0
+}

@@ -1,0 +1,57 @@
+{
+ "id": "raftrs-002",
+ "name": "vendor/raft-rs/src/raft.rs:106:35: replace == with != in UncommittedState::is_no_limit",
+ "applied_differs": 1384,
+ "class": "observed",
+ "events": 128089,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N2.raft/uncommitted_state"
+  ],
+  "observed": [
+   "node.n2.uncommitted"
+  ],
+  "probe": 7,
+  "step": 8,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "node.n2.uncommitted"
+  ],
+  "probe": 7,
+  "step": 8,
+  "walk": 0
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 67616,
+ "missing": 0,
+ "observed_differs": 67616,
+ "observed_groups": {
+  "net": 923,
+  "net.len": 923,
+  "node.n1.log": 590,
+  "node.n1.prs": 314,
+  "node.n1.uncommitted": 29195,
+  "node.n2.log": 779,
+  "node.n2.prs": 597,
+  "node.n2.uncommitted": 37293,
+  "node.n3.log": 15,
+  "node.n3.prs": 12,
+  "node.n3.uncommitted": 1129
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 75.0
+}

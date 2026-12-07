@@ -1,0 +1,93 @@
+{
+ "id": "raftrs-165",
+ "name": "vendor/raft-rs/src/raft.rs:959:9: replace Raft<T>::maybe_commit -> bool with false",
+ "applied_differs": 1287,
+ "class": "observed",
+ "events": 99886,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N2.app/applied",
+   "nodes.N2.raft/prs",
+   "nodes.N2.raft/raft_log/applied",
+   "nodes.N2.raft/raft_log/committed",
+   "nodes.N2.raw/commit_since_index",
+   "nodes.N2.raw/prev_hs",
+   "nodes.N2.store/hard_state",
+   "wire"
+  ],
+  "observed": [
+   "net",
+   "node.n2.commit"
+  ],
+  "probe": null,
+  "step": 20,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "net",
+   "node.n2.commit"
+  ],
+  "probe": null,
+  "step": 20,
+  "walk": 0
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 34073,
+ "missing": 28203,
+ "observed_differs": 34073,
+ "observed_groups": {
+  "net": 34073,
+  "net.len": 19397,
+  "node.n1.commit": 21986,
+  "node.n1.election_elapsed": 4219,
+  "node.n1.heartbeat_elapsed": 199,
+  "node.n1.lead_transferee": 230,
+  "node.n1.leader": 2172,
+  "node.n1.log": 9054,
+  "node.n1.prs": 5753,
+  "node.n1.role": 2007,
+  "node.n1.term": 803,
+  "node.n1.uncommitted": 2749,
+  "node.n1.vote": 803,
+  "node.n1.votes": 1686,
+  "node.n2.commit": 26990,
+  "node.n2.election_elapsed": 3777,
+  "node.n2.heartbeat_elapsed": 464,
+  "node.n2.lead_transferee": 442,
+  "node.n2.leader": 2846,
+  "node.n2.log": 8094,
+  "node.n2.prs": 7995,
+  "node.n2.role": 2710,
+  "node.n2.term": 1068,
+  "node.n2.uncommitted": 3707,
+  "node.n2.vote": 1142,
+  "node.n2.votes": 2521,
+  "node.n3.commit": 16813,
+  "node.n3.election_elapsed": 6903,
+  "node.n3.heartbeat_elapsed": 154,
+  "node.n3.lead_transferee": 28,
+  "node.n3.leader": 4980,
+  "node.n3.log": 11004,
+  "node.n3.prs": 373,
+  "node.n3.role": 5245,
+  "node.n3.term": 832,
+  "node.n3.uncommitted": 204,
+  "node.n3.vote": 832,
+  "node.n3.votes": 5095
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 42.4
+}
