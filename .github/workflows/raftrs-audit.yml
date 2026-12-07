@@ -5,7 +5,7 @@
 #
 # Started by a push that changes eval/raftrs/audit-dispatch.json on a branch:
 #   {"spock_ref": "<joshvera/spock commit>", "walk_args": "--weight ...", "model": "wide",
-#    "shards": 20}
+#    "shards": 20, "ids": ["raftrs-001", ...]}  (ids: optional, only these mutants)
 # Each shard prints its results as a base64 tar.gz between =====BEGIN-TGZ===== markers.
 name: raft-rs infection audit
 
@@ -74,7 +74,14 @@ jobs:
           n=$(jq -r '.shards // 20' eval/raftrs/audit-dispatch.json)
           python3 eval/raftrs/audit.py record --dir /tmp/audit-base
           cp /tmp/audit-base/record.json eval/raftrs/audit-record.json
-          python3 eval/raftrs/audit.py run --dir /tmp/audit-base --out eval/raftrs/audit --shard ${{ matrix.shard }}/$n
+          ids=$(jq -r '(.ids // []) | join(",")' eval/raftrs/audit-dispatch.json)
+          # A mutant that allocates without bound must not take the runner down.
+          ulimit -v 12000000
+          if [ -n "$ids" ]; then
+            python3 eval/raftrs/audit.py run --dir /tmp/audit-base --out eval/raftrs/audit --ids "$ids" --shard ${{ matrix.shard }}/$n
+          else
+            python3 eval/raftrs/audit.py run --dir /tmp/audit-base --out eval/raftrs/audit --shard ${{ matrix.shard }}/$n
+          fi
       - if: always()
         run: |
           echo "=====BEGIN-TGZ====="; tar czf - eval/raftrs/audit eval/raftrs/audit-record.json 2>/dev/null | base64 -w0; echo; echo "=====END-TGZ====="
