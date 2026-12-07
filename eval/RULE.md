@@ -54,17 +54,20 @@ were known.
    The freeze commit's tables decide: if they differ from the lists and counts in items 2,
    12, 13 and 17, those are rewritten before the freeze.
    If fewer than 3 targets qualify, 3c does not run until
-   targets are added. raft-rs decides only if it runs through this harness (`cargo xtask eval`) at
-   the frozen commit; otherwise it is named out of scope. All of a spec's models are one
+   targets are added. raft-rs is out of scope for 3c: it is not a
+   candidate and has no reach table. All of a spec's models are one
    target. Paxos runs on `three_acceptors`/`three_ballots` and on `one_acceptor_walk`, and a
    mutant killed under either counts once, for Paxos. Gate, W60 scheme, strongest arm, T,
    t_walk, R and fills are per model pair (`eval/reach/paxos.json`, `paxos1.json`). Paxos
    passes the gate if either pair does. In A and B, a Paxos run on seed s is both pairs'
    runs on seed s, and it kills if either kills; its time is the sum. A goal is rare on
-   Paxos if it is rare on either pair, counted once by description. Multi-Paxos, if it decides, runs a
-   random sample of 30 of its compiling mutants and 30 of its wrong models: the ids sorted by
-   the 64-bit FNV-1a hash (over UTF-8 bytes) of "3c:" plus the id, the first 30 taken. It is frozen in `eval/mutants/multipaxos-3c.json`. Its D300 arm is skipped
-   if one clean walk takes over 60 s. Whether raft-rs is in is fixed in the freeze commit.
+   Paxos if it is rare on either pair, counted once by description. Multi-Paxos runs a random sample of 30
+   implementation mutants (the viable ids of `eval/mutants/multipaxos.json` plus the
+   `multipaxos-del` ids) and 30 spec mutants (the ids `cargo xtask eval spec-freeze
+   multipaxos` classes wrong model or same-counts, frozen before the sample): in each pool
+   the ids sorted by the 64-bit FNV-1a hash (over UTF-8 bytes) of "3c:" plus the id, the
+   first 30 taken. It is frozen in `eval/mutants/multipaxos-3c.json`. Its D300 arm is skipped
+   if one clean walk takes over 60 s.
 
 3. **Mutants.** Both of v3's arms run, and their counted kills are pooled (a target counts
    once; item 8). v4's sufficiency test (item 5) replaces v3's pool thresholds on both arms:
@@ -75,7 +78,8 @@ were known.
    the target's implementation file, outside `#[cfg(test)]` and `fn main`, it deletes one
    statement per mutant. Each statement is one of these:
    - an assignment or compound assignment to a place: `x = e;`, `self.f = e;`, `v[i] = e;`,
-     `*x = e;`, `x += e;`, and the like;
+     `*x = e;`, and any compound assignment (`+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `|=`, `^=`,
+     `<<=`, `>>=`);
    - a call statement to a method whose receiver is mutably borrowed: `x.push(e);`,
      `x.insert(..);`, `x.remove(..);`, `x.clear();`, `x.extend(..);`, `x.retain(..);`,
      `x.truncate(..);`, `x.pop();` used as a statement.
@@ -96,7 +100,8 @@ were known.
    - **D300:** uniform walks of up to 300 steps.
    - **W60:** weighted walks of up to 60 steps.
    W60's weights are derived once from the clean spec, using seeds 1000 to 1099, which no eval
-   walk uses (eval run seed s walks seeds s × 1,000,000 + k, and no seed walks 1,000 times):
+   walk uses (eval run seed s walks seeds s × 1,000,000 + k; the harness refuses a seed that
+   would walk 1,000 times or more):
    1. Run 100 uniform 60-step walks.
    2. An action taken in a fraction p of all steps weighs `min(12, ceil(p_max / p))`.
    3. An action never taken weighs 12.
@@ -104,7 +109,7 @@ were known.
    - **iterated:** the same formula applied 3 times, each round measuring p on the previous
      round's weighted walks;
    - **goal path:** weight 12 on every action of every `--cover actions` case (on the
-     cover model; Paxos: `three_acceptors`) that reaches an
+     pair's cover model: `three_acceptors` for `paxos`, `one_acceptor_walk` for `paxos1`) that reaches an
      action that uniform walks take in fewer than 10 of the 100 walks, and 1 on the others.
    Per target, W60 uses the scheme with the largest minimum, over item 2's goal universe, of the number of its 100 clean walks (seeds 1000 to 1099) that reach the
    goal. Ties go to the larger sum, then to the first in the order uniform, inverse, iterated, goal path. If uniform wins, W60 is
@@ -275,8 +280,9 @@ were known.
         past T/2. Cost: the slice's walk time. On the wrong-model arm, R is rebuilt from each
         wrong model's own calibration walks.
       - **W\*+F:** the family's witnesses replayed, then the fill. Cost: generation time.
-      Replay time (of R or of F) is the median over the clean measure's runs in
-      `eval/measure/`, regenerated at the freeze commit. If W\*+F's replay time plus cost/20
+      Replay time: each F and each R is replayed 5 times on the clean implementation at the
+      freeze commit (`eval/measure/`), and its replay time is the median total. While R is
+      being built, a walk's replay time is t_walk(W\*). If W\*+F's replay time plus cost/20
       exceeds T on a target, the family's delta there is 0.
     - **Runs:** every real contested mutant (item 5) on a deciding target runs D60, D300 and
       W60 (each alone at T), the five W\*+R and W\*+F on seeds 10 to 49 (Multi-Paxos 10 to 29). Replay kills and walk kills
@@ -304,14 +310,17 @@ were known.
       on deciding targets where it yields witnesses. Otherwise B is **insufficient**.
     - **Intervals** (items 13 and 14) are two-level percentile bootstraps, 2,000 replicates:
       per replicate, resample mutants within each target, then seeds within each mutant,
-      the same seed indexes for every configuration (paired). Each (question, family) pair has its
-      own SplitMix64 stream, seeded with the 64-bit FNV-1a hash (over UTF-8 bytes) of "3c:A" or "3c:B:" plus the family
-      name; it draws targets in item 2's order, mutants by id; an index is floor(u × size)
+      the same seed indexes for every configuration (paired). Each comparison has its own SplitMix64
+      stream, seeded with the 64-bit FNV-1a hash (over UTF-8 bytes) of "3c:A:" plus the
+      challenger's arm name, or "3c:B:" plus the family name. It draws targets in the order
+      Paxos, two_phase, Raft vote, Multi-Paxos, mutants in byte order of id; an index is floor(u × size)
       for a draw u (item 4); seeds are drawn for resampled mutants in draw order. "90% interval"
-      is the 5th to 95th percentile of the replicates. The control (above) is re-chosen in
-      each replicate and each half-split. The half-splits draw from the same stream
-      afterwards: each is a Fisher-Yates shuffle of the seed indexes, first half against
-      second.
+      is the 5th to 95th percentile of the 2,000 replicates (nearest rank, no interpolation).
+      The control (above) is re-chosen in each replicate, and in each half-split separately
+      on each half, by the lowest mean delay on that half. The half-splits draw from the same
+      stream afterwards: per split, one shuffle per target in target order, each a
+      Fisher-Yates shuffle (i from the last index down to 1, swap with floor(u × (i + 1))) of
+      that target's seed indexes, first half against second.
 
 15. **Verdict for families.** Per family, from the kill question (item 8: shortlisted, not
     shortlisted while assessable, or unassessed/insufficient) and B (item 14: pass, fail, or
@@ -326,9 +335,11 @@ were known.
     The last cell is Josh's ruling of Dec 7 (card), applied per family. The cell
     "unassessed × fail: moves" is Josh's ruling of Dec 7, 03:05 UTC (card), before the freeze. Two correlated
     chances per family over four families: the report states this multiplicity.
-    Determinism and minimality are reported, never deciding. Write operators are judged on
-    kills only: one shortlisted stays, one not shortlisted while assessable moves (item 11),
-    and one unassessed stays, marked unproven.
+    Determinism and minimality are reported, never deciding. Row 2 applies only when item 5
+    is sufficient and the family is assessable. If item 5 is insufficient, every family
+    not shortlisted is in row 3. Write operators are judged on kills only: one shortlisted
+    stays; one not shortlisted moves (item 11) when item 5 is sufficient and the operator is
+    assessable; otherwise it stays, marked unproven.
 
 16. **C: should unreachable goals become a lint (decides the lint, not families).**
     - C is decided on clean specs only. On the clean spec of every candidate target (item 2),
@@ -347,7 +358,9 @@ were known.
       families.
 
 17. **Disclosure for items 12 to 16.** They were written after 3b's results, the reach
-    tables and item 12's counts were known, and after two reviews of this text.
+    tables and item 12's counts were known, and after four Fable reviews of this text (this is
+    the fifth round's text). Round 4 reversed the rater prompt's tie order to favour
+    "intended", after the unreachable counts below were known.
     - Section 5 of the steering report required zero-reach goals (no calibration walk
       reaches them) on 2 targets for B to be assessable. Under that test B would be
       insufficient for all four families (zero-reach goals: guards and writes on Multi-Paxos
@@ -358,9 +371,11 @@ were known.
       `rm_choose_to_abort` (uniform walks take it in 86 of 100, W60 in 25). It is item 12's
       one rare actions goal. B's control includes D60 alone, so this doesn't weaken B.
     - The clean specs' unreachable goals (item 16) could be counted before the freeze:
-      Paxos 3, 2 and 9 on its three models, two_phase 4, Multi-Paxos 15, Raft vote 6, and
+      Paxos 3, 2 and 9 on its three models (2 on every model, which is what item 16 lists),
+      two_phase 4, Multi-Paxos 15, Raft vote 6, and
       18 more (all writes) on the other seven candidates: kvs 2, inbox 3, abp 6, ring 2,
-      circbuf 2, unrelated 2, memref 1. C's "10 over 3 targets" bar is known to be met.
+      circbuf 2, unrelated 2, memref 1; 45 in all under item 16's listing, 35 or more of them
+      writes goals. C's "10 over 3 targets" bar is known to be met.
     - C is decided on clean specs only, a change from section 5 (which also counted wrong
       models' goals) made after review: a goal a planted bug makes unreachable can't be
       "intended", so wrong models would vote for the lint by construction.
