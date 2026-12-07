@@ -46,6 +46,12 @@ pub enum Action {
     ReportSnapshot { n: Node, to: Node, ok: bool },
     /// `State::report_unreachable`
     ReportUnreachable { n: Node, to: Node },
+    /// `State::enable_group_commit`
+    EnableGroupCommit { n: Node, on: bool },
+    /// `State::assign_group`
+    AssignGroup { n: Node, p: Node, g: i64 },
+    /// `State::clear_groups`
+    ClearGroups { n: Node },
     /// `State::deliver`
     Deliver { m: Msg },
     /// `State::drop`
@@ -68,6 +74,9 @@ impl Action {
             Action::RequestSnapshot { .. } => "State::request_snapshot",
             Action::ReportSnapshot { .. } => "State::report_snapshot",
             Action::ReportUnreachable { .. } => "State::report_unreachable",
+            Action::EnableGroupCommit { .. } => "State::enable_group_commit",
+            Action::AssignGroup { .. } => "State::assign_group",
+            Action::ClearGroups { .. } => "State::clear_groups",
             Action::Deliver { .. } => "State::deliver",
             Action::Drop { .. } => "State::drop",
         }
@@ -88,6 +97,9 @@ impl Action {
             Action::RequestSnapshot { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::ReportSnapshot { n: a0, to: a1, ok: a2 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON"), serde_json::to_value(a2).expect("an argument is JSON")]),
             Action::ReportUnreachable { n: a0, to: a1 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON")]),
+            Action::EnableGroupCommit { n: a0, on: a1 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON")]),
+            Action::AssignGroup { n: a0, p: a1, g: a2 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON"), serde_json::to_value(a2).expect("an argument is JSON")]),
+            Action::ClearGroups { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::Deliver { m: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::Drop { m: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
         }
@@ -112,6 +124,9 @@ impl Action {
             "State::request_snapshot" | "request_snapshot" => Ok(Action::RequestSnapshot { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::request_snapshot argument 0: {e}"))? }),
             "State::report_snapshot" | "report_snapshot" => Ok(Action::ReportSnapshot { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::report_snapshot argument 0: {e}"))?, to: serde_json::from_value(arg(1)?).map_err(|e| format!("State::report_snapshot argument 1: {e}"))?, ok: serde_json::from_value(arg(2)?).map_err(|e| format!("State::report_snapshot argument 2: {e}"))? }),
             "State::report_unreachable" | "report_unreachable" => Ok(Action::ReportUnreachable { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::report_unreachable argument 0: {e}"))?, to: serde_json::from_value(arg(1)?).map_err(|e| format!("State::report_unreachable argument 1: {e}"))? }),
+            "State::enable_group_commit" | "enable_group_commit" => Ok(Action::EnableGroupCommit { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::enable_group_commit argument 0: {e}"))?, on: serde_json::from_value(arg(1)?).map_err(|e| format!("State::enable_group_commit argument 1: {e}"))? }),
+            "State::assign_group" | "assign_group" => Ok(Action::AssignGroup { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::assign_group argument 0: {e}"))?, p: serde_json::from_value(arg(1)?).map_err(|e| format!("State::assign_group argument 1: {e}"))?, g: serde_json::from_value(arg(2)?).map_err(|e| format!("State::assign_group argument 2: {e}"))? }),
+            "State::clear_groups" | "clear_groups" => Ok(Action::ClearGroups { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::clear_groups argument 0: {e}"))? }),
             "State::deliver" | "deliver" => Ok(Action::Deliver { m: serde_json::from_value(arg(0)?).map_err(|e| format!("State::deliver argument 0: {e}"))? }),
             "State::drop" | "drop" => Ok(Action::Drop { m: serde_json::from_value(arg(0)?).map_err(|e| format!("State::drop argument 0: {e}"))? }),
             other => Err(format!("no step action is named {other}")),
@@ -141,10 +156,10 @@ impl Action {
 }
 
 /// Each step action's arguments over their finite domains, the first varying slowest.
-const INPUTS: &str = r#"[["State::campaign",[["n1","n2","n3"]]],["State::beat",[["n1","n2","n3"]]],["State::propose",[["n1","n2","n3"]]],["State::propose_cc",[["n1","n2","n3"],[{"Simple":{"AddVoter":"n1"}},{"Simple":{"AddVoter":"n2"}},{"Simple":{"AddVoter":"n3"}},{"Simple":{"AddLearner":"n1"}},{"Simple":{"AddLearner":"n2"}},{"Simple":{"AddLearner":"n3"}},{"Simple":{"Remove":"n1"}},{"Simple":{"Remove":"n2"}},{"Simple":{"Remove":"n3"}},{"Joint":{"auto":false,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":false,"ch":{"Remove":"n1"}}},{"Joint":{"auto":true,"ch":{"Remove":"n1"}}},{"Joint":{"auto":false,"ch":{"Remove":"n2"}}},{"Joint":{"auto":true,"ch":{"Remove":"n2"}}},{"Joint":{"auto":false,"ch":{"Remove":"n3"}}},{"Joint":{"auto":true,"ch":{"Remove":"n3"}}},"Leave"]]],["State::tick",[["n1","n2","n3"]]],["State::transfer",[["n1","n2","n3"],["n1","n2","n3"]]],["State::restart",[["n1","n2","n3"]]],["State::compact",[["n1","n2","n3"]]],["State::request_snapshot",[["n1","n2","n3"]]],["State::report_snapshot",[["n1","n2","n3"],["n1","n2","n3"],[false,true]]],["State::report_unreachable",[["n1","n2","n3"],["n1","n2","n3"]]]]"#;
+const INPUTS: &str = r#"[["State::campaign",[["n1","n2","n3"]]],["State::beat",[["n1","n2","n3"]]],["State::propose",[["n1","n2","n3"]]],["State::propose_cc",[["n1","n2","n3"],[{"Simple":{"AddVoter":"n1"}},{"Simple":{"AddVoter":"n2"}},{"Simple":{"AddVoter":"n3"}},{"Simple":{"AddLearner":"n1"}},{"Simple":{"AddLearner":"n2"}},{"Simple":{"AddLearner":"n3"}},{"Simple":{"Remove":"n1"}},{"Simple":{"Remove":"n2"}},{"Simple":{"Remove":"n3"}},{"Joint":{"auto":false,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":false,"ch":{"Remove":"n1"}}},{"Joint":{"auto":true,"ch":{"Remove":"n1"}}},{"Joint":{"auto":false,"ch":{"Remove":"n2"}}},{"Joint":{"auto":true,"ch":{"Remove":"n2"}}},{"Joint":{"auto":false,"ch":{"Remove":"n3"}}},{"Joint":{"auto":true,"ch":{"Remove":"n3"}}},"Leave"]]],["State::tick",[["n1","n2","n3"]]],["State::transfer",[["n1","n2","n3"],["n1","n2","n3"]]],["State::restart",[["n1","n2","n3"]]],["State::compact",[["n1","n2","n3"]]],["State::request_snapshot",[["n1","n2","n3"]]],["State::report_snapshot",[["n1","n2","n3"],["n1","n2","n3"],[false,true]]],["State::report_unreachable",[["n1","n2","n3"],["n1","n2","n3"]]],["State::enable_group_commit",[["n1","n2","n3"],[false,true]]],["State::clear_groups",[["n1","n2","n3"]]]]"#;
 
 /// Step actions `Action::all()` leaves out, and why.
-pub const OMITTED: &[(&str, &str)] = &[("State::read", "an Int argument has no finite list of values"), ("State::deliver", "an Int argument has no finite list of values"), ("State::drop", "an Int argument has no finite list of values")];
+pub const OMITTED: &[(&str, &str)] = &[("State::read", "an Int argument has no finite list of values"), ("State::assign_group", "an Int argument has no finite list of values"), ("State::deliver", "an Int argument has no finite list of values"), ("State::drop", "an Int argument has no finite list of values")];
 
 /// What a driver did with a step.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -218,6 +233,12 @@ pub trait Driver: Sized {
     fn report_snapshot(&mut self, n: Node, to: Node, ok: bool) -> Result<Applied, DriverError>;
     /// Take a step of `State::report_unreachable`.
     fn report_unreachable(&mut self, n: Node, to: Node) -> Result<Applied, DriverError>;
+    /// Take a step of `State::enable_group_commit`.
+    fn enable_group_commit(&mut self, n: Node, on: bool) -> Result<Applied, DriverError>;
+    /// Take a step of `State::assign_group`.
+    fn assign_group(&mut self, n: Node, p: Node, g: i64) -> Result<Applied, DriverError>;
+    /// Take a step of `State::clear_groups`.
+    fn clear_groups(&mut self, n: Node) -> Result<Applied, DriverError>;
     /// Take a step of `State::deliver`.
     fn deliver(&mut self, m: Msg) -> Result<Applied, DriverError>;
     /// Take a step of `State::drop`.
@@ -246,6 +267,9 @@ pub fn dispatch<D: Driver>(driver: &mut D, action: &Action) -> Result<Applied, D
         Action::RequestSnapshot { n: a0 } => driver.request_snapshot(a0),
         Action::ReportSnapshot { n: a0, to: a1, ok: a2 } => driver.report_snapshot(a0, a1, a2),
         Action::ReportUnreachable { n: a0, to: a1 } => driver.report_unreachable(a0, a1),
+        Action::EnableGroupCommit { n: a0, on: a1 } => driver.enable_group_commit(a0, a1),
+        Action::AssignGroup { n: a0, p: a1, g: a2 } => driver.assign_group(a0, a1, a2),
+        Action::ClearGroups { n: a0 } => driver.clear_groups(a0),
         Action::Deliver { m: a0 } => driver.deliver(a0),
         Action::Drop { m: a0 } => driver.drop(a0),
     }
@@ -457,6 +481,12 @@ pub struct Raft {
     pub stored: i64,
     #[serde(rename = "stored_conf")]
     pub stored_conf: Conf,
+    #[serde(rename = "group_commit")]
+    pub group_commit: bool,
+    #[serde(rename = "groups")]
+    pub groups: Map<Node, i64>,
+    #[serde(rename = "gc_consistent")]
+    pub gc_consistent: SpockOption<bool>,
 }
 
 /// `Role`

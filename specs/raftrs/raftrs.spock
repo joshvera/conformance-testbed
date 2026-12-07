@@ -220,6 +220,18 @@ struct Raft {
     // ConfState after each conf change it applies).
     stored: Int,
     stored_conf: Conf,
+    // Group commit (ProgressTracker::group_commit), each member's commit group
+    // (Progress::commit_group_id, 0 for none; kept only in memory), and what
+    // Raft::check_group_commit_consistent answers after the input.
+    group_commit: Bool,
+    groups: Map<Node, Int>,
+    gc_consistent: Option<Bool>,
+}
+
+// A committed index, and whether the group commit algorithm decided it.
+struct CI {
+    index: Int,
+    gc: Bool,
 }
 
 struct State {
@@ -692,11 +704,65 @@ fn majority_index(r: Raft, me: Node, vs: Set<Node>) -> Int {
     }
 }
 
-// JointConfig::committed_index
+fn group_of(r: Raft, v: Node) -> Int {
+    if v in r.groups.keys() { r.groups[v] } else { 0 }
+}
+
+// MajorityConfig::committed_index with group commit: with members of two or more groups, an
+// index commits once a quorum and two groups hold it (the second group's highest acked
+// index); else with no voter outside a group, as without; else once every voter holds it.
+fn majority_committed(r: Raft, me: Node, vs: Set<Node>) -> CI {
+    let q = majority_index(r, me, vs);
+    if vs.len() == 0 {
+        CI { index: NO_INDEX, gc: true }
+    } else if !r.group_commit {
+        CI { index: q, gc: false }
+    } else {
+        let gs = { group_of(r, v) for v in vs if group_of(r, v) != 0 };
+        if gs.len() >= 2 {
+            let top = { g -> { acked(r, me, v) for v in vs if group_of(r, v) == g }.max() for g in gs };
+            let g1 = choose g in gs { all h in gs { top[h] <= top[g] } };
+            let second = { top[g] for g in gs - {g1} }.max();
+            CI { index: if second < q { second } else { q }, gc: true }
+        } else if { v for v in vs if group_of(r, v) == 0 }.len() == 0 {
+            CI { index: q, gc: false }
+        } else {
+            CI { index: { acked(r, me, v) for v in vs }.min(), gc: false }
+        }
+    }
+}
+
+// JointConfig::committed_index (ProgressTracker::maximal_committed_index)
+fn joint_committed(r: Raft, me: Node) -> CI {
+    let i = majority_committed(r, me, r.voters);
+    let o = majority_committed(r, me, r.voters_out);
+    CI { index: if i.index < o.index { i.index } else { o.index }, gc: i.gc && o.gc }
+}
+
 fn quorum_index(r: Raft, me: Node) -> Int {
-    let i = majority_index(r, me, r.voters);
-    let o = majority_index(r, me, r.voters_out);
-    if i < o { i } else { o }
+    joint_committed(r, me).index
+}
+
+// Raft::check_group_commit_consistent: None off the lead or before the leader applied an
+// entry of its term.
+fn consistent(r: Raft, me: Node) -> Option<Bool> {
+    if r.role != Leader || term_at(r.log, r.commit) != r.term {
+        None
+    } else {
+        let ci = joint_committed(r, me);
+        Some(ci.gc && ci.index == r.commit)
+    }
+}
+
+// A leader's commit after a change to group commit, and the appends that announce it.
+fn recommit(r: Raft, me: Node) -> Out {
+    let r2 = if r.role == Leader { maybe_commit(r, me) } else { r };
+    if r2.commit > r.commit {
+        let rel = release_pending(r2, me);
+        with(bcast_append(rel.r, me, others(rel.r, me)), rel.sent)
+    } else {
+        same(r)
+    }
 }
 
 // Raft::maybe_commit: only an entry of the leader's term commits by counting.
@@ -888,8 +954,14 @@ fn sizes(ents: Seq<Ent>) -> Int {
     if ents.len() == 0 { 0 } else { data_size(ents.head().data) + sizes(ents.tail()) }
 }
 
-fn settle(r0: Raft) -> Raft {
-    let r = Raft { ..r0, pending_count: r0.read_queue.len() + r0.postponed.len(), stored: r0.commit, stored_conf: conf_of(r0) };
+fn settle(r0: Raft, me: Node) -> Raft {
+    let r = Raft {
+        ..r0,
+        pending_count: r0.read_queue.len() + r0.postponed.len(),
+        stored: r0.commit,
+        stored_conf: conf_of(r0),
+        gc_consistent: consistent(r0, me),
+    };
     // With no limit, maybe_increase_uncommitted_size takes the fast path and counts nothing.
     if r.role != Leader || MAX_UNCOMMITTED == 0 {
         r
@@ -938,7 +1010,8 @@ fn apply_conf(r: Raft, me: Node, cc: CC) -> Out {
             } else {
                 r.prs
             };
-            let r1 = Raft { ..c, prs, promotable: me in all_voters(c) };
+            let groups = { p -> group_of(r, p) for p in members(c) };
+            let r1 = Raft { ..c, prs, promotable: me in all_voters(c), groups };
             // The driver sets the ConfState in storage after apply_conf_change returns.
             let o = apply_conf_sends(r1, me);
             Out { r: Raft { ..o.r, stored_conf: conf_of(c) }, sent: o.sent }
@@ -1323,6 +1396,7 @@ fn restore(r: Raft, me: Node, s: Snap) -> Option<Raft> {
             auto_leave: c.auto_leave,
             promotable: me in c.voters | c.voters_out,
             pending_req: 0,
+            groups: { p -> 0 for p in c.voters | c.voters_out | c.learners | c.learners_next },
         })
     }
 }
@@ -1555,6 +1629,9 @@ impl State {
                     pending_req: 0,
                     stored: 0,
                     stored_conf: Conf { voters: { v for v: Node }, voters_out: {}, learners: {}, learners_next: {}, auto_leave: false },
+                    group_commit: false,
+                    groups: { v -> 0 for v: Node },
+                    gc_consistent: None,
                 }
                 for n: Node
             },
@@ -1564,7 +1641,7 @@ impl State {
 
     fn apply(self, n: Node, o: Out) -> State {
         let a = after(o.r, n, self.node[n].commit);
-        Self { ..self, node: self.node.update(n, settle(a.r)), net: self.net | o.sent | a.sent }
+        Self { ..self, node: self.node.update(n, settle(a.r, n)), net: self.net | o.sent | a.sent }
     }
 
     // RawNode::campaign: MsgHup. A leader ignores it; anyone else starts a pre-vote, or an
@@ -1658,7 +1735,7 @@ impl State {
     // lost. Messages in flight to and from n stay in the network.
     action restart(self, n: Node) -> State {
         let r = self.node[n];
-        self.apply(n, same(become_follower(Raft { ..r, uncommitted: 0, reads: [], pending_req: 0 }, r.term, None)))
+        self.apply(n, same(become_follower(Raft { ..r, uncommitted: 0, reads: [], pending_req: 0, group_commit: false, groups: { p -> 0 for p in members(r) } }, r.term, None)))
     }
 
     // RawNode::read_index with context c (0: empty).
@@ -1697,6 +1774,28 @@ impl State {
         let r = self.node[n];
         require r.role == Leader && to in r.prs.keys() && r.prs[to].state == Replicate;
         self.apply(n, same(Raft { ..r, prs: r.prs.update(to, become_probe(r.prs[to])) }))
+    }
+
+    // Raft::enable_group_commit(on). A leader turning it off commits what the plain quorum
+    // allows.
+    action enable_group_commit(self, n: Node, on: Bool) -> State {
+        let r = Raft { ..self.node[n], group_commit: on };
+        if !on { self.apply(n, recommit(r, n)) } else { self.apply(n, same(r)) }
+    }
+
+    // Raft::assign_commit_groups([(p, g)]) for a member p. A leader with group commit on
+    // commits what the new groups allow.
+    action assign_group(self, n: Node, p: Node, g: Int) -> State {
+        let r0 = self.node[n];
+        require g >= 1 && g <= 2 && p in members(r0);
+        let r = Raft { ..r0, groups: r0.groups.update(p, g) };
+        if r.group_commit { self.apply(n, recommit(r, n)) } else { self.apply(n, same(r)) }
+    }
+
+    // Raft::clear_commit_group
+    action clear_groups(self, n: Node) -> State {
+        let r = self.node[n];
+        self.apply(n, same(Raft { ..r, groups: { p -> 0 for p in r.groups.keys() } }))
     }
 
     // The network hands m to its receiver (RawNode::step).
@@ -1757,6 +1856,26 @@ impl State {
                 }
             },
         }
+    }
+
+    // next_restart with group commit's inputs (model wide_group).
+    action next_group(self) -> State {
+        any {
+            self.next_restart(),
+            any n: Node {
+                any {
+                    self.enable_group_commit(n, true),
+                    self.enable_group_commit(n, false),
+                    self.clear_groups(n),
+                    any p: Node { any g in 1..=2 { self.assign_group(n, p, g) } },
+                }
+            },
+        }
+    }
+
+    // Every input the driver takes (model wide_all, which the driver's types come from).
+    action next_all(self) -> State {
+        any { self.next_snap(), self.next_group() }
     }
 
     // next without message loss.
@@ -1924,4 +2043,16 @@ model wide_conf {
 model wide_snap {
     ..wide_conf;
     next = State::next_snap;
+}
+
+// wide_conf with group commit: the application turns it on and off and assigns groups.
+model wide_group {
+    ..wide_conf;
+    next = State::next_group;
+}
+
+// Every input at once: the model `spock types` generates the driver's types from.
+model wide_all {
+    ..wide_conf;
+    next = State::next_all;
 }

@@ -84,10 +84,13 @@ pub enum Instance {
     /// `wide_snap`: `wide_conf`'s Config, and the application compacts, requests and
     /// reports snapshots.
     Snap,
+    /// `wide_group`: `wide_conf`'s Config, and the application turns group commit on and
+    /// off and assigns commit groups.
+    Group,
 }
 
 impl Instance {
-    pub const ALL: [Instance; 7] = [
+    pub const ALL: [Instance; 8] = [
         Instance::Wide,
         Instance::Forward,
         Instance::NoPreVote,
@@ -95,6 +98,7 @@ impl Instance {
         Instance::Lease,
         Instance::Conf,
         Instance::Snap,
+        Instance::Group,
     ];
 
     /// The model the instance walks (all of them with `restart`).
@@ -107,6 +111,7 @@ impl Instance {
             Instance::Lease => "wide_lease",
             Instance::Conf => "wide_conf",
             Instance::Snap => "wide_snap",
+            Instance::Group => "wide_group",
         }
     }
 
@@ -119,7 +124,7 @@ impl Instance {
     }
 
     fn config(self, n: &Node) -> Config {
-        let unlimited = matches!(self, Instance::Conf | Instance::Snap);
+        let unlimited = matches!(self, Instance::Conf | Instance::Snap | Instance::Group);
         Config {
             id: id(n),
             election_tick: 3,
@@ -382,6 +387,8 @@ pub struct RaftRs {
     instance: Instance,
     /// The read states each node's application got from its `Ready`s, in order.
     reads: BTreeMap<Node, Vec<RS>>,
+    /// What Raft::check_group_commit_consistent answered after each node's last input.
+    consistent: BTreeMap<Node, Option<bool>>,
 }
 
 impl Clone for RaftRs {
@@ -422,6 +429,7 @@ impl RaftRs {
             applied: BTreeMap::new(),
             instance,
             reads: BTreeMap::new(),
+            consistent: BTreeMap::new(),
         })
     }
 
@@ -514,6 +522,8 @@ impl RaftRs {
         if restored {
             self.applied.insert(n.clone(), vec![]);
         }
+        let c = self.raw(n).raft.check_group_commit_consistent();
+        self.consistent.insert(n.clone(), c);
         self.applied.entry(n.clone()).or_default().extend(applied);
         self.reads.entry(n.clone()).or_default().extend(reads);
         for m in out {
@@ -817,6 +827,17 @@ impl RaftRs {
             pending_conf: r.pending_conf_index as i64,
             promotable: r.promotable(),
             pending_req: r.pending_request_snapshot as i64,
+            group_commit: r.group_commit(),
+            // Every member's commit group, as this node's tracker holds it.
+            groups: Map(r
+                .prs()
+                .iter()
+                .map(|(p, pr)| Ok((node(*p)?, pr.commit_group_id as i64)))
+                .collect::<Result<BTreeMap<_, _>, DriverError>>()?),
+            gc_consistent: match self.consistent.get(n).copied().flatten() {
+                None => SpockOption::None,
+                Some(c) => SpockOption::Some(c),
+            },
             stored: self.nodes[n].store().rl().hard_state().commit as i64,
             stored_conf: conf_of(
                 &self.nodes[n]
@@ -1070,6 +1091,40 @@ impl generated::Driver for RaftRs {
         }
         self.input(&n, |rn| {
             rn.report_unreachable(id(&to));
+            Ok(())
+        })
+    }
+
+    fn enable_group_commit(&mut self, n: Node, on: bool) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::EnableGroupCommit { n: n.clone(), on });
+        self.input(&n, |rn| {
+            rn.raft.enable_group_commit(on);
+            Ok(())
+        })
+    }
+
+    /// Raft::assign_commit_groups for one member, to group 1 or 2.
+    fn assign_group(&mut self, n: Node, p: Node, g: i64) -> Result<Applied, DriverError> {
+        self.history.push(generated::Action::AssignGroup {
+            n: n.clone(),
+            p: p.clone(),
+            g,
+        });
+        if !(1..=2).contains(&g) || self.nodes[&n].raft.prs().get(id(&p)).is_none() {
+            return Ok(Applied::Refused("no such member or group".into()));
+        }
+        self.input(&n, |rn| {
+            rn.raft.assign_commit_groups(&[(id(&p), g as u64)]);
+            Ok(())
+        })
+    }
+
+    fn clear_groups(&mut self, n: Node) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::ClearGroups { n: n.clone() });
+        self.input(&n, |rn| {
+            rn.raft.clear_commit_group();
             Ok(())
         })
     }

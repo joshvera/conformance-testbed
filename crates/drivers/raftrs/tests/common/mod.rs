@@ -60,6 +60,16 @@ pub fn probes(model: &str) -> Vec<Input> {
                         | Action::ReportUnreachable { .. }
                 )
         })
+        // Group commit's inputs are in wide_group's next only.
+        .filter(|a| {
+            model == "wide_group"
+                || !matches!(
+                    a,
+                    Action::EnableGroupCommit { .. }
+                        | Action::AssignGroup { .. }
+                        | Action::ClearGroups { .. }
+                )
+        })
         .map(|a| Input {
             action: a.name().to_string(),
             args: a.args(),
