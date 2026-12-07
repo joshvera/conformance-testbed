@@ -46,6 +46,7 @@ TARGETS = {
     "sweep": ("specs/sweep/sweep.spock", "small", "small"),
     "defrag": ("specs/defrag/defrag.spock", "small", "small"),
     "ckpt": ("specs/ckpt/ckpt.spock", "small", "small"),
+    "placement": ("specs/placement/placement.spock", "small", "small"),
     "raft": ("RAFT/specs/raft_vote.spock", "three", "three"),
 }
 

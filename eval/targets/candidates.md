@@ -18,7 +18,8 @@ commit. Reach is `eval/reach.py` (100 walks per scheme); "rare" is the best arm'
 | `specs/sweep/sweep.spock` small | 2026-12-07 | 00f5aa6 | passes (d300 min 1) | actions 1; writes 1 ×9 | spec only; a first version (branch in `deliver`) reached 5.2% of D60 walks, not committed |
 | `specs/defrag/defrag.spock` small | 2026-12-07 | this commit | passes (d300 min 1) | actions 1; writes 0 ×3, 1 ×2, 3 ×5 | spec only; screened with `screen.py` before this log entry |
 | `specs/ckpt/ckpt.spock` small | 2026-12-07 | this commit | passes (w60 min 1) | actions 0; guards 0, 0, 1; writes 0 ×4 | spec only; screened before this log entry (a 2.1M-state first version, R 5 with a `stable` field, was cut down) |
-| `specs/placement/placement.spock` small | 2026-12-07 | listed at this commit, before any measurement | pending | pending | second guards design (permutation of shards back on preferred nodes, rare require first); cover and walk model `small` |
+| `specs/placement/placement.spock` small, rev 1 (K 7) | 2026-12-07 | 4c062a1 | fails (d300 min 100: every rare goal at 0 of 100) | actions 0; guards 0, 0, 0; writes 0 ×10 | screen: guards goals 0.05% to 0.15% of D60 walks, 0.5% to 0.6% of D300 |
+| `specs/placement/placement.spock` small, rev 2 (K 6) | 2026-12-07 | listed at this commit, before measurement | pending | pending | second guards design (permutation of shards back on preferred nodes, rare require first); cover and walk model `small` |
 
 ## Implementation attempts
 
