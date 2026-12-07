@@ -1,0 +1,124 @@
+// Epoch-based memory reclamation for a lock-free structure, with three epochs that wrap.
+// Threads pin the global epoch before touching shared objects and unpin when done. A thread
+// unlinks (retires) an object into the current epoch's garbage bag; the global epoch moves
+// on only when every pinned thread has seen it; and moving it frees the bag two epochs
+// back, which no pinned thread can still reference. A freed object can be allocated again.
+//
+// Each thread is a lane: the model interleaves pins, reads, retirements and unpins of
+// THREADS threads over OBJS objects. Depth is in the constants: freeing needs two
+// advances, each needing every pinned thread to catch up, and reuse needs a free.
+
+const THREADS: Int;
+const OBJS: Int;
+
+type Thread = 0..THREADS;
+type Obj = 0..OBJS;
+type Epoch = 0..3;
+
+type Status = | Live | Retired | Free;
+
+struct State {
+    global: Epoch,
+    // The epoch each pinned thread saw when it pinned.
+    pinned: Map<Thread, Option<Epoch>>,
+    // The objects each pinned thread has read and may still dereference.
+    refs: Map<Thread, Set<Obj>>,
+    status: Map<Obj, Status>,
+    // Retired objects, by the epoch they were retired in.
+    bags: Map<Epoch, Set<Obj>>,
+}
+
+fn next_epoch(e: Int) -> Int {
+    (e + 1) % 3
+}
+
+impl State {
+    action init() -> State {
+        State {
+            global: 0,
+            pinned: { t -> None for t: Thread },
+            refs: { t -> {} for t: Thread },
+            status: { o -> Live for o: Obj },
+            bags: { e -> {} for e: Epoch },
+        }
+    }
+
+    action pin(self, t: Thread) -> State {
+        require self.pinned[t] == None;
+        Self { ..self, pinned: self.pinned.update(t, Some(self.global)) }
+    }
+
+    action unpin(self, t: Thread) -> State {
+        require self.pinned[t] != None;
+        Self { ..self, pinned: self.pinned.update(t, None), refs: self.refs.update(t, {}) }
+    }
+
+    // A pinned thread reaches a live object through the structure.
+    action read(self, t: Thread, o: Obj) -> State {
+        require self.pinned[t] != None;
+        require self.status[o] == Live;
+        Self { ..self, refs: self.refs.update(t, self.refs[t] | {o}) }
+    }
+
+    // A pinned thread unlinks a live object it holds; readers that hold it keep it.
+    action retire(self, t: Thread, o: Obj) -> State {
+        require self.pinned[t] != None && o in self.refs[t];
+        require self.status[o] == Live;
+        Self {
+            ..self,
+            status: self.status.update(o, Retired),
+            bags: self.bags.update(self.global, self.bags[self.global] | {o}),
+        }
+    }
+
+    // Any thread may try to move the epoch on: every pinned thread must have seen the
+    // current one. The bag of the epoch after the new one (two back) is freed.
+    action advance(self, t: Thread) -> State {
+        require self.pinned[t] != None;
+        require all u: Thread { self.pinned[u] == None || self.pinned[u] == Some(self.global) };
+        let g = next_epoch(self.global);
+        let old = next_epoch(g);
+        Self {
+            ..self,
+            global: g,
+            status: { o -> if o in self.bags[old] { Free } else { self.status[o] } for o: Obj },
+            bags: self.bags.update(old, {}),
+        }
+    }
+
+    // A freed object is allocated again and linked in.
+    action alloc(self, t: Thread, o: Obj) -> State {
+        require self.pinned[t] != None;
+        require self.status[o] == Free;
+        Self { ..self, status: self.status.update(o, Live) }
+    }
+
+    action next(self) -> State {
+        any {
+            any t: Thread { self.pin(t) },
+            any t: Thread { self.unpin(t) },
+            any t: Thread, o: Obj { self.read(t, o) },
+            any t: Thread, o: Obj { self.retire(t, o) },
+            any t: Thread { self.advance(t) },
+            any t: Thread, o: Obj { self.alloc(t, o) },
+        }
+    }
+
+    // The point of it all: no thread holds a reference to a freed object.
+    fn no_use_after_free(self) -> Bool {
+        all t: Thread { all o in self.refs[t] { self.status[o] != Free } }
+    }
+}
+
+model small {
+    const THREADS = 2;
+    const OBJS = 2;
+    init = State::init;
+    next = State::next;
+    invariants = [State::no_use_after_free];
+}
+
+model deep {
+    ..small;
+    const THREADS = 3;
+}

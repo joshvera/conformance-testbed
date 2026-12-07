@@ -1,0 +1,254 @@
+// A log-structured key-value store: a memtable, a level of flushed runs (L0), one bottom
+// run, and at most one open snapshot. Writes append to the memtable. A write into a full
+// memtable, or a `flush`, moves the memtable into L0 as a run; a flush into a full L0
+// first compacts L0's oldest run into the bottom. Compaction is where versions die: it
+// keeps each key's newest version and the newest one the open snapshot can see, and drops
+// a tombstone that hides nothing anyone can read.
+//
+// A version is a write: a value, or a tombstone (None). The model has no sequence numbers:
+// a version is `pinned` when it was written before the open snapshot, which is all a reader
+// needs to know of its age. The implementation (`consensus::lsm`) numbers its writes and
+// keeps the snapshot as a sequence number instead.
+//
+// Depth is in the constants: a version reaches the bottom after MEM_CAP * (L0_CAP + 1)
+// writes or L0_CAP + 1 flushes. The rare states are those where one key's versions straddle
+// the snapshot across levels when a compaction runs.
+
+const MEM_CAP: Int;
+const L0_CAP: Int;
+
+type Key;
+type Val;
+
+struct Version {
+    val: Option<Val>,
+    // Written before the open snapshot; false when no snapshot is open.
+    pinned: Bool,
+}
+
+struct Entry {
+    key: Key,
+    version: Version,
+}
+
+// A run: each key's versions, oldest first.
+type Run = Map<Key, Seq<Version>>;
+
+struct State {
+    // The memtable's writes, oldest first.
+    mem: Seq<Entry>,
+    // L0's runs, oldest first.
+    l0: Seq<Run>,
+    bottom: Run,
+    snap: Bool,
+    // What the last step read: Some(None) for absent, None when it wasn't a read.
+    read: Option<Option<Val>>,
+}
+
+fn empty() -> Run {
+    { k -> [] for k: Key }
+}
+
+// The versions of `k` in a memtable, oldest first.
+fn versions_of(mem: Seq<Entry>, k: Key) -> Seq<Version> {
+    if mem.len() == 0 {
+        []
+    } else if mem.head().key == k {
+        [mem.head().version] ++ versions_of(mem.tail(), k)
+    } else {
+        versions_of(mem.tail(), k)
+    }
+}
+
+fn to_run(mem: Seq<Entry>) -> Run {
+    { k -> versions_of(mem, k) for k: Key }
+}
+
+// The newest version a reader sees: any version, or at the snapshot only pinned ones.
+fn newest(vs: Seq<Version>, at_snap: Bool) -> Option<Version> {
+    if vs.len() == 0 {
+        None
+    } else {
+        match newest(vs.tail(), at_snap) {
+            Some(v) => Some(v),
+            None => if !at_snap || vs.head().pinned { Some(vs.head()) } else { None },
+        }
+    }
+}
+
+// The newest version of `k` in L0, searching the newest run first.
+fn in_l0(runs: Seq<Run>, k: Key, at_snap: Bool) -> Option<Version> {
+    if runs.len() == 0 {
+        None
+    } else {
+        match in_l0(runs.tail(), k, at_snap) {
+            Some(v) => Some(v),
+            None => newest(runs.head()[k], at_snap),
+        }
+    }
+}
+
+fn pin(vs: Seq<Version>, p: Bool) -> Seq<Version> {
+    if vs.len() == 0 { [] } else { [Version { ..vs.head(), pinned: p }] ++ pin(vs.tail(), p) }
+}
+
+fn pin_mem(mem: Seq<Entry>, p: Bool) -> Seq<Entry> {
+    if mem.len() == 0 {
+        []
+    } else {
+        [Entry { ..mem.head(), version: Version { ..mem.head().version, pinned: p } }]
+            ++ pin_mem(mem.tail(), p)
+    }
+}
+
+fn pin_run(r: Run, p: Bool) -> Run {
+    { k -> pin(r[k], p) for k: Key }
+}
+
+fn pin_l0(runs: Seq<Run>, p: Bool) -> Seq<Run> {
+    if runs.len() == 0 { [] } else { [pin_run(runs.head(), p)] ++ pin_l0(runs.tail(), p) }
+}
+
+// What compaction into the bottom keeps of one key's versions, oldest first.
+fn keep(vs: Seq<Version>, snap: Bool) -> Seq<Version> {
+    if vs.len() == 0 { [] } else { keep_newest(vs[vs.len() - 1], newest(vs, true), snap) }
+}
+
+// `n` is the newest version, `p` the newest the snapshot sees.
+fn keep_newest(n: Version, p: Option<Version>, snap: Bool) -> Seq<Version> {
+    if !snap || n.pinned {
+        // Everyone reads `n`.
+        live(n)
+    } else {
+        match p {
+            None => live(n),
+            Some(q) => if q.val == None { live(n) } else { [q, n] },
+        }
+    }
+}
+
+// A tombstone at the bottom hides nothing, so it goes.
+fn live(n: Version) -> Seq<Version> {
+    if n.val == None { [] } else { [n] }
+}
+
+fn compact(bottom: Run, run: Run, snap: Bool) -> Run {
+    { k -> keep(bottom[k] ++ run[k], snap) for k: Key }
+}
+
+impl State {
+    action init() -> State {
+        State { mem: [], l0: [], bottom: empty(), snap: false, read: None }
+    }
+
+    fn lookup(self, k: Key, at_snap: Bool) -> Option<Val> {
+        match newest(versions_of(self.mem, k), at_snap) {
+            Some(v) => v.val,
+            None => match in_l0(self.l0, k, at_snap) {
+                Some(v) => v.val,
+                None => match newest(self.bottom[k], at_snap) {
+                    Some(v) => v.val,
+                    None => None,
+                },
+            },
+        }
+    }
+
+    // A write: into the memtable, flushing it first when it is full.
+    fn write(self, k: Key, val: Option<Val>) -> State {
+        let e = Entry { key: k, version: Version { val, pinned: false } };
+        if self.mem.len() < MEM_CAP {
+            Self { ..self, mem: self.mem.push(e), read: None }
+        } else {
+            Self { ..self.flushed(), mem: [e] }
+        }
+    }
+
+    // The memtable flushed into L0, after L0's oldest run compacts when L0 is full.
+    fn flushed(self) -> State {
+        let s = if self.l0.len() < L0_CAP {
+            self
+        } else {
+            Self { ..self, l0: self.l0.tail(), bottom: compact(self.bottom, self.l0.head(), self.snap) }
+        };
+        Self { ..s, mem: [], l0: s.l0.push(to_run(s.mem)), read: None }
+    }
+
+    action put(self, k: Key, v: Val) -> State {
+        self.write(k, Some(v))
+    }
+
+    action del(self, k: Key) -> State {
+        self.write(k, None)
+    }
+
+    action flush(self) -> State {
+        require self.mem.len() > 0;
+        self.flushed()
+    }
+
+    action snap(self) -> State {
+        require !self.snap;
+        Self {
+            ..self,
+            mem: pin_mem(self.mem, true),
+            l0: pin_l0(self.l0, true),
+            bottom: pin_run(self.bottom, true),
+            snap: true,
+            read: None,
+        }
+    }
+
+    action release(self) -> State {
+        require self.snap;
+        Self {
+            ..self,
+            mem: pin_mem(self.mem, false),
+            l0: pin_l0(self.l0, false),
+            bottom: pin_run(self.bottom, false),
+            snap: false,
+            read: None,
+        }
+    }
+
+    action get(self, k: Key) -> State {
+        Self { ..self, read: Some(self.lookup(k, false)) }
+    }
+
+    action get_snap(self, k: Key) -> State {
+        require self.snap;
+        Self { ..self, read: Some(self.lookup(k, true)) }
+    }
+
+    action next(self) -> State {
+        any {
+            any k: Key, v: Val { self.put(k, v) },
+            any k: Key { self.del(k) },
+            self.flush(),
+            self.snap(),
+            self.release(),
+            any k: Key { self.get(k) },
+            any k: Key { self.get_snap(k) },
+        }
+    }
+
+    // The bottom keeps at most two versions of a key: the newest, and the snapshot's.
+    fn bottom_is_small(self) -> Bool {
+        all k: Key { self.bottom[k].len() <= 2 }
+    }
+
+    // No tombstone is the oldest version at the bottom.
+    fn no_buried_tombstone(self) -> Bool {
+        all k: Key { self.bottom[k].len() == 0 || self.bottom[k].head().val != None }
+    }
+}
+
+model small {
+    const MEM_CAP = 2;
+    const L0_CAP = 1;
+    type Key = {k1, k2};
+    type Val = {v1};
+    init = State::init;
+    next = State::next;
+    invariants = [State::bottom_is_small, State::no_buried_tombstone];
+}

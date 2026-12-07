@@ -1,0 +1,498 @@
+{
+  "protocol": "lsm",
+  "tool": "cargo-mutants 27.1.0",
+  "source_commit": "670d6c3faf5bcc9cbc8fb71c79d6b8dffeae9c33",
+  "file": "crates/consensus/src/lsm.rs",
+  "mutants": [
+    {
+      "id": "lsm-000",
+      "name": "crates/consensus/src/lsm.rs:54:9: replace Store::put with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::put with ()\n@@ -46,17 +46,17 @@\n             l0: vec![],\n             bottom: Run::new(),\n             snapshot: None,\n             next_seq: 0,\n         }\n     }\n \n     pub fn put(&mut self, key: u8, val: u8) {\n-        self.write(key, Some(val));\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn delete(&mut self, key: u8) {\n         self.write(key, None);\n     }\n \n     fn write(&mut self, key: u8, val: Option<u8>) {\n         if self.mem.len() >= self.mem_cap {\n"
+      }
+    },
+    {
+      "id": "lsm-001",
+      "name": "crates/consensus/src/lsm.rs:58:9: replace Store::delete with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::delete with ()\n@@ -50,17 +50,17 @@\n         }\n     }\n \n     pub fn put(&mut self, key: u8, val: u8) {\n         self.write(key, Some(val));\n     }\n \n     pub fn delete(&mut self, key: u8) {\n-        self.write(key, None);\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn write(&mut self, key: u8, val: Option<u8>) {\n         if self.mem.len() >= self.mem_cap {\n             self.move_mem();\n         }\n         self.mem.push(Entry {\n             key,\n"
+      }
+    },
+    {
+      "id": "lsm-002",
+      "name": "crates/consensus/src/lsm.rs:62:9: replace Store::write with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::write with ()\n@@ -54,25 +54,17 @@\n         self.write(key, Some(val));\n     }\n \n     pub fn delete(&mut self, key: u8) {\n         self.write(key, None);\n     }\n \n     fn write(&mut self, key: u8, val: Option<u8>) {\n-        if self.mem.len() >= self.mem_cap {\n-            self.move_mem();\n-        }\n-        self.mem.push(Entry {\n-            key,\n-            val,\n-            seq: self.next_seq,\n-        });\n-        self.next_seq += 1;\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn flush(&mut self) -> Result<(), Refusal> {\n         if self.mem.is_empty() {\n             return Err(Refusal::NothingToFlush);\n         }\n         self.move_mem();\n         Ok(())\n"
+      }
+    },
+    {
+      "id": "lsm-003",
+      "name": "crates/consensus/src/lsm.rs:62:27: replace >= with < in Store::write",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace >= with < in Store::write\n@@ -54,17 +54,17 @@\n         self.write(key, Some(val));\n     }\n \n     pub fn delete(&mut self, key: u8) {\n         self.write(key, None);\n     }\n \n     fn write(&mut self, key: u8, val: Option<u8>) {\n-        if self.mem.len() >= self.mem_cap {\n+        if self.mem.len() < /* ~ changed by cargo-mutants ~ */ self.mem_cap {\n             self.move_mem();\n         }\n         self.mem.push(Entry {\n             key,\n             val,\n             seq: self.next_seq,\n         });\n         self.next_seq += 1;\n"
+      }
+    },
+    {
+      "id": "lsm-004",
+      "name": "crates/consensus/src/lsm.rs:70:23: replace += with -= in Store::write",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace += with -= in Store::write\n@@ -62,17 +62,17 @@\n         if self.mem.len() >= self.mem_cap {\n             self.move_mem();\n         }\n         self.mem.push(Entry {\n             key,\n             val,\n             seq: self.next_seq,\n         });\n-        self.next_seq += 1;\n+        self.next_seq -= /* ~ changed by cargo-mutants ~ */ 1;\n     }\n \n     pub fn flush(&mut self) -> Result<(), Refusal> {\n         if self.mem.is_empty() {\n             return Err(Refusal::NothingToFlush);\n         }\n         self.move_mem();\n         Ok(())\n"
+      }
+    },
+    {
+      "id": "lsm-005",
+      "name": "crates/consensus/src/lsm.rs:70:23: replace += with *= in Store::write",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace += with *= in Store::write\n@@ -62,17 +62,17 @@\n         if self.mem.len() >= self.mem_cap {\n             self.move_mem();\n         }\n         self.mem.push(Entry {\n             key,\n             val,\n             seq: self.next_seq,\n         });\n-        self.next_seq += 1;\n+        self.next_seq *= /* ~ changed by cargo-mutants ~ */ 1;\n     }\n \n     pub fn flush(&mut self) -> Result<(), Refusal> {\n         if self.mem.is_empty() {\n             return Err(Refusal::NothingToFlush);\n         }\n         self.move_mem();\n         Ok(())\n"
+      }
+    },
+    {
+      "id": "lsm-006",
+      "name": "crates/consensus/src/lsm.rs:74:9: replace Store::flush -> Result<(), Refusal> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::flush -> Result<(), Refusal> with Ok(())\n@@ -66,21 +66,17 @@\n             key,\n             val,\n             seq: self.next_seq,\n         });\n         self.next_seq += 1;\n     }\n \n     pub fn flush(&mut self) -> Result<(), Refusal> {\n-        if self.mem.is_empty() {\n-            return Err(Refusal::NothingToFlush);\n-        }\n-        self.move_mem();\n-        Ok(())\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn move_mem(&mut self) {\n         if self.l0.len() >= self.l0_cap {\n             let oldest = self.l0.remove(0);\n             self.compact(oldest);\n         }\n         let mut run = Run::new();\n"
+      }
+    },
+    {
+      "id": "lsm-007",
+      "name": "crates/consensus/src/lsm.rs:82:9: replace Store::move_mem with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::move_mem with ()\n@@ -74,25 +74,17 @@\n         if self.mem.is_empty() {\n             return Err(Refusal::NothingToFlush);\n         }\n         self.move_mem();\n         Ok(())\n     }\n \n     fn move_mem(&mut self) {\n-        if self.l0.len() >= self.l0_cap {\n-            let oldest = self.l0.remove(0);\n-            self.compact(oldest);\n-        }\n-        let mut run = Run::new();\n-        for e in self.mem.drain(..) {\n-            run.entry(e.key).or_default().push(e);\n-        }\n-        self.l0.push(run);\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn compact(&mut self, run: Run) {\n         let mut merged = std::mem::take(&mut self.bottom);\n         for (k, vs) in run {\n             merged.entry(k).or_default().extend(vs);\n         }\n         for (k, mut vs) in merged {\n"
+      }
+    },
+    {
+      "id": "lsm-008",
+      "name": "crates/consensus/src/lsm.rs:82:26: replace >= with < in Store::move_mem",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace >= with < in Store::move_mem\n@@ -74,17 +74,17 @@\n         if self.mem.is_empty() {\n             return Err(Refusal::NothingToFlush);\n         }\n         self.move_mem();\n         Ok(())\n     }\n \n     fn move_mem(&mut self) {\n-        if self.l0.len() >= self.l0_cap {\n+        if self.l0.len() < /* ~ changed by cargo-mutants ~ */ self.l0_cap {\n             let oldest = self.l0.remove(0);\n             self.compact(oldest);\n         }\n         let mut run = Run::new();\n         for e in self.mem.drain(..) {\n             run.entry(e.key).or_default().push(e);\n         }\n         self.l0.push(run);\n"
+      }
+    },
+    {
+      "id": "lsm-009",
+      "name": "crates/consensus/src/lsm.rs:94:9: replace Store::compact with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::compact with ()\n@@ -86,27 +86,17 @@\n         let mut run = Run::new();\n         for e in self.mem.drain(..) {\n             run.entry(e.key).or_default().push(e);\n         }\n         self.l0.push(run);\n     }\n \n     fn compact(&mut self, run: Run) {\n-        let mut merged = std::mem::take(&mut self.bottom);\n-        for (k, vs) in run {\n-            merged.entry(k).or_default().extend(vs);\n-        }\n-        for (k, mut vs) in merged {\n-            vs.sort_by_key(|e| e.seq);\n-            let kept = self.keep(&vs);\n-            if !kept.is_empty() {\n-                self.bottom.insert(k, kept);\n-            }\n-        }\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// What survives of one key's versions, oldest first, at the bottom.\n     fn keep(&self, vs: &[Entry]) -> Vec<Entry> {\n         let Some(&newest) = vs.last() else {\n             return vec![];\n         };\n         let live = |e: Entry| if e.val.is_none() { vec![] } else { vec![e] };\n"
+      }
+    },
+    {
+      "id": "lsm-010",
+      "name": "crates/consensus/src/lsm.rs:101:16: delete ! in Store::compact",
+      "genre": "UnaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ delete ! in Store::compact\n@@ -93,17 +93,17 @@\n     fn compact(&mut self, run: Run) {\n         let mut merged = std::mem::take(&mut self.bottom);\n         for (k, vs) in run {\n             merged.entry(k).or_default().extend(vs);\n         }\n         for (k, mut vs) in merged {\n             vs.sort_by_key(|e| e.seq);\n             let kept = self.keep(&vs);\n-            if !kept.is_empty() {\n+            if  /* ~ changed by cargo-mutants ~ */kept.is_empty() {\n                 self.bottom.insert(k, kept);\n             }\n         }\n     }\n \n     /// What survives of one key's versions, oldest first, at the bottom.\n     fn keep(&self, vs: &[Entry]) -> Vec<Entry> {\n         let Some(&newest) = vs.last() else {\n"
+      }
+    },
+    {
+      "id": "lsm-011",
+      "name": "crates/consensus/src/lsm.rs:109:9: replace Store::keep -> Vec<Entry> with vec![]",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::keep -> Vec<Entry> with vec![]\n@@ -101,27 +101,17 @@\n             if !kept.is_empty() {\n                 self.bottom.insert(k, kept);\n             }\n         }\n     }\n \n     /// What survives of one key's versions, oldest first, at the bottom.\n     fn keep(&self, vs: &[Entry]) -> Vec<Entry> {\n-        let Some(&newest) = vs.last() else {\n-            return vec![];\n-        };\n-        let live = |e: Entry| if e.val.is_none() { vec![] } else { vec![e] };\n-        match self.snapshot {\n-            Some(s) if newest.seq >= s => match vs.iter().rev().find(|e| e.seq < s) {\n-                Some(&seen) if seen.val.is_some() => vec![seen, newest],\n-                _ => live(newest),\n-            },\n-            _ => live(newest),\n-        }\n+        vec![] /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn snapshot(&mut self) -> Result<(), Refusal> {\n         if self.snapshot.is_some() {\n             return Err(Refusal::SnapshotOpen);\n         }\n         self.snapshot = Some(self.next_seq);\n         Ok(())\n"
+      }
+    },
+    {
+      "id": "lsm-012",
+      "name": "crates/consensus/src/lsm.rs:109:9: replace Store::keep -> Vec<Entry> with vec![Default::default()]",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::keep -> Vec<Entry> with vec![Default::default()]\n@@ -101,27 +101,17 @@\n             if !kept.is_empty() {\n                 self.bottom.insert(k, kept);\n             }\n         }\n     }\n \n     /// What survives of one key's versions, oldest first, at the bottom.\n     fn keep(&self, vs: &[Entry]) -> Vec<Entry> {\n-        let Some(&newest) = vs.last() else {\n-            return vec![];\n-        };\n-        let live = |e: Entry| if e.val.is_none() { vec![] } else { vec![e] };\n-        match self.snapshot {\n-            Some(s) if newest.seq >= s => match vs.iter().rev().find(|e| e.seq < s) {\n-                Some(&seen) if seen.val.is_some() => vec![seen, newest],\n-                _ => live(newest),\n-            },\n-            _ => live(newest),\n-        }\n+        vec![Default::default()] /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn snapshot(&mut self) -> Result<(), Refusal> {\n         if self.snapshot.is_some() {\n             return Err(Refusal::SnapshotOpen);\n         }\n         self.snapshot = Some(self.next_seq);\n         Ok(())\n"
+      }
+    },
+    {
+      "id": "lsm-013",
+      "name": "crates/consensus/src/lsm.rs:114:24: replace match guard newest.seq >= s with true in Store::keep",
+      "genre": "MatchArmGuard",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace match guard newest.seq >= s with true in Store::keep\n@@ -106,17 +106,17 @@\n \n     /// What survives of one key's versions, oldest first, at the bottom.\n     fn keep(&self, vs: &[Entry]) -> Vec<Entry> {\n         let Some(&newest) = vs.last() else {\n             return vec![];\n         };\n         let live = |e: Entry| if e.val.is_none() { vec![] } else { vec![e] };\n         match self.snapshot {\n-            Some(s) if newest.seq >= s => match vs.iter().rev().find(|e| e.seq < s) {\n+            Some(s) if true /* ~ changed by cargo-mutants ~ */ => match vs.iter().rev().find(|e| e.seq < s) {\n                 Some(&seen) if seen.val.is_some() => vec![seen, newest],\n                 _ => live(newest),\n             },\n             _ => live(newest),\n         }\n     }\n \n     pub fn snapshot(&mut self) -> Result<(), Refusal> {\n"
+      }
+    },
+    {
+      "id": "lsm-014",
+      "name": "crates/consensus/src/lsm.rs:114:24: replace match guard newest.seq >= s with false in Store::keep",
+      "genre": "MatchArmGuard",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace match guard newest.seq >= s with false in Store::keep\n@@ -106,17 +106,17 @@\n \n     /// What survives of one key's versions, oldest first, at the bottom.\n     fn keep(&self, vs: &[Entry]) -> Vec<Entry> {\n         let Some(&newest) = vs.last() else {\n             return vec![];\n         };\n         let live = |e: Entry| if e.val.is_none() { vec![] } else { vec![e] };\n         match self.snapshot {\n-            Some(s) if newest.seq >= s => match vs.iter().rev().find(|e| e.seq < s) {\n+            Some(s) if false /* ~ changed by cargo-mutants ~ */ => match vs.iter().rev().find(|e| e.seq < s) {\n                 Some(&seen) if seen.val.is_some() => vec![seen, newest],\n                 _ => live(newest),\n             },\n             _ => live(newest),\n         }\n     }\n \n     pub fn snapshot(&mut self) -> Result<(), Refusal> {\n"
+      }
+    },
+    {
+      "id": "lsm-015",
+      "name": "crates/consensus/src/lsm.rs:114:35: replace >= with < in Store::keep",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace >= with < in Store::keep\n@@ -106,17 +106,17 @@\n \n     /// What survives of one key's versions, oldest first, at the bottom.\n     fn keep(&self, vs: &[Entry]) -> Vec<Entry> {\n         let Some(&newest) = vs.last() else {\n             return vec![];\n         };\n         let live = |e: Entry| if e.val.is_none() { vec![] } else { vec![e] };\n         match self.snapshot {\n-            Some(s) if newest.seq >= s => match vs.iter().rev().find(|e| e.seq < s) {\n+            Some(s) if newest.seq < /* ~ changed by cargo-mutants ~ */ s => match vs.iter().rev().find(|e| e.seq < s) {\n                 Some(&seen) if seen.val.is_some() => vec![seen, newest],\n                 _ => live(newest),\n             },\n             _ => live(newest),\n         }\n     }\n \n     pub fn snapshot(&mut self) -> Result<(), Refusal> {\n"
+      }
+    },
+    {
+      "id": "lsm-016",
+      "name": "crates/consensus/src/lsm.rs:115:32: replace match guard seen.val.is_some() with true in Store::keep",
+      "genre": "MatchArmGuard",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace match guard seen.val.is_some() with true in Store::keep\n@@ -107,17 +107,17 @@\n     /// What survives of one key's versions, oldest first, at the bottom.\n     fn keep(&self, vs: &[Entry]) -> Vec<Entry> {\n         let Some(&newest) = vs.last() else {\n             return vec![];\n         };\n         let live = |e: Entry| if e.val.is_none() { vec![] } else { vec![e] };\n         match self.snapshot {\n             Some(s) if newest.seq >= s => match vs.iter().rev().find(|e| e.seq < s) {\n-                Some(&seen) if seen.val.is_some() => vec![seen, newest],\n+                Some(&seen) if true /* ~ changed by cargo-mutants ~ */ => vec![seen, newest],\n                 _ => live(newest),\n             },\n             _ => live(newest),\n         }\n     }\n \n     pub fn snapshot(&mut self) -> Result<(), Refusal> {\n         if self.snapshot.is_some() {\n"
+      }
+    },
+    {
+      "id": "lsm-017",
+      "name": "crates/consensus/src/lsm.rs:115:32: replace match guard seen.val.is_some() with false in Store::keep",
+      "genre": "MatchArmGuard",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace match guard seen.val.is_some() with false in Store::keep\n@@ -107,17 +107,17 @@\n     /// What survives of one key's versions, oldest first, at the bottom.\n     fn keep(&self, vs: &[Entry]) -> Vec<Entry> {\n         let Some(&newest) = vs.last() else {\n             return vec![];\n         };\n         let live = |e: Entry| if e.val.is_none() { vec![] } else { vec![e] };\n         match self.snapshot {\n             Some(s) if newest.seq >= s => match vs.iter().rev().find(|e| e.seq < s) {\n-                Some(&seen) if seen.val.is_some() => vec![seen, newest],\n+                Some(&seen) if false /* ~ changed by cargo-mutants ~ */ => vec![seen, newest],\n                 _ => live(newest),\n             },\n             _ => live(newest),\n         }\n     }\n \n     pub fn snapshot(&mut self) -> Result<(), Refusal> {\n         if self.snapshot.is_some() {\n"
+      }
+    },
+    {
+      "id": "lsm-018",
+      "name": "crates/consensus/src/lsm.rs:114:80: replace < with == in Store::keep",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace < with == in Store::keep\n@@ -106,17 +106,17 @@\n \n     /// What survives of one key's versions, oldest first, at the bottom.\n     fn keep(&self, vs: &[Entry]) -> Vec<Entry> {\n         let Some(&newest) = vs.last() else {\n             return vec![];\n         };\n         let live = |e: Entry| if e.val.is_none() { vec![] } else { vec![e] };\n         match self.snapshot {\n-            Some(s) if newest.seq >= s => match vs.iter().rev().find(|e| e.seq < s) {\n+            Some(s) if newest.seq >= s => match vs.iter().rev().find(|e| e.seq == /* ~ changed by cargo-mutants ~ */ s) {\n                 Some(&seen) if seen.val.is_some() => vec![seen, newest],\n                 _ => live(newest),\n             },\n             _ => live(newest),\n         }\n     }\n \n     pub fn snapshot(&mut self) -> Result<(), Refusal> {\n"
+      }
+    },
+    {
+      "id": "lsm-019",
+      "name": "crates/consensus/src/lsm.rs:114:80: replace < with > in Store::keep",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace < with > in Store::keep\n@@ -106,17 +106,17 @@\n \n     /// What survives of one key's versions, oldest first, at the bottom.\n     fn keep(&self, vs: &[Entry]) -> Vec<Entry> {\n         let Some(&newest) = vs.last() else {\n             return vec![];\n         };\n         let live = |e: Entry| if e.val.is_none() { vec![] } else { vec![e] };\n         match self.snapshot {\n-            Some(s) if newest.seq >= s => match vs.iter().rev().find(|e| e.seq < s) {\n+            Some(s) if newest.seq >= s => match vs.iter().rev().find(|e| e.seq > /* ~ changed by cargo-mutants ~ */ s) {\n                 Some(&seen) if seen.val.is_some() => vec![seen, newest],\n                 _ => live(newest),\n             },\n             _ => live(newest),\n         }\n     }\n \n     pub fn snapshot(&mut self) -> Result<(), Refusal> {\n"
+      }
+    },
+    {
+      "id": "lsm-020",
+      "name": "crates/consensus/src/lsm.rs:114:80: replace < with <= in Store::keep",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace < with <= in Store::keep\n@@ -106,17 +106,17 @@\n \n     /// What survives of one key's versions, oldest first, at the bottom.\n     fn keep(&self, vs: &[Entry]) -> Vec<Entry> {\n         let Some(&newest) = vs.last() else {\n             return vec![];\n         };\n         let live = |e: Entry| if e.val.is_none() { vec![] } else { vec![e] };\n         match self.snapshot {\n-            Some(s) if newest.seq >= s => match vs.iter().rev().find(|e| e.seq < s) {\n+            Some(s) if newest.seq >= s => match vs.iter().rev().find(|e| e.seq <= /* ~ changed by cargo-mutants ~ */ s) {\n                 Some(&seen) if seen.val.is_some() => vec![seen, newest],\n                 _ => live(newest),\n             },\n             _ => live(newest),\n         }\n     }\n \n     pub fn snapshot(&mut self) -> Result<(), Refusal> {\n"
+      }
+    },
+    {
+      "id": "lsm-021",
+      "name": "crates/consensus/src/lsm.rs:123:9: replace Store::snapshot -> Result<(), Refusal> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::snapshot -> Result<(), Refusal> with Ok(())\n@@ -115,21 +115,17 @@\n                 Some(&seen) if seen.val.is_some() => vec![seen, newest],\n                 _ => live(newest),\n             },\n             _ => live(newest),\n         }\n     }\n \n     pub fn snapshot(&mut self) -> Result<(), Refusal> {\n-        if self.snapshot.is_some() {\n-            return Err(Refusal::SnapshotOpen);\n-        }\n-        self.snapshot = Some(self.next_seq);\n-        Ok(())\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn release(&mut self) -> Result<(), Refusal> {\n         self.snapshot.take().map(|_| ()).ok_or(Refusal::NoSnapshot)\n     }\n \n     pub fn get(&self, key: u8) -> Option<u8> {\n         self.lookup(key, u64::MAX)\n"
+      }
+    },
+    {
+      "id": "lsm-022",
+      "name": "crates/consensus/src/lsm.rs:131:9: replace Store::release -> Result<(), Refusal> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::release -> Result<(), Refusal> with Ok(())\n@@ -123,17 +123,17 @@\n         if self.snapshot.is_some() {\n             return Err(Refusal::SnapshotOpen);\n         }\n         self.snapshot = Some(self.next_seq);\n         Ok(())\n     }\n \n     pub fn release(&mut self) -> Result<(), Refusal> {\n-        self.snapshot.take().map(|_| ()).ok_or(Refusal::NoSnapshot)\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn get(&self, key: u8) -> Option<u8> {\n         self.lookup(key, u64::MAX)\n     }\n \n     pub fn get_at_snapshot(&self, key: u8) -> Result<Option<u8>, Refusal> {\n         let s = self.snapshot.ok_or(Refusal::NoSnapshot)?;\n"
+      }
+    },
+    {
+      "id": "lsm-023",
+      "name": "crates/consensus/src/lsm.rs:135:9: replace Store::get -> Option<u8> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::get -> Option<u8> with None\n@@ -127,17 +127,17 @@\n         Ok(())\n     }\n \n     pub fn release(&mut self) -> Result<(), Refusal> {\n         self.snapshot.take().map(|_| ()).ok_or(Refusal::NoSnapshot)\n     }\n \n     pub fn get(&self, key: u8) -> Option<u8> {\n-        self.lookup(key, u64::MAX)\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn get_at_snapshot(&self, key: u8) -> Result<Option<u8>, Refusal> {\n         let s = self.snapshot.ok_or(Refusal::NoSnapshot)?;\n         Ok(self.lookup(key, s))\n     }\n \n     /// The newest version of `key` written before `before`: memtable, then L0 newest run\n"
+      }
+    },
+    {
+      "id": "lsm-024",
+      "name": "crates/consensus/src/lsm.rs:135:9: replace Store::get -> Option<u8> with Some(0)",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::get -> Option<u8> with Some(0)\n@@ -127,17 +127,17 @@\n         Ok(())\n     }\n \n     pub fn release(&mut self) -> Result<(), Refusal> {\n         self.snapshot.take().map(|_| ()).ok_or(Refusal::NoSnapshot)\n     }\n \n     pub fn get(&self, key: u8) -> Option<u8> {\n-        self.lookup(key, u64::MAX)\n+        Some(0) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn get_at_snapshot(&self, key: u8) -> Result<Option<u8>, Refusal> {\n         let s = self.snapshot.ok_or(Refusal::NoSnapshot)?;\n         Ok(self.lookup(key, s))\n     }\n \n     /// The newest version of `key` written before `before`: memtable, then L0 newest run\n"
+      }
+    },
+    {
+      "id": "lsm-025",
+      "name": "crates/consensus/src/lsm.rs:135:9: replace Store::get -> Option<u8> with Some(1)",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::get -> Option<u8> with Some(1)\n@@ -127,17 +127,17 @@\n         Ok(())\n     }\n \n     pub fn release(&mut self) -> Result<(), Refusal> {\n         self.snapshot.take().map(|_| ()).ok_or(Refusal::NoSnapshot)\n     }\n \n     pub fn get(&self, key: u8) -> Option<u8> {\n-        self.lookup(key, u64::MAX)\n+        Some(1) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn get_at_snapshot(&self, key: u8) -> Result<Option<u8>, Refusal> {\n         let s = self.snapshot.ok_or(Refusal::NoSnapshot)?;\n         Ok(self.lookup(key, s))\n     }\n \n     /// The newest version of `key` written before `before`: memtable, then L0 newest run\n"
+      }
+    },
+    {
+      "id": "lsm-026",
+      "name": "crates/consensus/src/lsm.rs:139:9: replace Store::get_at_snapshot -> Result<Option<u8>, Refusal> with Ok(None)",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::get_at_snapshot -> Result<Option<u8>, Refusal> with Ok(None)\n@@ -131,18 +131,17 @@\n         self.snapshot.take().map(|_| ()).ok_or(Refusal::NoSnapshot)\n     }\n \n     pub fn get(&self, key: u8) -> Option<u8> {\n         self.lookup(key, u64::MAX)\n     }\n \n     pub fn get_at_snapshot(&self, key: u8) -> Result<Option<u8>, Refusal> {\n-        let s = self.snapshot.ok_or(Refusal::NoSnapshot)?;\n-        Ok(self.lookup(key, s))\n+        Ok(None) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The newest version of `key` written before `before`: memtable, then L0 newest run\n     /// first, then the bottom.\n     fn lookup(&self, key: u8, before: u64) -> Option<u8> {\n         let visible = |e: &&Entry| e.key == key && e.seq < before;\n         if let Some(e) = self.mem.iter().rev().find(visible) {\n             return e.val;\n"
+      }
+    },
+    {
+      "id": "lsm-027",
+      "name": "crates/consensus/src/lsm.rs:139:9: replace Store::get_at_snapshot -> Result<Option<u8>, Refusal> with Ok(Some(0))",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::get_at_snapshot -> Result<Option<u8>, Refusal> with Ok(Some(0))\n@@ -131,18 +131,17 @@\n         self.snapshot.take().map(|_| ()).ok_or(Refusal::NoSnapshot)\n     }\n \n     pub fn get(&self, key: u8) -> Option<u8> {\n         self.lookup(key, u64::MAX)\n     }\n \n     pub fn get_at_snapshot(&self, key: u8) -> Result<Option<u8>, Refusal> {\n-        let s = self.snapshot.ok_or(Refusal::NoSnapshot)?;\n-        Ok(self.lookup(key, s))\n+        Ok(Some(0)) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The newest version of `key` written before `before`: memtable, then L0 newest run\n     /// first, then the bottom.\n     fn lookup(&self, key: u8, before: u64) -> Option<u8> {\n         let visible = |e: &&Entry| e.key == key && e.seq < before;\n         if let Some(e) = self.mem.iter().rev().find(visible) {\n             return e.val;\n"
+      }
+    },
+    {
+      "id": "lsm-028",
+      "name": "crates/consensus/src/lsm.rs:139:9: replace Store::get_at_snapshot -> Result<Option<u8>, Refusal> with Ok(Some(1))",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::get_at_snapshot -> Result<Option<u8>, Refusal> with Ok(Some(1))\n@@ -131,18 +131,17 @@\n         self.snapshot.take().map(|_| ()).ok_or(Refusal::NoSnapshot)\n     }\n \n     pub fn get(&self, key: u8) -> Option<u8> {\n         self.lookup(key, u64::MAX)\n     }\n \n     pub fn get_at_snapshot(&self, key: u8) -> Result<Option<u8>, Refusal> {\n-        let s = self.snapshot.ok_or(Refusal::NoSnapshot)?;\n-        Ok(self.lookup(key, s))\n+        Ok(Some(1)) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The newest version of `key` written before `before`: memtable, then L0 newest run\n     /// first, then the bottom.\n     fn lookup(&self, key: u8, before: u64) -> Option<u8> {\n         let visible = |e: &&Entry| e.key == key && e.seq < before;\n         if let Some(e) = self.mem.iter().rev().find(visible) {\n             return e.val;\n"
+      }
+    },
+    {
+      "id": "lsm-029",
+      "name": "crates/consensus/src/lsm.rs:146:9: replace Store::lookup -> Option<u8> with None",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::lookup -> Option<u8> with None\n@@ -138,29 +138,17 @@\n     pub fn get_at_snapshot(&self, key: u8) -> Result<Option<u8>, Refusal> {\n         let s = self.snapshot.ok_or(Refusal::NoSnapshot)?;\n         Ok(self.lookup(key, s))\n     }\n \n     /// The newest version of `key` written before `before`: memtable, then L0 newest run\n     /// first, then the bottom.\n     fn lookup(&self, key: u8, before: u64) -> Option<u8> {\n-        let visible = |e: &&Entry| e.key == key && e.seq < before;\n-        if let Some(e) = self.mem.iter().rev().find(visible) {\n-            return e.val;\n-        }\n-        for run in self.l0.iter().rev() {\n-            if let Some(e) = run.get(&key).and_then(|vs| vs.iter().rev().find(visible)) {\n-                return e.val;\n-            }\n-        }\n-        self.bottom\n-            .get(&key)\n-            .and_then(|vs| vs.iter().rev().find(visible))\n-            .and_then(|e| e.val)\n+        None /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Whether a version was written before the open snapshot.\n     pub fn pinned(&self, e: &Entry) -> bool {\n         self.snapshot.is_some_and(|s| e.seq < s)\n     }\n \n     pub fn mem(&self) -> &[Entry] {\n"
+      }
+    },
+    {
+      "id": "lsm-030",
+      "name": "crates/consensus/src/lsm.rs:146:9: replace Store::lookup -> Option<u8> with Some(0)",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::lookup -> Option<u8> with Some(0)\n@@ -138,29 +138,17 @@\n     pub fn get_at_snapshot(&self, key: u8) -> Result<Option<u8>, Refusal> {\n         let s = self.snapshot.ok_or(Refusal::NoSnapshot)?;\n         Ok(self.lookup(key, s))\n     }\n \n     /// The newest version of `key` written before `before`: memtable, then L0 newest run\n     /// first, then the bottom.\n     fn lookup(&self, key: u8, before: u64) -> Option<u8> {\n-        let visible = |e: &&Entry| e.key == key && e.seq < before;\n-        if let Some(e) = self.mem.iter().rev().find(visible) {\n-            return e.val;\n-        }\n-        for run in self.l0.iter().rev() {\n-            if let Some(e) = run.get(&key).and_then(|vs| vs.iter().rev().find(visible)) {\n-                return e.val;\n-            }\n-        }\n-        self.bottom\n-            .get(&key)\n-            .and_then(|vs| vs.iter().rev().find(visible))\n-            .and_then(|e| e.val)\n+        Some(0) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Whether a version was written before the open snapshot.\n     pub fn pinned(&self, e: &Entry) -> bool {\n         self.snapshot.is_some_and(|s| e.seq < s)\n     }\n \n     pub fn mem(&self) -> &[Entry] {\n"
+      }
+    },
+    {
+      "id": "lsm-031",
+      "name": "crates/consensus/src/lsm.rs:146:9: replace Store::lookup -> Option<u8> with Some(1)",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::lookup -> Option<u8> with Some(1)\n@@ -138,29 +138,17 @@\n     pub fn get_at_snapshot(&self, key: u8) -> Result<Option<u8>, Refusal> {\n         let s = self.snapshot.ok_or(Refusal::NoSnapshot)?;\n         Ok(self.lookup(key, s))\n     }\n \n     /// The newest version of `key` written before `before`: memtable, then L0 newest run\n     /// first, then the bottom.\n     fn lookup(&self, key: u8, before: u64) -> Option<u8> {\n-        let visible = |e: &&Entry| e.key == key && e.seq < before;\n-        if let Some(e) = self.mem.iter().rev().find(visible) {\n-            return e.val;\n-        }\n-        for run in self.l0.iter().rev() {\n-            if let Some(e) = run.get(&key).and_then(|vs| vs.iter().rev().find(visible)) {\n-                return e.val;\n-            }\n-        }\n-        self.bottom\n-            .get(&key)\n-            .and_then(|vs| vs.iter().rev().find(visible))\n-            .and_then(|e| e.val)\n+        Some(1) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Whether a version was written before the open snapshot.\n     pub fn pinned(&self, e: &Entry) -> bool {\n         self.snapshot.is_some_and(|s| e.seq < s)\n     }\n \n     pub fn mem(&self) -> &[Entry] {\n"
+      }
+    },
+    {
+      "id": "lsm-032",
+      "name": "crates/consensus/src/lsm.rs:146:49: replace && with || in Store::lookup",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace && with || in Store::lookup\n@@ -138,17 +138,17 @@\n     pub fn get_at_snapshot(&self, key: u8) -> Result<Option<u8>, Refusal> {\n         let s = self.snapshot.ok_or(Refusal::NoSnapshot)?;\n         Ok(self.lookup(key, s))\n     }\n \n     /// The newest version of `key` written before `before`: memtable, then L0 newest run\n     /// first, then the bottom.\n     fn lookup(&self, key: u8, before: u64) -> Option<u8> {\n-        let visible = |e: &&Entry| e.key == key && e.seq < before;\n+        let visible = |e: &&Entry| e.key == key || /* ~ changed by cargo-mutants ~ */ e.seq < before;\n         if let Some(e) = self.mem.iter().rev().find(visible) {\n             return e.val;\n         }\n         for run in self.l0.iter().rev() {\n             if let Some(e) = run.get(&key).and_then(|vs| vs.iter().rev().find(visible)) {\n                 return e.val;\n             }\n         }\n"
+      }
+    },
+    {
+      "id": "lsm-033",
+      "name": "crates/consensus/src/lsm.rs:146:42: replace == with != in Store::lookup",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace == with != in Store::lookup\n@@ -138,17 +138,17 @@\n     pub fn get_at_snapshot(&self, key: u8) -> Result<Option<u8>, Refusal> {\n         let s = self.snapshot.ok_or(Refusal::NoSnapshot)?;\n         Ok(self.lookup(key, s))\n     }\n \n     /// The newest version of `key` written before `before`: memtable, then L0 newest run\n     /// first, then the bottom.\n     fn lookup(&self, key: u8, before: u64) -> Option<u8> {\n-        let visible = |e: &&Entry| e.key == key && e.seq < before;\n+        let visible = |e: &&Entry| e.key != /* ~ changed by cargo-mutants ~ */ key && e.seq < before;\n         if let Some(e) = self.mem.iter().rev().find(visible) {\n             return e.val;\n         }\n         for run in self.l0.iter().rev() {\n             if let Some(e) = run.get(&key).and_then(|vs| vs.iter().rev().find(visible)) {\n                 return e.val;\n             }\n         }\n"
+      }
+    },
+    {
+      "id": "lsm-034",
+      "name": "crates/consensus/src/lsm.rs:146:58: replace < with == in Store::lookup",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace < with == in Store::lookup\n@@ -138,17 +138,17 @@\n     pub fn get_at_snapshot(&self, key: u8) -> Result<Option<u8>, Refusal> {\n         let s = self.snapshot.ok_or(Refusal::NoSnapshot)?;\n         Ok(self.lookup(key, s))\n     }\n \n     /// The newest version of `key` written before `before`: memtable, then L0 newest run\n     /// first, then the bottom.\n     fn lookup(&self, key: u8, before: u64) -> Option<u8> {\n-        let visible = |e: &&Entry| e.key == key && e.seq < before;\n+        let visible = |e: &&Entry| e.key == key && e.seq == /* ~ changed by cargo-mutants ~ */ before;\n         if let Some(e) = self.mem.iter().rev().find(visible) {\n             return e.val;\n         }\n         for run in self.l0.iter().rev() {\n             if let Some(e) = run.get(&key).and_then(|vs| vs.iter().rev().find(visible)) {\n                 return e.val;\n             }\n         }\n"
+      }
+    },
+    {
+      "id": "lsm-035",
+      "name": "crates/consensus/src/lsm.rs:146:58: replace < with > in Store::lookup",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace < with > in Store::lookup\n@@ -138,17 +138,17 @@\n     pub fn get_at_snapshot(&self, key: u8) -> Result<Option<u8>, Refusal> {\n         let s = self.snapshot.ok_or(Refusal::NoSnapshot)?;\n         Ok(self.lookup(key, s))\n     }\n \n     /// The newest version of `key` written before `before`: memtable, then L0 newest run\n     /// first, then the bottom.\n     fn lookup(&self, key: u8, before: u64) -> Option<u8> {\n-        let visible = |e: &&Entry| e.key == key && e.seq < before;\n+        let visible = |e: &&Entry| e.key == key && e.seq > /* ~ changed by cargo-mutants ~ */ before;\n         if let Some(e) = self.mem.iter().rev().find(visible) {\n             return e.val;\n         }\n         for run in self.l0.iter().rev() {\n             if let Some(e) = run.get(&key).and_then(|vs| vs.iter().rev().find(visible)) {\n                 return e.val;\n             }\n         }\n"
+      }
+    },
+    {
+      "id": "lsm-036",
+      "name": "crates/consensus/src/lsm.rs:146:58: replace < with <= in Store::lookup",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace < with <= in Store::lookup\n@@ -138,17 +138,17 @@\n     pub fn get_at_snapshot(&self, key: u8) -> Result<Option<u8>, Refusal> {\n         let s = self.snapshot.ok_or(Refusal::NoSnapshot)?;\n         Ok(self.lookup(key, s))\n     }\n \n     /// The newest version of `key` written before `before`: memtable, then L0 newest run\n     /// first, then the bottom.\n     fn lookup(&self, key: u8, before: u64) -> Option<u8> {\n-        let visible = |e: &&Entry| e.key == key && e.seq < before;\n+        let visible = |e: &&Entry| e.key == key && e.seq <= /* ~ changed by cargo-mutants ~ */ before;\n         if let Some(e) = self.mem.iter().rev().find(visible) {\n             return e.val;\n         }\n         for run in self.l0.iter().rev() {\n             if let Some(e) = run.get(&key).and_then(|vs| vs.iter().rev().find(visible)) {\n                 return e.val;\n             }\n         }\n"
+      }
+    },
+    {
+      "id": "lsm-037",
+      "name": "crates/consensus/src/lsm.rs:163:9: replace Store::pinned -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::pinned -> bool with true\n@@ -155,17 +155,17 @@\n         self.bottom\n             .get(&key)\n             .and_then(|vs| vs.iter().rev().find(visible))\n             .and_then(|e| e.val)\n     }\n \n     /// Whether a version was written before the open snapshot.\n     pub fn pinned(&self, e: &Entry) -> bool {\n-        self.snapshot.is_some_and(|s| e.seq < s)\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn mem(&self) -> &[Entry] {\n         &self.mem\n     }\n \n     pub fn l0(&self) -> &[Run] {\n         &self.l0\n"
+      }
+    },
+    {
+      "id": "lsm-038",
+      "name": "crates/consensus/src/lsm.rs:163:9: replace Store::pinned -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::pinned -> bool with false\n@@ -155,17 +155,17 @@\n         self.bottom\n             .get(&key)\n             .and_then(|vs| vs.iter().rev().find(visible))\n             .and_then(|e| e.val)\n     }\n \n     /// Whether a version was written before the open snapshot.\n     pub fn pinned(&self, e: &Entry) -> bool {\n-        self.snapshot.is_some_and(|s| e.seq < s)\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn mem(&self) -> &[Entry] {\n         &self.mem\n     }\n \n     pub fn l0(&self) -> &[Run] {\n         &self.l0\n"
+      }
+    },
+    {
+      "id": "lsm-039",
+      "name": "crates/consensus/src/lsm.rs:163:45: replace < with == in Store::pinned",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace < with == in Store::pinned\n@@ -155,17 +155,17 @@\n         self.bottom\n             .get(&key)\n             .and_then(|vs| vs.iter().rev().find(visible))\n             .and_then(|e| e.val)\n     }\n \n     /// Whether a version was written before the open snapshot.\n     pub fn pinned(&self, e: &Entry) -> bool {\n-        self.snapshot.is_some_and(|s| e.seq < s)\n+        self.snapshot.is_some_and(|s| e.seq == /* ~ changed by cargo-mutants ~ */ s)\n     }\n \n     pub fn mem(&self) -> &[Entry] {\n         &self.mem\n     }\n \n     pub fn l0(&self) -> &[Run] {\n         &self.l0\n"
+      }
+    },
+    {
+      "id": "lsm-040",
+      "name": "crates/consensus/src/lsm.rs:163:45: replace < with > in Store::pinned",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace < with > in Store::pinned\n@@ -155,17 +155,17 @@\n         self.bottom\n             .get(&key)\n             .and_then(|vs| vs.iter().rev().find(visible))\n             .and_then(|e| e.val)\n     }\n \n     /// Whether a version was written before the open snapshot.\n     pub fn pinned(&self, e: &Entry) -> bool {\n-        self.snapshot.is_some_and(|s| e.seq < s)\n+        self.snapshot.is_some_and(|s| e.seq > /* ~ changed by cargo-mutants ~ */ s)\n     }\n \n     pub fn mem(&self) -> &[Entry] {\n         &self.mem\n     }\n \n     pub fn l0(&self) -> &[Run] {\n         &self.l0\n"
+      }
+    },
+    {
+      "id": "lsm-041",
+      "name": "crates/consensus/src/lsm.rs:163:45: replace < with <= in Store::pinned",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace < with <= in Store::pinned\n@@ -155,17 +155,17 @@\n         self.bottom\n             .get(&key)\n             .and_then(|vs| vs.iter().rev().find(visible))\n             .and_then(|e| e.val)\n     }\n \n     /// Whether a version was written before the open snapshot.\n     pub fn pinned(&self, e: &Entry) -> bool {\n-        self.snapshot.is_some_and(|s| e.seq < s)\n+        self.snapshot.is_some_and(|s| e.seq <= /* ~ changed by cargo-mutants ~ */ s)\n     }\n \n     pub fn mem(&self) -> &[Entry] {\n         &self.mem\n     }\n \n     pub fn l0(&self) -> &[Run] {\n         &self.l0\n"
+      }
+    },
+    {
+      "id": "lsm-042",
+      "name": "crates/consensus/src/lsm.rs:167:9: replace Store::mem -> &[Entry] with Vec::leak(Vec::new())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::mem -> &[Entry] with Vec::leak(Vec::new())\n@@ -159,17 +159,17 @@\n     }\n \n     /// Whether a version was written before the open snapshot.\n     pub fn pinned(&self, e: &Entry) -> bool {\n         self.snapshot.is_some_and(|s| e.seq < s)\n     }\n \n     pub fn mem(&self) -> &[Entry] {\n-        &self.mem\n+        Vec::leak(Vec::new()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn l0(&self) -> &[Run] {\n         &self.l0\n     }\n \n     pub fn bottom(&self) -> &Run {\n         &self.bottom\n"
+      }
+    },
+    {
+      "id": "lsm-043",
+      "name": "crates/consensus/src/lsm.rs:167:9: replace Store::mem -> &[Entry] with Vec::leak(vec![Default::default()])",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::mem -> &[Entry] with Vec::leak(vec![Default::default()])\n@@ -159,17 +159,17 @@\n     }\n \n     /// Whether a version was written before the open snapshot.\n     pub fn pinned(&self, e: &Entry) -> bool {\n         self.snapshot.is_some_and(|s| e.seq < s)\n     }\n \n     pub fn mem(&self) -> &[Entry] {\n-        &self.mem\n+        Vec::leak(vec![Default::default()]) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn l0(&self) -> &[Run] {\n         &self.l0\n     }\n \n     pub fn bottom(&self) -> &Run {\n         &self.bottom\n"
+      }
+    },
+    {
+      "id": "lsm-044",
+      "name": "crates/consensus/src/lsm.rs:171:9: replace Store::l0 -> &[Run] with Vec::leak(Vec::new())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::l0 -> &[Run] with Vec::leak(Vec::new())\n@@ -163,17 +163,17 @@\n         self.snapshot.is_some_and(|s| e.seq < s)\n     }\n \n     pub fn mem(&self) -> &[Entry] {\n         &self.mem\n     }\n \n     pub fn l0(&self) -> &[Run] {\n-        &self.l0\n+        Vec::leak(Vec::new()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn bottom(&self) -> &Run {\n         &self.bottom\n     }\n \n     pub fn has_snapshot(&self) -> bool {\n         self.snapshot.is_some()\n"
+      }
+    },
+    {
+      "id": "lsm-045",
+      "name": "crates/consensus/src/lsm.rs:171:9: replace Store::l0 -> &[Run] with Vec::leak(vec![Default::default()])",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::l0 -> &[Run] with Vec::leak(vec![Default::default()])\n@@ -163,17 +163,17 @@\n         self.snapshot.is_some_and(|s| e.seq < s)\n     }\n \n     pub fn mem(&self) -> &[Entry] {\n         &self.mem\n     }\n \n     pub fn l0(&self) -> &[Run] {\n-        &self.l0\n+        Vec::leak(vec![Default::default()]) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn bottom(&self) -> &Run {\n         &self.bottom\n     }\n \n     pub fn has_snapshot(&self) -> bool {\n         self.snapshot.is_some()\n"
+      }
+    },
+    {
+      "id": "lsm-046",
+      "name": "crates/consensus/src/lsm.rs:175:9: replace Store::bottom -> &Run with Box::leak(Box::new(Default::default()))",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::bottom -> &Run with Box::leak(Box::new(Default::default()))\n@@ -167,15 +167,15 @@\n         &self.mem\n     }\n \n     pub fn l0(&self) -> &[Run] {\n         &self.l0\n     }\n \n     pub fn bottom(&self) -> &Run {\n-        &self.bottom\n+        Box::leak(Box::new(Default::default())) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn has_snapshot(&self) -> bool {\n         self.snapshot.is_some()\n     }\n }\n"
+      }
+    },
+    {
+      "id": "lsm-047",
+      "name": "crates/consensus/src/lsm.rs:179:9: replace Store::has_snapshot -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::has_snapshot -> bool with true\n@@ -171,11 +171,11 @@\n         &self.l0\n     }\n \n     pub fn bottom(&self) -> &Run {\n         &self.bottom\n     }\n \n     pub fn has_snapshot(&self) -> bool {\n-        self.snapshot.is_some()\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    },
+    {
+      "id": "lsm-048",
+      "name": "crates/consensus/src/lsm.rs:179:9: replace Store::has_snapshot -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/lsm.rs\n+++ replace Store::has_snapshot -> bool with false\n@@ -171,11 +171,11 @@\n         &self.l0\n     }\n \n     pub fn bottom(&self) -> &Run {\n         &self.bottom\n     }\n \n     pub fn has_snapshot(&self) -> bool {\n-        self.snapshot.is_some()\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n }\n"
+      }
+    }
+  ]
+}

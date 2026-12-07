@@ -1,0 +1,129 @@
+// An admission controller in front of two backends: a token bucket shared by all calls,
+// and a circuit breaker per backend. The environment says how each call went.
+//
+// - A call needs a token and a backend whose breaker is closed; through a half-open breaker
+//   it is a probe. `tick` adds a token, up to
+//   BUCKET.
+// - A closed breaker counts consecutive failures and opens at FAILS. An open breaker counts
+//   ticks and goes half-open at COOL. A half-open breaker lets calls through as probes:
+//   PROBES successes in a row close it, and any failure opens it again.
+// - `hedge` sends a call meant for the primary (backend 0) to the secondary, and only when
+//   the primary's breaker is open and the secondary's isn't.
+//
+// Depth is FAILS, COOL and PROBES: each is a run of the right outcomes on one backend, which
+// any other outcome there undoes. Walks that weight failures up to open a breaker are
+// the ones that rarely close it again.
+
+const BUCKET: Int;
+const FAILS: Int;
+const COOL: Int;
+const PROBES: Int;
+
+type Backend = 0..2;
+type Mode = | Closed | Open | HalfOpen;
+
+struct Breaker {
+    mode: Mode,
+    // Consecutive failures (closed), ticks (open), or consecutive successes (half-open).
+    count: Int,
+}
+
+struct State {
+    tokens: Int,
+    breakers: Map<Backend, Breaker>,
+}
+
+fn after_ok(b: Breaker) -> Breaker {
+    match b.mode {
+        Closed => Breaker { mode: Closed, count: 0 },
+        HalfOpen => if b.count + 1 == PROBES { Breaker { mode: Closed, count: 0 } } else { Breaker { mode: HalfOpen, count: b.count + 1 } },
+        Open => b,
+    }
+}
+
+fn after_fail(b: Breaker) -> Breaker {
+    match b.mode {
+        Closed => if b.count + 1 == FAILS { Breaker { mode: Open, count: 0 } } else { Breaker { mode: Closed, count: b.count + 1 } },
+        HalfOpen => Breaker { mode: Open, count: 0 },
+        Open => b,
+    }
+}
+
+fn after_tick(b: Breaker) -> Breaker {
+    match b.mode {
+        Open => if b.count + 1 == COOL { Breaker { mode: HalfOpen, count: 0 } } else { Breaker { mode: Open, count: b.count + 1 } },
+        _ => b,
+    }
+}
+
+impl State {
+    action init() -> State {
+        State { tokens: BUCKET, breakers: { b -> Breaker { mode: Closed, count: 0 } for b: Backend } }
+    }
+
+    action tick(self) -> State {
+        Self {
+            tokens: if self.tokens < BUCKET { self.tokens + 1 } else { self.tokens },
+            breakers: { b -> after_tick(self.breakers[b]) for b: Backend },
+        }
+    }
+
+    action call_ok(self, b: Backend) -> State {
+        require self.tokens > 0;
+        require self.breakers[b].mode == Closed;
+        Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_ok(self.breakers[b])) }
+    }
+
+    action call_fail(self, b: Backend) -> State {
+        require self.tokens > 0;
+        require self.breakers[b].mode == Closed;
+        Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_fail(self.breakers[b])) }
+    }
+
+    // A call through a half-open breaker is a probe.
+    action probe_ok(self, b: Backend) -> State {
+        require self.tokens > 0;
+        require self.breakers[b].mode == HalfOpen;
+        Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_ok(self.breakers[b])) }
+    }
+
+    action probe_fail(self, b: Backend) -> State {
+        require self.tokens > 0;
+        require self.breakers[b].mode == HalfOpen;
+        Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_fail(self.breakers[b])) }
+    }
+
+    // A primary call, sent to the secondary; it succeeded there.
+    action hedge(self) -> State {
+        require self.tokens > 0;
+        require self.breakers[0].mode == Open && (self.breakers[1].mode == Closed || self.breakers[1].mode == HalfOpen);
+        Self { tokens: self.tokens - 1, breakers: self.breakers.update(1, after_ok(self.breakers[1])) }
+    }
+
+    action next(self) -> State {
+        any {
+            self.tick(),
+            any b: Backend { self.call_ok(b) },
+            any b: Backend { self.call_fail(b) },
+            any b: Backend { self.probe_ok(b) },
+            any b: Backend { self.probe_fail(b) },
+            self.hedge(),
+        }
+    }
+}
+
+model small {
+    const BUCKET = 2;
+    const FAILS = 3;
+    const COOL = 3;
+    const PROBES = 3;
+    init = State::init;
+    next = State::next;
+}
+
+model deep {
+    ..small;
+    const FAILS = 6;
+    const COOL = 4;
+    const PROBES = 6;
+}

@@ -1,0 +1,197 @@
+{
+ "counts": {
+  "d300": {
+   "0e53a4787201": 100,
+   "162d9215285d": 3,
+   "17c874e7ee0f": 100,
+   "1b6e294291ac": 3,
+   "1c7fd0346cea": 3,
+   "398c0f23c454": 100,
+   "398c1023c454": 100,
+   "3aed982e2dcf": 100,
+   "558619672fe6": 1,
+   "67dfc9c238be": 100,
+   "6812847b2c6b": 3,
+   "713216a165d4": 100,
+   "72ffbdcb6885": 100,
+   "766e05b59eb8": 100,
+   "7f183308c15f": 3,
+   "8cac4776e5d4": 100,
+   "8fa4941b1a9d": 100,
+   "a45704c2ee7a": 100,
+   "action:State::checkpoint": 1,
+   "action:State::freeze": 100,
+   "action:State::relocate": 100,
+   "action:State::thaw": 100,
+   "b66cd4812f81": 100,
+   "e1a365e2a8d7": 100,
+   "e3c8d8760c97": 100,
+   "e9f9c154a9fd": 100,
+   "fcd9685dd08f": 100,
+   "feb18ec0121e": 1
+  },
+  "goal_path": {
+   "0e53a4787201": 100,
+   "17c874e7ee0f": 100,
+   "398c0f23c454": 100,
+   "398c1023c454": 100,
+   "3aed982e2dcf": 100,
+   "67dfc9c238be": 100,
+   "713216a165d4": 100,
+   "72ffbdcb6885": 100,
+   "766e05b59eb8": 100,
+   "8cac4776e5d4": 100,
+   "8fa4941b1a9d": 100,
+   "a45704c2ee7a": 100,
+   "action:State::freeze": 100,
+   "action:State::relocate": 100,
+   "action:State::thaw": 100,
+   "b66cd4812f81": 100,
+   "e1a365e2a8d7": 100,
+   "e3c8d8760c97": 100,
+   "e9f9c154a9fd": 100,
+   "fcd9685dd08f": 100
+  },
+  "inverse": {
+   "0e53a4787201": 100,
+   "17c874e7ee0f": 100,
+   "398c0f23c454": 100,
+   "398c1023c454": 100,
+   "3aed982e2dcf": 100,
+   "67dfc9c238be": 100,
+   "713216a165d4": 100,
+   "72ffbdcb6885": 100,
+   "766e05b59eb8": 100,
+   "8cac4776e5d4": 100,
+   "8fa4941b1a9d": 100,
+   "a45704c2ee7a": 100,
+   "action:State::freeze": 100,
+   "action:State::relocate": 100,
+   "action:State::thaw": 100,
+   "b66cd4812f81": 100,
+   "e1a365e2a8d7": 100,
+   "e3c8d8760c97": 100,
+   "e9f9c154a9fd": 100,
+   "fcd9685dd08f": 100
+  },
+  "iterated": {
+   "0e53a4787201": 100,
+   "17c874e7ee0f": 100,
+   "398c0f23c454": 100,
+   "398c1023c454": 100,
+   "3aed982e2dcf": 100,
+   "67dfc9c238be": 100,
+   "713216a165d4": 100,
+   "72ffbdcb6885": 100,
+   "766e05b59eb8": 100,
+   "8cac4776e5d4": 100,
+   "8fa4941b1a9d": 100,
+   "a45704c2ee7a": 100,
+   "action:State::freeze": 100,
+   "action:State::relocate": 100,
+   "action:State::thaw": 100,
+   "b66cd4812f81": 100,
+   "e1a365e2a8d7": 100,
+   "e3c8d8760c97": 100,
+   "e9f9c154a9fd": 100,
+   "fcd9685dd08f": 100
+  },
+  "uniform": {
+   "0e53a4787201": 100,
+   "17c874e7ee0f": 100,
+   "398c0f23c454": 100,
+   "398c1023c454": 100,
+   "3aed982e2dcf": 100,
+   "67dfc9c238be": 100,
+   "713216a165d4": 100,
+   "72ffbdcb6885": 100,
+   "766e05b59eb8": 100,
+   "8cac4776e5d4": 100,
+   "8fa4941b1a9d": 100,
+   "a45704c2ee7a": 100,
+   "action:State::freeze": 100,
+   "action:State::relocate": 100,
+   "action:State::thaw": 100,
+   "b66cd4812f81": 100,
+   "e1a365e2a8d7": 100,
+   "e3c8d8760c97": 100,
+   "e9f9c154a9fd": 100,
+   "fcd9685dd08f": 100
+  }
+ },
+ "gate_min": 1,
+ "goals_reached_by_any_scheme": 28,
+ "passes_gate": true,
+ "rare_actions": [
+  "State::checkpoint"
+ ],
+ "schemes": {
+  "d300": {
+   "steps": 300,
+   "weights": {}
+  },
+  "goal_path": {
+   "steps": 60,
+   "weights": {
+    "State::checkpoint": 12,
+    "State::freeze": 1,
+    "State::relocate": 1,
+    "State::thaw": 1
+   }
+  },
+  "inverse": {
+   "steps": 60,
+   "weights": {
+    "State::checkpoint": 12,
+    "State::freeze": 2,
+    "State::relocate": 1,
+    "State::thaw": 3
+   }
+  },
+  "iterated": {
+   "steps": 60,
+   "weights": {
+    "State::checkpoint": 12,
+    "State::freeze": 4,
+    "State::relocate": 1,
+    "State::thaw": 4
+   }
+  },
+  "uniform": {
+   "steps": 60,
+   "weights": {}
+  }
+ },
+ "scores": {
+  "d300": {
+   "min": 1,
+   "sum": 2018
+  },
+  "goal_path": {
+   "min": 0,
+   "sum": 2000
+  },
+  "inverse": {
+   "min": 0,
+   "sum": 2000
+  },
+  "iterated": {
+   "min": 0,
+   "sum": 2000
+  },
+  "uniform": {
+   "min": 0,
+   "sum": 2000
+  }
+ },
+ "strongest_arm": "d300",
+ "target": "defrag",
+ "w60": "uniform",
+ "weakest_goals": {
+  "162d9215285d": 3,
+  "1b6e294291ac": 3,
+  "558619672fe6": 1,
+  "action:State::checkpoint": 1,
+  "feb18ec0121e": 1
+ }
+}
