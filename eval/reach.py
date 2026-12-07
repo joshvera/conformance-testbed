@@ -43,6 +43,7 @@ TARGETS = {
     "locks_deep": ("specs/locks/locks.spock", "deep", "deep"),
     "buddy": ("eval/targets/specs/buddy.spock", "small", "small"),
     "hints": ("specs/hints/hints.spock", "small", "small"),
+    "sweep": ("eval/targets/specs/sweep.spock", "small", "small"),
     "raft": ("RAFT/specs/raft_vote.spock", "three", "three"),
 }
 

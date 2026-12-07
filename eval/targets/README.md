@@ -151,7 +151,7 @@ walks probe every input in every state, so that is also where dropping the requi
 in an implementation infects.
 
 Gates (plan rev 7), measured with spock 0.13.0 (`/tmp/fastbin`, test-generation 7ee33c3
-with PR 77) and `guards_screen.py`:
+with PR 77) and `screen.py`:
 
 | gate | result |
 |---|---|
@@ -201,3 +201,28 @@ construction.
 For 3c's addendum (reach gate plus rare witness goals for actions and guards): `reach.py`
 passes (strongest arm D300, min 1). Actions: `truncate_hints` is reached by 0 of 100 walks
 on every arm (shortest witness 7 steps). Guards: 0, 1 and 2 of 100.
+
+## Sketch: rare writes goals in a common action (for an addendum)
+
+`specs/sweep.spock` is hinted handoff with the truncation moved into the body of a periodic
+`sweep` action, which every walk takes. When every replica is in sync, the lease is held
+and maintenance is not paused, the sweep drops the hints and advances an epoch (`EPOCHS`
+2); otherwise it returns the state unchanged. The writes inside that branch are rare
+because the data must line up across steps, not because a guard is rare: `sweep` has no
+`require`. (98,304 states; writes generation 3.8 s.)
+
+The first sketch put the branch in `deliver(r, w)`, firing when that delivery completes the
+sync. Its branch writes were reached by 5.2% of 60-step walks and by 20% or more of
+300-step walks. Writes goals, like strict probes, try every input in every state, so the
+branch fires from any state one delivery away from sync: about R × (V − 1) times more
+states than sync itself. An argument-free action removes that factor.
+
+`FAM=writes screen.py`:
+
+| goals (writes in `sweep`'s branch) | D60, 2,000 walks | D300, 1,000 walks | D60, weights sweep, renew, deliver = 12 |
+|---|---|---|---|
+| hints dropped, epoch advanced (5 goals) | 0.15% | 1.6% | 0.5% |
+| epoch wraps (needs two sweeps in sync; 5 goals) | 0 to 0.05% | 0 to 0.1% | 0.15% |
+
+`reach.py sweep` passes (strongest arm D300, min 1; W60 is uniform). Every other writes
+goal is reached by every walk. No implementation exists.
