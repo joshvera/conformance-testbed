@@ -52,6 +52,10 @@ pub enum Action {
     AssignGroup { n: Node, p: Node, g: i64 },
     /// `State::clear_groups`
     ClearGroups { n: Node },
+    /// `State::adjust_inflight`
+    AdjustInflight { n: Node, to: Node, c: i64 },
+    /// `State::free_buffers`
+    FreeBuffers { n: Node },
     /// `State::deliver`
     Deliver { m: Msg },
     /// `State::drop`
@@ -77,6 +81,8 @@ impl Action {
             Action::EnableGroupCommit { .. } => "State::enable_group_commit",
             Action::AssignGroup { .. } => "State::assign_group",
             Action::ClearGroups { .. } => "State::clear_groups",
+            Action::AdjustInflight { .. } => "State::adjust_inflight",
+            Action::FreeBuffers { .. } => "State::free_buffers",
             Action::Deliver { .. } => "State::deliver",
             Action::Drop { .. } => "State::drop",
         }
@@ -100,6 +106,8 @@ impl Action {
             Action::EnableGroupCommit { n: a0, on: a1 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON")]),
             Action::AssignGroup { n: a0, p: a1, g: a2 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON"), serde_json::to_value(a2).expect("an argument is JSON")]),
             Action::ClearGroups { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
+            Action::AdjustInflight { n: a0, to: a1, c: a2 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON"), serde_json::to_value(a2).expect("an argument is JSON")]),
+            Action::FreeBuffers { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::Deliver { m: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::Drop { m: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
         }
@@ -127,6 +135,8 @@ impl Action {
             "State::enable_group_commit" | "enable_group_commit" => Ok(Action::EnableGroupCommit { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::enable_group_commit argument 0: {e}"))?, on: serde_json::from_value(arg(1)?).map_err(|e| format!("State::enable_group_commit argument 1: {e}"))? }),
             "State::assign_group" | "assign_group" => Ok(Action::AssignGroup { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::assign_group argument 0: {e}"))?, p: serde_json::from_value(arg(1)?).map_err(|e| format!("State::assign_group argument 1: {e}"))?, g: serde_json::from_value(arg(2)?).map_err(|e| format!("State::assign_group argument 2: {e}"))? }),
             "State::clear_groups" | "clear_groups" => Ok(Action::ClearGroups { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::clear_groups argument 0: {e}"))? }),
+            "State::adjust_inflight" | "adjust_inflight" => Ok(Action::AdjustInflight { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::adjust_inflight argument 0: {e}"))?, to: serde_json::from_value(arg(1)?).map_err(|e| format!("State::adjust_inflight argument 1: {e}"))?, c: serde_json::from_value(arg(2)?).map_err(|e| format!("State::adjust_inflight argument 2: {e}"))? }),
+            "State::free_buffers" | "free_buffers" => Ok(Action::FreeBuffers { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::free_buffers argument 0: {e}"))? }),
             "State::deliver" | "deliver" => Ok(Action::Deliver { m: serde_json::from_value(arg(0)?).map_err(|e| format!("State::deliver argument 0: {e}"))? }),
             "State::drop" | "drop" => Ok(Action::Drop { m: serde_json::from_value(arg(0)?).map_err(|e| format!("State::drop argument 0: {e}"))? }),
             other => Err(format!("no step action is named {other}")),
@@ -156,10 +166,10 @@ impl Action {
 }
 
 /// Each step action's arguments over their finite domains, the first varying slowest.
-const INPUTS: &str = r#"[["State::campaign",[["n1","n2","n3"]]],["State::beat",[["n1","n2","n3"]]],["State::propose",[["n1","n2","n3"]]],["State::propose_cc",[["n1","n2","n3"],[{"Simple":{"AddVoter":"n1"}},{"Simple":{"AddVoter":"n2"}},{"Simple":{"AddVoter":"n3"}},{"Simple":{"AddLearner":"n1"}},{"Simple":{"AddLearner":"n2"}},{"Simple":{"AddLearner":"n3"}},{"Simple":{"Remove":"n1"}},{"Simple":{"Remove":"n2"}},{"Simple":{"Remove":"n3"}},{"Joint":{"auto":false,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":false,"ch":{"Remove":"n1"}}},{"Joint":{"auto":true,"ch":{"Remove":"n1"}}},{"Joint":{"auto":false,"ch":{"Remove":"n2"}}},{"Joint":{"auto":true,"ch":{"Remove":"n2"}}},{"Joint":{"auto":false,"ch":{"Remove":"n3"}}},{"Joint":{"auto":true,"ch":{"Remove":"n3"}}},"Leave"]]],["State::tick",[["n1","n2","n3"]]],["State::transfer",[["n1","n2","n3"],["n1","n2","n3"]]],["State::restart",[["n1","n2","n3"]]],["State::compact",[["n1","n2","n3"]]],["State::request_snapshot",[["n1","n2","n3"]]],["State::report_snapshot",[["n1","n2","n3"],["n1","n2","n3"],[false,true]]],["State::report_unreachable",[["n1","n2","n3"],["n1","n2","n3"]]],["State::enable_group_commit",[["n1","n2","n3"],[false,true]]],["State::clear_groups",[["n1","n2","n3"]]]]"#;
+const INPUTS: &str = r#"[["State::campaign",[["n1","n2","n3"]]],["State::beat",[["n1","n2","n3"]]],["State::propose",[["n1","n2","n3"]]],["State::propose_cc",[["n1","n2","n3"],[{"Simple":{"AddVoter":"n1"}},{"Simple":{"AddVoter":"n2"}},{"Simple":{"AddVoter":"n3"}},{"Simple":{"AddLearner":"n1"}},{"Simple":{"AddLearner":"n2"}},{"Simple":{"AddLearner":"n3"}},{"Simple":{"Remove":"n1"}},{"Simple":{"Remove":"n2"}},{"Simple":{"Remove":"n3"}},{"Joint":{"auto":false,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":false,"ch":{"Remove":"n1"}}},{"Joint":{"auto":true,"ch":{"Remove":"n1"}}},{"Joint":{"auto":false,"ch":{"Remove":"n2"}}},{"Joint":{"auto":true,"ch":{"Remove":"n2"}}},{"Joint":{"auto":false,"ch":{"Remove":"n3"}}},{"Joint":{"auto":true,"ch":{"Remove":"n3"}}},"Leave"]]],["State::tick",[["n1","n2","n3"]]],["State::transfer",[["n1","n2","n3"],["n1","n2","n3"]]],["State::restart",[["n1","n2","n3"]]],["State::compact",[["n1","n2","n3"]]],["State::request_snapshot",[["n1","n2","n3"]]],["State::report_snapshot",[["n1","n2","n3"],["n1","n2","n3"],[false,true]]],["State::report_unreachable",[["n1","n2","n3"],["n1","n2","n3"]]],["State::enable_group_commit",[["n1","n2","n3"],[false,true]]],["State::clear_groups",[["n1","n2","n3"]]],["State::free_buffers",[["n1","n2","n3"]]]]"#;
 
 /// Step actions `Action::all()` leaves out, and why.
-pub const OMITTED: &[(&str, &str)] = &[("State::read", "an Int argument has no finite list of values"), ("State::assign_group", "an Int argument has no finite list of values"), ("State::deliver", "an Int argument has no finite list of values"), ("State::drop", "an Int argument has no finite list of values")];
+pub const OMITTED: &[(&str, &str)] = &[("State::read", "an Int argument has no finite list of values"), ("State::assign_group", "an Int argument has no finite list of values"), ("State::adjust_inflight", "an Int argument has no finite list of values"), ("State::deliver", "an Int argument has no finite list of values"), ("State::drop", "an Int argument has no finite list of values")];
 
 /// What a driver did with a step.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -239,6 +249,10 @@ pub trait Driver: Sized {
     fn assign_group(&mut self, n: Node, p: Node, g: i64) -> Result<Applied, DriverError>;
     /// Take a step of `State::clear_groups`.
     fn clear_groups(&mut self, n: Node) -> Result<Applied, DriverError>;
+    /// Take a step of `State::adjust_inflight`.
+    fn adjust_inflight(&mut self, n: Node, to: Node, c: i64) -> Result<Applied, DriverError>;
+    /// Take a step of `State::free_buffers`.
+    fn free_buffers(&mut self, n: Node) -> Result<Applied, DriverError>;
     /// Take a step of `State::deliver`.
     fn deliver(&mut self, m: Msg) -> Result<Applied, DriverError>;
     /// Take a step of `State::drop`.
@@ -270,6 +284,8 @@ pub fn dispatch<D: Driver>(driver: &mut D, action: &Action) -> Result<Applied, D
         Action::EnableGroupCommit { n: a0, on: a1 } => driver.enable_group_commit(a0, a1),
         Action::AssignGroup { n: a0, p: a1, g: a2 } => driver.assign_group(a0, a1, a2),
         Action::ClearGroups { n: a0 } => driver.clear_groups(a0),
+        Action::AdjustInflight { n: a0, to: a1, c: a2 } => driver.adjust_inflight(a0, a1, a2),
+        Action::FreeBuffers { n: a0 } => driver.free_buffers(a0),
         Action::Deliver { m: a0 } => driver.deliver(a0),
         Action::Drop { m: a0 } => driver.drop(a0),
     }
@@ -487,6 +503,10 @@ pub struct Raft {
     pub groups: Map<Node, i64>,
     #[serde(rename = "gc_consistent")]
     pub gc_consistent: SpockOption<bool>,
+    #[serde(rename = "idle")]
+    pub idle: Map<Node, Idle>,
+    #[serde(rename = "inflight_bytes")]
+    pub inflight_bytes: i64,
 }
 
 /// `Role`
@@ -519,6 +539,16 @@ pub struct Prog {
     pub pending_snapshot: i64,
     #[serde(rename = "pending_req")]
     pub pending_req: i64,
+    #[serde(rename = "ins")]
+    pub ins: Vec<i64>,
+    #[serde(rename = "ins_start")]
+    pub ins_start: i64,
+    #[serde(rename = "cap")]
+    pub cap: i64,
+    #[serde(rename = "incoming")]
+    pub incoming: i64,
+    #[serde(rename = "buf")]
+    pub buf: i64,
 }
 
 /// `PrState`
@@ -530,6 +560,15 @@ pub enum PrState {
     Replicate,
     #[serde(rename = "Snapshot")]
     Snapshot,
+}
+
+/// `Idle`
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct Idle {
+    #[serde(rename = "cap")]
+    pub cap: i64,
+    #[serde(rename = "buf")]
+    pub buf: i64,
 }
 
 /// `RS`

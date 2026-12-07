@@ -56,6 +56,9 @@ const READ_LEASE: Bool;
 const MAX_CTX: Int;
 
 // Bounds of the checked model (constraints, so they never disable an input).
+// Config::max_inflight_msgs: each progress's Inflights capacity.
+const MAX_INFLIGHT: Int;
+
 const MAX_TERM: Int;
 const MAX_LOG: Int;
 
@@ -114,6 +117,21 @@ struct Prog {
     // asked for (Progress::pending_request_snapshot, 0 for none).
     pending_snapshot: Int,
     pending_req: Int,
+    // Inflights: the last indices of the MsgAppends in flight (oldest first), the ring's start,
+    // its cap and a smaller cap waiting for them to drain (-1 for none), and the buffer's
+    // capacity (Vec::capacity, which Raft::inflight_buffers_size counts).
+    ins: Seq<Int>,
+    ins_start: Int,
+    cap: Int,
+    incoming: Int,
+    buf: Int,
+}
+
+// The Inflights of a progress the leader does not replicate to (every progress off the
+// lead, and the leader's own): its cap and buffer capacity (it holds nothing in flight).
+struct Idle {
+    cap: Int,
+    buf: Int,
 }
 
 // ConfState: a configuration as a snapshot and the storage hold it.
@@ -226,6 +244,10 @@ struct Raft {
     group_commit: Bool,
     groups: Map<Node, Int>,
     gc_consistent: Option<Bool>,
+    // The Inflights of the members `prs` leaves out, and Raft::inflight_buffers_size after the
+    // input (8 bytes per u64 of every progress's buffer capacity).
+    idle: Map<Node, Idle>,
+    inflight_bytes: Int,
 }
 
 // A committed index, and whether the group commit algorithm decided it.
@@ -502,32 +524,158 @@ fn conflict_by_term(log: Seq<Ent>, index: Int, term: Int) -> Int {
 
 // ---- Progress ----
 
+// Inflights::full
+fn full(pr: Prog) -> Bool {
+    pr.ins.len() == pr.cap || (pr.incoming >= 0 && pr.ins.len() >= pr.incoming)
+}
+
 fn is_paused(pr: Prog) -> Bool {
     match pr.state {
         Probe => pr.paused,
-        Replicate => false,
+        Replicate => full(pr),
         Snapshot => true,
+    }
+}
+
+// Inflights::reset: empty, the buffer dropped, a waiting cap taken.
+fn ins_reset(pr: Prog) -> Prog {
+    Prog { ..pr, ins: [], ins_start: 0, buf: 0, cap: if pr.incoming >= 0 { pr.incoming } else { pr.cap }, incoming: -1 }
+}
+
+// Inflights::add: the buffer is allocated with the cap on first use.
+fn ins_add(pr: Prog, last: Int) -> Prog {
+    Prog { ..pr, ins: pr.ins.push(last), buf: if pr.buf == 0 { pr.cap } else { pr.buf } }
+}
+
+fn count_to(ins: Seq<Int>, to: Int) -> Int {
+    if ins.len() == 0 || to < ins.head() { 0 } else { 1 + count_to(ins.tail(), to) }
+}
+
+// Inflights::free_to: drop what is acknowledged up to `to`; once empty, a waiting cap applies
+// with a new buffer.
+fn free_to(pr: Prog, to: Int) -> Prog {
+    let i = count_to(pr.ins, to);
+    if i == 0 {
+        pr
+    } else {
+        let p1 = Prog { ..pr, ins: skip_ints(pr.ins, i), ins_start: (pr.ins_start + i) % pr.cap };
+        if p1.ins.len() == 0 && p1.incoming >= 0 {
+            Prog { ..p1, ins_start: 0, cap: p1.incoming, buf: p1.incoming, incoming: -1 }
+        } else {
+            p1
+        }
+    }
+}
+
+fn skip_ints(s: Seq<Int>, k: Int) -> Seq<Int> {
+    if k <= 0 || s.len() == 0 { s } else { skip_ints(s.tail(), k - 1) }
+}
+
+fn free_first_one(pr: Prog) -> Prog {
+    if pr.ins.len() == 0 { pr } else { free_to(pr, pr.ins.head()) }
+}
+
+// Vec::reserve up to `want` elements (RawVec's amortized growth: at least double, at least 4).
+fn reserve(buf: Int, want: Int) -> Int {
+    if buf >= want {
+        buf
+    } else {
+        let d = if 2 * buf > want { 2 * buf } else { want };
+        if d < 4 { 4 } else { d }
+    }
+}
+
+// Inflights::set_cap on a progress the leader replicates to.
+fn set_cap(pr: Prog, c: Int) -> Prog {
+    let n = pr.ins.len();
+    if pr.cap == c {
+        Prog { ..pr, incoming: -1 }
+    } else if pr.cap < c {
+        if pr.ins_start + n <= pr.cap {
+            Prog { ..pr, buf: if pr.buf > 0 { reserve(pr.buf, c) } else { 0 }, cap: c, incoming: -1 }
+        } else {
+            Prog { ..pr, buf: c, ins_start: 0, cap: c, incoming: -1 }
+        }
+    } else if n == 0 {
+        Prog { ..pr, cap: c, incoming: -1, ins_start: 0, buf: if pr.buf > 0 { c } else { 0 } }
+    } else {
+        Prog { ..pr, incoming: c }
+    }
+}
+
+// Inflights::set_cap on an idle progress (nothing in flight).
+fn set_idle_cap(i: Idle, c: Int) -> Idle {
+    if i.cap < c {
+        Idle { cap: c, buf: if i.buf > 0 { reserve(i.buf, c) } else { 0 } }
+    } else if i.cap > c {
+        Idle { cap: c, buf: if i.buf > 0 { c } else { 0 } }
+    } else {
+        i
+    }
+}
+
+// A new Progress (Progress::new): its buffer is allocated with the configured cap.
+fn new_prog(next: Int, active: Bool) -> Prog {
+    Prog {
+        matched: 0,
+        next_idx: next,
+        state: Probe,
+        paused: false,
+        recent_active: active,
+        pending_snapshot: 0,
+        pending_req: 0,
+        ins: [],
+        ins_start: 0,
+        cap: MAX_INFLIGHT,
+        incoming: -1,
+        buf: MAX_INFLIGHT,
+    }
+}
+
+fn new_idle() -> Idle {
+    Idle { cap: MAX_INFLIGHT, buf: MAX_INFLIGHT }
+}
+
+// The cap a progress has after Progress::reset.
+fn cap_after_reset(r: Raft, p: Node) -> Int {
+    if p in r.prs.keys() {
+        let pr = r.prs[p];
+        if pr.incoming >= 0 { pr.incoming } else { pr.cap }
+    } else if p in r.idle.keys() {
+        r.idle[p].cap
+    } else {
+        MAX_INFLIGHT
+    }
+}
+
+fn sum_bufs(r: Raft, ps: Set<Node>) -> Int {
+    if ps.len() == 0 {
+        0
+    } else {
+        let p = choose p in ps { true };
+        let b = if p in r.prs.keys() { r.prs[p].buf } else if p in r.idle.keys() { r.idle[p].buf } else { 0 };
+        b + sum_bufs(r, ps - {p})
     }
 }
 
 // Progress::become_probe: after a snapshot, probing resumes past it.
 fn become_probe(pr: Prog) -> Prog {
     let n = if pr.state == Snapshot && pr.pending_snapshot + 1 > pr.matched + 1 { pr.pending_snapshot + 1 } else { pr.matched + 1 };
-    Prog { ..pr, state: Probe, paused: false, pending_snapshot: 0, next_idx: n }
+    Prog { ..ins_reset(pr), state: Probe, paused: false, pending_snapshot: 0, next_idx: n }
 }
 
 fn become_replicate(pr: Prog) -> Prog {
-    Prog { ..pr, state: Replicate, paused: false, pending_snapshot: 0, next_idx: pr.matched + 1 }
+    Prog { ..ins_reset(pr), state: Replicate, paused: false, pending_snapshot: 0, next_idx: pr.matched + 1 }
 }
 
 fn become_snapshot(pr: Prog, i: Int) -> Prog {
-    Prog { ..pr, state: Snapshot, paused: false, pending_snapshot: i }
+    Prog { ..ins_reset(pr), state: Snapshot, paused: false, pending_snapshot: i }
 }
 
 // Progress::update_state, after sending entries up to `last`.
 fn update_state(pr: Prog, last: Int) -> Prog {
     match pr.state {
-        Replicate => Prog { ..pr, next_idx: last + 1 },
+        Replicate => ins_add(Prog { ..pr, next_idx: last + 1 }, last),
         Probe => Prog { ..pr, paused: true },
         Snapshot => pr,
     }
@@ -565,6 +713,7 @@ fn reset(r: Raft, term: Int) -> Raft {
     let prs: Map<Node, Prog> = {};
     Raft {
         ..fresh,
+        idle: { p -> Idle { cap: cap_after_reset(r, p), buf: 0 } for p in members(r) },
         leader: None,
         lead_transferee: None,
         votes: {},
@@ -598,13 +747,9 @@ fn become_leader(r: Raft, me: Node) -> Raft {
     let r1 = reset(r, r.term);
     let prs = {
         p -> Prog {
-            matched: 0,
-            next_idx: r.log.len() + 1,
-            state: Probe,
-            paused: false,
-            recent_active: false,
-            pending_snapshot: 0,
-            pending_req: 0,
+            ..new_prog(r.log.len() + 1, false),
+            cap: r1.idle[p].cap,
+            buf: 0,
         }
         for p in others(r, me)
     };
@@ -613,6 +758,7 @@ fn become_leader(r: Raft, me: Node) -> Raft {
         leader: Some(me),
         role: Leader,
         prs,
+        idle: { me -> r1.idle[me] },
         log: r1.log.push(Ent { term: r1.term, data: Empty }),
         uncommitted: 0,
         pending_conf: r.log.len(),
@@ -961,6 +1107,7 @@ fn settle(r0: Raft, me: Node) -> Raft {
         stored: r0.commit,
         stored_conf: conf_of(r0),
         gc_consistent: consistent(r0, me),
+        inflight_bytes: 8 * sum_bufs(r0, members(r0)),
     };
     // With no limit, maybe_increase_uncommitted_size takes the fast path and counts nothing.
     if r.role != Leader || MAX_UNCOMMITTED == 0 {
@@ -1003,7 +1150,7 @@ fn apply_conf(r: Raft, me: Node, cc: CC) -> Out {
                     p -> if p in r.prs.keys() {
                         r.prs[p]
                     } else {
-                        Prog { matched: 0, next_idx: r.log.len(), state: Probe, paused: false, recent_active: true, pending_snapshot: 0, pending_req: 0 }
+                        new_prog(r.log.len(), true)
                     }
                     for p in others(c, me)
                 }
@@ -1011,7 +1158,9 @@ fn apply_conf(r: Raft, me: Node, cc: CC) -> Out {
                 r.prs
             };
             let groups = { p -> group_of(r, p) for p in members(c) };
-            let r1 = Raft { ..c, prs, promotable: me in all_voters(c), groups };
+            let tracked = if r.role == Leader { members(c) - {me} } else { {} };
+            let idle = { p -> if p in r.idle.keys() { r.idle[p] } else { new_idle() } for p in members(c) - tracked };
+            let r1 = Raft { ..c, prs, promotable: me in all_voters(c), groups, idle };
             // The driver sets the ConfState in storage after apply_conf_change returns.
             let o = apply_conf_sends(r1, me);
             Out { r: Raft { ..o.r, stored_conf: conf_of(c) }, sent: o.sent }
@@ -1243,7 +1392,7 @@ fn handle_append_response(r: Raft, me: Node, m: Msg) -> Out {
             let pr1 = Prog { ..pr, matched: m.index, paused: false, next_idx: next };
             let pr2 = match pr1.state {
                 Probe => become_replicate(pr1),
-                Replicate => pr1,
+                Replicate => free_to(pr1, m.index),
                 Snapshot => if pr1.matched >= pr1.pending_snapshot { become_probe(pr1) } else { pr1 },
             };
             let r1 = Raft { ..r, prs: r.prs.update(m.from, pr2) };
@@ -1397,6 +1546,7 @@ fn restore(r: Raft, me: Node, s: Snap) -> Option<Raft> {
             promotable: me in c.voters | c.voters_out,
             pending_req: 0,
             groups: { p -> 0 for p in c.voters | c.voters_out | c.learners | c.learners_next },
+            idle: { p -> new_idle() for p in c.voters | c.voters_out | c.learners | c.learners_next },
         })
     }
 }
@@ -1428,7 +1578,8 @@ fn handle_heartbeat_response(r: Raft, me: Node, m: Msg) -> Out {
     if !(m.from in others(r, me)) {
         same(r)
     } else {
-        let pr = Prog { ..r.prs[m.from], paused: false, recent_active: true };
+        let pr0 = Prog { ..r.prs[m.from], paused: false, recent_active: true };
+        let pr = if pr0.state == Replicate && full(pr0) { free_first_one(pr0) } else { pr0 };
         let r1 = Raft { ..r, prs: r.prs.update(m.from, pr) };
         let o = if pr.matched < r1.log.len() { send_append(r1, me, m.from, true) } else { same(r1) };
         with(read_ack(o.r, me, m), o.sent)
@@ -1632,6 +1783,8 @@ impl State {
                     group_commit: false,
                     groups: { v -> 0 for v: Node },
                     gc_consistent: None,
+                    idle: { v -> Idle { cap: MAX_INFLIGHT, buf: 0 } for v: Node },
+                    inflight_bytes: 0,
                 }
                 for n: Node
             },
@@ -1735,7 +1888,7 @@ impl State {
     // lost. Messages in flight to and from n stay in the network.
     action restart(self, n: Node) -> State {
         let r = self.node[n];
-        self.apply(n, same(become_follower(Raft { ..r, uncommitted: 0, reads: [], pending_req: 0, group_commit: false, groups: { p -> 0 for p in members(r) } }, r.term, None)))
+        self.apply(n, same(become_follower(Raft { ..r, uncommitted: 0, reads: [], pending_req: 0, group_commit: false, groups: { p -> 0 for p in members(r) }, prs: {}, idle: { p -> new_idle() for p in members(r) } }, r.term, None)))
     }
 
     // RawNode::read_index with context c (0: empty).
@@ -1796,6 +1949,25 @@ impl State {
     action clear_groups(self, n: Node) -> State {
         let r = self.node[n];
         self.apply(n, same(Raft { ..r, groups: { p -> 0 for p in r.groups.keys() } }))
+    }
+
+    // Raft::adjust_max_inflight_msgs(to, c) for a member `to`.
+    action adjust_inflight(self, n: Node, to: Node, c: Int) -> State {
+        let r = self.node[n];
+        require c >= 0 && c <= 3 && to in members(r);
+        if to in r.prs.keys() {
+            self.apply(n, same(Raft { ..r, prs: r.prs.update(to, set_cap(r.prs[to], c)) }))
+        } else {
+            self.apply(n, same(Raft { ..r, idle: r.idle.update(to, set_idle_cap(r.idle[to], c)) }))
+        }
+    }
+
+    // Raft::maybe_free_inflight_buffers: every progress with nothing in flight drops its buffer.
+    action free_buffers(self, n: Node) -> State {
+        let r = self.node[n];
+        let prs = { p -> if r.prs[p].ins.len() == 0 { Prog { ..r.prs[p], ins_start: 0, buf: 0 } } else { r.prs[p] } for p in r.prs.keys() };
+        let idle = { p -> Idle { ..r.idle[p], buf: 0 } for p in r.idle.keys() };
+        self.apply(n, same(Raft { ..r, prs, idle }))
     }
 
     // The network hands m to its receiver (RawNode::step).
@@ -1873,9 +2045,22 @@ impl State {
         }
     }
 
+    // next_restart with the inflight window's inputs (model wide_inflight).
+    action next_inflight(self) -> State {
+        any {
+            self.next_restart(),
+            any n: Node {
+                any {
+                    self.free_buffers(n),
+                    any to: Node { any c in 0..=3 { self.adjust_inflight(n, to, c) } },
+                }
+            },
+        }
+    }
+
     // Every input the driver takes (model wide_all, which the driver's types come from).
     action next_all(self) -> State {
-        any { self.next_snap(), self.next_group() }
+        any { self.next_snap(), self.next_group(), self.next_inflight() }
     }
 
     // next without message loss.
@@ -1939,6 +2124,7 @@ model small {
     const MAX_MSG_ENTRIES = 0;
     const READ_LEASE = false;
     const MAX_CTX = 2;
+    const MAX_INFLIGHT = 256;
     const MAX_TERM = 2;
     const MAX_LOG = 3;
     init = State::init;
@@ -2055,4 +2241,12 @@ model wide_group {
 model wide_all {
     ..wide_conf;
     next = State::next_all;
+}
+
+// wide_restart with a window of two MsgAppends in flight per follower; the application
+// adjusts windows and frees idle buffers.
+model wide_inflight {
+    ..wide_restart;
+    const MAX_INFLIGHT = 2;
+    next = State::next_inflight;
 }

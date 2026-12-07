@@ -424,3 +424,21 @@ mod tests {
         }
     }
 }
+
+/// A test hook for conformance drivers: the inflight indices oldest first, the ring's start,
+/// the cap, a waiting smaller cap, and the buffer's capacity.
+impl Inflights {
+    #[doc(hidden)]
+    pub fn testbed_view(&self) -> (Vec<u64>, usize, usize, Option<usize>, usize) {
+        let mut ins = Vec::with_capacity(self.count);
+        let mut idx = self.start;
+        for _ in 0..self.count {
+            ins.push(self.buffer[idx]);
+            idx += 1;
+            if idx >= self.cap {
+                idx -= self.cap;
+            }
+        }
+        (ins, self.start, self.cap, self.incoming_cap, self.buffer.capacity())
+    }
+}

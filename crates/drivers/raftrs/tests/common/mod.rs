@@ -60,6 +60,14 @@ pub fn probes(model: &str) -> Vec<Input> {
                         | Action::ReportUnreachable { .. }
                 )
         })
+        // The inflight window's inputs are in wide_inflight's next only.
+        .filter(|a| {
+            model == "wide_inflight"
+                || !matches!(
+                    a,
+                    Action::AdjustInflight { .. } | Action::FreeBuffers { .. }
+                )
+        })
         // Group commit's inputs are in wide_group's next only.
         .filter(|a| {
             model == "wide_group"

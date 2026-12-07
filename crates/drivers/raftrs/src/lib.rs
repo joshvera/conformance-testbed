@@ -16,8 +16,8 @@ pub mod generated;
 use std::collections::BTreeMap;
 
 use generated::{
-    Applied, CC, Change, Conf, Data, DriverError, Ent, Fwd, Kind, Map, Msg, Node, Observation,
-    Pend, PrState, Prog, RS, Raft, Role, Snap, SpockOption, State,
+    Applied, CC, Change, Conf, Data, DriverError, Ent, Fwd, Idle, Kind, Map, Msg, Node,
+    Observation, Pend, PrState, Prog, RS, Raft, Role, Snap, SpockOption, State,
 };
 use raft::eraftpb::{
     ConfChangeSingle, ConfChangeTransition, ConfChangeType, ConfChangeV2, ConfState, Entry,
@@ -87,10 +87,13 @@ pub enum Instance {
     /// `wide_group`: `wide_conf`'s Config, and the application turns group commit on and
     /// off and assigns commit groups.
     Group,
+    /// `wide_inflight`: `wide`'s Config with two MsgAppends in flight per follower; the
+    /// application adjusts windows and frees idle buffers.
+    Inflight,
 }
 
 impl Instance {
-    pub const ALL: [Instance; 8] = [
+    pub const ALL: [Instance; 9] = [
         Instance::Wide,
         Instance::Forward,
         Instance::NoPreVote,
@@ -99,6 +102,7 @@ impl Instance {
         Instance::Conf,
         Instance::Snap,
         Instance::Group,
+        Instance::Inflight,
     ];
 
     /// The model the instance walks (all of them with `restart`).
@@ -112,6 +116,7 @@ impl Instance {
             Instance::Conf => "wide_conf",
             Instance::Snap => "wide_snap",
             Instance::Group => "wide_group",
+            Instance::Inflight => "wide_inflight",
         }
     }
 
@@ -138,7 +143,7 @@ impl Instance {
             priority: priority(n),
             // One entry per MsgAppend (raft-rs wants it at most max_uncommitted_size).
             max_size_per_msg: if unlimited { raft::NO_LIMIT } else { 1 },
-            max_inflight_msgs: 256,
+            max_inflight_msgs: if self == Instance::Inflight { 2 } else { 256 },
             disable_proposal_forwarding: self != Instance::Forward,
             skip_bcast_commit: self == Instance::SkipBcast,
             read_only_option: if self == Instance::Lease {
@@ -748,6 +753,7 @@ impl RaftRs {
                 let Some(pr) = r.prs().get(id(p)) else {
                     continue;
                 };
+                let (ins, start, cap, incoming, buf) = pr.ins.testbed_view();
                 let state = match pr.state {
                     ProgressState::Probe => PrState::Probe,
                     ProgressState::Replicate => PrState::Replicate,
@@ -763,6 +769,11 @@ impl RaftRs {
                         recent_active: pr.recent_active,
                         pending_snapshot: pr.pending_snapshot as i64,
                         pending_req: pr.pending_request_snapshot as i64,
+                        ins: ins.into_iter().map(|i| i as i64).collect(),
+                        ins_start: start as i64,
+                        cap: cap as i64,
+                        incoming: incoming.map_or(-1, |c| c as i64),
+                        buf: buf as i64,
                     },
                 );
             }
@@ -834,6 +845,23 @@ impl RaftRs {
                 .iter()
                 .map(|(p, pr)| Ok((node(*p)?, pr.commit_group_id as i64)))
                 .collect::<Result<BTreeMap<_, _>, DriverError>>()?),
+            // The progresses `prs` leaves out: all of them off the lead, the leader's own.
+            idle: Map(r
+                .prs()
+                .iter()
+                .filter(|(p, _)| r.state != StateRole::Leader || **p == id(n))
+                .map(|(p, pr)| {
+                    let (_, _, cap, _, buf) = pr.ins.testbed_view();
+                    Ok((
+                        node(*p)?,
+                        Idle {
+                            cap: cap as i64,
+                            buf: buf as i64,
+                        },
+                    ))
+                })
+                .collect::<Result<BTreeMap<_, _>, DriverError>>()?),
+            inflight_bytes: r.inflight_buffers_size() as i64,
             gc_consistent: match self.consistent.get(n).copied().flatten() {
                 None => SpockOption::None,
                 Some(c) => SpockOption::Some(c),
@@ -1125,6 +1153,31 @@ impl generated::Driver for RaftRs {
             .push(generated::Action::ClearGroups { n: n.clone() });
         self.input(&n, |rn| {
             rn.raft.clear_commit_group();
+            Ok(())
+        })
+    }
+
+    /// Raft::adjust_max_inflight_msgs for a member, to a cap of 0 to 3.
+    fn adjust_inflight(&mut self, n: Node, to: Node, c: i64) -> Result<Applied, DriverError> {
+        self.history.push(generated::Action::AdjustInflight {
+            n: n.clone(),
+            to: to.clone(),
+            c,
+        });
+        if !(0..=3).contains(&c) || self.nodes[&n].raft.prs().get(id(&to)).is_none() {
+            return Ok(Applied::Refused("no such member or cap".into()));
+        }
+        self.input(&n, |rn| {
+            rn.raft.adjust_max_inflight_msgs(id(&to), c as usize);
+            Ok(())
+        })
+    }
+
+    fn free_buffers(&mut self, n: Node) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::FreeBuffers { n: n.clone() });
+        self.input(&n, |rn| {
+            rn.raft.maybe_free_inflight_buffers();
             Ok(())
         })
     }
