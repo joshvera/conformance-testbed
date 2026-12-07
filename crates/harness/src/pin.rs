@@ -387,7 +387,15 @@ pub fn replay<T: Target>(
         probe: case.probe.then(|| case.trigger.clone()),
     };
     let mut seen = Default::default();
-    Ok(crate::replay(spec, model, make(), &witness, &[], strict, &mut seen)?)
+    Ok(crate::replay(
+        spec,
+        model,
+        make(),
+        &witness,
+        &[],
+        strict,
+        &mut seen,
+    )?)
 }
 
 /// Replays each pin under `root`, its case and its passing input, in the model and strictness

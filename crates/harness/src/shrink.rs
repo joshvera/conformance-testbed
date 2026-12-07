@@ -786,7 +786,11 @@ pub fn walk(spec: &Path, model: &str, seed: u64, steps: u32) -> Result<Vec<Input
         ])
         // Extra walk flags for experiments (eval/raftrs walk-shape runs: `--weight A=N`, a
         // spock fork prototype). Space-separated; unset or empty adds nothing.
-        .args(std::env::var("SPOCK_WALK_ARGS").unwrap_or_default().split_whitespace())
+        .args(
+            std::env::var("SPOCK_WALK_ARGS")
+                .unwrap_or_default()
+                .split_whitespace(),
+        )
         .arg(spec)
         .output()
         .map_err(|e| format!("running spock walk: {e}"))?;
