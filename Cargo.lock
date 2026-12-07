@@ -169,7 +169,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "locks-driver"
+version = "0.1.0"
+dependencies = [
+ "consensus",
+ "harness",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "lossy-driver"
+version = "0.1.0"
+dependencies = [
+ "consensus",
+ "harness",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "lsm-driver"
 version = "0.1.0"
 dependencies = [
  "consensus",

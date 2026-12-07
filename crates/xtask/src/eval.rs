@@ -165,12 +165,19 @@ pub enum Protocol {
     Abp,
     TwoPhase,
     Kvs,
+    /// Proposed for a later round (eval/targets/README.md); not in 3c's frozen rule.
+    Lsm,
+    /// Proposed for a later round (eval/targets/README.md); not in 3c's frozen rule.
+    Locks,
 }
 
 impl Protocol {
     /// Whether the target is in the pool that decides (Multi-Paxos and Raft only confirm).
     pub fn pooled(self) -> bool {
-        !matches!(self, Protocol::Multipaxos | Protocol::Raft)
+        !matches!(
+            self,
+            Protocol::Multipaxos | Protocol::Raft | Protocol::Lsm | Protocol::Locks
+        )
     }
 
     /// The tier the report groups counted kills by, from the cover model's state count.
@@ -182,7 +189,7 @@ impl Protocol {
         }
     }
 
-    pub const ALL: [Protocol; 12] = [
+    pub const ALL: [Protocol; 14] = [
         Protocol::Paxos,
         Protocol::Paxos1,
         Protocol::Multipaxos,
@@ -195,6 +202,8 @@ impl Protocol {
         Protocol::Abp,
         Protocol::TwoPhase,
         Protocol::Kvs,
+        Protocol::Lsm,
+        Protocol::Locks,
     ];
 }
 
@@ -232,6 +241,8 @@ impl Protocol {
             Protocol::Abp => "abp",
             Protocol::TwoPhase => "two_phase",
             Protocol::Kvs => "kvs",
+            Protocol::Lsm => "lsm",
+            Protocol::Locks => "locks",
         }
     }
 
@@ -259,6 +270,8 @@ impl Protocol {
             Protocol::Abp => ("crates/consensus/src/abp.rs", "consensus"),
             Protocol::TwoPhase => ("crates/consensus/src/two_phase.rs", "consensus"),
             Protocol::Kvs => ("crates/consensus/src/kvs.rs", "consensus"),
+            Protocol::Lsm => ("crates/consensus/src/lsm.rs", "consensus"),
+            Protocol::Locks => ("crates/consensus/src/locks.rs", "consensus"),
         }
     }
 
@@ -278,6 +291,8 @@ impl Protocol {
             Protocol::Abp => ("specs/abp/abp.spock", "small", "small"),
             Protocol::TwoPhase => ("specs/two_phase/two_phase.spock", "three_rms", "three_rms"),
             Protocol::Kvs => ("specs/kvs/kvs.spock", "small", "small"),
+            Protocol::Lsm => ("specs/lsm/lsm.spock", "small", "small"),
+            Protocol::Locks => ("specs/locks/locks.spock", "small", "small"),
         }
     }
 
@@ -303,6 +318,8 @@ impl Protocol {
             Protocol::Abp => "abp-driver",
             Protocol::TwoPhase => "two-phase-driver",
             Protocol::Kvs => "kvs-driver",
+            Protocol::Lsm => "lsm-driver",
+            Protocol::Locks => "locks-driver",
         }
     }
 }
@@ -527,7 +544,12 @@ fn seeded(p: Protocol) -> &'static [Seeded] {
         Protocol::Circbuf => crate::CIRCBUF_MUTANTS,
         Protocol::Memref => crate::MEMREF_MUTANTS,
         Protocol::Unrelated => crate::UNRELATED_MUTANTS,
-        Protocol::Raft | Protocol::Abp | Protocol::TwoPhase | Protocol::Kvs => &[],
+        Protocol::Raft
+        | Protocol::Abp
+        | Protocol::TwoPhase
+        | Protocol::Kvs
+        | Protocol::Lsm
+        | Protocol::Locks => &[],
     }
 }
 
