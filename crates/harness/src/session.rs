@@ -55,16 +55,15 @@ impl<'a> Checker<'a> {
         input: &Input,
         observed: &Value,
     ) -> Result<Traced, String> {
-        let mut probed = run.clone();
-        probed.step(input, observed);
         if self.session.is_none() {
+            let mut probed = run.clone();
+            probed.step(input, observed);
             return trace(self.spec, self.model, &probed);
         }
         if let Some(failed) = self.sync(run)? {
             return Ok(failed);
         }
-        let line = probed.lines.last().expect("the probe's line");
-        self.ask(json!({ "peek": line }))
+        self.ask(json!({ "peek": Run::line(input, observed) }))
     }
 
     /// Whether the model enables `input`, which the system refused, after `run`.
@@ -167,7 +166,8 @@ pub fn use_sessions(on: bool) {
 /// A `spock trace --session` process.
 struct Session {
     child: Child,
-    stdin: ChildStdin,
+    /// None once dropped, which ends the process.
+    stdin: Option<ChildStdin>,
     stdout: BufReader<ChildStdout>,
 }
 
@@ -231,7 +231,7 @@ impl Session {
             .stderr(Stdio::null())
             .spawn()
             .map_err(|e| format!("running {}: {e}", spock().display()))?;
-        let stdin = child.stdin.take().expect("piped");
+        let stdin = child.stdin.take();
         let stdout = BufReader::new(child.stdout.take().expect("piped"));
         let mut session = Session {
             child,
@@ -253,8 +253,11 @@ impl Session {
     /// The answer to one request.
     fn ask(&mut self, request: &Value) -> Result<Value, String> {
         let gone = |e: std::io::Error| format!("spock trace --session: {e}");
-        writeln!(self.stdin, "{request}").map_err(gone)?;
-        self.stdin.flush().map_err(gone)?;
+        // One write: the pipe is unbuffered, and the session wakes for each.
+        let stdin = self.stdin.as_mut().expect("an open session");
+        stdin
+            .write_all(format!("{request}\n").as_bytes())
+            .map_err(gone)?;
         let mut line = String::new();
         if self.stdout.read_line(&mut line).map_err(gone)? == 0 {
             return Err("spock trace --session exited".into());
@@ -264,8 +267,9 @@ impl Session {
 }
 
 impl Drop for Session {
+    /// Closes the session's stdin, which ends it, and waits for it.
     fn drop(&mut self) {
-        let _ = self.child.kill();
+        drop(self.stdin.take());
         let _ = self.child.wait();
     }
 }

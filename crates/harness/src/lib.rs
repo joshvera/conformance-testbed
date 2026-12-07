@@ -392,9 +392,12 @@ impl Run {
     }
 
     pub fn step<O: Serialize>(&mut self, input: &Input, observed: &O) {
-        self.lines.push(serde_json::json!({
-            "action": input.action, "args": input.args, "state": observed,
-        }));
+        self.lines.push(Run::line(input, observed));
+    }
+
+    /// The line of a step that took `input` to `observed`.
+    fn line<O: Serialize>(input: &Input, observed: &O) -> Value {
+        serde_json::json!({ "action": input.action, "args": input.args, "state": observed })
     }
 
     /// The run's inputs: each line's action and arguments, after the initial state's.
