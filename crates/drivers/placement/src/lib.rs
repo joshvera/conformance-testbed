@@ -94,7 +94,7 @@ impl generated::Driver for Placement {
             inflight: Some(i64::from(self.layout.moves_in_flight())),
             draining: Some(self.layout.is_draining()),
             credits: Some(i64::from(self.layout.credits())),
-            gen: Some(i64::from(self.layout.generation())),
+            r#gen: Some(i64::from(self.layout.generation())),
         })
     }
 }
