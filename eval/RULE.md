@@ -1,3 +1,59 @@
+# Evidence program: the pre-registered rule (3c, v4)
+
+**Run 3c rule (v4). Draft, not yet frozen: it freezes with a commit that says so, before any 3c
+mutant runs.** 3b (v3, below) shortlisted nothing on either arm. Josh chose (Dec 7, card) to
+hold the cut and rerun on targets where a family can show a kill. A review of 3b found three
+things: no family could kill any of the default's 9 code survivors; all 9 wrong-model
+survivors are equivalent; and the families' wins come from reaching states the walks miss
+(two_phase-spec-029: the default's 140 walks never take 2 of 7 actions), or from killing
+deterministically what the default kills on only some seeds. v4 keeps v3 except:
+
+1. **Engine.** The same spock trunk as 3b (f1a3448), plus `spock walk --weight ACTION=N`
+   (conformance-testbed `eval/raftrs/spock-walk-weight.patch`, 7217077), landed on the fork
+   trunk before the freeze. The harness passes walk options through typed `Plan` fields,
+   not environment variables. Generation fixes that land before the freeze are allowed
+   (findings row 48, the tail-call blind spot). None land after.
+2. **Three default arms.** Each seed runs 10 walks in every arm:
+   - **D60:** uniform, up to 60 steps (3b's default).
+   - **D300:** uniform, up to 300 steps.
+   - **W60:** weighted, up to 60 steps. Weights come from a fixed rule applied to the
+     clean model before any mutant runs. Run 100 uniform 60-step walks on the clean
+     spec. An action enabled in a fraction p of visited states gets weight
+     `min(12, ceil(p_max / p))`, where p_max is the largest p. The weights are frozen in
+     `eval/weights/T.json`. raft-rs's hand-picked weights are not used for deciding.
+   Every arm probes every input in every state, strictly. Each arm is timed alone, and
+   each family's equal-time budget is computed against each arm.
+3. **Counted kill (changed).** A mutant is a counted kill for group g if all of these hold:
+   - its run finished;
+   - some witness of g kills it (witnesses are fixed, so a kill is deterministic);
+   - in every default arm, at most **k = 3** of the 10 seeds kill it within
+     `10 + ceil(T_g / t_walk(arm))` walks;
+   - hand triage marks it real.
+   v3 counted only mutants that every seed missed.
+4. **Targets: headroom first.** The candidate targets are Paxos (every model the spec
+   declares, not only three_acceptors), two_phase, kvs, inbox, abp, raft-rs, and the
+   striped store from F0006 (if its harness runs through `cargo xtask eval` by the
+   freeze). A candidate decides only if the strongest default arm, at base budget, leaves
+   at least 3 viable mutants alive on 4 or more of 10 seeds. That is measured on the
+   default alone, before any family witness is replayed on a mutant. Multi-Paxos and Raft
+   vote stay confirmation only (Josh, Dec 6). ring, circbuf, unrelated and memref are
+   expected to fail the headroom test, and they run only if they pass it. If fewer than 3
+   targets pass, 3c reports "insufficient" and decides nothing.
+5. **Thresholds unchanged.** A family is shortlisted with at least 4 counted kills from at
+   least 3 deciding targets, none supplying more than half. A write operator needs at least
+   2 from 2. Both arms run, implementation and wrong model (v3 item 5). A group stays if it
+   is shortlisted on either arm.
+6. **Equal-time arm (reported, never decides).** For each family, its witnesses plus D60
+   walks filling the rest of one D60 seed's time, against one D60 seed alone. This answers
+   "family plus fewer walks" without changing the decision.
+7. **What 3c decides.** A family not shortlisted in 3c moves to `exp/`, built in CI behind
+   an experimental flag (Josh's card, Dec 7). The default's action coverage, the case and
+   goal format, and anything F0007 needs stay on trunk.
+8. **conditions.** By design, `--cover conditions` covers only requires with `||` or `==>`.
+   A target with none gives it no witnesses. That is reported, not treated as a bug.
+
+---
+
 # Evidence program: the pre-registered rule (3a, amended for 3b)
 
 **Run 3b amendment (v3), committed before any 3b run.** Run 3a ended with an empty shortlist
