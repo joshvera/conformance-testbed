@@ -1,0 +1,50 @@
+# raft-rs: width, not aiming? (pre-registered)
+
+Committed before any change below is built or run. Nothing in this file changes after a
+result is seen; amendments go below the line, dated, with the reason.
+
+## Question
+
+The review `research/reports/Covering the raft-rs residue (Fable review).md` claims that of
+the 165 mutants raft-rs's tests kill and the default tier misses on model `wide` with
+weighted walks (`results/wide/kills.json`, 7dc9b83), about 156 are the width of the model,
+driver and its one fixed `Config`, and only 2 (raftrs-318/319) need aimed values. This
+experiment tests that claim on its cheapest three widenings.
+
+## Changes (all on `wide`, driver and model together)
+
+1. **Observation.** The driver also reports, and the model also has: each node's applied
+   index, each node's own progress entry, and each node's persisted hard state.
+   **Rule:** a driver error on a mutant that the clean code never raises on the same walk is
+   reported as a kill in a separate column (`D+err`). `D` keeps today's rule.
+2. **Restart.** An input `restart(n)`: the driver rebuilds node n from its `MemStorage`
+   (hard state, entries, conf state), dropping all volatile state; the model resets the
+   node's volatile state from its persisted fields.
+3. **Config matrix.** The driver's `Config` comes from the model's constants. D walks several
+   instances: today's `wide`, one with `FORWARD` on (proposal forwarding enabled), one with
+   `check_quorum` different from `pre_vote`, one with `skip_bcast_commit` on. Each walks the
+   same seeds and budget split evenly, so the matrix costs D no more walks than `wide`
+   alone.
+
+Walks: weighted as on `wide` (`deliver=12 beat=3 propose=4 tick=4 campaign=1 drop=1
+transfer=1`, plus `restart=1`), 10 seeds x 10 walks, 60 steps, strict, every input probed.
+
+## Pre-registered list (20)
+
+049, 173, 174, 196 (observation); 094, 122, 418 (driver errors); 417, 108, 274, 461
+(config); 452, 453, 470, 472, 473, 474, 475, 476, 477 (restart, `load_state`).
+
+## Decision
+
+- **The claim survives** if at least 14 of the 20 die under `D+err`.
+- **It is falsified** if fewer than 14 die: then width is not enough, and values matter
+  inside the widened space.
+- Reported also: kills under `D` alone, the other 145 of the 165 (collateral kills), and
+  any old `wide` kill lost (a regression).
+
+## Step 0, run first, no new code
+
+Infection (`eval/raftrs/infection.py`, ported to `wide` and weighted walks) on the 27
+never-infected mutants (041 108 139 166 191 274 305 307 309 310 318 319 326 327 334 381 382
+383 384 387 388 417 449 450 452 453 461) with 1,000 weighted walks (100 seeds x 10). More than 5 infected
+falsifies the review's ceiling of about 2 for implementation-coverage-guided walks.
