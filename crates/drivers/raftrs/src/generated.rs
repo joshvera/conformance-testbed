@@ -28,6 +28,8 @@ pub enum Action {
     Beat { n: Node },
     /// `State::propose`
     Propose { n: Node },
+    /// `State::propose_cc`
+    ProposeCc { n: Node, c: CC },
     /// `State::tick`
     Tick { n: Node },
     /// `State::transfer`
@@ -49,6 +51,7 @@ impl Action {
             Action::Campaign { .. } => "State::campaign",
             Action::Beat { .. } => "State::beat",
             Action::Propose { .. } => "State::propose",
+            Action::ProposeCc { .. } => "State::propose_cc",
             Action::Tick { .. } => "State::tick",
             Action::Transfer { .. } => "State::transfer",
             Action::Restart { .. } => "State::restart",
@@ -64,6 +67,7 @@ impl Action {
             Action::Campaign { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::Beat { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::Propose { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
+            Action::ProposeCc { n: a0, c: a1 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON")]),
             Action::Tick { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::Transfer { n: a0, to: a1 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON")]),
             Action::Restart { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
@@ -83,6 +87,7 @@ impl Action {
             "State::campaign" | "campaign" => Ok(Action::Campaign { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::campaign argument 0: {e}"))? }),
             "State::beat" | "beat" => Ok(Action::Beat { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::beat argument 0: {e}"))? }),
             "State::propose" | "propose" => Ok(Action::Propose { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::propose argument 0: {e}"))? }),
+            "State::propose_cc" | "propose_cc" => Ok(Action::ProposeCc { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::propose_cc argument 0: {e}"))?, c: serde_json::from_value(arg(1)?).map_err(|e| format!("State::propose_cc argument 1: {e}"))? }),
             "State::tick" | "tick" => Ok(Action::Tick { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::tick argument 0: {e}"))? }),
             "State::transfer" | "transfer" => Ok(Action::Transfer { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::transfer argument 0: {e}"))?, to: serde_json::from_value(arg(1)?).map_err(|e| format!("State::transfer argument 1: {e}"))? }),
             "State::restart" | "restart" => Ok(Action::Restart { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::restart argument 0: {e}"))? }),
@@ -116,7 +121,7 @@ impl Action {
 }
 
 /// Each step action's arguments over their finite domains, the first varying slowest.
-const INPUTS: &str = r#"[["State::campaign",[["n1","n2","n3"]]],["State::beat",[["n1","n2","n3"]]],["State::propose",[["n1","n2","n3"]]],["State::tick",[["n1","n2","n3"]]],["State::transfer",[["n1","n2","n3"],["n1","n2","n3"]]],["State::restart",[["n1","n2","n3"]]]]"#;
+const INPUTS: &str = r#"[["State::campaign",[["n1","n2","n3"]]],["State::beat",[["n1","n2","n3"]]],["State::propose",[["n1","n2","n3"]]],["State::propose_cc",[["n1","n2","n3"],[{"Simple":{"AddVoter":"n1"}},{"Simple":{"AddVoter":"n2"}},{"Simple":{"AddVoter":"n3"}},{"Simple":{"AddLearner":"n1"}},{"Simple":{"AddLearner":"n2"}},{"Simple":{"AddLearner":"n3"}},{"Simple":{"Remove":"n1"}},{"Simple":{"Remove":"n2"}},{"Simple":{"Remove":"n3"}},{"Joint":{"auto":false,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":false,"ch":{"Remove":"n1"}}},{"Joint":{"auto":true,"ch":{"Remove":"n1"}}},{"Joint":{"auto":false,"ch":{"Remove":"n2"}}},{"Joint":{"auto":true,"ch":{"Remove":"n2"}}},{"Joint":{"auto":false,"ch":{"Remove":"n3"}}},{"Joint":{"auto":true,"ch":{"Remove":"n3"}}},"Leave"]]],["State::tick",[["n1","n2","n3"]]],["State::transfer",[["n1","n2","n3"],["n1","n2","n3"]]],["State::restart",[["n1","n2","n3"]]]]"#;
 
 /// Step actions `Action::all()` leaves out, and why.
 pub const OMITTED: &[(&str, &str)] = &[("State::read", "an Int argument has no finite list of values"), ("State::deliver", "an Int argument has no finite list of values"), ("State::drop", "an Int argument has no finite list of values")];
@@ -175,6 +180,8 @@ pub trait Driver: Sized {
     fn beat(&mut self, n: Node) -> Result<Applied, DriverError>;
     /// Take a step of `State::propose`.
     fn propose(&mut self, n: Node) -> Result<Applied, DriverError>;
+    /// Take a step of `State::propose_cc`.
+    fn propose_cc(&mut self, n: Node, c: CC) -> Result<Applied, DriverError>;
     /// Take a step of `State::tick`.
     fn tick(&mut self, n: Node) -> Result<Applied, DriverError>;
     /// Take a step of `State::transfer`.
@@ -202,6 +209,7 @@ pub fn dispatch<D: Driver>(driver: &mut D, action: &Action) -> Result<Applied, D
         Action::Campaign { n: a0 } => driver.campaign(a0),
         Action::Beat { n: a0 } => driver.beat(a0),
         Action::Propose { n: a0 } => driver.propose(a0),
+        Action::ProposeCc { n: a0, c: a1 } => driver.propose_cc(a0, a1),
         Action::Tick { n: a0 } => driver.tick(a0),
         Action::Transfer { n: a0, to: a1 } => driver.transfer(a0, a1),
         Action::Restart { n: a0 } => driver.restart(a0),
@@ -222,6 +230,28 @@ pub enum Node {
     N3,
 }
 
+/// `CC`
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum CC {
+    #[serde(rename = "Simple")]
+    Simple(Box<Change>),
+    #[serde(rename = "Joint")]
+    Joint { #[serde(rename = "ch")] ch: Box<Change>, #[serde(rename = "auto")] auto: bool },
+    #[serde(rename = "Leave")]
+    Leave,
+}
+
+/// `Change`
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum Change {
+    #[serde(rename = "AddVoter")]
+    AddVoter(Node),
+    #[serde(rename = "AddLearner")]
+    AddLearner(Node),
+    #[serde(rename = "Remove")]
+    Remove(Node),
+}
+
 /// `Msg`
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct Msg {
@@ -238,7 +268,7 @@ pub struct Msg {
     #[serde(rename = "index")]
     pub index: i64,
     #[serde(rename = "entries")]
-    pub entries: Vec<i64>,
+    pub entries: Vec<Ent>,
     #[serde(rename = "commit")]
     pub commit: i64,
     #[serde(rename = "commit_term")]
@@ -286,6 +316,26 @@ pub enum Kind {
     MsgReadIndexResp,
 }
 
+/// `Ent`
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct Ent {
+    #[serde(rename = "term")]
+    pub term: i64,
+    #[serde(rename = "data")]
+    pub data: Data,
+}
+
+/// `Data`
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum Data {
+    #[serde(rename = "Empty")]
+    Empty,
+    #[serde(rename = "Prop")]
+    Prop,
+    #[serde(rename = "Conf")]
+    Conf(Box<CC>),
+}
+
 /// `Raft`
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct Raft {
@@ -300,7 +350,7 @@ pub struct Raft {
     #[serde(rename = "lead_transferee")]
     pub lead_transferee: SpockOption<Node>,
     #[serde(rename = "log")]
-    pub log: Vec<i64>,
+    pub log: Vec<Ent>,
     #[serde(rename = "commit")]
     pub commit: i64,
     #[serde(rename = "votes")]
@@ -321,6 +371,20 @@ pub struct Raft {
     pub postponed: Vec<Fwd>,
     #[serde(rename = "pending_count")]
     pub pending_count: i64,
+    #[serde(rename = "voters")]
+    pub voters: std::collections::BTreeSet<Node>,
+    #[serde(rename = "voters_out")]
+    pub voters_out: std::collections::BTreeSet<Node>,
+    #[serde(rename = "learners")]
+    pub learners: std::collections::BTreeSet<Node>,
+    #[serde(rename = "learners_next")]
+    pub learners_next: std::collections::BTreeSet<Node>,
+    #[serde(rename = "auto_leave")]
+    pub auto_leave: bool,
+    #[serde(rename = "pending_conf")]
+    pub pending_conf: i64,
+    #[serde(rename = "promotable")]
+    pub promotable: bool,
 }
 
 /// `Role`

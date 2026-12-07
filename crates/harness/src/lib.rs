@@ -1134,7 +1134,9 @@ fn traced(report: &Value) -> Result<Traced, String> {
     let line = outcome["line"].as_u64().unwrap_or(0) as usize;
     let text = || {
         let mut s = report["outcome"].to_string();
-        s.truncate(600);
+        // HARNESS_DETAIL=N keeps N bytes of a failure's report (for debugging a model).
+        let keep = std::env::var("HARNESS_DETAIL").ok().and_then(|v| v.parse().ok()).unwrap_or(600);
+        s.truncate(keep);
         s
     };
     match outcome["kind"].as_str() {

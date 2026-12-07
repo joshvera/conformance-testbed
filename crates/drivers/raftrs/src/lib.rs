@@ -16,10 +16,14 @@ pub mod generated;
 use std::collections::BTreeMap;
 
 use generated::{
-    Applied, DriverError, Fwd, Kind, Map, Msg, Node, Observation, Pend, PrState, Prog, Raft,
-    Role, SpockOption, State, RS,
+    Applied, Change, Data, DriverError, Ent, Fwd, Kind, Map, Msg, Node, Observation, Pend,
+    PrState, Prog, Raft, Role, SpockOption, State, CC, RS,
 };
-use raft::eraftpb::{ConfState, Message, MessageType};
+use raft::protocompat::PbMessage;
+use raft::eraftpb::{
+    ConfChangeSingle, ConfChangeTransition, ConfChangeType, ConfChangeV2, ConfState, Entry,
+    EntryType, Message, MessageType,
+};
 use raft::prelude::*;
 use raft::storage::MemStorage;
 use raft::{Error, GetEntriesContext, ProgressState, StateRole, Storage};
@@ -75,15 +79,18 @@ pub enum Instance {
     SkipBcast,
     /// `wide_lease`: READ_LEASE (ReadOnlyOption::LeaseBased).
     Lease,
+    /// `wide_conf`: no uncommitted-size or message-size limit (conf changes fit).
+    Conf,
 }
 
 impl Instance {
-    pub const ALL: [Instance; 5] = [
+    pub const ALL: [Instance; 6] = [
         Instance::Wide,
         Instance::Forward,
         Instance::NoPreVote,
         Instance::SkipBcast,
         Instance::Lease,
+        Instance::Conf,
     ];
 
     /// The model the instance walks (all of them with `restart`).
@@ -94,6 +101,7 @@ impl Instance {
             Instance::NoPreVote => "wide_no_pre_vote",
             Instance::SkipBcast => "wide_skip_bcast",
             Instance::Lease => "wide_lease",
+            Instance::Conf => "wide_conf",
         }
     }
 
@@ -115,10 +123,10 @@ impl Instance {
             pre_vote: self != Instance::NoPreVote,
             check_quorum: true,
             // Two one-byte proposals (the model's MAX_UNCOMMITTED).
-            max_uncommitted_size: 2,
+            max_uncommitted_size: if self == Instance::Conf { raft::NO_LIMIT } else { 2 },
             priority: priority(n),
             // One entry per MsgAppend (raft-rs wants it at most max_uncommitted_size).
-            max_size_per_msg: 1,
+            max_size_per_msg: if self == Instance::Conf { raft::NO_LIMIT } else { 1 },
             max_inflight_msgs: 256,
             disable_proposal_forwarding: self != Instance::Forward,
             skip_bcast_commit: self == Instance::SkipBcast,
@@ -164,7 +172,11 @@ fn seen(m: &Message) -> Result<Msg, DriverError> {
         term: m.term as i64,
         log_term: m.log_term as i64,
         index: m.index as i64,
-        entries: m.entries.iter().map(|e| e.term as i64).collect(),
+        entries: match m.get_msg_type() {
+            // A read's one entry carries its context, which `ctx` holds.
+            MessageType::MsgReadIndex | MessageType::MsgReadIndexResp => vec![],
+            _ => m.entries.iter().map(ent).collect::<Result<_, _>>()?,
+        },
         commit: m.commit as i64,
         commit_term: m.commit_term as i64,
         reject: m.reject,
@@ -175,9 +187,96 @@ fn seen(m: &Message) -> Result<Msg, DriverError> {
             MessageType::MsgReadIndex | MessageType::MsgReadIndexResp => {
                 ctx_of(m.entries.first().map_or(&[][..], |e| e.data.as_ref()))?
             }
-            _ => ctx_of(m.context.as_ref())?,
+            MessageType::MsgHeartbeat | MessageType::MsgHeartbeatResponse => {
+                ctx_of(m.context.as_ref())?
+            }
+            _ => 0,
         },
     })
+}
+
+fn node_id(c: &ConfChangeSingle) -> Result<Node, DriverError> {
+    node(c.node_id)
+}
+
+/// What the model sees of an entry.
+fn ent(e: &Entry) -> Result<Ent, DriverError> {
+    let data = match e.get_entry_type() {
+        EntryType::EntryNormal => match e.data.as_ref() {
+            b"" => Data::Empty,
+            b"x" => Data::Prop,
+            other => return Err(DriverError(format!("an entry with data {other:?}"))),
+        },
+        EntryType::EntryConfChangeV2 => {
+            let mut cc = ConfChangeV2::default();
+            cc.merge_from_bytes(e.data.as_ref())
+                .map_err(|err| DriverError(err.to_string()))?;
+            Data::Conf(Box::new(cc_of(&cc)?))
+        }
+        EntryType::EntryConfChange => {
+            return Err(DriverError("a ConfChange (v1) entry".into()));
+        }
+    };
+    Ok(Ent {
+        term: e.term as i64,
+        data,
+    })
+}
+
+fn change_of(c: &ConfChangeSingle) -> Result<Change, DriverError> {
+    let n = node_id(c)?;
+    Ok(match c.get_change_type() {
+        ConfChangeType::AddNode => Change::AddVoter(n),
+        ConfChangeType::AddLearnerNode => Change::AddLearner(n),
+        ConfChangeType::RemoveNode => Change::Remove(n),
+    })
+}
+
+fn cc_of(cc: &ConfChangeV2) -> Result<CC, DriverError> {
+    let ch = match cc.changes.as_slice() {
+        [] => {
+            return match cc.get_transition() {
+                ConfChangeTransition::Auto => Ok(CC::Leave),
+                t => Err(DriverError(format!("an empty conf change with transition {t:?}"))),
+            };
+        }
+        [c] => Box::new(change_of(c)?),
+        more => return Err(DriverError(format!("a conf change of {} changes", more.len()))),
+    };
+    Ok(match cc.get_transition() {
+        ConfChangeTransition::Auto => CC::Simple(ch),
+        ConfChangeTransition::Implicit => CC::Joint { ch, auto: true },
+        ConfChangeTransition::Explicit => CC::Joint { ch, auto: false },
+    })
+}
+
+/// The ConfChangeV2 a `propose_cc` input proposes.
+fn cc_v2(c: &CC) -> ConfChangeV2 {
+    let single = |ch: &Change| {
+        let mut s = ConfChangeSingle::default();
+        let (t, n) = match ch {
+            Change::AddVoter(n) => (ConfChangeType::AddNode, n),
+            Change::AddLearner(n) => (ConfChangeType::AddLearnerNode, n),
+            Change::Remove(n) => (ConfChangeType::RemoveNode, n),
+        };
+        s.set_change_type(t);
+        s.node_id = id(n);
+        s
+    };
+    let mut cc = ConfChangeV2::default();
+    match c {
+        CC::Simple(ch) => cc.changes = vec![single(ch)].into(),
+        CC::Joint { ch, auto } => {
+            cc.changes = vec![single(ch)].into();
+            cc.set_transition(if *auto {
+                ConfChangeTransition::Implicit
+            } else {
+                ConfChangeTransition::Explicit
+            });
+        }
+        CC::Leave => {}
+    }
+    cc
 }
 
 /// A read context as the model's Int: empty is 0, else one byte.
@@ -278,6 +377,21 @@ impl RaftRs {
         let mut applied: Vec<(u64, u64)> = vec![];
         let mut reads: Vec<RS> = vec![];
         let rn = self.nodes.get_mut(n).expect("every node runs");
+        // The application applies each committed conf change and persists the ConfState.
+        let apply_ccs = |rn: &mut RawNode<MemStorage>, ents: &[Entry]| -> Result<(), DriverError> {
+            for e in ents {
+                if e.get_entry_type() == EntryType::EntryConfChangeV2 {
+                    let mut cc = ConfChangeV2::default();
+                    cc.merge_from_bytes(e.data.as_ref())
+                        .map_err(|err| DriverError(err.to_string()))?;
+                    // A change the Changer refuses leaves the configuration as it was.
+                    if let Ok(cs) = rn.apply_conf_change(&cc) {
+                        rn.mut_store().wl().set_conf_state(cs);
+                    }
+                }
+            }
+            Ok(())
+        };
         while rn.has_ready() {
             let mut rd = rn.ready();
             for rs in rd.take_read_states() {
@@ -288,6 +402,8 @@ impl RaftRs {
             }
             out.extend(rd.take_messages());
             applied.extend(rd.committed_entries().iter().map(|e| (e.index, e.term)));
+            let committed = rd.take_committed_entries();
+            apply_ccs(rn, &committed)?;
             if !rd.snapshot().is_empty() {
                 return Err(DriverError("a Ready carried a snapshot".into()));
             }
@@ -306,6 +422,8 @@ impl RaftRs {
             }
             out.extend(light.take_messages());
             applied.extend(light.committed_entries().iter().map(|e| (e.index, e.term)));
+            let committed = light.take_committed_entries();
+            apply_ccs(rn, &committed)?;
             rn.advance_apply();
         }
         self.applied.entry(n.clone()).or_default().extend(applied);
@@ -416,17 +534,17 @@ impl RaftRs {
                 .store()
                 .last_index()
                 .map_err(|e| DriverError(e.to_string()))?;
-            let terms: Vec<i64> = if last < first {
+            let ents: Vec<Ent> = if last < first {
                 vec![]
             } else {
                 rn.store()
                     .entries(first, last + 1, None, raft::GetEntriesContext::empty(false))
                     .map_err(|e| DriverError(e.to_string()))?
                     .iter()
-                    .map(|e| e.term as i64)
-                    .collect()
+                    .map(ent)
+                    .collect::<Result<_, _>>()?
             };
-            storage.push((at("log"), serde_json::json!(terms)));
+            storage.push((at("log"), json(&ents)));
             applied.push((
                 at("commit"),
                 serde_json::json!(rn.raft.raft_log.applied as i64),
@@ -438,7 +556,7 @@ impl RaftRs {
             ));
             for (i, t) in &handed {
                 applied.push((
-                    format!("{}[{}]", at("log"), i.saturating_sub(1)),
+                    format!("{}[{}].term", at("log"), i.saturating_sub(1)),
                     serde_json::json!(*t as i64),
                 ));
             }
@@ -497,10 +615,24 @@ impl RaftRs {
     fn observe_node(&self, n: &Node) -> Result<Raft, DriverError> {
         let r = &self.nodes[n].raft;
         let last = r.raft_log.last_index();
-        let log = (1..=last)
-            .map(|i| r.raft_log.term(i).map(|t| t as i64))
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(|e| DriverError(e.to_string()))?;
+        let log = if last == 0 {
+            vec![]
+        } else {
+            r.raft_log
+                .slice(1, last + 1, None, GetEntriesContext::empty(false))
+                .map_err(|e| DriverError(e.to_string()))?
+                .iter()
+                .map(ent)
+                .collect::<Result<Vec<_>, _>>()?
+        };
+        let cs = r.prs().conf().to_conf_state();
+        let set = |ids: &[u64]| -> Result<std::collections::BTreeSet<Node>, DriverError> {
+            ids.iter().map(|i| node(*i)).collect()
+        };
+        let voters = set(&cs.voters)?;
+        let voters_out = set(&cs.voters_outgoing)?;
+        let learners = set(&cs.learners)?;
+        let learners_next = set(&cs.learners_next)?;
         let role = match r.state {
             StateRole::Follower => Role::Follower,
             StateRole::PreCandidate => Role::PreCandidate,
@@ -516,10 +648,9 @@ impl RaftRs {
         let mut prs = Map(BTreeMap::new());
         if r.state == StateRole::Leader {
             for p in NODES.iter().filter(|p| *p != n) {
-                let pr = r
-                    .prs()
-                    .get(id(p))
-                    .ok_or_else(|| DriverError(format!("no progress for {p:?}")))?;
+                let Some(pr) = r.prs().get(id(p)) else {
+                    continue;
+                };
                 let state = match pr.state {
                     ProgressState::Probe => PrState::Probe,
                     ProgressState::Replicate => PrState::Replicate,
@@ -590,6 +721,13 @@ impl RaftRs {
                 })
                 .collect::<Result<Vec<_>, DriverError>>()?,
             pending_count: r.pending_read_count() as i64,
+            voters,
+            voters_out,
+            learners,
+            learners_next,
+            auto_leave: cs.auto_leave,
+            pending_conf: r.pending_conf_index as i64,
+            promotable: r.promotable(),
         })
     }
 }
@@ -700,9 +838,14 @@ impl generated::Driver for RaftRs {
         self.history
             .push(generated::Action::Restart { n: n.clone() });
         let store = self.nodes[&n].store().clone();
-        let rn = Self::node_on(self.instance, &n, store)?;
+        // The application persisted what it applied (with the ConfStates of applied conf
+        // changes), so raft-rs hands only what comes after.
+        let applied = self.nodes[&n].raft.raft_log.applied;
+        let mut cfg = self.instance.config(&n);
+        cfg.applied = applied;
+        let logger = slog::Logger::root(slog::Discard, slog::o!());
+        let rn = RawNode::new(&cfg, store, &logger).map_err(|e| DriverError(e.to_string()))?;
         self.nodes.insert(n.clone(), rn);
-        self.applied.remove(&n);
         self.reads.remove(&n);
         self.pump(&n)?;
         Ok(Applied::Took)
@@ -758,6 +901,22 @@ impl generated::Driver for RaftRs {
         })
     }
 
+    fn propose_cc(&mut self, n: Node, c: CC) -> Result<Applied, DriverError> {
+        self.history.push(generated::Action::ProposeCc {
+            n: n.clone(),
+            c: c.clone(),
+        });
+        // raft-rs sets pending_conf_index before append_entry refuses a conf change for its
+        // size, so a ProposalDropped that changed it took.
+        self.input(&n, |rn| {
+            let before = rn.raft.pending_conf_index;
+            match rn.propose_conf_change(vec![], cc_v2(&c)) {
+                Err(Error::ProposalDropped) if rn.raft.pending_conf_index != before => Ok(()),
+                r => r,
+            }
+        })
+    }
+
     fn deliver(&mut self, m: Msg) -> Result<Applied, DriverError> {
         self.history
             .push(generated::Action::Deliver { m: m.clone() });
@@ -768,8 +927,10 @@ impl generated::Driver for RaftRs {
         // A forwarded proposal the receiver can't take (no leader, a candidate, a transfer
         // in progress, the uncommitted limit) is dropped: the network delivered it, and the
         // model's step drops it too, so the delivery took.
+        // A response from a node with no progress is refused (StepPeerNotFound) the same way:
+        // the network delivered it and nothing changed.
         self.input(&to, |rn| match rn.step(raw) {
-            Err(Error::ProposalDropped) => Ok(()),
+            Err(Error::ProposalDropped | Error::StepPeerNotFound) => Ok(()),
             r => r,
         })
     }

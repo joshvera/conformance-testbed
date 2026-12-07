@@ -59,7 +59,8 @@ const MAX_CTX: Int;
 const MAX_TERM: Int;
 const MAX_LOG: Int;
 
-const QUORUM: Int = { n for n: Node }.len() / 2 + 1;
+// Beyond any index: what MajorityConfig::committed_index gives for an empty majority.
+const NO_INDEX: Int = 1000000;
 
 type Role = | Follower | PreCandidate | Candidate | Leader
 
@@ -81,6 +82,23 @@ type Kind =
 
 type PrState = | Probe | Replicate
 
+// ConfChangeSingle: AddNode, AddLearnerNode, RemoveNode.
+type Change = | AddVoter(Node) | AddLearner(Node) | Remove(Node)
+
+// ConfChangeV2 as RawNode::propose_conf_change takes it: one change with transition Auto
+// (a simple change), one change entering a joint config (transition Implicit, auto_leave, or
+// Explicit), or no change (leave a joint config).
+type CC = | Simple(Change) | Joint { ch: Change, auto: Bool } | Leave
+
+// An entry's data: the leader's empty entry (or a conf change a leader ignored), a proposal
+// of one byte, or a ConfChangeV2.
+type Data = | Empty | Prop | Conf(CC)
+
+struct Ent {
+    term: Int,
+    data: Data,
+}
+
 // tracker::Progress: what the leader knows of one follower.
 struct Prog {
     matched: Int,
@@ -99,7 +117,7 @@ struct Msg {
     term: Int,
     log_term: Int,
     index: Int,
-    entries: Seq<Int>,
+    entries: Seq<Ent>,
     commit: Int,
     commit_term: Int,
     reject: Bool,
@@ -133,14 +151,14 @@ struct Fwd {
     ctx: Int,
 }
 
-// One node's Raft: its log as the terms of entries 1..=len.
+// One node's Raft: its log as entries 1..=len.
 struct Raft {
     term: Int,
     vote: Option<Node>,
     role: Role,
     leader: Option<Node>,
     lead_transferee: Option<Node>,
-    log: Seq<Int>,
+    log: Seq<Ent>,
     commit: Int,
     votes: Map<Node, Bool>,
     prs: Map<Node, Prog>,
@@ -157,6 +175,16 @@ struct Raft {
     postponed: Seq<Fwd>,
     // Raft::pending_read_count: the queue and the postponed requests.
     pending_count: Int,
+    // The configuration (ProgressTracker::conf): incoming and outgoing voters (outgoing
+    // non-empty while joint), learners, learners_next, auto_leave.
+    voters: Set<Node>,
+    voters_out: Set<Node>,
+    learners: Set<Node>,
+    learners_next: Set<Node>,
+    auto_leave: Bool,
+    // Raft::pending_conf_index and Raft::promotable.
+    pending_conf: Int,
+    promotable: Bool,
 }
 
 struct State {
@@ -202,44 +230,179 @@ fn blank(kind: Kind, from: Node, to: Node, term: Int) -> Msg {
     }
 }
 
-fn peers(me: Node) -> Set<Node> {
-    { p for p: Node if p != me }
+// ---- Configuration (tracker, quorum, confchange::Changer) ----
+
+// The nodes with a progress entry: every voter and learner of either half.
+fn members(r: Raft) -> Set<Node> {
+    r.voters | r.voters_out | r.learners | r.learners_next
+}
+
+// A leader's progress tracker keys other than itself.
+fn others(r: Raft, me: Node) -> Set<Node> {
+    members(r) - {me}
+}
+
+// The voters of either half (JointConfig::ids).
+fn all_voters(r: Raft) -> Set<Node> {
+    r.voters | r.voters_out
+}
+
+// MajorityConfig::has_quorum (an empty majority has one).
+fn majority(vs: Set<Node>, yes: Set<Node>) -> Bool {
+    vs.len() == 0 || { v for v in vs if v in yes }.len() >= vs.len() / 2 + 1
+}
+
+// JointConfig::has_quorum
+fn has_quorum(r: Raft, yes: Set<Node>) -> Bool {
+    majority(r.voters, yes) && majority(r.voters_out, yes)
+}
+
+type VoteResult = | Won | Pending | Lost
+
+// MajorityConfig::vote_result
+fn majority_vote(vs: Set<Node>, votes: Map<Node, Bool>) -> VoteResult {
+    let yes = { v for v in vs if v in votes.keys() && votes[v] }.len();
+    let missing = { v for v in vs if !(v in votes.keys()) }.len();
+    let q = vs.len() / 2 + 1;
+    if vs.len() == 0 || yes >= q {
+        Won
+    } else if yes + missing >= q {
+        Pending
+    } else {
+        Lost
+    }
+}
+
+// JointConfig::vote_result
+fn vote_result(r: Raft, votes: Map<Node, Bool>) -> VoteResult {
+    let i = majority_vote(r.voters, votes);
+    let o = majority_vote(r.voters_out, votes);
+    if i == Lost || o == Lost { Lost } else if i == Won && o == Won { Won } else { Pending }
+}
+
+// ConfChangeV2 data sizes in bytes (the uncommitted-size limit counts them): a change is
+// field 2 holding {change_type (omitted for AddNode), node_id}; a transition other than Auto
+// adds two bytes; leaving a joint config is empty.
+fn change_size(ch: Change) -> Int {
+    match ch {
+        AddVoter(_) => 4,
+        _ => 6,
+    }
+}
+
+fn data_size(d: Data) -> Int {
+    match d {
+        Empty => 0,
+        Prop => 1,
+        Conf(cc) => match cc {
+            Simple(ch) => change_size(ch),
+            Joint { ch, auto } => change_size(ch) + 2,
+            Leave => 0,
+        },
+    }
+}
+
+fn is_conf(e: Ent) -> Bool {
+    match e.data {
+        Conf(_) => true,
+        _ => false,
+    }
+}
+
+// Whether entries lo..=hi of the log hold a conf change (Raft::has_unapplied_conf_changes).
+fn conf_in(log: Seq<Ent>, lo: Int, hi: Int) -> Bool {
+    { i for i in lo..=hi if i >= 1 && i <= log.len() && is_conf(log[i - 1]) }.len() > 0
+}
+
+// Changer::make_voter, make_learner and remove on a copy of r's configuration.
+fn change(r: Raft, ch: Change) -> Raft {
+    let m = members(r);
+    match ch {
+        AddVoter(id) => if !(id in m) {
+            Raft { ..r, voters: r.voters | {id} }
+        } else {
+            Raft { ..r, voters: r.voters | {id}, learners: r.learners - {id}, learners_next: r.learners_next - {id} }
+        },
+        AddLearner(id) => if !(id in m) {
+            Raft { ..r, learners: r.learners | {id} }
+        } else if id in r.learners {
+            r
+        } else {
+            let c = Raft { ..r, voters: r.voters - {id}, learners: r.learners - {id}, learners_next: r.learners_next - {id} };
+            if id in r.voters_out {
+                Raft { ..c, learners_next: c.learners_next | {id} }
+            } else {
+                Raft { ..c, learners: c.learners | {id} }
+            }
+        },
+        Remove(id) => if !(id in m) {
+            r
+        } else {
+            Raft { ..r, voters: r.voters - {id}, learners: r.learners - {id}, learners_next: r.learners_next - {id} }
+        },
+    }
+}
+
+// Raft::apply_conf_change's Changer: the new configuration, or None for an error (the
+// configuration is then unchanged).
+fn changed(r: Raft, cc: CC) -> Option<Raft> {
+    let joint = r.voters_out.len() > 0;
+    match cc {
+        Leave => if !joint {
+            None
+        } else {
+            Some(Raft { ..r, learners: r.learners | r.learners_next, learners_next: {}, voters_out: {}, auto_leave: false })
+        },
+        Simple(ch) => if joint {
+            None
+        } else {
+            let c = change(r, ch);
+            let diff = (c.voters - r.voters) | (r.voters - c.voters);
+            if c.voters.len() == 0 || diff.len() > 1 { None } else { Some(c) }
+        },
+        Joint { ch, auto } => if joint || r.voters.len() == 0 {
+            None
+        } else {
+            let c = change(Raft { ..r, voters_out: r.voters }, ch);
+            if c.voters.len() == 0 { None } else { Some(Raft { ..c, auto_leave: auto }) }
+        },
+    }
 }
 
 // ---- RaftLog ----
 
 // RaftLog::term: 0 outside [0, last index].
-fn term_at(log: Seq<Int>, i: Int) -> Int {
-    if i <= 0 || i > log.len() { 0 } else { log[i - 1] }
+fn term_at(log: Seq<Ent>, i: Int) -> Int {
+    if i <= 0 || i > log.len() { 0 } else { log[i - 1].term }
 }
 
-fn last_term(log: Seq<Int>) -> Int {
+fn last_term(log: Seq<Ent>) -> Int {
     term_at(log, log.len())
 }
 
-fn match_term(log: Seq<Int>, i: Int, t: Int) -> Bool {
+fn match_term(log: Seq<Ent>, i: Int, t: Int) -> Bool {
     term_at(log, i) == t
 }
 
 // RaftLog::is_up_to_date
-fn up_to_date(log: Seq<Int>, index: Int, term: Int) -> Bool {
+fn up_to_date(log: Seq<Ent>, index: Int, term: Int) -> Bool {
     term > last_term(log) || (term == last_term(log) && index >= log.len())
 }
 
-fn take(s: Seq<Int>, k: Int) -> Seq<Int> {
+fn take(s: Seq<Ent>, k: Int) -> Seq<Ent> {
     if k <= 0 || s.len() == 0 { [] } else { [s.head()] ++ take(s.tail(), k - 1) }
 }
 
-fn skip(s: Seq<Int>, k: Int) -> Seq<Int> {
+fn skip(s: Seq<Ent>, k: Int) -> Seq<Ent> {
     if k <= 0 || s.len() == 0 { s } else { skip(s.tail(), k - 1) }
 }
 
 // RaftLog::find_conflict, for entries whose first is at `at`: the first index whose term
 // differs, or 0.
-fn find_conflict(log: Seq<Int>, at: Int, ents: Seq<Int>) -> Int {
+fn find_conflict(log: Seq<Ent>, at: Int, ents: Seq<Ent>) -> Int {
     if ents.len() == 0 {
         0
-    } else if !match_term(log, at, ents.head()) {
+    } else if !match_term(log, at, ents.head().term) {
         at
     } else {
         find_conflict(log, at + 1, ents.tail())
@@ -248,7 +411,7 @@ fn find_conflict(log: Seq<Int>, at: Int, ents: Seq<Int>) -> Int {
 
 // RaftLog::find_conflict_by_term's index: the largest index <= `index` whose term is at
 // most `term` (`index` itself when it is past the last index).
-fn conflict_by_term(log: Seq<Int>, index: Int, term: Int) -> Int {
+fn conflict_by_term(log: Seq<Ent>, index: Int, term: Int) -> Int {
     if index > log.len() {
         index
     } else if term_at(log, index) > term {
@@ -317,6 +480,7 @@ fn reset(r: Raft, term: Int) -> Raft {
         heartbeat_elapsed: 0,
         read_queue: [],
         postponed: [],
+        pending_conf: 0,
     }
 }
 
@@ -332,8 +496,9 @@ fn become_pre_candidate(r: Raft) -> Raft {
     Raft { ..r, role: PreCandidate, votes: {}, leader: None }
 }
 
-// Raft::become_leader: every follower's progress probes from the old last index + 1, and
-// the leader appends an empty entry.
+// Raft::become_leader: every other member's progress probes from the old last index + 1,
+// a conf change counts as pending up to the old last index, and the leader appends an empty
+// entry.
 fn become_leader(r: Raft, me: Node) -> Raft {
     let r1 = reset(r, r.term);
     let prs = {
@@ -344,9 +509,17 @@ fn become_leader(r: Raft, me: Node) -> Raft {
             paused: false,
             recent_active: false,
         }
-        for p in peers(me)
+        for p in others(r, me)
     };
-    Raft { ..r1, leader: Some(me), role: Leader, prs, log: r1.log.push(r1.term), uncommitted: 0 }
+    Raft {
+        ..r1,
+        leader: Some(me),
+        role: Leader,
+        prs,
+        log: r1.log.push(Ent { term: r1.term, data: Empty }),
+        uncommitted: 0,
+        pending_conf: r.log.len(),
+    }
 }
 
 // RaftCore::maybe_send_append, without snapshots and with no size limit.
@@ -402,15 +575,26 @@ fn acked(r: Raft, me: Node, v: Node) -> Int {
     if v == me { r.log.len() } else { r.prs[v].matched }
 }
 
-// MajorityConfig::committed_index: the largest index a quorum has acknowledged.
+// MajorityConfig::committed_index: the largest index a quorum of vs has acknowledged.
+fn majority_index(r: Raft, me: Node, vs: Set<Node>) -> Int {
+    if vs.len() == 0 {
+        NO_INDEX
+    } else {
+        { k for k in 0..=r.log.len() if { v for v in vs if acked(r, me, v) >= k }.len() >= vs.len() / 2 + 1 }.max()
+    }
+}
+
+// JointConfig::committed_index
 fn quorum_index(r: Raft, me: Node) -> Int {
-    { k for k in 0..=r.log.len() if { v for v: Node if acked(r, me, v) >= k }.len() >= QUORUM }.max()
+    let i = majority_index(r, me, r.voters);
+    let o = majority_index(r, me, r.voters_out);
+    if i < o { i } else { o }
 }
 
 // Raft::maybe_commit: only an entry of the leader's term commits by counting.
 fn maybe_commit(r: Raft, me: Node) -> Raft {
     let mci = quorum_index(r, me);
-    if mci > r.commit && term_at(r.log, mci) == r.term { Raft { ..r, commit: mci } } else { r }
+    if mci > r.commit && mci <= r.log.len() && term_at(r.log, mci) == r.term { Raft { ..r, commit: mci } } else { r }
 }
 
 // ---- Read index (ReadOnlyOption::Safe, or LeaseBased when READ_LEASE) ----
@@ -427,7 +611,7 @@ fn ready_read(r: Raft, me: Node, from: Option<Node>, ctx: Int, index: Int) -> Ou
         Some(f) => if f == me {
             same(Raft { ..r, reads: r.reads.push(RS { index, ctx }) })
         } else {
-            Out { r, sent: {Msg { ..blank(MsgReadIndexResp, me, f, r.term), index, entries: [0], ctx }} }
+            Out { r, sent: {Msg { ..blank(MsgReadIndexResp, me, f, r.term), index, ctx }} }
         },
         None => same(Raft { ..r, reads: r.reads.push(RS { index, ctx }) }),
     }
@@ -459,14 +643,18 @@ fn heartbeats(r: Raft, me: Node, ctx: Int) -> Set<Msg> {
             commit: if r.prs[p].matched < r.commit { r.prs[p].matched } else { r.commit },
             ctx,
         }
-        for p in peers(me)
+        for p in others(r, me)
     }
 }
 
 // Raft::handle_read_index, on a leader that committed in its term (three voters, so never a
 // singleton).
+fn singleton(r: Raft) -> Bool {
+    r.voters.len() == 1 && r.voters_out.len() == 0
+}
+
 fn handle_read_index(r: Raft, me: Node, from: Option<Node>, ctx: Int) -> Out {
-    if READ_LEASE {
+    if READ_LEASE || singleton(r) {
         ready_read(r, me, from, ctx, r.commit)
     } else {
         let r1 = add_request(r, me, from, ctx, r.commit);
@@ -494,7 +682,7 @@ fn release_pending(r: Raft, me: Node) -> Out {
         same(r)
     } else {
         let r0 = Raft { ..r, postponed: [] };
-        if READ_LEASE {
+        if READ_LEASE || singleton(r) {
             read_all(r0, me, r.postponed)
         } else {
             let r1 = add_all(r0, me, r.postponed);
@@ -532,7 +720,7 @@ fn follower_read(r: Raft, me: Node, from: Option<Node>, ctx: Int) -> Out {
         None => same(r),
         Some(l) => {
             let f = match from { Some(x) => x, None => me };
-            Out { r, sent: {Msg { ..blank(MsgReadIndex, f, l, 0), entries: [0], ctx }} }
+            Out { r, sent: {Msg { ..blank(MsgReadIndex, f, l, 0), ctx }} }
         },
     }
 }
@@ -548,9 +736,6 @@ fn read_index(r: Raft, me: Node, from: Option<Node>, ctx: Int) -> Out {
 
 // ReadOnly::recv_ack and advance: a quorum that acknowledged a context confirms it and every
 // request queued before it.
-fn count_acks(acks: Set<Node>) -> Int {
-    { v for v: Node if v in acks }.len()
-}
 
 fn ack(q: Seq<Pend>, from: Node, ctx: Int) -> Seq<Pend> {
     if q.len() == 0 {
@@ -579,7 +764,7 @@ fn read_ack(r: Raft, me: Node, m: Msg) -> Out {
     } else {
         let q = ack(r.read_queue, m.from, m.ctx);
         let r1 = Raft { ..r, read_queue: q };
-        if count_acks(acks_of(q, m.ctx)) >= QUORUM { advance(r1, me, q, m.ctx) } else { same(r1) }
+        if has_quorum(r1, acks_of(q, m.ctx)) { advance(r1, me, q, m.ctx) } else { same(r1) }
     }
 }
 
@@ -587,27 +772,161 @@ fn read_ack(r: Raft, me: Node, m: Msg) -> Out {
 // (RawNode reduces it by every committed entry past the log's tail at become_leader; only
 // proposals carry data). The leader's entries from tail + 1 on are those of its term, the
 // first of them its empty entry.
-fn first_of_term(log: Seq<Int>, t: Int, i: Int) -> Int {
+fn first_of_term(log: Seq<Ent>, t: Int, i: Int) -> Int {
     if i > 1 && term_at(log, i - 1) == t { first_of_term(log, t, i - 1) } else { i }
+}
+
+fn sizes(ents: Seq<Ent>) -> Int {
+    if ents.len() == 0 { 0 } else { data_size(ents.head().data) + sizes(ents.tail()) }
 }
 
 fn settle(r0: Raft) -> Raft {
     let r = Raft { ..r0, pending_count: r0.read_queue.len() + r0.postponed.len() };
-    if r.role != Leader {
+    // With no limit, maybe_increase_uncommitted_size takes the fast path and counts nothing.
+    if r.role != Leader || MAX_UNCOMMITTED == 0 {
         r
     } else {
         let empty = first_of_term(r.log, r.term, r.log.len());
         let from = if r.commit > empty { r.commit } else { empty };
-        Raft { ..r, uncommitted: r.log.len() - from }
+        Raft { ..r, uncommitted: sizes(skip(r.log, from)) }
     }
 }
 
-// Raft::maybe_commit_by_vote, without conf changes.
+// ---- Applying committed entries (the driver's application, after every input) ----
+
+// RaftCore::maybe_send_append(to, allow_empty = false) to every other member.
+fn send_nonempty(r: Raft, me: Node, ps: Set<Node>) -> Out {
+    if ps.len() == 0 {
+        same(r)
+    } else {
+        let p = choose p in ps { true };
+        let o = send_append(r, me, p, false);
+        with(send_nonempty(o.r, me, ps - {p}), o.sent)
+    }
+}
+
+fn last_pend(q: Seq<Pend>) -> Pend {
+    if q.len() == 1 { q.head() } else { last_pend(q.tail()) }
+}
+
+// Raft::apply_conf_change and post_conf_change for a committed conf change: the new
+// configuration and progress tracker (a new member's progress probes from the last index,
+// recently active), promotable; a leader still a voter commits what the new quorum allows,
+// probes the members, lets its own ack confirm the newest read, and aborts a transfer to a
+// node no longer a voter.
+fn apply_conf(r: Raft, me: Node, cc: CC) -> Out {
+    match changed(r, cc) {
+        None => same(r),
+        Some(c) => {
+            let prs = if r.role == Leader {
+                {
+                    p -> if p in r.prs.keys() {
+                        r.prs[p]
+                    } else {
+                        Prog { matched: 0, next_idx: r.log.len(), state: Probe, paused: false, recent_active: true }
+                    }
+                    for p in others(c, me)
+                }
+            } else {
+                r.prs
+            };
+            let r1 = Raft { ..c, prs, promotable: me in all_voters(c) };
+            if r1.role != Leader || !r1.promotable {
+                same(r1)
+            } else {
+                let r2 = maybe_commit(r1, me);
+                let o1 = if r2.commit > r1.commit {
+                    let rel = release_pending(r2, me);
+                    with(bcast_append(rel.r, me, others(rel.r, me)), rel.sent)
+                } else {
+                    send_nonempty(r1, me, others(r1, me))
+                };
+                let q = o1.r.read_queue;
+                let o2 = if q.len() == 0 {
+                    o1
+                } else {
+                    let ctx = last_pend(q).ctx;
+                    let q2 = ack(q, me, ctx);
+                    let r3 = Raft { ..o1.r, read_queue: q2 };
+                    if has_quorum(r3, acks_of(q2, ctx)) { with(advance(r3, me, q2, ctx), o1.sent) } else { Out { r: r3, sent: o1.sent } }
+                };
+                let t = o2.r.lead_transferee;
+                let abort = match t { Some(e) => !(e in all_voters(o2.r)), None => false };
+                if abort { Out { r: Raft { ..o2.r, lead_transferee: None }, sent: o2.sent } } else { o2 }
+            }
+        },
+    }
+}
+
+// The conf changes among entries i..=hi, in order.
+fn apply_range(r: Raft, me: Node, i: Int, hi: Int) -> Out {
+    if i > hi {
+        same(r)
+    } else {
+        let o = match r.log[i - 1].data {
+            Conf(cc) => apply_conf(r, me, cc),
+            _ => same(r),
+        };
+        with(apply_range(o.r, me, i + 1, hi), o.sent)
+    }
+}
+
+// Every committed entry from lo on, including those a conf change commits.
+fn apply_committed(r: Raft, me: Node, lo: Int) -> Out {
+    let o = apply_range(r, me, lo, r.commit);
+    if o.r.commit > r.commit { with(apply_committed(o.r, me, r.commit + 1), o.sent) } else { o }
+}
+
+// Raft::on_persist_entries on a leader: its own persisted entries count toward the quorum
+// (alone they commit only when it is the only voter). has_pending_conf compares with the
+// applied index before the input, c0.
+fn persist(r: Raft, me: Node, c0: Int) -> Out {
+    if r.role != Leader || !(me in members(r)) {
+        same(r)
+    } else {
+        let r2 = maybe_commit(r, me);
+        if r2.commit > r.commit {
+            let rel = release_pending(r2, me);
+            if !SKIP_BCAST || r.pending_conf > c0 { with(bcast_append(rel.r, me, others(rel.r, me)), rel.sent) } else { rel }
+        } else {
+            same(r)
+        }
+    }
+}
+
+// Raft::commit_apply_internal: a leader of a joint configuration with auto_leave whose
+// applied index passed pending_conf_index in this input appends the empty ConfChangeV2 that
+// leaves it (sent with the next append).
+fn auto_leave(r: Raft, c0: Int) -> Raft {
+    if r.role == Leader && r.auto_leave && c0 <= r.pending_conf && r.commit >= r.pending_conf {
+        Raft { ..r, log: r.log.push(Ent { term: r.term, data: Conf(Leave) }), pending_conf: r.log.len() + 1 }
+    } else {
+        r
+    }
+}
+
+// What the driver's Ready loop does after a step of a node whose applied index was c0: apply
+// the committed entries, persist (a leader's own ack), apply what that commits, then the
+// auto-leave check.
+fn after(r: Raft, me: Node, c0: Int) -> Out {
+    let a = apply_committed(r, me, c0 + 1);
+    let b = persist(a.r, me, c0);
+    let c = apply_committed(b.r, me, a.r.commit + 1);
+    Out { r: auto_leave(c.r, c0), sent: a.sent | b.sent | c.sent }
+}
+
+// Raft::maybe_commit_by_vote: a vote message's commit index moves this node's commit, and
+// a candidate that so commits a conf change it has not applied steps down.
 fn maybe_commit_by_vote(r: Raft, m: Msg) -> Raft {
     if m.commit == 0 || m.commit_term == 0 || m.commit <= r.commit || r.role == Leader {
         r
     } else if match_term(r.log, m.commit, m.commit_term) {
-        Raft { ..r, commit: m.commit }
+        let r1 = Raft { ..r, commit: m.commit };
+        if (r.role == Candidate || r.role == PreCandidate) && conf_in(r.log, r.commit + 1, m.commit) {
+            become_follower(r1, r1.term, None)
+        } else {
+            r1
+        }
     } else {
         r
     }
@@ -617,44 +936,46 @@ fn timeout_now(r: Raft, me: Node, to: Node) -> Set<Msg> {
     {blank(MsgTimeoutNow, me, to, r.term)}
 }
 
-// Raft::campaign. `pre` is CAMPAIGN_PRE_ELECTION; `transfer` is CAMPAIGN_TRANSFER. With
-// three voters a node's own vote never wins alone.
+// Raft::campaign. `pre` is CAMPAIGN_PRE_ELECTION; `transfer` is CAMPAIGN_TRANSFER. The node
+// votes for itself first; a configuration where that wins (it is the only voter) makes it
+// leader at once, and any other asks every other voter.
 fn campaign(r: Raft, me: Node, pre: Bool, transfer: Bool) -> Out {
     let r1 = if pre { become_pre_candidate(r) } else { become_candidate(r, me) };
     let term = if pre { r.term + 1 } else { r1.term };
     let kind = if pre { MsgRequestPreVote } else { MsgRequestVote };
     let r2 = Raft { ..r1, votes: r1.votes.update(me, true) };
-    let sent = {
-        Msg {
-            ..blank(kind, me, p, term),
-            index: r2.log.len(),
-            log_term: last_term(r2.log),
-            commit: r2.commit,
-            commit_term: term_at(r2.log, r2.commit),
-            transfer,
-            priority: PRIO[me],
-        }
-        for p in peers(me)
-    };
-    Out { r: r2, sent }
+    if vote_result(r2, r2.votes) == Won {
+        poll(r1, me, me, true)
+    } else {
+        let sent = {
+            Msg {
+                ..blank(kind, me, p, term),
+                index: r2.log.len(),
+                log_term: last_term(r2.log),
+                commit: r2.commit,
+                commit_term: term_at(r2.log, r2.commit),
+                transfer,
+                priority: PRIO[me],
+            }
+            for p in all_voters(r2) - {me}
+        };
+        Out { r: r2, sent }
+    }
 }
 
-// Raft::poll: record a vote (the first one from a voter counts) and act on the tally.
+// Raft::poll: record a vote (the first one from a node counts) and act on the voters' tally.
 fn poll(r: Raft, me: Node, from: Node, granted: Bool) -> Out {
     let votes = if from in r.votes.keys() { r.votes } else { r.votes.update(from, granted) };
     let r1 = Raft { ..r, votes };
-    let yes = { v for v: Node if v in votes.keys() && votes[v] }.len();
-    let missing = { v for v: Node if !(v in votes.keys()) }.len();
-    if yes >= QUORUM {
-        if r1.role == PreCandidate {
+    match vote_result(r1, votes) {
+        Won => if r1.role == PreCandidate {
             campaign(r1, me, false, false)
         } else {
-            bcast_append(become_leader(r1, me), me, peers(me))
-        }
-    } else if yes + missing >= QUORUM {
-        same(r1)
-    } else {
-        same(become_follower(r1, r1.term, None))
+            let l = become_leader(r1, me);
+            bcast_append(l, me, others(l, me))
+        },
+        Pending => same(r1),
+        Lost => same(become_follower(r1, r1.term, None)),
     }
 }
 
@@ -698,15 +1019,15 @@ fn maybe_timeout_now(o: Out, me: Node, from: Node) -> Out {
     }
 }
 
-// Raft::should_bcast_commit for a leader that applied everything it committed (the driver
-// applies each Ready in full). become_leader sets pending_conf_index to the last index before
-// its empty entry, so a conf change counts as pending until that index is applied.
+// Raft::should_bcast_commit (has_pending_conf: the driver applies each Ready in full, so
+// before a step the applied index is the commit index).
 fn should_bcast_commit(r: Raft) -> Bool {
-    !SKIP_BCAST || first_of_term(r.log, r.term, r.log.len()) - 1 > r.commit
+    !SKIP_BCAST || r.pending_conf > r.commit
 }
 
 // Raft::handle_append_response
 fn handle_append_response(r: Raft, me: Node, m: Msg) -> Out {
+    if !(m.from in others(r, me)) { same(r) } else {
     let next_probe = if m.reject && m.log_term > 0 {
         conflict_by_term(r.log, m.reject_hint, m.log_term)
     } else {
@@ -734,9 +1055,9 @@ fn handle_append_response(r: Raft, me: Node, m: Msg) -> Out {
             };
             let r1 = Raft { ..r, prs: r.prs.update(m.from, pr2) };
             let r2 = maybe_commit(r1, me);
-            let o1 = if r2.commit > r1.commit {
+                    let o1 = if r2.commit > r1.commit {
                 let rel = release_pending(r2, me);
-                with(if should_bcast_commit(r1) { bcast_append(rel.r, me, peers(me)) } else { same(rel.r) }, rel.sent)
+                with(if should_bcast_commit(r1) { bcast_append(rel.r, me, others(rel.r, me)) } else { same(rel.r) }, rel.sent)
             } else if old_paused {
                 send_append(r2, me, m.from, true)
             } else {
@@ -746,20 +1067,52 @@ fn handle_append_response(r: Raft, me: Node, m: Msg) -> Out {
             maybe_timeout_now(Out { r: o2.r, sent: o1.sent | o2.sent }, me, m.from)
         }
     }
+    }
 }
 
-// The MsgPropose arm of Raft::step_leader: a leader with no transfer in progress appends the
-// entries in its term and sends them; with a transfer in progress it drops them.
-fn leader_propose(r: Raft, me: Node, entries: Int) -> Out {
-    // Raft::append_entry refuses entries past the uncommitted-size limit
-    // (UncommittedState::maybe_increase_uncommitted_size, one byte per entry); a forwarded
-    // proposal (FORWARD) reaches here without the propose input's check.
-    let over = MAX_UNCOMMITTED > 0 && r.uncommitted > 0 && r.uncommitted + entries > MAX_UNCOMMITTED;
-    if r.lead_transferee != None || over {
+// The conf change checks of step_leader's MsgPropose arm: a conf change while one may be
+// unapplied, a simple change or a second joint while joint, or leaving while not joint
+// becomes an empty normal entry.
+fn checked(r: Raft, d: Data) -> Data {
+    match d {
+        Conf(cc) => {
+            let joint = r.voters_out.len() > 0;
+            let leave = cc == Leave;
+            if r.pending_conf > r.commit || (joint && !leave) || (!joint && leave) { Empty } else { d }
+        },
+        _ => d,
+    }
+}
+
+// Whether a leader takes a proposal of d: it is a member, no transfer is in progress, and
+// Raft::append_entry's uncommitted-size limit (maybe_increase_uncommitted_size) lets it in.
+fn takes(r: Raft, me: Node, d: Data) -> Bool {
+    let size = data_size(checked(r, d));
+    let over = MAX_UNCOMMITTED > 0 && size > 0 && r.uncommitted > 0 && r.uncommitted + size > MAX_UNCOMMITTED;
+    me in members(r) && r.lead_transferee == None && !over
+}
+
+// A conf change the leader keeps but append_entry then refuses for its size: step_leader set
+// pending_conf_index before append_entry failed, so the dropped proposal still marks a conf
+// change pending at an index past the log.
+fn marks(r: Raft, me: Node, d: Data) -> Bool {
+    let d2 = checked(r, d);
+    me in members(r) && r.lead_transferee == None && !takes(r, me, d) && d2 == d && (match d { Conf(_) => true, _ => false })
+}
+
+// The MsgPropose arm of Raft::step_leader for one entry: a leader that takes it appends it in
+// its term (a conf change it keeps becomes pending at its index) and sends it; a dropped one
+// changes nothing but what `marks` says.
+fn leader_propose(r: Raft, me: Node, d: Data) -> Out {
+    if marks(r, me, d) {
+        same(Raft { ..r, pending_conf: r.log.len() + 1 })
+    } else if !takes(r, me, d) {
         same(r)
     } else {
-        let log = if entries == 1 { r.log.push(r.term) } else { r.log.push(r.term).push(r.term) };
-        bcast_append(Raft { ..r, log }, me, peers(me))
+        let d2 = checked(r, d);
+        let pc = if d2 != d || !(match d { Conf(_) => true, _ => false }) { r.pending_conf } else { r.log.len() + 1 };
+        let r1 = Raft { ..r, log: r.log.push(Ent { term: r.term, data: d2 }), pending_conf: pc };
+        bcast_append(r1, me, others(r1, me))
     }
 }
 
@@ -773,7 +1126,9 @@ fn forward_propose(r: Raft, me: Node, m: Msg) -> Out {
 
 // Raft::handle_transfer_leader, for a transfer to `to`.
 fn handle_transfer_leader(r: Raft, me: Node, to: Node) -> Out {
-    if r.lead_transferee == Some(to) {
+    if !(to in members(r)) || to in r.learners {
+        same(r)
+    } else if r.lead_transferee == Some(to) {
         same(r)
     } else if to == me {
         same(Raft { ..r, lead_transferee: None })
@@ -804,19 +1159,23 @@ fn handle_heartbeat(r: Raft, me: Node, m: Msg) -> Out {
 // Raft::handle_heartbeat_response: the follower's progress resumes, one that lags gets an
 // append, and the context acknowledges a read.
 fn handle_heartbeat_response(r: Raft, me: Node, m: Msg) -> Out {
-    let pr = Prog { ..r.prs[m.from], paused: false, recent_active: true };
-    let r1 = Raft { ..r, prs: r.prs.update(m.from, pr) };
-    let o = if pr.matched < r1.log.len() { send_append(r1, me, m.from, true) } else { same(r1) };
-    with(read_ack(o.r, me, m), o.sent)
+    if !(m.from in others(r, me)) {
+        same(r)
+    } else {
+        let pr = Prog { ..r.prs[m.from], paused: false, recent_active: true };
+        let r1 = Raft { ..r, prs: r.prs.update(m.from, pr) };
+        let o = if pr.matched < r1.log.len() { send_append(r1, me, m.from, true) } else { same(r1) };
+        with(read_ack(o.r, me, m), o.sent)
+    }
 }
 
 // The leader's MsgCheckQuorum (when CHECK_QUORUM) and the transfer abort at its election
 // timeout. ProgressTracker::quorum_recently_active clears every follower's recent_active.
 fn check_quorum(r: Raft, me: Node) -> Raft {
     let r1 = if CHECK_QUORUM {
-        let active = { p for p in peers(me) if r.prs[p].recent_active }.len() + 1;
-        let prs = { p -> Prog { ..r.prs[p], recent_active: false } for p in peers(me) };
-        if active >= QUORUM { Raft { ..r, prs } } else { become_follower(Raft { ..r, prs }, r.term, None) }
+        let active = { p for p in others(r, me) if r.prs[p].recent_active } | {me};
+        let prs = { p -> Prog { ..r.prs[p], recent_active: false } for p in others(r, me) };
+        if has_quorum(r, active) { Raft { ..r, prs } } else { become_follower(Raft { ..r, prs }, r.term, None) }
     } else {
         r
     };
@@ -879,7 +1238,7 @@ fn step_follower(r: Raft, me: Node, m: Msg) -> Out {
     } else if m.kind == MsgHeartbeat {
         handle_heartbeat(Raft { ..r, leader: Some(m.from), election_elapsed: 0 }, me, m)
     } else if m.kind == MsgTimeoutNow {
-        campaign(r, me, false, true)
+        if r.promotable { campaign(r, me, false, true) } else { same(r) }
     } else if m.kind == MsgPropose {
         forward_propose(r, me, m)
     } else if m.kind == MsgTransferLeader {
@@ -907,7 +1266,7 @@ fn step_leader(r: Raft, me: Node, m: Msg) -> Out {
     } else if m.kind == MsgTransferLeader {
         handle_transfer_leader(r, me, m.from)
     } else if m.kind == MsgPropose {
-        leader_propose(r, me, m.entries.len())
+        leader_propose(r, me, m.entries.head().data)
     } else if m.kind == MsgReadIndex {
         leader_read(r, me, Some(m.from), m.ctx)
     } else {
@@ -930,7 +1289,12 @@ fn dispatch(r: Raft, me: Node, m: Msg) -> Out {
 // Raft::step, for a message from the network. A message of term 0 (a pre-vote rejection
 // from a node at term 0, #511) is stepped as raft-rs steps a local message.
 fn step(r: Raft, me: Node, m: Msg) -> Out {
-    if m.term == 0 {
+    let response = m.kind == MsgAppendResponse || m.kind == MsgRequestVoteResponse
+        || m.kind == MsgHeartbeatResponse || m.kind == MsgRequestPreVoteResponse;
+    if response && !(m.from in members(r)) {
+        // RawNode::step refuses a response from a node with no progress (StepPeerNotFound).
+        same(r)
+    } else if m.term == 0 {
         dispatch(r, me, m)
     } else if m.term > r.term
         && (m.kind == MsgRequestVote || m.kind == MsgRequestPreVote)
@@ -985,6 +1349,13 @@ impl State {
                     read_queue: [],
                     postponed: [],
                     pending_count: 0,
+                    voters: { v for v: Node },
+                    voters_out: {},
+                    learners: {},
+                    learners_next: {},
+                    auto_leave: false,
+                    pending_conf: 0,
+                    promotable: true,
                 }
                 for n: Node
             },
@@ -993,13 +1364,17 @@ impl State {
     }
 
     fn apply(self, n: Node, o: Out) -> State {
-        Self { ..self, node: self.node.update(n, settle(o.r)), net: self.net | o.sent }
+        let a = after(o.r, n, self.node[n].commit);
+        Self { ..self, node: self.node.update(n, settle(a.r)), net: self.net | o.sent | a.sent }
     }
 
     // RawNode::campaign: MsgHup. A leader ignores it; anyone else starts a pre-vote, or an
     // election without pre-vote.
     action campaign(self, n: Node) -> State {
         let r = self.node[n];
+        // A node that is no member could win and then panic in become_leader (its own
+        // progress is gone): the model keeps it from campaigning.
+        require n in members(r);
         if r.role == Leader { self } else { self.apply(n, campaign(r, n, PRE_VOTE, false)) }
     }
 
@@ -1014,12 +1389,25 @@ impl State {
     // (ProposalDropped).
     action propose(self, n: Node) -> State {
         let r = self.node[n];
-        require (r.role == Leader && r.lead_transferee == None
-                && (MAX_UNCOMMITTED == 0 || r.uncommitted == 0 || r.uncommitted + 1 <= MAX_UNCOMMITTED))
-            || (FORWARD && r.role == Follower && r.leader != None);
-        let m = Msg { ..blank(MsgPropose, n, n, 0), entries: [0] };
+        require (r.role == Leader && takes(r, n, Prop)) || (FORWARD && r.role == Follower && r.leader != None);
+        let m = Msg { ..blank(MsgPropose, n, n, 0), entries: [Ent { term: 0, data: Prop }] };
         if r.role == Leader {
-            self.apply(n, leader_propose(r, n, 1))
+            self.apply(n, leader_propose(r, n, Prop))
+        } else {
+            self.apply(n, forward_propose(r, n, m))
+        }
+    }
+
+    // RawNode::propose_conf_change of c: as propose.
+    action propose_cc(self, n: Node, c: CC) -> State {
+        let r = self.node[n];
+        // A dropped conf change that marks one pending changed the leader's state, so the
+        // driver reports it taken.
+        require (r.role == Leader && (takes(r, n, Conf(c)) || marks(r, n, Conf(c))))
+            || (FORWARD && r.role == Follower && r.leader != None);
+        let m = Msg { ..blank(MsgPropose, n, n, 0), entries: [Ent { term: 0, data: Conf(c) }] };
+        if r.role == Leader {
+            self.apply(n, leader_propose(r, n, Conf(c)))
         } else {
             self.apply(n, forward_propose(r, n, m))
         }
@@ -1033,7 +1421,7 @@ impl State {
         let r = self.node[n];
         if r.role != Leader {
             let ee = r.election_elapsed + 1;
-            if ee >= ELECTION {
+            if ee >= ELECTION && r.promotable {
                 self.apply(n, campaign(Raft { ..r, election_elapsed: 0 }, n, PRE_VOTE, false))
             } else {
                 self.apply(n, same(Raft { ..r, election_elapsed: ee }))
@@ -1103,6 +1491,7 @@ impl State {
                     self.propose(n),
                     any to: Node { self.transfer(n, to) },
                     any c in 0..=MAX_CTX { self.read(n, c) },
+                    any c: CC { self.propose_cc(n, c) },
                 }
             },
             any m in self.net {
@@ -1130,6 +1519,7 @@ impl State {
                     self.propose(n),
                     any to: Node { self.transfer(n, to) },
                     any c in 0..=MAX_CTX { self.read(n, c) },
+                    any c: CC { self.propose_cc(n, c) },
                 }
             },
             any m in self.net { self.deliver(m) },
@@ -1266,4 +1656,12 @@ model wide_skip_bcast {
 model wide_lease {
     ..wide_restart;
     const READ_LEASE = true;
+}
+
+// No uncommitted-size limit and no message size limit, so conf changes (4 to 8 bytes) are
+// proposed whenever none is pending.
+model wide_conf {
+    ..wide_restart;
+    const MAX_UNCOMMITTED = 0;
+    const MAX_MSG_ENTRIES = 0;
 }
