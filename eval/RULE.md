@@ -568,9 +568,9 @@ were known.
       after the four above was committed before its agent, that each spec from ba0dac1 on
       was listed before its first measure, shared action bodies (Target) and the clean
       measure, and passes. `check18.py --pre` (everything but the clean measure) runs
-      first in `run3c.sh --addendum clean`; the full `check18.py` runs first in every
+      alone or first in `run3c.sh --addendum clean`; the full `check18.py` runs first in every
       later `run3c.sh --addendum` stage, and the copy in the freeze is byte-identical to the
-      one `--pre` ran. The freeze also holds one negative fixture per check above (including
+      one its latest `--pre` run used. The freeze also holds one negative fixture per check above (including
       a transitive share and a prompt differing outside the substitution table) that
       `check18.py` must reject, run as part of its check, and a positive fixture: synthetic
       runs with a hand-computed `report18.json` that `report3c.py --addendum` must reproduce,
@@ -581,10 +581,14 @@ were known.
       witnesses or walk seeds 10 to 49 against mutants before it and Sufficiency exist;
       each refusal has a negative fixture. No code changes after the freeze. A "freeze run" is stage 1. The triggers read only
       git objects of the freeze commit and the pinned 3c runs, on a fresh clone. Before
-      stage 1 starts, a `check18.py` failure, the positive fixture, the switch-off byte
-      reproduction, or any defect voids the freeze, which may be replaced by Dec 21
-      (otherwise the 3c verdicts stand). Once stage 1 starts nothing voids it: a failure or
-      defect found later is reported beside the verdicts, which stand.
+      stage 1 starts, only a `check18.py` failure, a fixture failure or the switch-off byte
+      reproduction failing voids the freeze, which may then be replaced by Dec 21
+      (otherwise the 3c verdicts stand); a replacement reuses the voided freeze's measures,
+      corpora R and replay times wherever their input blobs are unchanged, and the report
+      lists every voided freeze, its reason and its measures. A clean false alarm after the
+      freeze always drops the target (Clean measure) and never voids. Once stage 1 starts
+      nothing voids: a failure or defect found later is reported beside the verdicts, which
+      stand as the frozen code computes them.
     - **Code.** spock 19890ce and the 3c freeze's harnesses. Allowed changes: target entries
       in xtask and `eval/reach.py`, the new targets' drivers, `eval/check18.py`, and a family filter on
       `cargo xtask eval run` (default: all families, the 3c behaviour); and, reachable only
@@ -605,13 +609,14 @@ were known.
       three outputs committed, no rerun),
       whose committed prompt is item 5's three definitions verbatim plus the mutant, spec
       and implementation; majority label (no majority: real), committed to `eval/triage18.json`
-      before any stage 3. Stage 3 then replays only the families (and their corpora R) whose
+      before any stage 3. Sufficiency is then fixed and not recomputed. Stage 3 then replays only the families (and their corpora R) whose
       Sufficiency is met, on every admitted target, with held-out seeds 10 to
       49 walked against mutants only then; no family's witnesses run against any mutant of an admitted target
       before its Sufficiency is met. Stage 3 is mandatory for such a
       family, and its runs and report are completed and published by Jan 11, 2027, 23:59
       UTC; a family whose stage 3 is not completed by then fails. For a family, an "equivalent" label is corrected only by an S60
-      kill or that family's own witnesses.
+      kill or that family's own witnesses, so stage 3 replays witnesses on
+      equivalent-labelled mutants too.
       A crashed run is not counted (the 3a rule's Kill section), as in 3c; a crashed
       stage-3 run is rerun once, and a second crash is not counted.
     - **Sufficiency (per family).** A new target counts for a family when it has a rare
@@ -633,7 +638,7 @@ were known.
       verdict (One freeze). This is a second look at B for three
       families after 3c's first, and the report says so beside item 15's multiplicity note.
     - **Disclosure.** Written after 3c's results, by the author of 3c's code. Fable reviewed
-      this item in rounds graded 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4 and 4 before this revision. Its Implementation
+      this item in rounds graded 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4 and 4 before this revision. Its Implementation
       clause (14:51 UTC) was written a minute before the implementations were committed
       (06f3410, 14:52), and ba0dac1 (prompt, specs, APIs) 2.5 minutes before them; their
       agents' times are reconstructed (Implementation). Specs are designed and tuned against
@@ -649,7 +654,8 @@ were known.
       before its agent; spec text is tuned against reach, not against mutants.
       Byte-identical trivial action bodies could bar a spec by accident; none do among the
       listed specs. That the admission test and the D60 measure ran only as often as
-      allowed, and that no other clean runs were made, rests on the logs, not on a check.
+      allowed, and that no other clean runs were made, rests on the logs, not on a check, as do the triage agents' single runs.
+      The positive fixture's hand computation is also by this item's author.
       - In 3c's runs (Fable's computation with `report3c.py`'s B functions, sufficiency
         bypassed, two_phase out for lack of real contested mutants): actions kills none of
         the 15 real contested mutants (deltas Paxos -0.215, Raft vote -0.024, Multi-Paxos
