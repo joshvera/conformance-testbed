@@ -22,14 +22,18 @@ targets only. Concurrent lanes are out of scope (item 10).
    fields. Generation fixes that land before the freeze are allowed, such as findings row 48
    (the tail-call blind spot). None land after.
 
-2. **Targets.** *Pending Josh's ruling (card, Dec 7).* Recommended: Paxos, two_phase, kvs,
-   inbox, abp, Multi-Paxos and Raft vote all decide; ring, circbuf, unrelated and memref
-   run too. raft-rs decides only if it runs through this harness (`cargo xtask eval`) at
+2. **Targets.** Josh ruled (card, Dec 7) that Multi-Paxos and Raft vote decide. The
+   candidates are Paxos, two_phase, kvs, inbox, abp, Multi-Paxos and Raft vote, plus ring,
+   circbuf, unrelated and memref. **Reach gate:** a candidate decides only if, in the frozen
+   reach table (item 4), the strongest arm reaches some family goal in fewer than 30 of its
+   100 clean walks. Otherwise walks already reach everything the covers aim at, and the
+   target can't separate them. If fewer than 3 targets qualify, 3c does not run until
+   targets are added. raft-rs decides only if it runs through this harness (`cargo xtask eval`) at
    the frozen commit; otherwise it is named out of scope. All of a spec's models are one
    target. Paxos runs on `three_acceptors`/`three_ballots` and on `one_acceptor_walk`, and a
    mutant killed under either counts once, for Paxos. Multi-Paxos, if it decides, runs a
-   random sample of 30 of its compiling mutants and 30 of its wrong models. The sample is
-   drawn with seed 3 and frozen in `eval/mutants/multipaxos-3c.json`. Its D300 arm is skipped
+   random sample of 30 of its compiling mutants and 30 of its wrong models: the ids sorted by
+   the FNV-1a hash of "3c:" plus the id, the first 30 taken. It is frozen in `eval/mutants/multipaxos-3c.json`. Its D300 arm is skipped
    if one clean walk takes over 60 s. Whether raft-rs is in is fixed in the freeze commit.
 
 3. **Mutants.** Both of v3's arms run, and their counted kills are pooled (a target counts
@@ -60,22 +64,28 @@ targets only. Concurrent lanes are out of scope (item 10).
    1. Run 100 uniform 60-step walks.
    2. An action taken in a fraction p of all steps weighs `min(12, ceil(p_max / p))`.
    3. An action never taken weighs 12.
-   Two more schemes are derived with the same seeds:
+   Two more schemes are derived with the same seeds, and uniform counts as a fourth:
    - **iterated:** the same formula applied 3 times, each round measuring p on the previous
      round's weighted walks;
-   - **goal path:** weight 12 on every action of some `--cover actions` case that reaches an
+   - **goal path:** weight 12 on every action of every `--cover actions` case that reaches an
      action that uniform walks take in fewer than 10 of the 100 walks, and 1 on the others.
-   Per target, W60 uses the scheme whose 100 clean walks (seeds 1000 to 1099) reach the most
-   distinct family goals: an action taken, or a guard's input probed in a state that
-   satisfies the goal. Ties go to the first scheme listed. The three schemes and the choice
+   Per target, W60 uses the scheme with the largest minimum, over the family goals any
+   scheme reaches, of the number of its 100 clean walks (seeds 1000 to 1099) that reach the
+   goal. Ties go to the larger sum, then to the first scheme listed. If uniform wins, W60 is
+   reported identical to D60. A walk reaches a goal when some step's state satisfies the
+   goal's predicate, as `spock walk --json --goals DIR` reports it. That flag is added to
+   spock before the freeze (item 1), and it lists the goal ids of DIR's manifest that each
+   step satisfies. For spec mutants, the labels come from 100 walks of the wrong model. The three schemes and the choice
    are frozen in `eval/weights/T.json`.
    An arm whose 100 clean walks are step-for-step identical to D60's is reported as
    identical and does not count as a separate arm. Before any mutant runs, a **reach table**
    is frozen: for each target, how many of the 100 clean walks in each arm take each action,
    and how many of each family's goals each arm's walks reach. Each counted kill is
    labelled:
-   - **reach:** no arm's clean walks reach the killing witness's goal;
-   - **luck:** some arm's walks reach that goal but miss the mutant.
+   - **reach:** no arm's clean walks reach any killing witness's goal;
+   - **luck:** some arm's walks reach a killing witness's goal but miss the mutant.
+   Actions' counted kills are also reported against D60 and D300 alone, because the
+   goal-path scheme steers walks with `--cover actions` output.
    D300 and W60 run only on mutants that D60 does not kill on all 10 seeds. A 10-of-10 kill
    already settles a mutant as uncontested.
 
@@ -91,15 +101,18 @@ targets only. Concurrent lanes are out of scope (item 10).
    - **Triage errors:** a family kill of a mutant triaged equivalent is listed as a triage
      error and counts as real.
    A real contested mutant is **eligible** when every arm kills it on at most 3 of 10 seeds,
-   or when it passes the item 6 rerun. 3c is sufficient if there are at least 20 eligible
-   mutants over at least 3 deciding targets, with both arms pooled. Otherwise it reports
-   "insufficient" and decides nothing.
+   or when it passes the item 6 rerun at the base budget. 3c is sufficient if there are at
+   least 8 eligible mutants, twice the shortlist bar, over at least 3 deciding targets, with
+   no target supplying more than half and both arms pooled. Otherwise it reports
+   "insufficient" and decides nothing; what follows then is Josh's ruling recorded in
+   item 11.
 
 6. **Counted kill (replaces v3's).** A real contested mutant is a counted kill for group g
    when some witness of g kills it, and every default arm misses it often enough. The bar,
    within that arm's budget plus g's extra walks (`ceil(T_g / t_walk(arm))`):
    - every arm kills it on 0 of 10 seeds; or
-   - an arm killed it on 1 to 9 seeds: rerun it on seeds 10 to 39 in every arm, each seed
+   - an arm killed it on 1 to 9 seeds: rerun it on seeds 10 to 39 in every arm (Multi-Paxos:
+     seeds 10 to 19, and a 20-seed bar of 6), each seed
      walking its base budget plus g's extra walks. It counts if no arm kills it on more
      than 12 of the 40 seeds (30%).
    Why 30%: such a mutant survives a single default seed 70% of the time or more, which a
@@ -118,13 +131,17 @@ targets only. Concurrent lanes are out of scope (item 10).
    kills from at least 3 deciding targets, with no target supplying more than half. A write
    operator needs at least 2 from 2. The kills are counted over both arms together, and a
    target counts once.
-   - **Not assessable:** a family with witnesses on fewer than 3 deciding targets is
-     reported "not assessable" and is not cut by 3c. Conditions is the expected case.
+   - **Assessable:** a family (or write operator) is assessable when at least 4 eligible
+     mutants (2 for an operator) lie on at least 3 deciding targets (2 for an operator) where
+     its criterion yields goals. A target where it did not generate counts as one with goals.
+     One that isn't assessable is reported "unassessed", with the targets that would assess
+     it, and Josh rules. Conditions is the expected case.
    - **Redundancy:** among the four families only, the report lists each shortlisted
      family's counted kills that no other shortlisted family makes. If there are none, it
      says "kept, redundant with X". That never cuts a family by itself; Josh rules on it.
 
-9. **Equal-time arm (reported, never decides).** For each family: its witnesses plus D60 walks
+9. **Per-arm counts and the equal-time arm (reported, never decide).** Counted kills are also
+   given against each arm alone. For each family: its witnesses plus D60 walks
    filling the rest of one D60 seed's time, against one D60 seed alone.
 
 10. **Reported beside 3c, never deciding:**
