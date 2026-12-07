@@ -104,8 +104,9 @@ targets only. Concurrent lanes are out of scope (item 10).
    or when it passes the item 6 rerun at the base budget. 3c is sufficient if there are at
    least 8 eligible mutants, twice the shortlist bar, over at least 3 deciding targets, with
    no target supplying more than half and both arms pooled. Otherwise it reports
-   "insufficient" and decides nothing; what follows then is Josh's ruling recorded in
-   item 11.
+   "insufficient" and decides nothing. Then, by Josh's ruling (card, Dec 7), all four
+   families stay on trunk, marked unproven in the docs, until a target that passes the
+   reach gate exists.
 
 6. **Counted kill (replaces v3's).** A real contested mutant is a counted kill for group g
    when some witness of g kills it, and every default arm misses it often enough. The bar,
