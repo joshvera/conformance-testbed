@@ -136,7 +136,8 @@ def main():
     trees = []
     for i in range(a.jobs):
         t = SCRATCH / f"w{i}"
-        shutil.copytree(ROOT, t, dirs_exist_ok=True, symlinks=True,
+        # shutil.copy, not copy2: a kept target/ must not see a copied source as older.
+        shutil.copytree(ROOT, t, dirs_exist_ok=True, symlinks=True, copy_function=shutil.copy,
                         ignore=shutil.ignore_patterns("target", ".git", "*.profraw"))
         trees.append(t)
     # Copied out: trees[0] rebuilds the same path with each mutant.
