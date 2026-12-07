@@ -34,6 +34,8 @@ pub enum Action {
     Transfer { n: Node, to: Node },
     /// `State::restart`
     Restart { n: Node },
+    /// `State::read`
+    Read { n: Node, c: i64 },
     /// `State::deliver`
     Deliver { m: Msg },
     /// `State::drop`
@@ -50,6 +52,7 @@ impl Action {
             Action::Tick { .. } => "State::tick",
             Action::Transfer { .. } => "State::transfer",
             Action::Restart { .. } => "State::restart",
+            Action::Read { .. } => "State::read",
             Action::Deliver { .. } => "State::deliver",
             Action::Drop { .. } => "State::drop",
         }
@@ -64,6 +67,7 @@ impl Action {
             Action::Tick { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::Transfer { n: a0, to: a1 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON")]),
             Action::Restart { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
+            Action::Read { n: a0, c: a1 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON")]),
             Action::Deliver { m: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::Drop { m: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
         }
@@ -82,6 +86,7 @@ impl Action {
             "State::tick" | "tick" => Ok(Action::Tick { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::tick argument 0: {e}"))? }),
             "State::transfer" | "transfer" => Ok(Action::Transfer { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::transfer argument 0: {e}"))?, to: serde_json::from_value(arg(1)?).map_err(|e| format!("State::transfer argument 1: {e}"))? }),
             "State::restart" | "restart" => Ok(Action::Restart { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::restart argument 0: {e}"))? }),
+            "State::read" | "read" => Ok(Action::Read { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::read argument 0: {e}"))?, c: serde_json::from_value(arg(1)?).map_err(|e| format!("State::read argument 1: {e}"))? }),
             "State::deliver" | "deliver" => Ok(Action::Deliver { m: serde_json::from_value(arg(0)?).map_err(|e| format!("State::deliver argument 0: {e}"))? }),
             "State::drop" | "drop" => Ok(Action::Drop { m: serde_json::from_value(arg(0)?).map_err(|e| format!("State::drop argument 0: {e}"))? }),
             other => Err(format!("no step action is named {other}")),
@@ -114,7 +119,7 @@ impl Action {
 const INPUTS: &str = r#"[["State::campaign",[["n1","n2","n3"]]],["State::beat",[["n1","n2","n3"]]],["State::propose",[["n1","n2","n3"]]],["State::tick",[["n1","n2","n3"]]],["State::transfer",[["n1","n2","n3"],["n1","n2","n3"]]],["State::restart",[["n1","n2","n3"]]]]"#;
 
 /// Step actions `Action::all()` leaves out, and why.
-pub const OMITTED: &[(&str, &str)] = &[("State::deliver", "an Int argument has no finite list of values"), ("State::drop", "an Int argument has no finite list of values")];
+pub const OMITTED: &[(&str, &str)] = &[("State::read", "an Int argument has no finite list of values"), ("State::deliver", "an Int argument has no finite list of values"), ("State::drop", "an Int argument has no finite list of values")];
 
 /// What a driver did with a step.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -176,6 +181,8 @@ pub trait Driver: Sized {
     fn transfer(&mut self, n: Node, to: Node) -> Result<Applied, DriverError>;
     /// Take a step of `State::restart`.
     fn restart(&mut self, n: Node) -> Result<Applied, DriverError>;
+    /// Take a step of `State::read`.
+    fn read(&mut self, n: Node, c: i64) -> Result<Applied, DriverError>;
     /// Take a step of `State::deliver`.
     fn deliver(&mut self, m: Msg) -> Result<Applied, DriverError>;
     /// Take a step of `State::drop`.
@@ -198,6 +205,7 @@ pub fn dispatch<D: Driver>(driver: &mut D, action: &Action) -> Result<Applied, D
         Action::Tick { n: a0 } => driver.tick(a0),
         Action::Transfer { n: a0, to: a1 } => driver.transfer(a0, a1),
         Action::Restart { n: a0 } => driver.restart(a0),
+        Action::Read { n: a0, c: a1 } => driver.read(a0, a1),
         Action::Deliver { m: a0 } => driver.deliver(a0),
         Action::Drop { m: a0 } => driver.drop(a0),
     }
@@ -243,6 +251,8 @@ pub struct Msg {
     pub transfer: bool,
     #[serde(rename = "priority")]
     pub priority: i64,
+    #[serde(rename = "ctx")]
+    pub ctx: i64,
 }
 
 /// `Kind`
@@ -270,6 +280,10 @@ pub enum Kind {
     MsgHeartbeatResponse,
     #[serde(rename = "MsgPropose")]
     MsgPropose,
+    #[serde(rename = "MsgReadIndex")]
+    MsgReadIndex,
+    #[serde(rename = "MsgReadIndexResp")]
+    MsgReadIndexResp,
 }
 
 /// `Raft`
@@ -299,6 +313,14 @@ pub struct Raft {
     pub heartbeat_elapsed: i64,
     #[serde(rename = "uncommitted")]
     pub uncommitted: i64,
+    #[serde(rename = "reads")]
+    pub reads: Vec<RS>,
+    #[serde(rename = "read_queue")]
+    pub read_queue: Vec<Pend>,
+    #[serde(rename = "postponed")]
+    pub postponed: Vec<Fwd>,
+    #[serde(rename = "pending_count")]
+    pub pending_count: i64,
 }
 
 /// `Role`
@@ -336,6 +358,37 @@ pub enum PrState {
     Probe,
     #[serde(rename = "Replicate")]
     Replicate,
+}
+
+/// `RS`
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct RS {
+    #[serde(rename = "index")]
+    pub index: i64,
+    #[serde(rename = "ctx")]
+    pub ctx: i64,
+}
+
+/// `Pend`
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct Pend {
+    #[serde(rename = "from")]
+    pub from: SpockOption<Node>,
+    #[serde(rename = "ctx")]
+    pub ctx: i64,
+    #[serde(rename = "index")]
+    pub index: i64,
+    #[serde(rename = "acks")]
+    pub acks: std::collections::BTreeSet<Node>,
+}
+
+/// `Fwd`
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct Fwd {
+    #[serde(rename = "from")]
+    pub from: Node,
+    #[serde(rename = "ctx")]
+    pub ctx: i64,
 }
 
 /// `State`

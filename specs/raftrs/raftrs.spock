@@ -49,6 +49,12 @@ const MAX_UNCOMMITTED: Int;
 // max_size_per_msg = 1 byte, and limit_size then keeps only the first entry.
 const MAX_MSG_ENTRIES: Int;
 
+// Config::read_only_option == LeaseBased (false: Safe). raft-rs wants check_quorum with it.
+const READ_LEASE: Bool;
+
+// Read contexts a `read` input sends are 0..=MAX_CTX; 0 is the empty context.
+const MAX_CTX: Int;
+
 // Bounds of the checked model (constraints, so they never disable an input).
 const MAX_TERM: Int;
 const MAX_LOG: Int;
@@ -70,6 +76,8 @@ type Kind =
     | MsgHeartbeat
     | MsgHeartbeatResponse
     | MsgPropose
+    | MsgReadIndex
+    | MsgReadIndexResp
 
 type PrState = | Probe | Replicate
 
@@ -98,6 +106,31 @@ struct Msg {
     reject_hint: Int,
     transfer: Bool,
     priority: Int,
+    // A read's context: the data of MsgReadIndex's and MsgReadIndexResp's one entry, or a
+    // heartbeat's (and its response's) context; 0 is empty.
+    ctx: Int,
+}
+
+// ReadState: a read index the application got (Ready::read_states), and its context.
+struct RS {
+    index: Int,
+    ctx: Int,
+}
+
+// ReadIndexStatus: a read request waiting for a quorum to acknowledge its context. `from` is
+// the requesting peer, None for a local request.
+struct Pend {
+    from: Option<Node>,
+    ctx: Int,
+    index: Int,
+    acks: Set<Node>,
+}
+
+// A MsgReadIndex a leader postponed until it commits in its term
+// (Raft::pending_read_index_messages).
+struct Fwd {
+    from: Node,
+    ctx: Int,
 }
 
 // One node's Raft: its log as the terms of entries 1..=len.
@@ -116,6 +149,14 @@ struct Raft {
     // UncommittedState::uncommitted_size: a leader's proposals not yet committed. Kept as it
     // was when the node stops leading (raft-rs only resets it on become_leader).
     uncommitted: Int,
+    // The read states the application got since it started.
+    reads: Seq<RS>,
+    // ReadOnly's queue (read_index_queue with each context's status), oldest first.
+    read_queue: Seq<Pend>,
+    // Postponed MsgReadIndexes, oldest first.
+    postponed: Seq<Fwd>,
+    // Raft::pending_read_count: the queue and the postponed requests.
+    pending_count: Int,
 }
 
 struct State {
@@ -157,6 +198,7 @@ fn blank(kind: Kind, from: Node, to: Node, term: Int) -> Msg {
         reject_hint: 0,
         transfer: false,
         priority: 0,
+        ctx: 0,
     }
 }
 
@@ -273,6 +315,8 @@ fn reset(r: Raft, term: Int) -> Raft {
         prs,
         election_elapsed: 0,
         heartbeat_elapsed: 0,
+        read_queue: [],
+        postponed: [],
     }
 }
 
@@ -369,6 +413,176 @@ fn maybe_commit(r: Raft, me: Node) -> Raft {
     if mci > r.commit && term_at(r.log, mci) == r.term { Raft { ..r, commit: mci } } else { r }
 }
 
+// ---- Read index (ReadOnlyOption::Safe, or LeaseBased when READ_LEASE) ----
+
+// Raft::commit_to_current_term
+fn commit_to_current_term(r: Raft) -> Bool {
+    term_at(r.log, r.commit) == r.term
+}
+
+// Raft::handle_ready_read_index: a local request (or one this node forwarded itself) becomes a
+// read state, any other gets a MsgReadIndexResp.
+fn ready_read(r: Raft, me: Node, from: Option<Node>, ctx: Int, index: Int) -> Out {
+    match from {
+        Some(f) => if f == me {
+            same(Raft { ..r, reads: r.reads.push(RS { index, ctx }) })
+        } else {
+            Out { r, sent: {Msg { ..blank(MsgReadIndexResp, me, f, r.term), index, entries: [0], ctx }} }
+        },
+        None => same(Raft { ..r, reads: r.reads.push(RS { index, ctx }) }),
+    }
+}
+
+fn queued(q: Seq<Pend>, ctx: Int) -> Bool {
+    if q.len() == 0 { false } else if q.head().ctx == ctx { true } else { queued(q.tail(), ctx) }
+}
+
+// ReadOnly::add_request: a context already queued is not queued again.
+fn add_request(r: Raft, me: Node, from: Option<Node>, ctx: Int, index: Int) -> Raft {
+    if queued(r.read_queue, ctx) {
+        r
+    } else {
+        Raft { ..r, read_queue: r.read_queue.push(Pend { from, ctx, index, acks: {me} }) }
+    }
+}
+
+// ReadOnly::last_confirmable_request_ctx: the newest non-empty context queued, or 0.
+fn last_confirmable(q: Seq<Pend>, best: Int) -> Int {
+    if q.len() == 0 { best } else { last_confirmable(q.tail(), if q.head().ctx != 0 { q.head().ctx } else { best }) }
+}
+
+// Raft::bcast_heartbeat_with_ctx: each follower's commit is at most what it matched.
+fn heartbeats(r: Raft, me: Node, ctx: Int) -> Set<Msg> {
+    {
+        Msg {
+            ..blank(MsgHeartbeat, me, p, r.term),
+            commit: if r.prs[p].matched < r.commit { r.prs[p].matched } else { r.commit },
+            ctx,
+        }
+        for p in peers(me)
+    }
+}
+
+// Raft::handle_read_index, on a leader that committed in its term (three voters, so never a
+// singleton).
+fn handle_read_index(r: Raft, me: Node, from: Option<Node>, ctx: Int) -> Out {
+    if READ_LEASE {
+        ready_read(r, me, from, ctx, r.commit)
+    } else {
+        let r1 = add_request(r, me, from, ctx, r.commit);
+        Out { r: r1, sent: heartbeats(r1, me, ctx) }
+    }
+}
+
+fn read_all(r: Raft, me: Node, fs: Seq<Fwd>) -> Out {
+    if fs.len() == 0 {
+        same(r)
+    } else {
+        let o = handle_read_index(r, me, Some(fs.head().from), fs.head().ctx);
+        with(read_all(o.r, me, fs.tail()), o.sent)
+    }
+}
+
+fn add_all(r: Raft, me: Node, fs: Seq<Fwd>) -> Raft {
+    if fs.len() == 0 { r } else { add_all(add_request(r, me, Some(fs.head().from), fs.head().ctx, r.commit), me, fs.tail()) }
+}
+
+// Raft::release_pending_read_index_messages: once a leader has committed in its term, the
+// postponed requests are served; under Safe they share one round of heartbeats.
+fn release_pending(r: Raft, me: Node) -> Out {
+    if r.postponed.len() == 0 || r.role != Leader || !commit_to_current_term(r) {
+        same(r)
+    } else {
+        let r0 = Raft { ..r, postponed: [] };
+        if READ_LEASE {
+            read_all(r0, me, r.postponed)
+        } else {
+            let r1 = add_all(r0, me, r.postponed);
+            let ctx = last_confirmable(r1.read_queue, 0);
+            if ctx != 0 { Out { r: r1, sent: heartbeats(r1, me, ctx) } } else { same(r1) }
+        }
+    }
+}
+
+fn is_postponed(fs: Seq<Fwd>, from: Node, ctx: Int) -> Bool {
+    if fs.len() == 0 { false } else if fs.head().from == from && fs.head().ctx == ctx { true } else { is_postponed(fs.tail(), from, ctx) }
+}
+
+// The MsgReadIndex arm of Raft::step_leader. `from` is None for a local request.
+fn leader_read(r: Raft, me: Node, from: Option<Node>, ctx: Int) -> Out {
+    if !commit_to_current_term(r) {
+        match from {
+            None => same(r),
+            Some(f) => if f == me || (!READ_LEASE && ctx == 0) || is_postponed(r.postponed, f, ctx) {
+                same(r)
+            } else {
+                same(Raft { ..r, postponed: r.postponed.push(Fwd { from: f, ctx }) })
+            },
+        }
+    } else {
+        let o = release_pending(r, me);
+        with(handle_read_index(o.r, me, from, ctx), o.sent)
+    }
+}
+
+// The MsgReadIndex arm of Raft::step_follower: forwarded to the leader (with the term unset,
+// as a local message), or dropped with no leader.
+fn follower_read(r: Raft, me: Node, from: Option<Node>, ctx: Int) -> Out {
+    match r.leader {
+        None => same(r),
+        Some(l) => {
+            let f = match from { Some(x) => x, None => me };
+            Out { r, sent: {Msg { ..blank(MsgReadIndex, f, l, 0), entries: [0], ctx }} }
+        },
+    }
+}
+
+// A read request (RawNode::read_index, or a MsgReadIndex from the network) on any role.
+fn read_index(r: Raft, me: Node, from: Option<Node>, ctx: Int) -> Out {
+    match r.role {
+        Leader => leader_read(r, me, from, ctx),
+        Follower => follower_read(r, me, from, ctx),
+        _ => same(r),
+    }
+}
+
+// ReadOnly::recv_ack and advance: a quorum that acknowledged a context confirms it and every
+// request queued before it.
+fn count_acks(acks: Set<Node>) -> Int {
+    { v for v: Node if v in acks }.len()
+}
+
+fn ack(q: Seq<Pend>, from: Node, ctx: Int) -> Seq<Pend> {
+    if q.len() == 0 {
+        q
+    } else if q.head().ctx == ctx {
+        [Pend { ..q.head(), acks: q.head().acks | {from} }] ++ q.tail()
+    } else {
+        [q.head()] ++ ack(q.tail(), from, ctx)
+    }
+}
+
+fn acks_of(q: Seq<Pend>, ctx: Int) -> Set<Node> {
+    if q.len() == 0 { {} } else if q.head().ctx == ctx { q.head().acks } else { acks_of(q.tail(), ctx) }
+}
+
+// Answers the queue's requests up to and including the one with `ctx`.
+fn advance(r: Raft, me: Node, q: Seq<Pend>, ctx: Int) -> Out {
+    let p = q.head();
+    let o = ready_read(Raft { ..r, read_queue: q.tail() }, me, p.from, p.ctx, p.index);
+    if p.ctx == ctx { o } else { with(advance(o.r, me, q.tail(), ctx), o.sent) }
+}
+
+fn read_ack(r: Raft, me: Node, m: Msg) -> Out {
+    if READ_LEASE || m.ctx == 0 || !queued(r.read_queue, m.ctx) {
+        same(r)
+    } else {
+        let q = ack(r.read_queue, m.from, m.ctx);
+        let r1 = Raft { ..r, read_queue: q };
+        if count_acks(acks_of(q, m.ctx)) >= QUORUM { advance(r1, me, q, m.ctx) } else { same(r1) }
+    }
+}
+
 // What a leader's uncommitted size is once the input's committed entries are applied
 // (RawNode reduces it by every committed entry past the log's tail at become_leader; only
 // proposals carry data). The leader's entries from tail + 1 on are those of its term, the
@@ -377,7 +591,8 @@ fn first_of_term(log: Seq<Int>, t: Int, i: Int) -> Int {
     if i > 1 && term_at(log, i - 1) == t { first_of_term(log, t, i - 1) } else { i }
 }
 
-fn settle(r: Raft) -> Raft {
+fn settle(r0: Raft) -> Raft {
+    let r = Raft { ..r0, pending_count: r0.read_queue.len() + r0.postponed.len() };
     if r.role != Leader {
         r
     } else {
@@ -520,7 +735,8 @@ fn handle_append_response(r: Raft, me: Node, m: Msg) -> Out {
             let r1 = Raft { ..r, prs: r.prs.update(m.from, pr2) };
             let r2 = maybe_commit(r1, me);
             let o1 = if r2.commit > r1.commit {
-                if should_bcast_commit(r1) { bcast_append(r2, me, peers(me)) } else { same(r2) }
+                let rel = release_pending(r2, me);
+                with(if should_bcast_commit(r1) { bcast_append(rel.r, me, peers(me)) } else { same(rel.r) }, rel.sent)
             } else if old_paused {
                 send_append(r2, me, m.from, true)
             } else {
@@ -571,16 +787,9 @@ fn handle_transfer_leader(r: Raft, me: Node, to: Node) -> Out {
     }
 }
 
-// Raft::bcast_heartbeat, without read index contexts: each follower's commit is at most
-// what it matched.
+// Raft::bcast_heartbeat, with the newest confirmable read context.
 fn bcast_heartbeat(r: Raft, me: Node) -> Set<Msg> {
-    {
-        Msg {
-            ..blank(MsgHeartbeat, me, p, r.term),
-            commit: if r.prs[p].matched < r.commit { r.prs[p].matched } else { r.commit },
-        }
-        for p in peers(me)
-    }
+    heartbeats(r, me, last_confirmable(r.read_queue, 0))
 }
 
 // Raft::handle_heartbeat
@@ -588,16 +797,17 @@ fn handle_heartbeat(r: Raft, me: Node, m: Msg) -> Out {
     let commit = if m.commit > r.commit { m.commit } else { r.commit };
     Out {
         r: Raft { ..r, commit },
-        sent: {Msg { ..blank(MsgHeartbeatResponse, me, m.from, r.term), commit }},
+        sent: {Msg { ..blank(MsgHeartbeatResponse, me, m.from, r.term), commit, ctx: m.ctx }},
     }
 }
 
-// Raft::handle_heartbeat_response, without read index: the follower's progress resumes and
-// one that lags gets an append.
+// Raft::handle_heartbeat_response: the follower's progress resumes, one that lags gets an
+// append, and the context acknowledges a read.
 fn handle_heartbeat_response(r: Raft, me: Node, m: Msg) -> Out {
     let pr = Prog { ..r.prs[m.from], paused: false, recent_active: true };
     let r1 = Raft { ..r, prs: r.prs.update(m.from, pr) };
-    if pr.matched < r1.log.len() { send_append(r1, me, m.from, true) } else { same(r1) }
+    let o = if pr.matched < r1.log.len() { send_append(r1, me, m.from, true) } else { same(r1) };
+    with(read_ack(o.r, me, m), o.sent)
 }
 
 // The leader's MsgCheckQuorum (when CHECK_QUORUM) and the transfer abort at its election
@@ -677,6 +887,12 @@ fn step_follower(r: Raft, me: Node, m: Msg) -> Out {
             None => same(r),
             Some(l) => Out { r, sent: {Msg { ..m, to: l, term: r.term }} },
         }
+    } else if m.kind == MsgReadIndex {
+        follower_read(r, me, Some(m.from), m.ctx)
+    } else if m.kind == MsgReadIndexResp {
+        // RaftLog::maybe_commit(index, term): the leader's commit index is in its term.
+        let c = if m.index > r.commit && term_at(r.log, m.index) == m.term { m.index } else { r.commit };
+        same(Raft { ..r, reads: r.reads.push(RS { index: m.index, ctx: m.ctx }), commit: c })
     } else {
         same(r)
     }
@@ -692,6 +908,8 @@ fn step_leader(r: Raft, me: Node, m: Msg) -> Out {
         handle_transfer_leader(r, me, m.from)
     } else if m.kind == MsgPropose {
         leader_propose(r, me, m.entries.len())
+    } else if m.kind == MsgReadIndex {
+        leader_read(r, me, Some(m.from), m.ctx)
     } else {
         same(r)
     }
@@ -763,6 +981,10 @@ impl State {
                     election_elapsed: 0,
                     heartbeat_elapsed: 0,
                     uncommitted: 0,
+                    reads: [],
+                    read_queue: [],
+                    postponed: [],
+                    pending_count: 0,
                 }
                 for n: Node
             },
@@ -849,7 +1071,13 @@ impl State {
     // lost. Messages in flight to and from n stay in the network.
     action restart(self, n: Node) -> State {
         let r = self.node[n];
-        self.apply(n, same(become_follower(Raft { ..r, uncommitted: 0 }, r.term, None)))
+        self.apply(n, same(become_follower(Raft { ..r, uncommitted: 0, reads: [] }, r.term, None)))
+    }
+
+    // RawNode::read_index with context c (0: empty).
+    action read(self, n: Node, c: Int) -> State {
+        require c >= 0 && c <= MAX_CTX;
+        self.apply(n, read_index(self.node[n], n, None, c))
     }
 
     // The network hands m to its receiver (RawNode::step).
@@ -874,6 +1102,7 @@ impl State {
                     self.tick(n),
                     self.propose(n),
                     any to: Node { self.transfer(n, to) },
+                    any c in 0..=MAX_CTX { self.read(n, c) },
                 }
             },
             any m in self.net {
@@ -900,6 +1129,7 @@ impl State {
                     self.tick(n),
                     self.propose(n),
                     any to: Node { self.transfer(n, to) },
+                    any c in 0..=MAX_CTX { self.read(n, c) },
                 }
             },
             any m in self.net { self.deliver(m) },
@@ -945,6 +1175,8 @@ model small {
     const HEARTBEAT = 2;
     const MAX_UNCOMMITTED = 0;
     const MAX_MSG_ENTRIES = 0;
+    const READ_LEASE = false;
+    const MAX_CTX = 2;
     const MAX_TERM = 2;
     const MAX_LOG = 3;
     init = State::init;
@@ -1028,4 +1260,10 @@ model wide_no_pre_vote {
 model wide_skip_bcast {
     ..wide_restart;
     const SKIP_BCAST = true;
+}
+
+// ReadOnlyOption::LeaseBased.
+model wide_lease {
+    ..wide_restart;
+    const READ_LEASE = true;
 }

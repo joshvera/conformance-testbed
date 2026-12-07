@@ -119,6 +119,11 @@ impl PendingReadIndexMessages {
         self.msgs.len()
     }
 
+    /// The postponed messages, oldest first (a test hook for conformance drivers).
+    pub fn messages(&self) -> &[Message] {
+        &self.msgs
+    }
+
     /// Whether no message is kept.
     #[inline]
     pub fn is_empty(&self) -> bool {

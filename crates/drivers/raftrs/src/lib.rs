@@ -16,8 +16,8 @@ pub mod generated;
 use std::collections::BTreeMap;
 
 use generated::{
-    Applied, DriverError, Kind, Map, Msg, Node, Observation, PrState, Prog, Raft, Role,
-    SpockOption, State,
+    Applied, DriverError, Fwd, Kind, Map, Msg, Node, Observation, Pend, PrState, Prog, Raft,
+    Role, SpockOption, State, RS,
 };
 use raft::eraftpb::{ConfState, Message, MessageType};
 use raft::prelude::*;
@@ -73,14 +73,17 @@ pub enum Instance {
     NoPreVote,
     /// `wide_skip_bcast`: SKIP_BCAST (Config::skip_bcast_commit).
     SkipBcast,
+    /// `wide_lease`: READ_LEASE (ReadOnlyOption::LeaseBased).
+    Lease,
 }
 
 impl Instance {
-    pub const ALL: [Instance; 4] = [
+    pub const ALL: [Instance; 5] = [
         Instance::Wide,
         Instance::Forward,
         Instance::NoPreVote,
         Instance::SkipBcast,
+        Instance::Lease,
     ];
 
     /// The model the instance walks (all of them with `restart`).
@@ -90,6 +93,7 @@ impl Instance {
             Instance::Forward => "wide_forward",
             Instance::NoPreVote => "wide_no_pre_vote",
             Instance::SkipBcast => "wide_skip_bcast",
+            Instance::Lease => "wide_lease",
         }
     }
 
@@ -118,6 +122,11 @@ impl Instance {
             max_inflight_msgs: 256,
             disable_proposal_forwarding: self != Instance::Forward,
             skip_bcast_commit: self == Instance::SkipBcast,
+            read_only_option: if self == Instance::Lease {
+                raft::ReadOnlyOption::LeaseBased
+            } else {
+                raft::ReadOnlyOption::Safe
+            },
             ..Default::default()
         }
     }
@@ -136,6 +145,8 @@ fn kind(t: MessageType) -> Result<Kind, DriverError> {
         MessageType::MsgHeartbeat => Kind::MsgHeartbeat,
         MessageType::MsgHeartbeatResponse => Kind::MsgHeartbeatResponse,
         MessageType::MsgPropose => Kind::MsgPropose,
+        MessageType::MsgReadIndex => Kind::MsgReadIndex,
+        MessageType::MsgReadIndexResp => Kind::MsgReadIndexResp,
         other => {
             return Err(DriverError(format!(
                 "a node sent {other:?}, which the model has no kind for"
@@ -160,7 +171,26 @@ fn seen(m: &Message) -> Result<Msg, DriverError> {
         reject_hint: m.reject_hint as i64,
         transfer: m.context.as_ref() == b"CampaignTransfer",
         priority: m.priority,
+        ctx: match m.get_msg_type() {
+            MessageType::MsgReadIndex | MessageType::MsgReadIndexResp => {
+                ctx_of(m.entries.first().map_or(&[][..], |e| e.data.as_ref()))?
+            }
+            _ => ctx_of(m.context.as_ref())?,
+        },
     })
+}
+
+/// A read context as the model's Int: empty is 0, else one byte.
+fn ctx_of(data: &[u8]) -> Result<i64, DriverError> {
+    match data {
+        [] => Ok(0),
+        [c] => Ok(*c as i64),
+        other => Err(DriverError(format!("a context the model has no value for: {other:?}"))),
+    }
+}
+
+fn ctx_bytes(c: i64) -> Vec<u8> {
+    if c == 0 { vec![] } else { vec![c as u8] }
 }
 
 mod erased {
@@ -187,6 +217,8 @@ pub struct RaftRs {
     applied: BTreeMap<Node, Vec<(u64, u64)>>,
     /// The instance whose `Config` every node runs.
     instance: Instance,
+    /// The read states each node's application got from its `Ready`s, in order.
+    reads: BTreeMap<Node, Vec<RS>>,
 }
 
 impl Clone for RaftRs {
@@ -223,6 +255,7 @@ impl RaftRs {
             history: vec![],
             applied: BTreeMap::new(),
             instance,
+            reads: BTreeMap::new(),
         })
     }
 
@@ -243,9 +276,16 @@ impl RaftRs {
     fn pump(&mut self, n: &Node) -> Result<(), DriverError> {
         let mut out: Vec<Message> = vec![];
         let mut applied: Vec<(u64, u64)> = vec![];
+        let mut reads: Vec<RS> = vec![];
         let rn = self.nodes.get_mut(n).expect("every node runs");
         while rn.has_ready() {
             let mut rd = rn.ready();
+            for rs in rd.take_read_states() {
+                reads.push(RS {
+                    index: rs.index as i64,
+                    ctx: ctx_of(&rs.request_ctx)?,
+                });
+            }
             out.extend(rd.take_messages());
             applied.extend(rd.committed_entries().iter().map(|e| (e.index, e.term)));
             if !rd.snapshot().is_empty() {
@@ -269,6 +309,7 @@ impl RaftRs {
             rn.advance_apply();
         }
         self.applied.entry(n.clone()).or_default().extend(applied);
+        self.reads.entry(n.clone()).or_default().extend(reads);
         for m in out {
             self.net.insert(seen(&m)?, m);
         }
@@ -514,6 +555,41 @@ impl RaftRs {
             election_elapsed: r.election_elapsed as i64,
             heartbeat_elapsed: r.heartbeat_elapsed() as i64,
             uncommitted: r.uncommitted_size() as i64,
+            reads: self.reads.get(n).cloned().unwrap_or_default(),
+            read_queue: r
+                .read_only
+                .read_index_queue
+                .iter()
+                .map(|c| {
+                    let st = r.read_only.pending_read_index.get(c).ok_or_else(|| {
+                        DriverError("a queued read context has no status".into())
+                    })?;
+                    let mut acks = st
+                        .acks
+                        .iter()
+                        .map(|a| node(*a))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    acks.sort();
+                    Ok(Pend {
+                        from: opt(st.req.from)?,
+                        ctx: ctx_of(c)?,
+                        index: st.index as i64,
+                        acks: acks.into_iter().collect(),
+                    })
+                })
+                .collect::<Result<Vec<_>, DriverError>>()?,
+            postponed: r
+                .pending_read_index_messages
+                .messages()
+                .iter()
+                .map(|m| {
+                    Ok(Fwd {
+                        from: node(m.from)?,
+                        ctx: ctx_of(m.entries.first().map_or(&[][..], |e| e.data.as_ref()))?,
+                    })
+                })
+                .collect::<Result<Vec<_>, DriverError>>()?,
+            pending_count: r.pending_read_count() as i64,
         })
     }
 }
@@ -627,6 +703,7 @@ impl generated::Driver for RaftRs {
         let rn = Self::node_on(self.instance, &n, store)?;
         self.nodes.insert(n.clone(), rn);
         self.applied.remove(&n);
+        self.reads.remove(&n);
         self.pump(&n)?;
         Ok(Applied::Took)
     }
@@ -666,6 +743,17 @@ impl generated::Driver for RaftRs {
         });
         self.input(&n, |rn| {
             rn.transfer_leader(id(&to));
+            Ok(())
+        })
+    }
+
+    fn read(&mut self, n: Node, c: i64) -> Result<Applied, DriverError> {
+        self.history.push(generated::Action::Read {
+            n: n.clone(),
+            c,
+        });
+        self.input(&n, |rn| {
+            rn.read_index(ctx_bytes(c));
             Ok(())
         })
     }
