@@ -1,0 +1,70 @@
+{
+ "id": "raftrs-492",
+ "name": "vendor/raft-rs/src/raft.rs:3047:9: replace Raft<T>::reduce_uncommitted_size with ()",
+ "applied_differs": 410,
+ "class": "observed",
+ "events": 124582,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N2.raft/uncommitted_state"
+  ],
+  "observed": [
+   "node.n2.uncommitted"
+  ],
+  "probe": null,
+  "step": 23,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "node.n2.uncommitted"
+  ],
+  "probe": null,
+  "step": 23,
+  "walk": 0
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 23273,
+ "missing": 3507,
+ "observed_differs": 23273,
+ "observed_groups": {
+  "net": 10343,
+  "net.len": 9700,
+  "node.n1.commit": 1189,
+  "node.n1.election_elapsed": 307,
+  "node.n1.leader": 134,
+  "node.n1.log": 4775,
+  "node.n1.prs": 3617,
+  "node.n1.role": 134,
+  "node.n1.uncommitted": 5642,
+  "node.n1.votes": 134,
+  "node.n2.commit": 965,
+  "node.n2.election_elapsed": 52,
+  "node.n2.leader": 133,
+  "node.n2.log": 6845,
+  "node.n2.prs": 6544,
+  "node.n2.role": 133,
+  "node.n2.uncommitted": 8745,
+  "node.n2.votes": 133,
+  "node.n3.commit": 596,
+  "node.n3.election_elapsed": 414,
+  "node.n3.leader": 51,
+  "node.n3.log": 1318,
+  "node.n3.role": 51,
+  "node.n3.votes": 51
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 52.8
+}

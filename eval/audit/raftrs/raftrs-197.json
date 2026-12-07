@@ -1,0 +1,103 @@
+{
+ "id": "raftrs-197",
+ "name": "vendor/raft-rs/src/raft.rs:1149:33: replace == with != in Raft<T>::on_persist_entries",
+ "applied_differs": 1015,
+ "class": "observed",
+ "events": 107782,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N2.raft/prs"
+  ],
+  "observed": [],
+  "probe": null,
+  "step": 8,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "net",
+   "node.n2.commit"
+  ],
+  "probe": null,
+  "step": 20,
+  "walk": 0
+ },
+ "hidden_groups": {
+  "nodes.N1.raft/prs": 21661,
+  "nodes.N2.raft/prs": 19401,
+  "nodes.N3.raft/prs": 11070
+ },
+ "hidden_only": 30606,
+ "internals_differs": 72533,
+ "missing": 20349,
+ "observed_differs": 41927,
+ "observed_groups": {
+  "net": 41927,
+  "net.len": 28538,
+  "node.n1.commit": 18938,
+  "node.n1.election_elapsed": 2198,
+  "node.n1.heartbeat_elapsed": 122,
+  "node.n1.lead_transferee": 144,
+  "node.n1.leader": 1321,
+  "node.n1.log": 8808,
+  "node.n1.prs": 6184,
+  "node.n1.role": 1183,
+  "node.n1.term": 534,
+  "node.n1.uncommitted": 3239,
+  "node.n1.vote": 534,
+  "node.n1.votes": 1040,
+  "node.n2.commit": 23581,
+  "node.n2.election_elapsed": 3214,
+  "node.n2.heartbeat_elapsed": 413,
+  "node.n2.lead_transferee": 252,
+  "node.n2.leader": 2247,
+  "node.n2.log": 8681,
+  "node.n2.prs": 9457,
+  "node.n2.role": 2188,
+  "node.n2.term": 848,
+  "node.n2.uncommitted": 4681,
+  "node.n2.vote": 922,
+  "node.n2.votes": 2150,
+  "node.n3.commit": 14268,
+  "node.n3.election_elapsed": 4737,
+  "node.n3.heartbeat_elapsed": 54,
+  "node.n3.lead_transferee": 14,
+  "node.n3.leader": 2796,
+  "node.n3.log": 10969,
+  "node.n3.prs": 183,
+  "node.n3.role": 3127,
+  "node.n3.term": 736,
+  "node.n3.uncommitted": 86,
+  "node.n3.vote": 736,
+  "node.n3.votes": 2977
+ },
+ "unmatched": 42,
+ "view_fails": 68605,
+ "view_first": {
+  "disagree": [
+   {
+    "in_view": "0",
+    "observed": "1",
+    "path": "node.n2.log.len",
+    "view": "progress"
+   }
+  ],
+  "probe": null,
+  "step": 8,
+  "walk": 0
+ },
+ "view_groups": {
+  "progress:node.n1.log": 29563,
+  "progress:node.n2.log": 38117,
+  "progress:node.n3.log": 925
+ },
+ "seconds": 60.6
+}

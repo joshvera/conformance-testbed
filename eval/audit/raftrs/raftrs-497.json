@@ -1,0 +1,47 @@
+{
+ "id": "raftrs-497",
+ "name": "vendor/raft-rs/src/raft.rs:3073:9: replace Raft<T>::uncommitted_size -> usize with 0",
+ "applied_differs": 0,
+ "class": "observed",
+ "events": 128089,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [],
+  "observed": [
+   "node.n2.uncommitted"
+  ],
+  "probe": 7,
+  "step": 8,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "node.n2.uncommitted"
+  ],
+  "probe": 7,
+  "step": 8,
+  "walk": 0
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 0,
+ "missing": 0,
+ "observed_differs": 67616,
+ "observed_groups": {
+  "node.n1.uncommitted": 29195,
+  "node.n2.uncommitted": 37293,
+  "node.n3.uncommitted": 1129
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 72.1
+}

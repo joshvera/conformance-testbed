@@ -41,6 +41,9 @@ use crate::quorum::VoteResult;
 use crate::util;
 use crate::util::NO_LIMIT;
 use crate::{confchange, Progress, ProgressState, ProgressTracker};
+#[doc(hidden)]
+#[path = "testbed_audit.rs"]
+pub mod testbed_audit;
 
 // CAMPAIGN_PRE_ELECTION represents the first phase of a normal election when
 // Config.pre_vote is true.

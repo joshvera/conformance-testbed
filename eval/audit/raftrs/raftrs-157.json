@@ -1,0 +1,94 @@
+{
+ "id": "raftrs-157",
+ "name": "vendor/raft-rs/src/raft.rs:924:9: replace Raft<T>::bcast_append with ()",
+ "applied_differs": 1752,
+ "class": "observed",
+ "events": 90163,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N2.raft/prs",
+   "wire",
+   "wire.len"
+  ],
+  "observed": [
+   "net",
+   "node.n2.prs",
+   "net.len"
+  ],
+  "probe": null,
+  "step": 8,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "net",
+   "node.n2.prs",
+   "net.len"
+  ],
+  "probe": null,
+  "step": 8,
+  "walk": 0
+ },
+ "hidden_groups": {
+  "nodes.N1.raw/max_number": 1250,
+  "nodes.N2.raw/max_number": 414,
+  "nodes.N3.raw/max_number": 484
+ },
+ "hidden_only": 2148,
+ "internals_differs": 54633,
+ "missing": 37926,
+ "observed_differs": 52485,
+ "observed_groups": {
+  "net": 50687,
+  "net.len": 46615,
+  "node.n1.commit": 15805,
+  "node.n1.election_elapsed": 6966,
+  "node.n1.heartbeat_elapsed": 436,
+  "node.n1.lead_transferee": 1250,
+  "node.n1.leader": 8519,
+  "node.n1.log": 18838,
+  "node.n1.prs": 21176,
+  "node.n1.role": 3938,
+  "node.n1.term": 2293,
+  "node.n1.uncommitted": 2357,
+  "node.n1.vote": 2538,
+  "node.n1.votes": 3017,
+  "node.n2.commit": 19178,
+  "node.n2.election_elapsed": 6243,
+  "node.n2.heartbeat_elapsed": 1380,
+  "node.n2.lead_transferee": 2381,
+  "node.n2.leader": 7738,
+  "node.n2.log": 16350,
+  "node.n2.prs": 26830,
+  "node.n2.role": 4757,
+  "node.n2.term": 1706,
+  "node.n2.uncommitted": 3314,
+  "node.n2.vote": 2052,
+  "node.n2.votes": 3265,
+  "node.n3.commit": 14097,
+  "node.n3.election_elapsed": 9316,
+  "node.n3.heartbeat_elapsed": 176,
+  "node.n3.lead_transferee": 34,
+  "node.n3.leader": 14610,
+  "node.n3.log": 27871,
+  "node.n3.prs": 436,
+  "node.n3.role": 8273,
+  "node.n3.term": 4375,
+  "node.n3.uncommitted": 247,
+  "node.n3.vote": 4297,
+  "node.n3.votes": 7954
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 48.2
+}

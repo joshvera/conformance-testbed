@@ -1,0 +1,66 @@
+{
+ "id": "raftrs-277",
+ "name": "vendor/raft-rs/src/raft.rs:1506:41: replace == with != in Raft<T>::step",
+ "applied_differs": 8,
+ "class": "observed",
+ "events": 127942,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N1.raw/max_number",
+   "wire",
+   "wire.len"
+  ],
+  "observed": [
+   "net",
+   "net.len"
+  ],
+  "probe": null,
+  "step": 42,
+  "walk": 4
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "net",
+   "net.len"
+  ],
+  "probe": null,
+  "step": 42,
+  "walk": 4
+ },
+ "hidden_groups": {
+  "nodes.N1.raw/max_number": 572,
+  "nodes.N2.raw/max_number": 66,
+  "nodes.N3.raw/max_number": 352
+ },
+ "hidden_only": 990,
+ "internals_differs": 10856,
+ "missing": 147,
+ "observed_differs": 9865,
+ "observed_groups": {
+  "net": 9845,
+  "net.len": 9185,
+  "node.n2.heartbeat_elapsed": 22,
+  "node.n2.lead_transferee": 2,
+  "node.n2.leader": 23,
+  "node.n2.log": 1,
+  "node.n2.prs": 23,
+  "node.n2.role": 23,
+  "node.n2.term": 354,
+  "node.n2.uncommitted": 1,
+  "node.n2.vote": 354,
+  "node.n2.votes": 1
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 72.4
+}

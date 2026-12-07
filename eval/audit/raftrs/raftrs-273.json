@@ -1,0 +1,54 @@
+{
+ "id": "raftrs-273",
+ "name": "vendor/raft-rs/src/raft.rs:1505:17: replace && with || in Raft<T>::step",
+ "applied_differs": 5,
+ "class": "observed",
+ "events": 127984,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N1.raw/max_number",
+   "wire",
+   "wire.len"
+  ],
+  "observed": [
+   "net",
+   "net.len"
+  ],
+  "probe": null,
+  "step": 42,
+  "walk": 4
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "net",
+   "net.len"
+  ],
+  "probe": null,
+  "step": 42,
+  "walk": 4
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 9291,
+ "missing": 105,
+ "observed_differs": 9291,
+ "observed_groups": {
+  "net": 9291,
+  "net.len": 8741,
+  "node.n2.term": 331,
+  "node.n2.vote": 331
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 54.8
+}

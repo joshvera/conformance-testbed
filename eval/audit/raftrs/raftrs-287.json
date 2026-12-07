@@ -1,0 +1,70 @@
+{
+ "id": "raftrs-287",
+ "name": "vendor/raft-rs/src/raft.rs:1578:73: replace && with || in Raft<T>::step",
+ "applied_differs": 45,
+ "class": "observed",
+ "events": 127207,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "wire"
+  ],
+  "observed": [
+   "net"
+  ],
+  "probe": null,
+  "step": 9,
+  "walk": 2
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "net"
+  ],
+  "probe": null,
+  "step": 9,
+  "walk": 2
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 12344,
+ "missing": 903,
+ "observed_differs": 12344,
+ "observed_groups": {
+  "net": 12344,
+  "net.len": 10008,
+  "node.n1.commit": 124,
+  "node.n1.election_elapsed": 237,
+  "node.n1.heartbeat_elapsed": 48,
+  "node.n1.lead_transferee": 12,
+  "node.n1.leader": 147,
+  "node.n1.log": 147,
+  "node.n1.prs": 147,
+  "node.n1.role": 572,
+  "node.n1.term": 247,
+  "node.n1.uncommitted": 102,
+  "node.n1.vote": 970,
+  "node.n1.votes": 656,
+  "node.n2.commit": 76,
+  "node.n2.election_elapsed": 76,
+  "node.n2.leader": 99,
+  "node.n2.log": 125,
+  "node.n2.role": 517,
+  "node.n2.term": 465,
+  "node.n2.votes": 517,
+  "node.n3.election_elapsed": 23,
+  "node.n3.role": 22,
+  "node.n3.votes": 22
+ },
+ "unmatched": 21,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 54.9
+}

@@ -1,0 +1,47 @@
+{
+ "id": "raftrs-059",
+ "name": "vendor/raft-rs/src/raft.rs:504:9: replace Raft<T>::heartbeat_elapsed -> usize with 0",
+ "applied_differs": 0,
+ "class": "observed",
+ "events": 128089,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [],
+  "observed": [
+   "node.n2.heartbeat_elapsed"
+  ],
+  "probe": 10,
+  "step": 8,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "node.n2.heartbeat_elapsed"
+  ],
+  "probe": 10,
+  "step": 8,
+  "walk": 0
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 0,
+ "missing": 0,
+ "observed_differs": 32579,
+ "observed_groups": {
+  "node.n1.heartbeat_elapsed": 13842,
+  "node.n2.heartbeat_elapsed": 18145,
+  "node.n3.heartbeat_elapsed": 599
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 52.6
+}

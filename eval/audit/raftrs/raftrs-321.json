@@ -1,0 +1,57 @@
+{
+ "id": "raftrs-321",
+ "name": "vendor/raft-rs/src/raft.rs:1899:29: replace == with != in Raft<T>::handle_append_response",
+ "applied_differs": 5,
+ "class": "observed",
+ "events": 128026,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N2.raft/prs"
+  ],
+  "observed": [
+   "node.n2.prs"
+  ],
+  "probe": null,
+  "step": 55,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "node.n2.prs"
+  ],
+  "probe": null,
+  "step": 55,
+  "walk": 0
+ },
+ "hidden_groups": {
+  "nodes.N1.raft/prs": 1188,
+  "nodes.N1.raw/max_number": 220,
+  "nodes.N2.raft/prs": 1717
+ },
+ "hidden_only": 2905,
+ "internals_differs": 13979,
+ "missing": 105,
+ "observed_differs": 11074,
+ "observed_groups": {
+  "net": 4965,
+  "net.len": 4520,
+  "node.n1.prs": 3454,
+  "node.n2.prs": 6936,
+  "node.n3.commit": 156,
+  "node.n3.election_elapsed": 46,
+  "node.n3.log": 156
+ },
+ "unmatched": 42,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 76.6
+}

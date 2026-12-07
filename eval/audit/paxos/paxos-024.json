@@ -1,0 +1,52 @@
+{
+ "id": "paxos-024",
+ "name": "crates/consensus/src/paxos.rs:109:34: replace & with ^ in majorities",
+ "applied_differs": 896,
+ "class": "observed",
+ "events": 22565,
+ "first": {
+  "applied": [
+   "start",
+   "start"
+  ],
+  "internals": [
+   "proposer"
+  ],
+  "observed": [],
+  "probe": null,
+  "step": 0,
+  "walk": 0
+ },
+ "hidden_groups": {
+  "proposer": 15836
+ },
+ "hidden_only": 15836,
+ "internals_differs": 22565,
+ "missing": 8208,
+ "observed_differs": 6717,
+ "observed_groups": {
+  "max_bal.a1": 194,
+  "max_bal.a2": 136,
+  "max_bal.a3": 123,
+  "max_val.a1": 2037,
+  "max_val.a1.Some": 2037,
+  "max_val.a2": 2451,
+  "max_val.a2.Some": 2451,
+  "max_val.a3": 2278,
+  "max_val.a3.Some": 2278,
+  "max_vbal.a1": 2040,
+  "max_vbal.a2": 2455,
+  "max_vbal.a3": 2281,
+  "phase1b": 3306,
+  "phase1b.len": 25,
+  "phase2a": 6685,
+  "phase2a.len": 6638,
+  "phase2b": 4122,
+  "phase2b.len": 4122
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 3.1
+}

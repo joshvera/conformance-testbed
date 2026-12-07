@@ -1,0 +1,97 @@
+{
+ "id": "raftrs-249",
+ "name": "vendor/raft-rs/src/raft.rs:1438:33: replace == with != in Raft<T>::step",
+ "applied_differs": 33,
+ "class": "observed",
+ "events": 127774,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N2.raft/heartbeat_elapsed",
+   "nodes.N2.raft/leader_id",
+   "nodes.N2.raft/prs",
+   "nodes.N2.raft/state",
+   "nodes.N2.raft/term",
+   "nodes.N2.raft/vote",
+   "nodes.N2.raw/max_number",
+   "nodes.N2.raw/prev_hs",
+   "nodes.N2.raw/prev_ss",
+   "nodes.N2.store/hard_state"
+  ],
+  "observed": [
+   "node.n2.heartbeat_elapsed",
+   "node.n2.leader",
+   "node.n2.prs",
+   "node.n2.role",
+   "node.n2.term",
+   "node.n2.vote"
+  ],
+  "probe": null,
+  "step": 39,
+  "walk": 24
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "node.n2.heartbeat_elapsed",
+   "node.n2.leader",
+   "node.n2.prs",
+   "node.n2.role",
+   "node.n2.term",
+   "node.n2.vote"
+  ],
+  "probe": null,
+  "step": 39,
+  "walk": 24
+ },
+ "hidden_groups": {
+  "nodes.N1.raw/max_number": 705,
+  "nodes.N2.raw/max_number": 44
+ },
+ "hidden_only": 749,
+ "internals_differs": 2788,
+ "missing": 315,
+ "observed_differs": 2039,
+ "observed_groups": {
+  "net": 1746,
+  "net.len": 1495,
+  "node.n1.election_elapsed": 529,
+  "node.n1.heartbeat_elapsed": 2,
+  "node.n1.lead_transferee": 22,
+  "node.n1.leader": 613,
+  "node.n1.log": 268,
+  "node.n1.prs": 44,
+  "node.n1.role": 87,
+  "node.n1.term": 818,
+  "node.n1.vote": 885,
+  "node.n1.votes": 45,
+  "node.n2.election_elapsed": 393,
+  "node.n2.heartbeat_elapsed": 651,
+  "node.n2.lead_transferee": 487,
+  "node.n2.leader": 956,
+  "node.n2.log": 22,
+  "node.n2.prs": 956,
+  "node.n2.role": 998,
+  "node.n2.term": 1000,
+  "node.n2.uncommitted": 22,
+  "node.n2.vote": 977,
+  "node.n2.votes": 362,
+  "node.n3.commit": 136,
+  "node.n3.leader": 105,
+  "node.n3.prs": 158,
+  "node.n3.term": 110,
+  "node.n3.vote": 110,
+  "node.n3.votes": 82
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 74.9
+}

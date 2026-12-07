@@ -1,0 +1,87 @@
+{
+ "id": "raftrs-212",
+ "name": "vendor/raft-rs/src/raft.rs:1205:9: replace Raft<T>::tick_heartbeat -> bool with false",
+ "applied_differs": 114,
+ "class": "observed",
+ "events": 121075,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N2.raft/election_elapsed",
+   "nodes.N2.raft/heartbeat_elapsed"
+  ],
+  "observed": [
+   "node.n2.election_elapsed",
+   "node.n2.heartbeat_elapsed"
+  ],
+  "probe": 10,
+  "step": 8,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "node.n2.election_elapsed",
+   "node.n2.heartbeat_elapsed"
+  ],
+  "probe": 10,
+  "step": 8,
+  "walk": 0
+ },
+ "hidden_groups": {
+  "nodes.N1.raft/prs": 2,
+  "nodes.N1.raw/max_number": 1861,
+  "nodes.N2.raft/prs": 8,
+  "nodes.N2.raw/max_number": 1943,
+  "nodes.N3.raw/max_number": 657
+ },
+ "hidden_only": 3548,
+ "internals_differs": 50908,
+ "missing": 7077,
+ "observed_differs": 47360,
+ "observed_groups": {
+  "net": 13260,
+  "net.len": 12252,
+  "node.n1.commit": 383,
+  "node.n1.election_elapsed": 14756,
+  "node.n1.heartbeat_elapsed": 12461,
+  "node.n1.lead_transferee": 222,
+  "node.n1.leader": 630,
+  "node.n1.log": 652,
+  "node.n1.prs": 1762,
+  "node.n1.role": 439,
+  "node.n1.term": 92,
+  "node.n1.uncommitted": 652,
+  "node.n1.vote": 92,
+  "node.n1.votes": 320,
+  "node.n2.commit": 944,
+  "node.n2.election_elapsed": 18599,
+  "node.n2.heartbeat_elapsed": 16448,
+  "node.n2.lead_transferee": 1102,
+  "node.n2.leader": 1468,
+  "node.n2.log": 218,
+  "node.n2.prs": 3079,
+  "node.n2.role": 1468,
+  "node.n2.term": 303,
+  "node.n2.uncommitted": 217,
+  "node.n2.votes": 699,
+  "node.n3.commit": 112,
+  "node.n3.election_elapsed": 1229,
+  "node.n3.heartbeat_elapsed": 518,
+  "node.n3.leader": 206,
+  "node.n3.role": 256,
+  "node.n3.term": 163,
+  "node.n3.votes": 460
+ },
+ "unmatched": 63,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 51.6
+}

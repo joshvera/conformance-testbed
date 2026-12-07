@@ -1,0 +1,93 @@
+{
+ "id": "raftrs-431",
+ "name": "vendor/raft-rs/src/raft.rs:2689:9: replace Raft<T>::handle_heartbeat with ()",
+ "applied_differs": 400,
+ "class": "observed",
+ "events": 118975,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "nodes.N1.raw/max_number",
+   "wire",
+   "wire.len"
+  ],
+  "observed": [
+   "net",
+   "net.len"
+  ],
+  "probe": null,
+  "step": 14,
+  "walk": 0
+ },
+ "first_observed": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "observed": [
+   "net",
+   "net.len"
+  ],
+  "probe": null,
+  "step": 14,
+  "walk": 0
+ },
+ "hidden_groups": {
+  "nodes.N1.raft/prs": 155,
+  "nodes.N1.raw/max_number": 2282,
+  "nodes.N2.raft/prs": 398,
+  "nodes.N2.raw/max_number": 1795,
+  "nodes.N3.raw/max_number": 1765
+ },
+ "hidden_only": 3273,
+ "internals_differs": 54859,
+ "missing": 9114,
+ "observed_differs": 51572,
+ "observed_groups": {
+  "net": 49541,
+  "net.len": 48473,
+  "node.n1.commit": 3431,
+  "node.n1.election_elapsed": 691,
+  "node.n1.heartbeat_elapsed": 360,
+  "node.n1.lead_transferee": 179,
+  "node.n1.leader": 747,
+  "node.n1.log": 93,
+  "node.n1.prs": 8651,
+  "node.n1.role": 656,
+  "node.n1.term": 139,
+  "node.n1.vote": 139,
+  "node.n1.votes": 219,
+  "node.n2.commit": 4251,
+  "node.n2.election_elapsed": 1194,
+  "node.n2.heartbeat_elapsed": 66,
+  "node.n2.lead_transferee": 49,
+  "node.n2.leader": 881,
+  "node.n2.log": 1392,
+  "node.n2.prs": 6820,
+  "node.n2.role": 753,
+  "node.n2.term": 45,
+  "node.n2.uncommitted": 209,
+  "node.n2.vote": 188,
+  "node.n2.votes": 646,
+  "node.n3.commit": 7221,
+  "node.n3.election_elapsed": 891,
+  "node.n3.heartbeat_elapsed": 30,
+  "node.n3.lead_transferee": 12,
+  "node.n3.leader": 750,
+  "node.n3.log": 1080,
+  "node.n3.prs": 140,
+  "node.n3.role": 620,
+  "node.n3.term": 182,
+  "node.n3.uncommitted": 10,
+  "node.n3.vote": 182,
+  "node.n3.votes": 620
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 49.6
+}
