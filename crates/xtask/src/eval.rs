@@ -173,6 +173,15 @@ pub enum Protocol {
     Hints,
     /// The same spec's control implementation, written from the spec alone; not in 3c.
     HintsControl,
+    /// Hinted handoff's third implementation, from the spec and API alone: the 3c addendum's
+    /// candidate (eval/targets/candidates.md).
+    HintsV3,
+    /// A 3c addendum candidate for writes (eval/targets/candidates.md).
+    Sweep,
+    /// A 3c addendum candidate for writes (eval/targets/candidates.md).
+    Defrag,
+    /// A 3c addendum candidate for guards (eval/targets/candidates.md).
+    Ckpt,
 }
 
 impl Protocol {
@@ -186,6 +195,10 @@ impl Protocol {
                 | Protocol::Locks
                 | Protocol::Hints
                 | Protocol::HintsControl
+                | Protocol::HintsV3
+                | Protocol::Sweep
+                | Protocol::Defrag
+                | Protocol::Ckpt
         )
     }
 
@@ -198,7 +211,7 @@ impl Protocol {
         }
     }
 
-    pub const ALL: [Protocol; 16] = [
+    pub const ALL: [Protocol; 20] = [
         Protocol::Paxos,
         Protocol::Paxos1,
         Protocol::Multipaxos,
@@ -215,6 +228,10 @@ impl Protocol {
         Protocol::Locks,
         Protocol::Hints,
         Protocol::HintsControl,
+        Protocol::HintsV3,
+        Protocol::Sweep,
+        Protocol::Defrag,
+        Protocol::Ckpt,
     ];
 }
 
@@ -256,6 +273,10 @@ impl Protocol {
             Protocol::Locks => "locks",
             Protocol::Hints => "hints",
             Protocol::HintsControl => "hints_control",
+            Protocol::HintsV3 => "hints_v3",
+            Protocol::Sweep => "sweep",
+            Protocol::Defrag => "defrag",
+            Protocol::Ckpt => "ckpt",
         }
     }
 
@@ -287,6 +308,10 @@ impl Protocol {
             Protocol::Locks => ("crates/consensus/src/locks.rs", "consensus"),
             Protocol::Hints => ("crates/consensus/src/hints.rs", "consensus"),
             Protocol::HintsControl => ("crates/consensus/src/hints_control.rs", "consensus"),
+            Protocol::HintsV3 => ("crates/consensus/src/hints_v3.rs", "consensus"),
+            Protocol::Sweep => ("crates/consensus/src/sweep.rs", "consensus"),
+            Protocol::Defrag => ("crates/consensus/src/defrag.rs", "consensus"),
+            Protocol::Ckpt => ("crates/consensus/src/ckpt.rs", "consensus"),
         }
     }
 
@@ -294,8 +319,16 @@ impl Protocol {
     /// target's `tests/eval.rs` names them).
     fn spec(self) -> (&'static str, &'static str, &'static str) {
         match self {
-            Protocol::Paxos => ("specs/paxos/paxos.spock", "three_acceptors", "three_ballots"),
-            Protocol::Paxos1 => ("specs/paxos/paxos.spock", "one_acceptor_walk", "one_acceptor_walk"),
+            Protocol::Paxos => (
+                "specs/paxos/paxos.spock",
+                "three_acceptors",
+                "three_ballots",
+            ),
+            Protocol::Paxos1 => (
+                "specs/paxos/paxos.spock",
+                "one_acceptor_walk",
+                "one_acceptor_walk",
+            ),
             Protocol::Multipaxos => ("specs/multipaxos/multipaxos.spock", "small", "small"),
             Protocol::Raft => ("specs/raft_vote.spock", "three", "three"),
             Protocol::Ring => ("specs/ring/ring.spock", "small", "small"),
@@ -308,14 +341,21 @@ impl Protocol {
             Protocol::Kvs => ("specs/kvs/kvs.spock", "small", "small"),
             Protocol::Lsm => ("specs/lsm/lsm.spock", "small", "small"),
             Protocol::Locks => ("specs/locks/locks.spock", "small", "small"),
-            Protocol::Hints | Protocol::HintsControl => ("specs/hints/hints.spock", "small", "small"),
+            Protocol::Hints | Protocol::HintsControl | Protocol::HintsV3 => {
+                ("specs/hints/hints.spock", "small", "small")
+            }
+            Protocol::Sweep => ("specs/sweep/sweep.spock", "small", "small"),
+            Protocol::Defrag => ("specs/defrag/defrag.spock", "small", "small"),
+            Protocol::Ckpt => ("specs/ckpt/ckpt.spock", "small", "small"),
         }
     }
 
     /// Plan fields that move the target off the models its `tests/eval.rs` names.
     fn model_overrides(self) -> Value {
         match self {
-            Protocol::Paxos1 => json!({"model": "one_acceptor_walk", "walk_model": "one_acceptor_walk"}),
+            Protocol::Paxos1 => {
+                json!({"model": "one_acceptor_walk", "walk_model": "one_acceptor_walk"})
+            }
             _ => json!({}),
         }
     }
@@ -336,7 +376,10 @@ impl Protocol {
             Protocol::Kvs => "kvs-driver",
             Protocol::Lsm => "lsm-driver",
             Protocol::Locks => "locks-driver",
-            Protocol::Hints | Protocol::HintsControl => "hints-driver",
+            Protocol::Hints | Protocol::HintsControl | Protocol::HintsV3 => "hints-driver",
+            Protocol::Sweep => "sweep-driver",
+            Protocol::Defrag => "defrag-driver",
+            Protocol::Ckpt => "ckpt-driver",
         }
     }
 
@@ -344,6 +387,7 @@ impl Protocol {
     fn eval_test(self) -> &'static str {
         match self {
             Protocol::HintsControl => "eval_control",
+            Protocol::HintsV3 => "eval_v3",
             _ => "eval",
         }
     }
@@ -430,7 +474,9 @@ impl Arm {
 }
 
 fn weights_path(p: Protocol) -> PathBuf {
-    eval_dir().join("weights").join(format!("{}.json", p.name()))
+    eval_dir()
+        .join("weights")
+        .join(format!("{}.json", p.name()))
 }
 
 fn measure_path(p: Protocol, arm: Arm) -> PathBuf {
@@ -473,7 +519,14 @@ fn weights(p: Protocol, roots: &Roots) -> ExitCode {
     let spec = root.join(spec);
     let actions = {
         let out = Command::new(spock_bin())
-            .args(["check", "--json", "--cover", "actions", "--model", cover_model])
+            .args([
+                "check",
+                "--json",
+                "--cover",
+                "actions",
+                "--model",
+                cover_model,
+            ])
             .arg(&spec)
             .output()
             .expect("run spock check");
@@ -493,7 +546,14 @@ fn weights(p: Protocol, roots: &Roots) -> ExitCode {
     // Seeds no eval walk uses (eval/RULE.md v4, item 4).
     for seed in WEIGHT_SEED..WEIGHT_SEED + WEIGHT_WALKS {
         let out = Command::new(spock_bin())
-            .args(["walk", "--json", "--model", walk_model, "--seed", &seed.to_string()])
+            .args([
+                "walk",
+                "--json",
+                "--model",
+                walk_model,
+                "--seed",
+                &seed.to_string(),
+            ])
             .args(["--steps", &STEPS.to_string()])
             .arg(&spec)
             .output()
@@ -519,9 +579,15 @@ fn weights(p: Protocol, roots: &Roots) -> ExitCode {
         })
         .collect();
     std::fs::create_dir_all(weights_path(p).parent().unwrap()).unwrap();
-    std::fs::write(weights_path(p), serde_json::to_string_pretty(&weights).unwrap() + "\n")
-        .unwrap();
-    println!("{}: {steps} steps over {WEIGHT_WALKS} walks; weights {weights:?}", p.name());
+    std::fs::write(
+        weights_path(p),
+        serde_json::to_string_pretty(&weights).unwrap() + "\n",
+    )
+    .unwrap();
+    println!(
+        "{}: {steps} steps over {WEIGHT_WALKS} walks; weights {weights:?}",
+        p.name()
+    );
     ExitCode::SUCCESS
 }
 
@@ -576,7 +642,11 @@ fn seeded(p: Protocol) -> &'static [Seeded] {
         | Protocol::Lsm
         | Protocol::Locks
         | Protocol::Hints
-        | Protocol::HintsControl => &[],
+        | Protocol::HintsControl
+        | Protocol::HintsV3
+        | Protocol::Sweep
+        | Protocol::Defrag
+        | Protocol::Ckpt => &[],
     }
 }
 
@@ -663,7 +733,11 @@ fn freeze(p: Protocol, roots: &Roots) -> ExitCode {
         "{}: {} mutants, {viable} compile ({})",
         p.name(),
         set.mutants.len(),
-        if p.pooled() { "pooled" } else { "confirmation only" }
+        if p.pooled() {
+            "pooled"
+        } else {
+            "confirmation only"
+        }
     );
     let seeded: Vec<FrozenMutant> = seeded(p)
         .iter()
@@ -702,16 +776,17 @@ fn spock_bin() -> PathBuf {
 /// passes, or `Err(kind)`: `"unbounded"` when it passed `max_distinct` states (its state space
 /// grew past what a test could be generated from), `"unviable"` when no state was checked (it
 /// doesn't load), else `"self-caught"` (an invariant, refinement or evaluation error caught it).
-fn check_counts(spec: &Path, model: &str, max_distinct: Option<u64>) -> Result<(u64, u64), &'static str> {
+fn check_counts(
+    spec: &Path,
+    model: &str,
+    max_distinct: Option<u64>,
+) -> Result<(u64, u64), &'static str> {
     let mut cmd = Command::new(spock_bin());
     cmd.args(["check", "--json", "--no-cache", "--model", model]);
     if let Some(n) = max_distinct {
         cmd.args(["--max-distinct", &n.to_string()]);
     }
-    let out = cmd
-        .arg(spec)
-        .output()
-        .expect("run spock check");
+    let out = cmd.arg(spec).output().expect("run spock check");
     let Ok(report) = serde_json::from_slice::<Value>(&out.stdout) else {
         return Err("unviable");
     };
@@ -732,7 +807,11 @@ fn spec_freeze(p: Protocol, roots: &Roots) -> ExitCode {
     let (file, cover, walk) = p.spec();
     let path = root.join(file);
     let text = std::fs::read_to_string(&path).unwrap();
-    let models: Vec<&str> = if cover == walk { vec![cover] } else { vec![cover, walk] };
+    let models: Vec<&str> = if cover == walk {
+        vec![cover]
+    } else {
+        vec![cover, walk]
+    };
     let clean: Vec<(u64, u64)> = models
         .iter()
         .map(|m| check_counts(&path, m, None).unwrap_or_else(|e| panic!("clean {file} {m}: {e}")))
@@ -755,7 +834,8 @@ fn spec_freeze(p: Protocol, roots: &Roots) -> ExitCode {
                     std::fs::create_dir_all(at.parent().unwrap()).unwrap();
                     // A spec may import siblings (Paxos refines voting.spock): copy them.
                     for sib in std::fs::read_dir(path.parent().unwrap()).unwrap().flatten() {
-                        let _ = std::fs::copy(sib.path(), at.parent().unwrap().join(sib.file_name()));
+                        let _ =
+                            std::fs::copy(sib.path(), at.parent().unwrap().join(sib.file_name()));
                     }
                     std::fs::write(&at, &m.text).unwrap();
                     // Same counts on every model is not proof of the same graph (a sender
@@ -825,7 +905,13 @@ fn unified_diff(file: &str, before: &str, after: &str) -> String {
     std::fs::write(&a, before).unwrap();
     std::fs::write(&b, after).unwrap();
     let out = Command::new("diff")
-        .args(["-u", "--label", &format!("a/{file}"), "--label", &format!("b/{file}")])
+        .args([
+            "-u",
+            "--label",
+            &format!("a/{file}"),
+            "--label",
+            &format!("b/{file}"),
+        ])
         .arg(&a)
         .arg(&b)
         .output()
@@ -1172,7 +1258,16 @@ fn run(
                 .family
                 .iter()
                 .chain(d60.operator.iter())
-                .map(|(k, s)| (k.clone(), if b.walk > 0.0 { (s / b.walk).ceil() as u32 } else { 0 }))
+                .map(|(k, s)| {
+                    (
+                        k.clone(),
+                        if b.walk > 0.0 {
+                            (s / b.walk).ceil() as u32
+                        } else {
+                            0
+                        },
+                    )
+                })
                 .collect();
         }
         b
@@ -1248,7 +1343,11 @@ fn run(
         if !m.viable {
             end(
                 "unviable",
-                json!(if set.of_spec() { "spec-freeze" } else { "cargo-mutants --check" }),
+                json!(if set.of_spec() {
+                    "spec-freeze"
+                } else {
+                    "cargo-mutants --check"
+                }),
             );
             continue;
         }
@@ -1404,7 +1503,11 @@ struct Triage {
 /// target, then the arm's shortlist. Returns whether each group is shortlisted on this arm.
 fn arm(set: Set, triage: &BTreeMap<String, Triage>, md: &mut String) -> BTreeMap<String, bool> {
     let spec = set.of_spec();
-    let arm_name = if spec { "wrong-model arm" } else { "implementation arm" };
+    let arm_name = if spec {
+        "wrong-model arm"
+    } else {
+        "implementation arm"
+    };
     // counted[group][protocol] = triaged real kills the default misses at the group's budget.
     let mut counted: BTreeMap<String, BTreeMap<Protocol, Vec<String>>> = BTreeMap::new();
     let mut pending: Vec<String> = vec![];
@@ -1546,13 +1649,25 @@ fn arm(set: Set, triage: &BTreeMap<String, Triage>, md: &mut String) -> BTreeMap
     pending.sort();
     pending.dedup();
     writeln!(md, "## Shortlist, {arm_name}\n").unwrap();
-    let (min_mutants, min_targets) = if spec { (MIN_SPEC_MUTANTS, MIN_SPEC_TARGETS) } else { (MIN_MUTANTS, MIN_TARGETS) };
+    let (min_mutants, min_targets) = if spec {
+        (MIN_SPEC_MUTANTS, MIN_SPEC_TARGETS)
+    } else {
+        (MIN_MUTANTS, MIN_TARGETS)
+    };
     let pool_ok = pool_mutants >= min_mutants && pool_targets >= min_targets;
     writeln!(
         md,
         "Pool: {pool_mutants} {} over {pool_targets} targets ({}).\n",
-        if spec { "spec mutants run" } else { "compiling mutants" },
-        if pool_ok { "sufficient" } else { "**insufficient: nothing is shortlisted**" }
+        if spec {
+            "spec mutants run"
+        } else {
+            "compiling mutants"
+        },
+        if pool_ok {
+            "sufficient"
+        } else {
+            "**insufficient: nothing is shortlisted**"
+        }
     )
     .unwrap();
     writeln!(
@@ -1601,7 +1716,11 @@ fn arm(set: Set, triage: &BTreeMap<String, Triage>, md: &mut String) -> BTreeMap
             by_tier("medium"),
             by_tier("large"),
             confirm.join(", "),
-            if shortlisted { "shortlisted" } else { "not shortlisted" }
+            if shortlisted {
+                "shortlisted"
+            } else {
+                "not shortlisted"
+            }
         )
         .unwrap();
         verdicts.insert(g, shortlisted);
@@ -1671,13 +1790,24 @@ fn report() -> ExitCode {
         }
         writeln!(md).unwrap();
     }
-    let wrong_model = if Protocol::ALL.iter().any(|p| set_path(*p, Set::Spec).exists()) {
+    let wrong_model = if Protocol::ALL
+        .iter()
+        .any(|p| set_path(*p, Set::Spec).exists())
+    {
         arm(Set::Spec, &triage, &mut md)
     } else {
         BTreeMap::new()
     };
-    writeln!(md, "\n## Decision (a group stays if shortlisted on either arm)\n").unwrap();
-    writeln!(md, "| family or operator | implementation arm | wrong-model arm | verdict |\n|---|---|---|---|").unwrap();
+    writeln!(
+        md,
+        "\n## Decision (a group stays if shortlisted on either arm)\n"
+    )
+    .unwrap();
+    writeln!(
+        md,
+        "| family or operator | implementation arm | wrong-model arm | verdict |\n|---|---|---|---|"
+    )
+    .unwrap();
     let groups: BTreeSet<&String> = implementation.keys().chain(wrong_model.keys()).collect();
     let mark = |v: Option<&bool>| match v {
         Some(true) => "shortlisted",
@@ -1692,7 +1822,11 @@ fn report() -> ExitCode {
             "| {g} | {} | {} | {} |",
             mark(a),
             mark(b),
-            if stays { "stays" } else { "cut proposed (Josh rules)" }
+            if stays {
+                "stays"
+            } else {
+                "cut proposed (Josh rules)"
+            }
         )
         .unwrap();
     }
@@ -1724,7 +1858,9 @@ pub fn main() -> ExitCode {
             resume,
             arm,
             base_only,
-        } => run(protocol, &roots, set, shard, &mutants, resume, arm, base_only),
+        } => run(
+            protocol, &roots, set, shard, &mutants, resume, arm, base_only,
+        ),
         Cmd::Report => report(),
     }
 }

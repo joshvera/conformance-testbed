@@ -8,6 +8,7 @@ use std::collections::HashSet;
 use common::{MODEL, probes, spec, start};
 use consensus::hints::Store as MainStore;
 use consensus::hints_control::Store as ControlStore;
+use consensus::hints_v3::Store as V3Store;
 use harness::{Input, Verdict, Witness};
 use hints_driver::Store;
 use hints_driver::generated::State;
@@ -65,6 +66,11 @@ fn main_conforms() {
 #[test]
 fn control_conforms() {
     conforms::<ControlStore>();
+}
+
+#[test]
+fn v3_conforms() {
+    conforms::<V3Store>();
 }
 
 #[test]

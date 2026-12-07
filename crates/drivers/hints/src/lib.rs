@@ -1,5 +1,5 @@
 //! A driver for `consensus::hints` (the main implementation) and `consensus::hints_control`
-//! (the control) against `specs/hints/hints.spock`'s `small`.
+//! (the control) and `consensus::hints_v3` (the addendum's) against `specs/hints/hints.spock`'s `small`.
 //!
 //! `generated.rs` is `spock types specs/hints/hints.spock --model small --lang rust` (a test
 //! checks it is current). Every refusal is the store's own: the driver never reads the
@@ -82,11 +82,15 @@ macro_rules! store {
 
 store!(consensus::hints::Store);
 store!(consensus::hints_control::Store);
+store!(consensus::hints_v3::Store);
 
 /// The main implementation.
 pub type Main = Hints<consensus::hints::Store>;
 /// The control, written from the spec alone.
 pub type Control = Hints<consensus::hints_control::Store>;
+/// The third implementation, from the spec, `API_v3.md` and `specs/PROMPT.md` alone: the
+/// one the 3c addendum may admit.
+pub type V3 = Hints<consensus::hints_v3::Store>;
 
 #[derive(Clone)]
 pub struct Hints<S: Store> {
