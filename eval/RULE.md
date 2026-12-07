@@ -115,12 +115,13 @@ were known.
    goal. Ties go to the larger sum, then to the first in the order uniform, inverse, iterated, goal path. If uniform wins, W60 is
    reported identical to D60. A walk reaches a goal when `spock check --cover F --walk-seed S`
    (item 1) reports it reached: the walk's states satisfy the goal, and its witness is the
-   walk's prefix plus the goal's step. For a guards goal, the report's `form` must also
+   walk's prefix plus the goal's step. A conditions goal is one row of its require's table.
+   For a guards goal, the report's `form` must also
    equal the form of that goal in the same model's own search (`spock check --cover guards`
    on the walk model, or on the wrong model for its walks): a walk's `short_circuit` hit
    counts only where that search reports the goal as `short_circuit`; elsewhere it is not a
-   reach. Items 2, 12 and 14 (R) and the reach and luck labels all use this definition. A conditions goal is one row of its require's table.
-   `eval/reach.py` computes this, writes every scheme, the scores and the choice into
+   reach. Items 2, 12 and 14 (R) and the reach and luck labels all use this definition.
+   `eval/reach.py` computes this for clean models, writes every scheme, the scores and the choice into
    `eval/reach/T.json`, and writes the chosen weights to `eval/weights/T.json` (empty when
    uniform wins), which `cargo xtask eval run --arm w60` reads (Raft vote's harness in raft-vote-testbed
    reads `eval/weights/raft.json` from this repository at the freeze commit). All twelve tables are
