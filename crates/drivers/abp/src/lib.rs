@@ -80,7 +80,7 @@ impl generated::Driver for Abp {
     }
 
     fn lose_msg(&mut self, i: i64) -> Result<Applied, DriverError> {
-        let i = usize::try_from(i).map_err(|_| DriverError(format!("i = {i}")))?;
+        let i = usize::try_from(i).map_err(|_| DriverError::Broken(format!("i = {i}")))?;
         Ok(if self.data.lose(i) {
             Applied::Took
         } else {
@@ -89,7 +89,7 @@ impl generated::Driver for Abp {
     }
 
     fn lose_ack(&mut self, i: i64) -> Result<Applied, DriverError> {
-        let i = usize::try_from(i).map_err(|_| DriverError(format!("i = {i}")))?;
+        let i = usize::try_from(i).map_err(|_| DriverError::Broken(format!("i = {i}")))?;
         Ok(if self.acks.lose(i) {
             Applied::Took
         } else {

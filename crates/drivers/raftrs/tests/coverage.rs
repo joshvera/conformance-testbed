@@ -58,12 +58,12 @@ fn drive(on: &mut dyn FnMut(Event, Option<&Impl>)) {
             let (inputs, _) =
                 walk(&spec, &walk_model(), walk_seed(seed, k), plan.steps).expect("spock walk");
             let run = catch_unwind(AssertUnwindSafe(|| -> Result<(), String> {
-                let mut target = Impl(RaftRs::start(instance).map_err(|e| e.0)?);
+                let mut target = Impl(RaftRs::start(instance).map_err(|e| e.to_string())?);
                 probe(&target, &probes, &mut seen, &format!("{seed}/{k}/0"), on)?;
                 on(format!("{seed}/{k}/0"), Some(&target));
                 for (i, input) in inputs.iter().enumerate() {
                     let at = format!("{seed}/{k}/{}", i + 1);
-                    match target.apply(input).map_err(|e| e.0)? {
+                    match target.apply(input).map_err(|e| e.to_string())? {
                         Applied::Took => {}
                         other => return Err(format!("{at}: walk input {input:?} {other:?}")),
                     }
@@ -100,14 +100,14 @@ fn probe(
     at: &str,
     on: &mut dyn FnMut(Event, Option<&Impl>),
 ) -> Result<(), String> {
-    let before = target.observe().map_err(|e| e.0)?;
+    let before = target.observe().map_err(|e| e.to_string())?;
     for input in probes {
         let key = format!("{}|{}|{}", before, input.action, input.args);
         if !seen.insert(key) {
             continue;
         }
         let mut t = target.clone();
-        if !matches!(t.apply(input).map_err(|e| e.0)?, Applied::Unsupported(_)) {
+        if !matches!(t.apply(input).map_err(|e| e.to_string())?, Applied::Unsupported(_)) {
             on(format!("{at}/{} {}", input.action, input.args), Some(&t));
         }
     }

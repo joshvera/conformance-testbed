@@ -18,9 +18,9 @@ struct Impl(RaftRs);
 
 impl Target for Impl {
     fn apply(&mut self, input: &Input) -> Result<Applied, DriverError> {
-        let action = Action::from_step(&input.action, &input.args).map_err(DriverError)?;
+        let action = Action::from_step(&input.action, &input.args).map_err(DriverError::Broken)?;
         Ok(
-            match dispatch(&mut self.0, &action).map_err(|e| DriverError(e.0))? {
+            match dispatch(&mut self.0, &action).map_err(harness::from_generated!(raftrs_driver::generated::DriverError))? {
                 raftrs_driver::generated::Applied::Took => Applied::Took,
                 raftrs_driver::generated::Applied::Refused(w) => Applied::Refused(w),
                 raftrs_driver::generated::Applied::Unsupported(w) => Applied::Unsupported(w),
@@ -29,8 +29,8 @@ impl Target for Impl {
     }
 
     fn observe(&self) -> Result<Value, DriverError> {
-        let o = self.0.observe().map_err(|e| DriverError(e.0))?;
-        serde_json::to_value(o).map_err(|e| DriverError(e.to_string()))
+        let o = self.0.observe().map_err(harness::from_generated!(raftrs_driver::generated::DriverError))?;
+        serde_json::to_value(o).map_err(|e| DriverError::Broken(e.to_string()))
     }
 
     fn views(&self) -> Result<Vec<View>, DriverError> {
@@ -40,7 +40,7 @@ impl Target for Impl {
         Ok(self
             .0
             .views()
-            .map_err(|e| DriverError(e.0))?
+            .map_err(harness::from_generated!(raftrs_driver::generated::DriverError))?
             .into_iter()
             .map(|(name, fields)| View { name, fields })
             .collect())
@@ -49,7 +49,7 @@ impl Target for Impl {
 
 impl Internals for Impl {
     fn internals(&self) -> Result<Value, DriverError> {
-        self.0.internals().map_err(|e| DriverError(e.0))
+        self.0.internals().map_err(harness::from_generated!(raftrs_driver::generated::DriverError))
     }
 }
 

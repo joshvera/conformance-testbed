@@ -74,7 +74,7 @@ impl Paxos {
         self.acceptors
             .iter_mut()
             .find(|x| &x.id == a)
-            .ok_or_else(|| DriverError(format!("no acceptor {a:?}")))
+            .ok_or_else(|| DriverError::Broken(format!("no acceptor {a:?}")))
     }
 }
 

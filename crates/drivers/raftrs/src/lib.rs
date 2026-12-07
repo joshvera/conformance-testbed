@@ -42,12 +42,15 @@ fn id(n: &Node) -> u64 {
     }
 }
 
+/// The node a system output names. Only outputs carry ids, and the model's `Node` is the
+/// whole cluster, so any other id (0, the unset id, as a mutant's message source or
+/// forward target) is an output the model rules out.
 fn node(id: u64) -> Result<Node, DriverError> {
     match id {
         1 => Ok(Node::N1),
         2 => Ok(Node::N2),
         3 => Ok(Node::N3),
-        _ => Err(DriverError(format!("no node {id}"))),
+        _ => Err(DriverError::Unmodelled(format!("node {id}, outside the cluster"))),
     }
 }
 
@@ -136,8 +139,10 @@ fn kind(t: MessageType) -> Result<Kind, DriverError> {
         MessageType::MsgHeartbeat => Kind::MsgHeartbeat,
         MessageType::MsgHeartbeatResponse => Kind::MsgHeartbeatResponse,
         MessageType::MsgPropose => Kind::MsgPropose,
+        // The local kinds (MsgHup, MsgBeat, MsgUnreachable, ...) never go on the wire in
+        // raft-rs, and the model's `Kind` is what does: a sent one is an output it rules out.
         other => {
-            return Err(DriverError(format!(
+            return Err(DriverError::Unmodelled(format!(
                 "a node sent {other:?}, which the model has no kind for"
             )));
         }
@@ -205,7 +210,7 @@ fn applied(r: Result<(), Error>) -> Result<Applied, DriverError> {
         Err(e @ (Error::ProposalDropped | Error::StepPeerNotFound | Error::StepLocalMsg)) => {
             Ok(Applied::Refused(e.to_string()))
         }
-        Err(e) => Err(DriverError(e.to_string())),
+        Err(e) => Err(DriverError::Broken(e.to_string())),
     }
 }
 
@@ -232,7 +237,7 @@ impl RaftRs {
         store: MemStorage,
     ) -> Result<RawNode<MemStorage>, DriverError> {
         let logger = slog::Logger::root(slog::Discard, slog::o!());
-        RawNode::new(&instance.config(n), store, &logger).map_err(|e| DriverError(e.to_string()))
+        RawNode::new(&instance.config(n), store, &logger).map_err(|e| DriverError::Broken(e.to_string()))
     }
 
     fn raw(&mut self, n: &Node) -> &mut RawNode<MemStorage> {
@@ -249,13 +254,15 @@ impl RaftRs {
             out.extend(rd.take_messages());
             applied.extend(rd.committed_entries().iter().map(|e| (e.index, e.term)));
             if !rd.snapshot().is_empty() {
-                return Err(DriverError("a Ready carried a snapshot".into()));
+                // Nothing compacts the logs here, so raft-rs never needs a snapshot: the
+                // model rules it out rather than leaving it out.
+                return Err(DriverError::Unmodelled("a Ready carried a snapshot".into()));
             }
             let store = rn.mut_store().clone();
             store
                 .wl()
                 .append(rd.entries())
-                .map_err(|e| DriverError(e.to_string()))?;
+                .map_err(|e| DriverError::Broken(e.to_string()))?;
             if let Some(hs) = rd.hs() {
                 store.wl().set_hardstate(hs.clone());
             }
@@ -302,7 +309,7 @@ impl RaftRs {
             let state = rn
                 .store()
                 .initial_state()
-                .map_err(|e| DriverError(e.to_string()))?;
+                .map_err(|e| DriverError::Broken(e.to_string()))?;
             m.insert(
                 "store/conf_state".into(),
                 format!("{:?}", state.conf_state).into(),
@@ -311,17 +318,17 @@ impl RaftRs {
             let first = rn
                 .store()
                 .first_index()
-                .map_err(|e| DriverError(e.to_string()))?;
+                .map_err(|e| DriverError::Broken(e.to_string()))?;
             let last = rn
                 .store()
                 .last_index()
-                .map_err(|e| DriverError(e.to_string()))?;
+                .map_err(|e| DriverError::Broken(e.to_string()))?;
             let ents = if last < first {
                 vec![]
             } else {
                 rn.store()
                     .entries(first, last + 1, None, raft::GetEntriesContext::empty(false))
-                    .map_err(|e| DriverError(e.to_string()))?
+                    .map_err(|e| DriverError::Broken(e.to_string()))?
             };
             m.insert(
                 "store/entries".into(),
@@ -370,17 +377,17 @@ impl RaftRs {
             let first = rn
                 .store()
                 .first_index()
-                .map_err(|e| DriverError(e.to_string()))?;
+                .map_err(|e| DriverError::Broken(e.to_string()))?;
             let last = rn
                 .store()
                 .last_index()
-                .map_err(|e| DriverError(e.to_string()))?;
+                .map_err(|e| DriverError::Broken(e.to_string()))?;
             let terms: Vec<i64> = if last < first {
                 vec![]
             } else {
                 rn.store()
                     .entries(first, last + 1, None, raft::GetEntriesContext::empty(false))
-                    .map_err(|e| DriverError(e.to_string()))?
+                    .map_err(|e| DriverError::Broken(e.to_string()))?
                     .iter()
                     .map(|e| e.term as i64)
                     .collect()
@@ -417,7 +424,7 @@ impl RaftRs {
             let own = r
                 .prs()
                 .get(id(n))
-                .ok_or_else(|| DriverError(format!("no own progress for {n:?}")))?;
+                .ok_or_else(|| DriverError::Broken(format!("no own progress for {n:?}")))?;
             progress.push((
                 format!("node.{name}.log.len"),
                 serde_json::json!(own.matched),
@@ -459,7 +466,7 @@ impl RaftRs {
         let log = (1..=last)
             .map(|i| r.raft_log.term(i).map(|t| t as i64))
             .collect::<Result<Vec<_>, _>>()
-            .map_err(|e| DriverError(e.to_string()))?;
+            .map_err(|e| DriverError::Broken(e.to_string()))?;
         let role = match r.state {
             StateRole::Follower => Role::Follower,
             StateRole::PreCandidate => Role::PreCandidate,
@@ -478,12 +485,13 @@ impl RaftRs {
                 let pr = r
                     .prs()
                     .get(id(p))
-                    .ok_or_else(|| DriverError(format!("no progress for {p:?}")))?;
+                    .ok_or_else(|| DriverError::Broken(format!("no progress for {p:?}")))?;
                 let state = match pr.state {
                     ProgressState::Probe => PrState::Probe,
                     ProgressState::Replicate => PrState::Replicate,
                     ProgressState::Snapshot => {
-                        return Err(DriverError("a progress is in Snapshot".into()));
+                        // As for a snapshot in a Ready: nothing compacts the logs.
+                        return Err(DriverError::Unmodelled("a progress is in Snapshot".into()));
                     }
                 };
                 prs.0.insert(

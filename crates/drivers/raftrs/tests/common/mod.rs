@@ -12,9 +12,9 @@ pub struct Impl(pub RaftRs);
 
 impl Target for Impl {
     fn apply(&mut self, input: &Input) -> Result<harness::Applied, harness::DriverError> {
-        let action = Action::from_step(&input.action, &input.args).map_err(harness::DriverError)?;
+        let action = Action::from_step(&input.action, &input.args).map_err(harness::DriverError::Broken)?;
         Ok(
-            match dispatch(&mut self.0, &action).map_err(|e| harness::DriverError(e.0))? {
+            match dispatch(&mut self.0, &action).map_err(harness::from_generated!(raftrs_driver::generated::DriverError))? {
                 Applied::Took => harness::Applied::Took,
                 Applied::Refused(why) => harness::Applied::Refused(why),
                 Applied::Unsupported(why) => harness::Applied::Unsupported(why),
@@ -23,8 +23,8 @@ impl Target for Impl {
     }
 
     fn observe(&self) -> Result<Value, harness::DriverError> {
-        let observed = self.0.observe().map_err(|e| harness::DriverError(e.0))?;
-        serde_json::to_value(observed).map_err(|e| harness::DriverError(e.to_string()))
+        let observed = self.0.observe().map_err(harness::from_generated!(raftrs_driver::generated::DriverError))?;
+        serde_json::to_value(observed).map_err(|e| harness::DriverError::Broken(e.to_string()))
     }
 
     /// The driver's views (`harness::views`) with `RAFTRS_VIEWS=1`; off by default, so the
@@ -36,7 +36,7 @@ impl Target for Impl {
         Ok(self
             .0
             .views()
-            .map_err(|e| harness::DriverError(e.0))?
+            .map_err(harness::from_generated!(raftrs_driver::generated::DriverError))?
             .into_iter()
             .map(|(name, fields)| harness::views::View { name, fields })
             .collect())
