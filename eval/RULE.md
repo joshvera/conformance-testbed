@@ -434,16 +434,18 @@ were known.
       goals over 11 targets on the clean specs, the count above.
 
 
-18. **Addendum: new deep targets for B, actions and guards only (written Dec 7, after 3c ran).**
+18. **Addendum: new deep targets for B, for actions, guards and writes (written Dec 7, after 3c ran).**
     Josh chose this scope on a card (Dec 7, 14:19 UTC). 3c's B was insufficient for actions
     and guards because each had rare witness goals on one deciding target only (item 12).
-    This item lets new targets supply that evidence and reopens nothing else. On a second
-    card (14:41 UTC) Josh chose that no single new target may decide it (Sufficiency).
-    - **What stays final.** Every other 3c result stands: writes and conditions move, the
-      write operators stay unproven, A (W60) and C (lint) stand. Item 15's row for actions
-      and guards stays row 3 (kills unassessed) whatever new targets show: the kill
-      question is not reopened, and counted kills on new targets are reported, never decide.
-      Writes is not re-judged here; a writes target needs its own addendum and Josh's ruling.
+    This item lets new targets supply that evidence. On a second card (14:41 UTC) Josh chose
+    that no single new target may decide it (Sufficiency). At 14:43 UTC he asked for two
+    rare-writes targets "for an addendum", so writes is re-judged here too: its 3c move
+    waits for this item. Wherever this item says "a family", it means actions, guards or
+    writes.
+    - **What stays final.** Every other 3c result stands: conditions moves, the write
+      operators stay unproven, A (W60) and C (lint) stand. Item 15's row for the three
+      families stays row 3 (kills unassessed) whatever new targets show: the kill question
+      is not reopened, and counted kills on new targets are reported, never decide.
     - **Candidates.** `eval/targets/candidates.md` lists every spec either the eval thread
       or the targets thread has measured (reach, generation or kills) for deep targets, with
       date and commit, and every implementation attempt for each; a new spec is listed
@@ -455,7 +457,7 @@ were known.
     - **Admission.** A target is admitted only when all of these hold: it is not one of item
       2's candidates; its reach table (`eval/reach.py`, item 4's schemes and calibration
       seeds, spock 19890ce) passes item 2's gate; it has at least one rare witness goal (item
-      12) of actions or of guards; and its implementation meets Implementation below. No
+      12) of actions, guards or writes; and its implementation meets Implementation below. No
       implementation of a candidate spec may run against mutants before admission. Hinted
       handoff is the one disclosed exception (its earlier implementations ran, see
       Disclosure): at most one of a family's 2 deciding targets may be such a spec, and the
@@ -476,8 +478,8 @@ were known.
     - **Code.** spock 19890ce and the 3c freeze's harnesses. The only changes allowed are:
       the target list, file paths and sampling (`eval/report3c.py`, `eval/run3c.sh`; files
       `eval/{reach,weights,measure,corpus,mutants,runs}/T*` as in 3c); the stream seed; the
-      Sufficiency test below; fixing actions' and guards' kill row at row 3; output limited to
-      B for actions and guards, in `eval/report18.{md,json}`; and the drivers the new targets
+      Sufficiency test below; fixing the three families' kill row at row 3; output limited to
+      B for actions, guards and writes, in `eval/report18.{md,json}`; and the drivers the new targets
       need. Before any addendum run, the patched code, run with 3c's four targets and the
       "3c:B:" prefix, must reproduce `eval/report3c.json` byte for byte; that check is
       committed in the freeze.
@@ -497,7 +499,7 @@ were known.
       targets count, plus item 14's test (rare goals on at least 2 deciding targets, at least
       8 real contested mutants where it yields witnesses). Until then the family stays marked
       unproven. Admitted targets are deciding targets for items 12 and 14, and every admitted
-      target enters both families' statistics.
+      target enters every family's statistic.
     - **Statistic.** Item 14 unchanged, over 3c's four deciding targets plus the admitted
       targets: control choice, delta, noise floor over every target in the statistic, bar,
       and the 2-target spread test. Targets draw in item 14's order, then admitted targets in
@@ -507,6 +509,10 @@ were known.
       unproven. The first freeze at which a family's B is assessable decides it; later targets
       cannot revisit it.
     - **Disclosure.** Written after 3c's results, by the author of 3c's code.
+      - Writes in 3c: its witnesses killed real contested mutants only on Multi-Paxos,
+        where its replay plus a twentieth of generation overran T (delta 0); elsewhere it
+        never killed one (p_F = 0), so its 3c targets contribute at most 0 (report3c: delta
+        -1.41, interval [-2.52, -0.68]). New writes targets must outweigh that.
       - With 3c's runs, actions' witnesses kill none of the 15 real contested mutants, so its
         3c targets contribute at most 0 (Paxos -0.215, Raft vote -0.024, Multi-Paxos -0.057).
         Guards' witnesses kill 7 of 15 (paxos-036 and six on Multi-Paxos); its deltas are
