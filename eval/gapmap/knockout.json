@@ -5,12 +5,12 @@
   "frontiers": 26,
   "gap_lines": 108.0,
   "rank": 1,
+  "baseline_rank": 2,
   "top": [
-   "Replica::become_leader (18.5)",
-   "Replica::on_accept (18)",
-   "Replica::on_prepare (14.5)"
-  ],
-  "share": 0.17
+   "entry Replica::become_leader (18.5): fn Replica::become_leader",
+   "entry Replica::on_accept (18): fn Replica::on_accept",
+   "entry Replica::on_prepare (14.5): fn Replica::on_prepare"
+  ]
  },
  {
   "action": "handle_prepare",
@@ -18,12 +18,12 @@
   "frontiers": 25,
   "gap_lines": 86.0,
   "rank": 2,
+  "baseline_rank": 5,
   "top": [
-   "Replica::on_accept (18)",
-   "Replica::on_prepare (11)",
-   "Replica::on_prepare_replies (7)"
-  ],
-  "share": 0.13
+   "entry Replica::on_accept (18): fn Replica::on_accept",
+   "entry Replica::on_prepare (11): fn Replica::on_prepare",
+   "branch Replica::on_prepare_replies (7): if inst.status == Status::Accepting {"
+  ]
  },
  {
   "action": "handle_prepare_replies",
@@ -31,12 +31,12 @@
   "frontiers": 18,
   "gap_lines": 84.0,
   "rank": 1,
+  "baseline_rank": 1,
   "top": [
-   "Replica::on_prepare_replies (23)",
-   "Replica::on_accept (18)",
-   "Replica::take_request (7)"
-  ],
-  "share": 0.27
+   "entry Replica::on_prepare_replies (23): fn Replica::on_prepare_replies",
+   "entry Replica::on_accept (18): fn Replica::on_accept",
+   "branch Replica::take_request (7): self.insts[i] = Inst {"
+  ]
  },
  {
   "action": "take_new_request",
@@ -44,12 +44,12 @@
   "frontiers": 12,
   "gap_lines": 69.0,
   "rank": 1,
+  "baseline_rank": 1,
   "top": [
-   "Replica::take_request (22)",
-   "Replica::on_accept (18)",
-   "Replica::on_accept_replies (7)"
-  ],
-  "share": 0.32
+   "entry Replica::take_request (22): fn Replica::take_request",
+   "entry Replica::on_accept (18): fn Replica::on_accept",
+   "branch Replica::on_accept_replies (7): } Some(self.commit(s)) } pub fn on_commit_notice( &mut self,"
+  ]
  },
  {
   "action": "handle_accept",
@@ -57,12 +57,12 @@
   "frontiers": 8,
   "gap_lines": 39.0,
   "rank": 1,
+  "baseline_rank": 1,
   "top": [
-   "Replica::on_accept (18)",
-   "Replica::on_accept_replies (7)",
-   "Replica::on_commit_notice (7)"
-  ],
-  "share": 0.46
+   "entry Replica::on_accept (18): fn Replica::on_accept",
+   "branch Replica::on_accept_replies (7): } Some(self.commit(s)) } pub fn on_commit_notice( &mut self,",
+   "branch Replica::on_commit_notice (7): self.commit(s); Some(()) } }"
+  ]
  },
  {
   "action": "handle_accept_replies",
@@ -70,12 +70,12 @@
   "frontiers": 5,
   "gap_lines": 26.0,
   "rank": 1,
+  "baseline_rank": 1,
   "top": [
-   "Replica::on_accept_replies (16)",
-   "Replica::on_commit_notice (7)",
-   "Replica::on_commit_notice (1)"
-  ],
-  "share": 0.62
+   "entry Replica::on_accept_replies (16): fn Replica::on_accept_replies",
+   "branch Replica::on_commit_notice (7): self.commit(s); Some(()) } }",
+   "branch Replica::on_commit_notice (1): return None; } self.insts[(s - 1) as usize].cmd = voted.cmd;"
+  ]
  },
  {
   "action": "handle_commit_notice",
@@ -83,9 +83,22 @@
   "frontiers": 1,
   "gap_lines": 13.0,
   "rank": 1,
+  "baseline_rank": 1,
   "top": [
-   "Replica::on_commit_notice (13)"
-  ],
-  "share": 1.0
+   "entry Replica::on_commit_notice (13): fn Replica::on_commit_notice"
+  ]
+ },
+ {
+  "action": "ballot1",
+  "method": null,
+  "frontiers": 26,
+  "gap_lines": 87.0,
+  "rank": null,
+  "baseline_rank": null,
+  "top": [
+   "entry Replica::on_accept (18): fn Replica::on_accept",
+   "entry Replica::on_prepare (11): fn Replica::on_prepare",
+   "branch Replica::on_prepare_replies (7): if inst.status == Status::Accepting {"
+  ]
  }
 ]

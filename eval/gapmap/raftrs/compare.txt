@@ -1,27 +1,30 @@
-unreached stake mutants: {'small-u': 181, 'small-w': 165, 'wide-u': 144, 'wide-w': 128}
-reached: {'small-u': 53, 'small-w': 72, 'wide-u': 91, 'wide-w': 110}
+unreached stake: {'small-u': 185, 'small-w': 166, 'wide-u': 147, 'wide-w': 128}  reached: {'small-u': 53, 'small-w': 72, 'wide-u': 91, 'wide-w': 110}
 
-| rank | feature (test words) | functions | mutants | still unreached: small weighted | wide uniform | wide weighted |
+| rank | test words | mutants' functions (count) | stake | small w | wide u | wide w |
 |---|---|---|---|---|---|---|
-| 1 | group commit | committed_index, assign_commit_groups, check_group_commit_consistent, commit_apply_internal | 20 | 20 | 20 | 20 |
-| 2 | timeout randomized direct | election_timeout, new_message, tick | 17 | 17 | 2 | 2 |
-| 3 | option released not | committed_index, take_get_entries_context, adjust_max_inflight_msgs, pending_read_count | 16 | 16 | 16 | 16 |
-| 4 | postponed remove option | handle_heartbeat_response, post_conf_change, release_pending_read_index_messages, step_follower | 15 | 15 | 11 | 11 |
-| 5 | uncommitted entries | step_leader, maybe_increase_uncommitted_size, maybe_reduce_uncommitted_size | 13 | 13 | 0 | 0 |
-| 6 | postponed async snap | apply_snapshot, step_candidate, step_follower, fmt | 10 | 10 | 10 | 10 |
-| 7 | snapshot request snap | maybe_send_append, commit_ready, on_persist_ready | 8 | 8 | 8 | 8 |
-| 8 | propose direct advance | should_bcast_commit, step_leader | 8 | 8 | 8 | 8 |
-| 9 | (broad) | fmt, buffer_is_allocated, inflight_buffers_size, maybe_free_inflight_buffers | 7 | 7 | 7 | 7 |
-| 10 | slow can complete | handle_append_response, step_leader | 7 | 6 | 7 | 6 |
-| 11 | option released not | handle_heartbeat_response, post_conf_change, release_pending_read_index_messages, step_leader | 7 | 7 | 7 | 7 |
-| 12 | async pagination newer | new | 7 | 7 | 7 | 7 |
-| 13 | request change snapshot | commit_to_and_set_conf_states, handle_append_entries, handle_heartbeat, maybe_send_append | 6 | 6 | 6 | 6 |
-| 14 | dueling direct advance | check_invariants, maybe_commit_by_vote, step_leader | 4 | 0 | 4 | 0 |
-| 15 | advance request raw | commit_apply_internal | 4 | 4 | 4 | 4 |
-| 16 | disruptive check quorum | step | 4 | 4 | 0 | 0 |
-| 17 | response advance commit | maybe_commit_by_vote | 3 | 0 | 3 | 0 |
-| 18 | dueling migration direct | maybe_commit_by_vote | 3 | 0 | 3 | 0 |
-| 19 | slow can complete | handle_append_response | 2 | 0 | 2 | 0 |
-| 20 | uptodate second transfer | campaign, handle_append_response, handle_transfer_leader, hup | 2 | 0 | 1 | 0 |
+| 1 | group commit | check_group_commit_consistent 7, enable_group_commit 5, assign_commit_groups 4, apply_to_current_term 3 | 20 | 20 | 20 | 20 |
+| 2 | timeout randomized direct | tick_heartbeat 10, tick_election 3, pass_election_timeout 2, election_timeout 2 | 17 | 17 | 2 | 2 |
+| 3 | lease option bounded | try_batching 6, step_leader 5, pending_read_count 4, adjust_max_inflight_msgs 1 | 16 | 16 | 16 | 16 |
+| 4 | postponed remove lease | handle_ready_read_index 5, step_leader 2, check_quorum_active 2, release_pending_read_index_messages 2 | 15 | 15 | 11 | 11 |
+| 5 | uncommitted entries | maybe_increase_uncommitted_size 8, maybe_reduce_uncommitted_size 4, uncommitted_size 2 | 14 | 14 | 0 | 0 |
+| 6 | async postponed snap | restore 8, handle_snapshot 1, step_follower 1 | 10 | 10 | 10 | 10 |
+| 7 | snapshot request snap | prepare_send_snapshot 5, maybe_send_append 2, on_persist_snap 1 | 8 | 8 | 8 | 8 |
+| 8 | propose direct advance | step_leader 5, has_pending_conf 3 | 8 | 8 | 8 | 8 |
+| 9 | (broad) | inflight_buffers_size 6, maybe_free_inflight_buffers 1 | 7 | 7 | 7 | 7 |
+| 10 | newer logs slow | handle_unreachable 2, step_leader 2, handle_snapshot_status 2, handle_append_response 1 | 7 | 6 | 7 | 6 |
+| 11 | lease option released | commit_to_current_term 3, release_pending_read_index_messages 2, step_leader 2 | 7 | 7 | 7 | 7 |
+| 12 | async group newer | load_state 7 | 7 | 7 | 7 | 7 |
+| 13 | request change snapshot | request_snapshot 5, send_request_snapshot 1 | 6 | 6 | 6 | 6 |
+| 14 | dueling direct advance | maybe_commit_by_vote 4 | 4 | 0 | 4 | 0 |
+| 15 | advance request raw | commit_apply_internal 4 | 4 | 4 | 4 | 4 |
+| 16 | disruptive check quorum | step 4 | 4 | 4 | 0 | 0 |
+| 17 | postponed released not | has_unapplied_conf_changes 3 | 3 | 0 | 3 | 0 |
+| 18 | response advance commit | maybe_commit_by_vote 3 | 3 | 0 | 3 | 0 |
+| 19 | dueling migration direct | maybe_commit_by_vote 3 | 3 | 0 | 3 | 0 |
+| 20 | newer logs slow | handle_append_response 2 | 2 | 0 | 2 | 0 |
+| 21+ | 16 other groups | | 20 | 17 | 18 | 16 |
 
-reached by wide-w but not small-w: 37
+all-or-nothing (small-w -> wide-w): features (134, 166)  per-function (149, 166)
+groups with stake: features 36  functions 53
+per-function top 8: [(17, 'Raft<T>::step_leader'), (10, 'Raft<T>::tick_heartbeat'), (10, 'Raft<T>::maybe_commit_by_vote'), (8, 'UncommittedState::maybe_increase_uncommitted_size'), (8, 'Raft<T>::restore'), (7, 'Raft<T>::load_state'), (7, 'Raft<T>::check_group_commit_consistent'), (6, 'RaftCore<T>::try_batching')]
+closed by wide-w vs small-w: 38 newly unreached: 0

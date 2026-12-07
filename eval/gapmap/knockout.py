@@ -80,7 +80,7 @@ def main():
         frs = sorted(g["frontiers"], key=lambda f: -f["ref_lines"])
         total = sum(f["ref_lines"] for f in frs)
         rank = next((i for i, f in enumerate(frs, 1) if f["function"].endswith("::" + method)
-                     or method in f["head"] or method in f.get("via", [])), None)
+                     or any(v.endswith("::" + method) for v in f.get("via", []))), None)
         hit = [f for f in frs if f["function"].endswith("::" + method)]
         rows.append({"action": action, "method": method, "frontiers": len(frs),
                      "gap_lines": round(total, 1), "rank": rank,

@@ -14,6 +14,7 @@
     "raft.rs:574",
     "raft.rs:548",
     "raft.rs:530",
+    "raft.rs:608",
     "raft.rs:1065",
     "majority.rs:100",
     "majority.rs:102",
@@ -30,6 +31,7 @@
    ],
    "functions": [
     "Configuration::committed_index",
+    "Raft::apply_to_current_term",
     "Raft::assign_commit_groups",
     "Raft::check_group_commit_consistent",
     "Raft::commit_apply_internal",
@@ -69,9 +71,9 @@
    ]
   },
   {
-   "feature": "option lease not",
+   "feature": "released option lease",
    "mutants": 18,
-   "ref_lines": 64.7,
+   "ref_lines": 68.6,
    "tests": 26,
    "example_tests": [
     "tracker::inflights::tests::test_inflights_set_cap",
@@ -88,22 +90,28 @@
     "raft.rs:2308",
     "raft.rs:1997",
     "raft.rs:2895",
+    "raft.rs:601",
     "raft.rs:1992",
     "raft.rs:995",
     "raft.rs:2888",
-    "raft.rs:1990",
+    "read_only.rs:183",
+    "read_only.rs:194",
     "raft.rs:2302",
+    "raft.rs:1990",
     "raft.rs:892",
     "raft.rs:1988",
     "raft.rs:2300"
    ],
    "functions": [
+    "Raft::commit_to_current_term",
     "Raft::handle_heartbeat_response",
     "Raft::post_conf_change",
     "Raft::release_pending_read_index_messages",
     "Raft::step_follower",
     "Raft::step_leader",
-    "RaftCore::send_heartbeat"
+    "RaftCore::send_heartbeat",
+    "ReadOnly::advance",
+    "ReadOnly::recv_ack"
    ],
    "in_spec_concepts": [
     "Leader",
@@ -137,9 +145,9 @@
    ]
   },
   {
-   "feature": "option lease not",
+   "feature": "released option lease",
    "mutants": 16,
-   "ref_lines": 205.3,
+   "ref_lines": 236.4,
    "tests": 33,
    "example_tests": [
     "tracker::inflights::tests::test_inflights_set_cap",
@@ -154,6 +162,7 @@
     "raft.rs:2266",
     "raft.rs:3087",
     "datadriven_test.rs:6",
+    "datadriven_test.rs:106",
     "raw_node.rs:176",
     "restore.rs:44",
     "restore.rs:52",
@@ -168,15 +177,15 @@
     "raft.rs:2252",
     "raft.rs:2264",
     "raft.rs:2277",
+    "restore.rs:76",
     "raft.rs:983",
     "raw_node.rs:144",
-    "restore.rs:76",
-    "majority.rs:87",
     "majority.rs:88",
+    "raft.rs:2571",
+    "majority.rs:87",
     "raft.rs:459",
     "raft.rs:2262",
-    "raft.rs:2563",
-    "raft.rs:2571"
+    "raft.rs:2563"
    ],
    "functions": [
     "Configuration::committed_index",
@@ -234,7 +243,7 @@
   {
    "feature": "async postponed snap",
    "mutants": 10,
-   "ref_lines": 48.8,
+   "ref_lines": 105.6,
    "tests": 88,
    "example_tests": [
     "raft_log::test::test_scan",
@@ -281,13 +290,13 @@
   {
    "feature": "snapshot request snap",
    "mutants": 8,
-   "ref_lines": 37.1,
+   "ref_lines": 54.0,
    "tests": 27,
    "example_tests": [
     "raft_log::test::test_restore_snap",
     "storage::test::test_storage_create_snapshot",
     "integration_cases::test_raft::test_provide_snap",
-    "log_unstable::test::test_stable_snapshot_and_entries"
+    "integration_cases::test_raft::test_slow_node_restore"
    ],
    "frontiers": [
     "raft.rs:832",
@@ -363,7 +372,7 @@
   {
    "feature": "(broad)",
    "mutants": 7,
-   "ref_lines": 41.4,
+   "ref_lines": 42.8,
    "tests": 2,
    "example_tests": [
     "tracker::inflights::tests::test_inflights_set_cap",
@@ -394,9 +403,9 @@
    ]
   },
   {
-   "feature": "can complete probe",
+   "feature": "can complete newer",
    "mutants": 7,
-   "ref_lines": 30.5,
+   "ref_lines": 32.0,
    "tests": 39,
    "example_tests": [
     "integration_cases::test_raft::test_provide_snap",
@@ -432,7 +441,7 @@
    ]
   },
   {
-   "feature": "async pagination group",
+   "feature": "async group newer",
    "mutants": 7,
    "ref_lines": 7.0,
    "tests": 44,
@@ -462,7 +471,7 @@
   {
    "feature": "request change snapshot",
    "mutants": 6,
-   "ref_lines": 27.2,
+   "ref_lines": 28.9,
    "tests": 10,
    "example_tests": [
     "integration_cases::test_raft::test_slow_node_restore",
@@ -606,6 +615,39 @@
    ]
   },
   {
+   "feature": "postponed messages not",
+   "mutants": 3,
+   "ref_lines": 22.4,
+   "tests": 51,
+   "example_tests": [
+    "raft_log::test::test_scan",
+    "integration_cases::test_raft::test_old_messages",
+    "integration_cases::test_raft::test_leader_cycle",
+    "tracker::inflights::tests::test_inflights_set_cap"
+   ],
+   "frontiers": [
+    "raft.rs:1688",
+    "raft.rs:1688",
+    "raft.rs:1678",
+    "raft.rs:1704",
+    "raft.rs:1706"
+   ],
+   "functions": [
+    "Raft::has_unapplied_conf_changes"
+   ],
+   "in_spec_concepts": [
+    "Message",
+    "context",
+    "ents",
+    "raft_log"
+   ],
+   "mutant_ids": [
+    "raftrs-311",
+    "raftrs-312",
+    "raftrs-313"
+   ]
+  },
+  {
    "feature": "quorum option stepdown",
    "mutants": 3,
    "ref_lines": 7.0,
@@ -660,7 +702,7 @@
    ]
   },
   {
-   "feature": "dueling migration direct",
+   "feature": "migration dueling direct",
    "mutants": 3,
    "ref_lines": 2.0,
    "tests": 11,
@@ -668,7 +710,7 @@
     "integration_cases::test_raft::test_dueling_candidates",
     "integration_cases::test_raft::test_dueling_pre_candidates",
     "integration_cases::test_raft::test_prevote_with_split_vote",
-    "integration_cases::test_raft::test_election_after_change_priority"
+    "integration_cases::test_raft_paper::test_leader_sync_follower_log"
    ],
    "frontiers": [
     "raft.rs:2350",
@@ -693,9 +735,9 @@
    ]
   },
   {
-   "feature": "can complete slow",
+   "feature": "can complete newer",
    "mutants": 2,
-   "ref_lines": 26.3,
+   "ref_lines": 37.0,
    "tests": 38,
    "example_tests": [
     "raft_log::test::test_log_maybe_append",
@@ -755,8 +797,8 @@
    "example_tests": [
     "integration_cases::test_raw_node::test_raw_node_step",
     "integration_cases::test_raft::test_read_only_option_safe",
-    "integration_cases::test_raft::test_read_only_option_lease",
-    "integration_cases::test_raft::test_read_only_with_learner"
+    "integration_cases::test_raft::test_read_only_with_learner",
+    "integration_cases::test_raft::test_read_only_option_lease"
    ],
    "frontiers": [
     "raft.rs:2546",
@@ -824,23 +866,25 @@
    ]
   },
   {
-   "feature": "learner remove conf",
+   "feature": "learner remove propose",
    "mutants": 1,
-   "ref_lines": 45.9,
+   "ref_lines": 80.7,
    "tests": 69,
    "example_tests": [
     "integration_cases::test_raft::test_commit",
     "integration_cases::test_raft::test_restore",
     "integration_cases::test_raft::test_add_node",
-    "integration_cases::test_raft::test_remove_node"
+    "integration_cases::test_raft::test_add_learner"
    ],
    "frontiers": [
     "raw_node.rs:406",
+    "datadriven_test.rs:18",
     "changer.rs:178"
    ],
    "functions": [
     "Changer::apply",
-    "RawNode::apply_conf_change"
+    "RawNode::apply_conf_change",
+    "test_conf_change_data_driven"
    ],
    "in_spec_concepts": [
     "prs",
@@ -851,7 +895,7 @@
    ]
   },
   {
-   "feature": "advance candidates propose",
+   "feature": "advance option without",
    "mutants": 1,
    "ref_lines": 25.0,
    "tests": 140,
@@ -905,7 +949,7 @@
   {
    "feature": "propose add remove",
    "mutants": 1,
-   "ref_lines": 13.0,
+   "ref_lines": 15.0,
    "tests": 11,
    "example_tests": [
     "integration_cases::test_raft::test_learner_promotion",
@@ -917,6 +961,7 @@
     "raft.rs:2901",
     "raft.rs:2883",
     "raft.rs:2865",
+    "raft.rs:2879",
     "raft.rs:2863",
     "raft.rs:2875",
     "raft.rs:2899",
@@ -1133,10 +1178,10 @@
    "ref_lines": 1.0,
    "tests": 14,
    "example_tests": [
-    "integration_cases::test_raft::test_learner_promotion",
     "integration_cases::test_raft::test_slow_node_restore",
+    "integration_cases::test_raft::test_learner_promotion",
     "integration_cases::test_raft::test_candidate_concede",
-    "integration_cases::test_raw_node::test_skip_bcast_commit"
+    "integration_cases::test_raft::test_handle_heartbeat_resp"
    ],
    "frontiers": [
     "raft.rs:1981",
@@ -1186,35 +1231,38 @@
    "mutant_ids": []
   },
   {
-   "feature": "not released postponed",
+   "feature": "node leader election",
    "mutants": 0,
-   "ref_lines": 19.2,
-   "tests": 35,
+   "ref_lines": 17.0,
+   "tests": 235,
    "example_tests": [
-    "integration_cases::test_raft::test_remove_node",
-    "integration_cases::test_raft::test_remove_learner",
-    "tracker::inflights::tests::test_inflights_set_cap",
-    "integration_cases::test_raft::test_learner_promotion"
+    "raft_log::test::test_term",
+    "raft_log::test::test_scan",
+    "raft_log::test::test_slice",
+    "raft_log::test::test_append"
    ],
    "frontiers": [
-    "raft.rs:1995",
-    "raft.rs:2894",
-    "tracker.rs:382",
-    "changer.rs:196",
-    "changer.rs:179",
-    "changer.rs:197"
+    "datadriven_test.rs:10",
+    "datadriven_test.rs:316",
+    "lib.rs:580",
+    "raft.rs:425",
+    "raw_node.rs:334",
+    "config.rs:159",
+    "config.rs:169"
    ],
    "functions": [
-    "Changer::apply",
-    "Changer::make_voter",
-    "ProgressTracker::apply_conf",
-    "Raft::handle_heartbeat_response",
-    "Raft::post_conf_change"
+    "Config::max_election_tick",
+    "Config::min_election_tick",
+    "Raft::with_default_logger",
+    "RawNode::with_default_logger",
+    "default_logger",
+    "test_conf_change_data_driven",
+    "test_data_driven_quorum"
    ],
    "in_spec_concepts": [
-    "context",
-    "prs",
-    "voters"
+    "election_tick",
+    "max_election_tick",
+    "min_election_tick"
    ],
    "mutant_ids": []
   },
@@ -1256,7 +1304,7 @@
   {
    "feature": "(broad)",
    "mutants": 0,
-   "ref_lines": 13.1,
+   "ref_lines": 13.2,
    "tests": 5,
    "example_tests": [
     "raft_log::test::test_slice",
@@ -1273,6 +1321,36 @@
     "FormatKeyValueList::format_kv_list"
    ],
    "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "released not postponed",
+   "mutants": 0,
+   "ref_lines": 13.2,
+   "tests": 30,
+   "example_tests": [
+    "integration_cases::test_raft::test_remove_node",
+    "integration_cases::test_raft::test_remove_learner",
+    "tracker::inflights::tests::test_inflights_set_cap",
+    "integration_cases::test_raft::test_remove_node_itself"
+   ],
+   "frontiers": [
+    "raft.rs:1995",
+    "raft.rs:2894",
+    "tracker.rs:382",
+    "changer.rs:179"
+   ],
+   "functions": [
+    "Changer::apply",
+    "ProgressTracker::apply_conf",
+    "Raft::handle_heartbeat_response",
+    "Raft::post_conf_change"
+   ],
+   "in_spec_concepts": [
+    "context",
+    "prs",
+    "voters"
+   ],
    "mutant_ids": []
   },
   {
@@ -1296,40 +1374,6 @@
    "mutant_ids": []
   },
   {
-   "feature": "node leader election",
-   "mutants": 0,
-   "ref_lines": 11.1,
-   "tests": 235,
-   "example_tests": [
-    "raft_log::test::test_scan",
-    "raft_log::test::test_term",
-    "raft_log::test::test_slice",
-    "raft_log::test::test_append"
-   ],
-   "frontiers": [
-    "datadriven_test.rs:10",
-    "datadriven_test.rs:316",
-    "config.rs:159",
-    "config.rs:169",
-    "raft.rs:425",
-    "raw_node.rs:334"
-   ],
-   "functions": [
-    "Config::max_election_tick",
-    "Config::min_election_tick",
-    "Raft::with_default_logger",
-    "RawNode::with_default_logger",
-    "test_conf_change_data_driven",
-    "test_data_driven_quorum"
-   ],
-   "in_spec_concepts": [
-    "election_tick",
-    "max_election_tick",
-    "min_election_tick"
-   ],
-   "mutant_ids": []
-  },
-  {
    "feature": "compaction storage leader",
    "mutants": 0,
    "ref_lines": 9.0,
@@ -1345,6 +1389,29 @@
    ],
    "functions": [
     "MemStorageCore::compact"
+   ],
+   "in_spec_concepts": [],
+   "mutant_ids": []
+  },
+  {
+   "feature": "postponed remove released",
+   "mutants": 0,
+   "ref_lines": 8.9,
+   "tests": 41,
+   "example_tests": [
+    "integration_cases::test_raft::test_remove_node",
+    "integration_cases::test_raft::test_remove_learner",
+    "tracker::inflights::tests::test_inflights_set_cap",
+    "integration_cases::test_raft::test_restore_learner"
+   ],
+   "frontiers": [
+    "restore.rs:70",
+    "changer.rs:196",
+    "changer.rs:197"
+   ],
+   "functions": [
+    "Changer::make_voter",
+    "to_conf_change_single"
    ],
    "in_spec_concepts": [],
    "mutant_ids": []
@@ -1448,8 +1515,8 @@
    "tests": 3,
    "example_tests": [
     "integration_cases::test_raw_node::test_raw_node_step",
-    "integration_cases::test_raft_paper::test_follower_check_msg_append",
-    "integration_cases::test_raft::test_candidate_reset_term_msg_append"
+    "integration_cases::test_raft::test_candidate_reset_term_msg_append",
+    "integration_cases::test_raft_paper::test_follower_check_msg_append"
    ],
    "frontiers": [
     "raft.rs:2630",
@@ -1480,34 +1547,6 @@
    "mutant_ids": []
   },
   {
-   "feature": "postponed released messages",
-   "mutants": 0,
-   "ref_lines": 6.8,
-   "tests": 51,
-   "example_tests": [
-    "raft_log::test::test_scan",
-    "integration_cases::test_raft::test_leader_cycle",
-    "integration_cases::test_raft::test_old_messages",
-    "tracker::inflights::tests::test_inflights_set_cap"
-   ],
-   "frontiers": [
-    "raft.rs:1688",
-    "raft.rs:1678",
-    "raft.rs:1704",
-    "raft.rs:1706"
-   ],
-   "functions": [
-    "Raft::has_unapplied_conf_changes"
-   ],
-   "in_spec_concepts": [
-    "Message",
-    "context",
-    "ents",
-    "raft_log"
-   ],
-   "mutant_ids": []
-  },
-  {
    "feature": "(broad)",
    "mutants": 0,
    "ref_lines": 6.0,
@@ -1526,9 +1565,31 @@
    "mutant_ids": []
   },
   {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 6.0,
+   "tests": 3,
+   "example_tests": [
+    "tracker::inflights::tests::test_inflight_free_first_one",
+    "integration_cases::test_raft_flow_control::test_disable_progress",
+    "integration_cases::test_raft_flow_control::test_msg_app_flow_control_recv_heartbeat"
+   ],
+   "frontiers": [
+    "raft.rs:1976"
+   ],
+   "functions": [
+    "Raft::handle_heartbeat_response"
+   ],
+   "in_spec_concepts": [
+    "Replicate",
+    "state"
+   ],
+   "mutant_ids": []
+  },
+  {
    "feature": "direct advance conf",
    "mutants": 0,
-   "ref_lines": 5.3,
+   "ref_lines": 5.5,
    "tests": 9,
    "example_tests": [
     "confchange::datadriven_test::test_conf_change_data_driven",
@@ -1550,21 +1611,21 @@
    "mutant_ids": []
   },
   {
-   "feature": "not released postponed",
+   "feature": "newer logs compaction",
    "mutants": 0,
-   "ref_lines": 5.2,
-   "tests": 30,
+   "ref_lines": 5.0,
+   "tests": 18,
    "example_tests": [
-    "integration_cases::test_raft::test_remove_learner",
-    "tracker::inflights::tests::test_inflights_set_cap",
-    "integration_cases::test_raft::test_restore_learner",
-    "integration_cases::test_raft::test_learner_promotion"
+    "raft_log::test::test_scan",
+    "raft_log::test::test_slice",
+    "raft_log::test::test_append",
+    "raft_log::test::test_compaction"
    ],
    "frontiers": [
-    "restore.rs:70"
+    "raft_log.rs:417"
    ],
    "functions": [
-    "to_conf_change_single"
+    "RaftLog::all_entries"
    ],
    "in_spec_concepts": [],
    "mutant_ids": []
@@ -1659,7 +1720,7 @@
    "mutant_ids": []
   },
   {
-   "feature": "learner promotion direct",
+   "feature": "learner direct promotion",
    "mutants": 0,
    "ref_lines": 5.0,
    "tests": 22,
@@ -1687,9 +1748,9 @@
    "mutant_ids": []
   },
   {
-   "feature": "advance messages not",
+   "feature": "advance released messages",
    "mutants": 0,
-   "ref_lines": 4.3,
+   "ref_lines": 4.5,
    "tests": 58,
    "example_tests": [
     "integration_cases::test_raft::test_proposal",
@@ -1711,7 +1772,7 @@
   {
    "feature": "(broad)",
    "mutants": 0,
-   "ref_lines": 4.2,
+   "ref_lines": 4.4,
    "tests": 2,
    "example_tests": [
     "confchange::datadriven_test::test_conf_change_data_driven",
@@ -1732,6 +1793,27 @@
     "next_idx",
     "tracker"
    ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "control flow app",
+   "mutants": 0,
+   "ref_lines": 4.0,
+   "tests": 29,
+   "example_tests": [
+    "raft_log::test::test_term",
+    "raft_log::test::test_is_up_to_date",
+    "raft_log::test::test_find_conflict",
+    "log_unstable::test::test_maybe_term"
+   ],
+   "frontiers": [
+    "log_unstable.rs:92",
+    "log_unstable.rs:91"
+   ],
+   "functions": [
+    "Unstable::maybe_term"
+   ],
+   "in_spec_concepts": [],
    "mutant_ids": []
   },
   {
@@ -1766,8 +1848,8 @@
    "example_tests": [
     "integration_cases::test_raft::test_proposal_by_proxy",
     "integration_cases::test_raft::test_read_only_option_safe",
-    "integration_cases::test_raft::test_read_only_option_lease",
-    "integration_cases::test_raft::test_read_only_with_learner"
+    "integration_cases::test_raft::test_read_only_with_learner",
+    "integration_cases::test_raft::test_read_only_option_lease"
    ],
    "frontiers": [
     "raft.rs:684",
@@ -1816,28 +1898,6 @@
     "index",
     "prs",
     "raft_log"
-   ],
-   "mutant_ids": []
-  },
-  {
-   "feature": "(broad)",
-   "mutants": 0,
-   "ref_lines": 3.5,
-   "tests": 3,
-   "example_tests": [
-    "tracker::inflights::tests::test_inflight_free_first_one",
-    "integration_cases::test_raft_flow_control::test_disable_progress",
-    "integration_cases::test_raft_flow_control::test_msg_app_flow_control_recv_heartbeat"
-   ],
-   "frontiers": [
-    "raft.rs:1976"
-   ],
-   "functions": [
-    "Raft::handle_heartbeat_response"
-   ],
-   "in_spec_concepts": [
-    "Replicate",
-    "state"
    ],
    "mutant_ids": []
   },
@@ -1938,7 +1998,7 @@
    "mutant_ids": []
   },
   {
-   "feature": "inflight flow control",
+   "feature": "inflight control flow",
    "mutants": 0,
    "ref_lines": 3.0,
    "tests": 6,
@@ -2083,26 +2143,6 @@
    "mutant_ids": []
   },
   {
-   "feature": "compaction newer logs",
-   "mutants": 0,
-   "ref_lines": 2.3,
-   "tests": 18,
-   "example_tests": [
-    "raft_log::test::test_scan",
-    "raft_log::test::test_slice",
-    "raft_log::test::test_append",
-    "raft_log::test::test_compaction"
-   ],
-   "frontiers": [
-    "raft_log.rs:417"
-   ],
-   "functions": [
-    "RaftLog::all_entries"
-   ],
-   "in_spec_concepts": [],
-   "mutant_ids": []
-  },
-  {
    "feature": "(no reference test)",
    "mutants": 0,
    "ref_lines": 2.0,
@@ -2143,6 +2183,21 @@
     "voter",
     "without"
    ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(no reference test)",
+   "mutants": 0,
+   "ref_lines": 2.0,
+   "tests": 0,
+   "example_tests": [],
+   "frontiers": [
+    "majority.rs:197"
+   ],
+   "functions": [
+    "Configuration::describe"
+   ],
+   "in_spec_concepts": [],
    "mutant_ids": []
   },
   {
@@ -2196,7 +2251,7 @@
    "mutant_ids": []
   },
   {
-   "feature": "empty context not",
+   "feature": "context empty not",
    "mutants": 0,
    "ref_lines": 2.0,
    "tests": 2,
@@ -2225,6 +2280,25 @@
     "term",
     "with",
     "yet"
+   ],
+   "mutant_ids": []
+  },
+  {
+   "feature": "(broad)",
+   "mutants": 0,
+   "ref_lines": 2.0,
+   "tests": 1,
+   "example_tests": [
+    "integration_cases::test_raft::test_leader_transfer_after_snapshot"
+   ],
+   "frontiers": [
+    "raft_log.rs:144"
+   ],
+   "functions": [
+    "RaftLog::term"
+   ],
+   "in_spec_concepts": [
+    "term"
    ],
    "mutant_ids": []
   },
@@ -2267,8 +2341,8 @@
    "ref_lines": 2.0,
    "tests": 24,
    "example_tests": [
-    "integration_cases::test_raft::test_learner_promotion",
     "integration_cases::test_raw_node::test_raw_node_step",
+    "integration_cases::test_raft::test_learner_promotion",
     "integration_cases::test_raft::test_single_node_commit",
     "integration_cases::test_raw_node::test_raw_node_start"
    ],
@@ -2367,8 +2441,8 @@
    "tests": 7,
    "example_tests": [
     "integration_cases::test_raft::test_read_only_option_safe",
-    "integration_cases::test_raft::test_read_only_option_lease",
     "integration_cases::test_raft::test_read_only_with_learner",
+    "integration_cases::test_raft::test_read_only_option_lease",
     "integration_cases::test_raft::test_read_only_for_new_leader"
    ],
    "frontiers": [
@@ -2465,26 +2539,6 @@
    "in_spec_concepts": [
     "term"
    ],
-   "mutant_ids": []
-  },
-  {
-   "feature": "flow control app",
-   "mutants": 0,
-   "ref_lines": 1.0,
-   "tests": 29,
-   "example_tests": [
-    "raft_log::test::test_term",
-    "raft_log::test::test_find_conflict",
-    "raft_log::test::test_is_up_to_date",
-    "log_unstable::test::test_maybe_term"
-   ],
-   "frontiers": [
-    "log_unstable.rs:91"
-   ],
-   "functions": [
-    "Unstable::maybe_term"
-   ],
-   "in_spec_concepts": [],
    "mutant_ids": []
   },
   {
@@ -2661,7 +2715,7 @@
   {
    "feature": "group commit",
    "mutants": 0,
-   "ref_lines": 0.1,
+   "ref_lines": 0.2,
    "tests": 3,
    "example_tests": [
     "integration_cases::test_raft::test_group_commit",
@@ -2687,7 +2741,7 @@
    "line": 574,
    "function": "Raft::check_group_commit_consistent",
    "head": "fn Raft::check_group_commit_consistent",
-   "mutants": 10.0,
+   "mutants": 9.0,
    "mutant_ids": [
     "raftrs-077",
     "raftrs-078",
@@ -2697,8 +2751,7 @@
     "raftrs-082",
     "raftrs-083",
     "raftrs-087",
-    "raftrs-088",
-    "raftrs-089"
+    "raftrs-088"
    ],
    "ref_lines": 8.0,
    "via": [
@@ -2763,10 +2816,36 @@
     "raftrs-153",
     "raftrs-154"
    ],
-   "ref_lines": 6.1,
+   "ref_lines": 6.7,
    "via": [
     "Inflights::buffer_capacity",
     "Raft::inflight_buffers_size"
+   ]
+  },
+  {
+   "kind": "branch",
+   "file": "raft.rs",
+   "line": 2507,
+   "function": "Raft::step_follower",
+   "head": "MessageType::MsgSnapshot => {",
+   "mutants": 5.5,
+   "mutant_ids": [
+    "raftrs-412",
+    "raftrs-433",
+    "raftrs-434",
+    "raftrs-435",
+    "raftrs-436",
+    "raftrs-437",
+    "raftrs-438",
+    "raftrs-443",
+    "raftrs-444",
+    "raftrs-445"
+   ],
+   "ref_lines": 41.6,
+   "via": [
+    "MemStorageCore::has_entry_at",
+    "Raft::handle_snapshot",
+    "RaftLog::pending_snapshot"
    ]
   },
   {
@@ -2826,6 +2905,31 @@
    "via": []
   },
   {
+   "kind": "branch",
+   "file": "raft.rs",
+   "line": 2440,
+   "function": "Raft::step_candidate",
+   "head": "self.handle_snapshot(m); } MessageType::MsgRequestPreVoteResponse | MessageType::MsgRequestVoteResponse => {",
+   "mutants": 4.5,
+   "mutant_ids": [
+    "raftrs-433",
+    "raftrs-434",
+    "raftrs-435",
+    "raftrs-436",
+    "raftrs-437",
+    "raftrs-438",
+    "raftrs-443",
+    "raftrs-444",
+    "raftrs-445"
+   ],
+   "ref_lines": 37.6,
+   "via": [
+    "MemStorageCore::has_entry_at",
+    "Raft::handle_snapshot",
+    "RaftLog::pending_snapshot"
+   ]
+  },
+  {
    "kind": "entry",
    "file": "raft.rs",
    "line": 453,
@@ -2838,7 +2942,7 @@
     "raftrs-044",
     "raftrs-045"
    ],
-   "ref_lines": 6.4,
+   "ref_lines": 6.9,
    "via": [
     "Inflights::count"
    ]
@@ -2858,7 +2962,7 @@
     "raftrs-121",
     "raftrs-138"
    ],
-   "ref_lines": 10.9,
+   "ref_lines": 17.0,
    "via": [
     "Progress::become_snapshot",
     "RaftCore::prepare_send_snapshot"
@@ -2879,45 +2983,11 @@
     "raftrs-121",
     "raftrs-147"
    ],
-   "ref_lines": 10.9,
+   "ref_lines": 17.0,
    "via": [
     "Progress::become_snapshot",
     "RaftCore::prepare_send_snapshot"
    ]
-  },
-  {
-   "kind": "branch",
-   "file": "raft.rs",
-   "line": 980,
-   "function": "Raft::release_pending_read_index_messages",
-   "head": "if self.state != StateRole::Leader || !self.commit_to_current_term() {",
-   "mutants": 3.5,
-   "mutant_ids": [
-    "raftrs-084",
-    "raftrs-085",
-    "raftrs-086",
-    "raftrs-168",
-    "raftrs-169"
-   ],
-   "ref_lines": 1.5,
-   "via": []
-  },
-  {
-   "kind": "branch",
-   "file": "raft.rs",
-   "line": 2239,
-   "function": "Raft::step_leader",
-   "head": "if !self.commit_to_current_term() {",
-   "mutants": 3.5,
-   "mutant_ids": [
-    "raftrs-084",
-    "raftrs-085",
-    "raftrs-086",
-    "raftrs-349",
-    "raftrs-363"
-   ],
-   "ref_lines": 1.5,
-   "via": []
   },
   {
    "kind": "branch",
@@ -2931,7 +3001,7 @@
     "raftrs-342",
     "raftrs-371"
    ],
-   "ref_lines": 18.0,
+   "ref_lines": 18.6,
    "via": [
     "Progress::become_probe",
     "Progress::snapshot_failure",
@@ -2950,11 +3020,26 @@
     "raftrs-344",
     "raftrs-372"
    ],
-   "ref_lines": 7.5,
+   "ref_lines": 7.8,
    "via": [
     "Progress::become_probe",
     "Raft::handle_unreachable"
    ]
+  },
+  {
+   "kind": "closure",
+   "file": "raft.rs",
+   "line": 1688,
+   "function": "Raft::has_unapplied_conf_changes",
+   "head": "if let Err(err) = self.raft_log.scan(lo, hi, page_size, context, |ents| {",
+   "mutants": 3.0,
+   "mutant_ids": [
+    "raftrs-311",
+    "raftrs-312",
+    "raftrs-313"
+   ],
+   "ref_lines": 4.0,
+   "via": []
   },
   {
    "kind": "branch",
@@ -2969,6 +3054,38 @@
     "raftrs-361"
    ],
    "ref_lines": 2.0,
+   "via": []
+  },
+  {
+   "kind": "branch",
+   "file": "raft.rs",
+   "line": 980,
+   "function": "Raft::release_pending_read_index_messages",
+   "head": "if self.state != StateRole::Leader || !self.commit_to_current_term() {",
+   "mutants": 3.0,
+   "mutant_ids": [
+    "raftrs-084",
+    "raftrs-085",
+    "raftrs-168",
+    "raftrs-169"
+   ],
+   "ref_lines": 1.5,
+   "via": []
+  },
+  {
+   "kind": "branch",
+   "file": "raft.rs",
+   "line": 2239,
+   "function": "Raft::step_leader",
+   "head": "if !self.commit_to_current_term() {",
+   "mutants": 3.0,
+   "mutant_ids": [
+    "raftrs-084",
+    "raftrs-085",
+    "raftrs-349",
+    "raftrs-363"
+   ],
+   "ref_lines": 1.5,
    "via": []
   },
   {
@@ -3019,32 +3136,6 @@
   {
    "kind": "branch",
    "file": "raft.rs",
-   "line": 2507,
-   "function": "Raft::step_follower",
-   "head": "MessageType::MsgSnapshot => {",
-   "mutants": 2.06,
-   "mutant_ids": [
-    "raftrs-412",
-    "raftrs-433",
-    "raftrs-434",
-    "raftrs-435",
-    "raftrs-436",
-    "raftrs-437",
-    "raftrs-438",
-    "raftrs-443",
-    "raftrs-444",
-    "raftrs-445"
-   ],
-   "ref_lines": 14.8,
-   "via": [
-    "MemStorageCore::has_entry_at",
-    "Raft::handle_snapshot",
-    "RaftLog::pending_snapshot"
-   ]
-  },
-  {
-   "kind": "branch",
-   "file": "raft.rs",
    "line": 1744,
    "function": "Raft::handle_append_response",
    "head": "if m.reject && m.log_term > 0 {",
@@ -3069,7 +3160,7 @@
     "raftrs-170",
     "raftrs-171"
    ],
-   "ref_lines": 3.1,
+   "ref_lines": 3.2,
    "via": [
     "Inflights::count"
    ]
@@ -3133,7 +3224,7 @@
     "raftrs-416",
     "raftrs-420"
    ],
-   "ref_lines": 1.2,
+   "ref_lines": 1.4,
    "via": [
     "Inflights::count"
    ]
@@ -3209,7 +3300,7 @@
     "raftrs-490",
     "raftrs-491"
    ],
-   "ref_lines": 15.6,
+   "ref_lines": 15.8,
    "via": [
     "Inflights::count",
     "PendingReadIndexMessages::approximate_size",
@@ -3234,7 +3325,7 @@
     "raftrs-490",
     "raftrs-491"
    ],
-   "ref_lines": 13.6,
+   "ref_lines": 13.8,
    "via": [
     "Inflights::count",
     "PendingReadIndexMessages::approximate_size",
@@ -3292,7 +3383,7 @@
     "raftrs-490",
     "raftrs-491"
    ],
-   "ref_lines": 5.1,
+   "ref_lines": 5.2,
    "via": [
     "Inflights::count",
     "PendingReadIndexMessages::approximate_size",
@@ -3314,37 +3405,12 @@
     "raftrs-490",
     "raftrs-491"
    ],
-   "ref_lines": 4.1,
+   "ref_lines": 4.2,
    "via": [
     "Inflights::count",
     "PendingReadIndexMessages::approximate_size",
     "PendingReadIndexMessages::take",
     "Raft::handle_ready_read_index"
-   ]
-  },
-  {
-   "kind": "branch",
-   "file": "raft.rs",
-   "line": 2440,
-   "function": "Raft::step_candidate",
-   "head": "self.handle_snapshot(m); } MessageType::MsgRequestPreVoteResponse | MessageType::MsgRequestVoteResponse => {",
-   "mutants": 1.06,
-   "mutant_ids": [
-    "raftrs-433",
-    "raftrs-434",
-    "raftrs-435",
-    "raftrs-436",
-    "raftrs-437",
-    "raftrs-438",
-    "raftrs-443",
-    "raftrs-444",
-    "raftrs-445"
-   ],
-   "ref_lines": 10.8,
-   "via": [
-    "MemStorageCore::has_entry_at",
-    "Raft::handle_snapshot",
-    "RaftLog::pending_snapshot"
    ]
   },
   {
@@ -3357,12 +3423,29 @@
    "mutant_ids": [
     "raftrs-467"
    ],
-   "ref_lines": 28.4,
+   "ref_lines": 29.8,
    "via": [
     "Changer::enter_joint",
     "Changer::leave_joint",
     "Inflights::count",
     "PendingReadIndexMessages::approximate_size"
+   ]
+  },
+  {
+   "kind": "entry",
+   "file": "raft.rs",
+   "line": 3087,
+   "function": "Raft::adjust_max_inflight_msgs",
+   "head": "fn Raft::adjust_max_inflight_msgs",
+   "mutants": 1.0,
+   "mutant_ids": [
+    "raftrs-500"
+   ],
+   "ref_lines": 21.9,
+   "via": [
+    "Inflights::count",
+    "Inflights::set_cap",
+    "Raft::adjust_max_inflight_msgs"
    ]
   },
   {
@@ -3395,23 +3478,6 @@
    "via": [
     "Inflights::maybe_free_buffer",
     "Raft::maybe_free_inflight_buffers"
-   ]
-  },
-  {
-   "kind": "entry",
-   "file": "raft.rs",
-   "line": 3087,
-   "function": "Raft::adjust_max_inflight_msgs",
-   "head": "fn Raft::adjust_max_inflight_msgs",
-   "mutants": 1.0,
-   "mutant_ids": [
-    "raftrs-500"
-   ],
-   "ref_lines": 7.6,
-   "via": [
-    "Inflights::count",
-    "Inflights::set_cap",
-    "Raft::adjust_max_inflight_msgs"
    ]
   },
   {
@@ -3465,7 +3531,7 @@
    "mutant_ids": [
     "raftrs-321"
    ],
-   "ref_lines": 3.5,
+   "ref_lines": 3.8,
    "via": [
     "Progress::become_probe"
    ]
@@ -3568,6 +3634,32 @@
    "via": []
   },
   {
+   "kind": "closure",
+   "file": "raft.rs",
+   "line": 601,
+   "function": "Raft::commit_to_current_term",
+   "head": "self.raft_log .term(self.raft_log.committed) .is_ok_and(|t| t == self.term) } pub fn apply_to_current_term(&self) -> bool {",
+   "mutants": 1.0,
+   "mutant_ids": [
+    "raftrs-086"
+   ],
+   "ref_lines": 0.0,
+   "via": []
+  },
+  {
+   "kind": "closure",
+   "file": "raft.rs",
+   "line": 608,
+   "function": "Raft::apply_to_current_term",
+   "head": "self.raft_log .term(self.raft_log.applied) .is_ok_and(|t| t == self.term) } pub fn set_max_committed_size_per_ready(&mut self, size: u64) {",
+   "mutants": 1.0,
+   "mutant_ids": [
+    "raftrs-089"
+   ],
+   "ref_lines": 0.0,
+   "via": []
+  },
+  {
    "kind": "branch",
    "file": "raft.rs",
    "line": 858,
@@ -3644,47 +3736,6 @@
    ],
    "ref_lines": 0.0,
    "via": []
-  },
-  {
-   "kind": "branch",
-   "file": "raft.rs",
-   "line": 2346,
-   "function": "Raft::maybe_commit_by_vote",
-   "head": "if m.commit == 0 || m.commit_term == 0 {",
-   "mutants": 1.0,
-   "mutant_ids": [
-    "raftrs-377"
-   ],
-   "ref_lines": 0.0,
-   "via": []
-  },
-  {
-   "kind": "branch",
-   "file": "raft.rs",
-   "line": 2364,
-   "function": "Raft::maybe_commit_by_vote",
-   "head": "let low = last_commit + 1; let high = self.raft_log.committed + 1; let ctx = GetEntriesContext(GetEntriesFor::CommitByVote); if self.has_unapplied_conf_changes(low, high, ctx) {",
-   "mutants": 1.0,
-   "mutant_ids": [
-    "raftrs-385"
-   ],
-   "ref_lines": 0.0,
-   "via": []
-  },
-  {
-   "kind": "entry",
-   "file": "raw_node.rs",
-   "line": 429,
-   "function": "RawNode::on_entries_fetched",
-   "head": "fn RawNode::on_entries_fetched",
-   "mutants": 0.33,
-   "mutant_ids": [
-    "raftrs-155"
-   ],
-   "ref_lines": 11.0,
-   "via": [
-    "RawNode::on_entries_fetched"
-   ]
   }
  ],
  "reached_unkilled": [
@@ -3779,5 +3830,7 @@
   "raftrs-495",
   "raftrs-497",
   "raftrs-498"
- ]
+ ],
+ "unattributed": [],
+ "lost_regions": 0
 }

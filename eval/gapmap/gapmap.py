@@ -16,9 +16,10 @@ Inputs are LLVM source-based coverage (`-C instrument-coverage`, merged `.profda
 Output: a ranked list of *frontiers*. A frontier is the outermost block of code that the walks
 never execute (and the reference does), headed by the decision that the walks never take: an
 `if`/`match` arm in executed code, or, for a function the walks never call, its call sites
-(recursively), or none (an entry point the driver never calls). Every gap region is charged
-to exactly one frontier; a function never called is charged to the frontiers of its call
-sites, split evenly. Each frontier carries its head text, the *concepts* in it (identifiers:
+(recursively), or none (an entry point the driver never calls). A gap region's charge sums to
+1 over its frontiers: a function never called is charged to the frontiers of its call sites,
+split evenly, and an unexecuted closure where it is written. Regions no frontier can take (a
+cycle no executed code reaches) are counted in `lost_regions`. Each frontier carries its head text, the *concepts* in it (identifiers:
 message kinds, config flags, enum variants, fields, called functions), whether each concept
 occurs in the spec, and its stake: mutants, then reference-covered lines.
 
@@ -208,6 +209,8 @@ class Map:
                 if ext:
                     self.byfn[f, ext].append(r)
         self.memo = {}
+        self.cuts = 0
+        self.tests_from = {f: self.src[f].test_from() for f in self.src}
         self.calls = collections.defaultdict(list)
         call = re.compile(r"(?<![A-Za-z0-9_])([A-Za-z_][A-Za-z0-9_]*)\s*(?:::<[^>]*>)?\(")
         for f, s in self.src.items():
@@ -273,7 +276,19 @@ class Map:
             for k in self.charge.get((f, rs[0]), {}):
                 self.frontiers[k]["via"].add(self.qual(f, ext))
 
+    def parent_of(self, f, ext):
+        """The function extent strictly holding `ext` (a closure's enclosing function)."""
+        outer = [e for e in self.fns[f] if e != ext and e[0] <= ext[0] and ext[1] <= e[1]]
+        return max(outer, key=lambda e: e[0]) if outer else None
+
+    def add(self, key, **fr):
+        if key not in self.frontiers:
+            self.frontiers[key] = fr
+        return {key: 1.0}
+
     def attribute(self, f, r, seen):
+        """Frontier keys and weights (summing to 1) for an unexecuted region, or {} when the
+        region belongs to no function or only a cut cycle reaches it."""
         ext = self.fn_of(f, r[0])
         if ext is None:
             return {}
@@ -282,44 +297,58 @@ class Map:
         if w > 0:
             g = self.outermost_gap(f, r)
             line, head = s.head(g[0])
-            key = ("branch", f, line)
-            if key not in self.frontiers:
-                self.frontiers[key] = {"kind": "branch", "file": f, "line": line,
-                                       "head": head, "function": self.qual(f, ext),
-                                       "anchor": [f, *g[0], *g[1]]}
-            return {key: 1.0}
-        # the whole function is unexecuted: charge its call sites' frontiers
-        name = s.fn_name(ext[0][0])
+            return self.add(("branch", f, line), kind="branch", file=f, line=line, head=head,
+                            function=self.qual(f, ext), anchor=[f, *g[0], *g[1]])
         if (f, ext) in self.memo:
             return self.memo[f, ext]
+        top = min(self.fn_regions(f, ext))
+        parent = self.parent_of(f, ext)
+        if parent is not None:
+            # an unexecuted closure: charged where it is written
+            pr = [x for x in self.fn_regions(f, parent) if x[0] <= ext[0] < x[1]]
+            pr = max(pr, key=lambda x: x[0]) if pr else None
+            if pr is not None and pr[2] == 0:
+                out = self.attribute(f, pr, seen)
+            else:  # the closure is built but never called
+                line, head = s.head(ext[0])
+                out = self.add(("closure", f, ext[0][0]), kind="closure", file=f,
+                               line=ext[0][0], head=head, function=self.qual(f, parent),
+                               anchor=[f, *top[0], *top[1]])
+            self.memo[f, ext] = out
+            return out
+        # the whole function is unexecuted: charge its call sites' frontiers
+        name = s.fn_name(ext[0][0])
         if (f, ext) in seen or name is None:
+            if name is not None:
+                self.cuts += 1
             return {}
+        cuts0 = self.cuts
         seen = seen | {(f, ext)}
         sites = []
         for cf, at in self.call_sites(name, (f, ext)):
+            if cf in self.tests_from and at[0] >= self.tests_from[cf]:
+                continue  # a call from a test module
             cr = self.region_at(cf, at)
             if cr is None or cr[2] > 0:
                 continue  # an executed call site calls some other function of this name
             if self.fn_of(cf, at) == ext and cf == f:
                 continue  # recursion
             sites.append((cf, cr))
+        subs = [x for x in (self.attribute(cf, cr, seen) for cf, cr in sites) if x]
         out = collections.Counter()
-        for cf, cr in sites:
-            sub = self.attribute(cf, cr, seen)
+        for sub in subs:
             for k, v in sub.items():
-                out[k] += v / len(sites)
+                out[k] += v / len(subs)
         if not out:
-            key = ("entry", f, ext[0][0])
-            if key not in self.frontiers:
-                top = min(self.fn_regions(f, ext))
-                self.frontiers[key] = {"kind": "entry", "file": f, "line": ext[0][0],
-                                       "head": f"fn {self.qual(f, ext)}",
-                                       "function": self.qual(f, ext),
-                                       "anchor": [f, *top[0], *top[1]]}
-            self.memo[f, ext] = {key: 1.0}
-            return {key: 1.0}
-        self.memo[f, ext] = dict(out)
-        return dict(out)
+            if self.cuts > cuts0 and seen != {(f, ext)}:
+                return {}  # only a cycle reaches it so far: decided at the cycle's entry
+            out = self.add(("entry", f, ext[0][0]), kind="entry", file=f, line=ext[0][0],
+                           head=f"fn {self.qual(f, ext)}", function=self.qual(f, ext),
+                           anchor=[f, *top[0], *top[1]])
+        out = dict(out)
+        if self.cuts == cuts0 or seen == {(f, ext)}:
+            self.memo[f, ext] = out
+        return out
 
     def qual(self, f, ext):
         s = self.src[f]
@@ -337,7 +366,10 @@ class Map:
         # lines: a line counts once, for the innermost gap region holding it
         for (f, ext), rs in self.byfn.items():
             lines = self.src[f].lines
+            inner = [e for e in self.fns[f] if e != ext and ext[0] <= e[0] and e[1] <= ext[1]]
             for ln in range(ext[0][0], ext[1][0] + 1):
+                if any(e[0][0] < ln <= e[1][0] for e in inner):
+                    continue  # a closure's own lines are scored with the closure
                 text = lines[ln - 1]
                 if not text.strip() or text.strip().startswith("//"):
                     continue
@@ -354,7 +386,7 @@ class Map:
                 if r[2] == 0:
                     for k, wt in self.charge.get((f, r), {}).items():
                         rec[k]["regions"] += wt
-        unplaced = []
+        unplaced, unknown = [], []
         for m in mutants:
             if not (m["ref_kill"] and not m["walk_kill"]):
                 continue
@@ -370,16 +402,22 @@ class Map:
                 before = [x for x in self.fn_regions(f, ext)
                           if x[1] <= (m["line"], m["col"])] if ext else []
                 r = max(before, key=lambda x: x[1]) if before else None
-            if r is None or r[2] > 0:
+            if r is None:
+                unknown.append(m["id"])
+                continue
+            if r[2] > 0:
                 unplaced.append(m["id"])  # walks executed its code: an observation gap
+                continue
+            if not self.charge.get((f, r)):
+                unknown.append(m["id"])
                 continue
             for k, wt in self.charge.get((f, r), {}).items():
                 rec[k]["mutants"] += wt
                 rec[k]["mutant_ids"].append(m["id"])
-        return rec, unplaced
+        return rec, unplaced, unknown
 
     def report(self, mutants):
-        rec, unplaced = self.score(mutants)
+        rec, unplaced, self.unknown = self.score(mutants)
         out = []
         for key, fr in self.frontiers.items():
             st = rec.get(key)
@@ -541,13 +579,14 @@ def main():
         fr.pop("key", None)
     if a.json:
         json.dump({"features": ft, "frontiers": frs, "areas": ar, "words": wd,
-                   "reached_unkilled": unplaced},
+                   "reached_unkilled": unplaced, "unattributed": m.unknown,
+                   "lost_regions": sum(1 for v in m.charge.values() if not v)},
                   open(a.json, "w"), indent=1)
     tot_m = sum(f["mutants"] for f in frs)
     tot_l = sum(f["ref_lines"] for f in frs)
     print(f"{len(frs)} frontiers, {len(ar)} areas; at stake {tot_m:.0f} mutants, "
           f"{tot_l:.0f} reference-covered lines; {len(unplaced)} stake mutants the walks "
-          f"execute (observation, not width)\n")
+          f"execute (observation, not width); {len(m.unknown)} stake mutants unattributed\n")
     print("| rank | area | in spec | mutants | ref lines | frontiers |")
     print("|---|---|---|---|---|---|")
     for i, x in enumerate(ar[:a.top], 1):

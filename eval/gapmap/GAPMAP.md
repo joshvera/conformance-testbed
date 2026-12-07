@@ -47,9 +47,9 @@ coverage of 259 tests.
 ## Check 1: it reproduces Gap 4's split
 
 On D's walks (uniform, 60 steps), the 238 mutants A kills and D misses split into 53 whose code
-the walks execute and 181 charged to frontiers, the same 53 and the same 165 unreached + 16
-walk-shape mutants as `COVERAGE.md`'s 60-step column. (Four of `COVERAGE.md`'s 185 are charged
-to no frontier: helpers whose call sites the regex can't find.)
+the walks execute and 185 charged to frontiers (charges sum to 185.0; no region is lost), the
+same 53 reached and 167 unreached + 18 walk-shape as `COVERAGE.md`'s 60-step column. This
+checks the plumbing (same profiles, same mutant positions), not the attribution.
 
 ## Check 2: knock-outs on Multi-Paxos
 
@@ -57,64 +57,87 @@ to no frontier: helpers whose call sites the regex can't find.)
 drops that action from the probes, so the model is narrower than the implementation the way a
 model is that never modelled a feature. Walks: 5 seeds x 10 walks x 60 steps
 (`crates/drivers/multipaxos/tests/coverage.rs`). Reference: the full model's walks. Truth: the
-method the dropped action's driver method calls.
+method the dropped action's driver method calls. Baseline: functions ranked by the
+reference-covered lines the walks miss.
 
-| dropped action | truth | frontiers | gap lines | rank of truth | share of gap lines |
+| dropped action | truth | frontiers | gap lines | rank of truth | baseline rank |
 |---|---|---|---|---|---|
-| become_leader | become_leader | 26 | 108 | 1 | 0.17 |
-| handle_prepare | on_prepare | 25 | 86 | 2 | 0.13 |
-| handle_prepare_replies | on_prepare_replies | 18 | 84 | 1 | 0.27 |
-| take_new_request | take_request | 12 | 69 | 1 | 0.32 |
-| handle_accept | on_accept | 8 | 39 | 1 | 0.46 |
-| handle_accept_replies | on_accept_replies | 5 | 26 | 1 | 0.62 |
-| handle_commit_notice | on_commit_notice | 1 | 13 | 1 | 1.00 |
+| become_leader | become_leader | 26 | 108 | 1 | 2 |
+| handle_prepare | on_prepare | 25 | 86 | 2 | 5 |
+| handle_prepare_replies | on_prepare_replies | 18 | 84 | 1 | 1 |
+| take_new_request | take_request | 12 | 69 | 1 | 1 |
+| handle_accept | on_accept | 8 | 39 | 1 | 1 |
+| handle_accept_replies | on_accept_replies | 5 | 26 | 1 | 1 |
+| handle_commit_notice | on_commit_notice | 1 | 13 | 1 | 1 |
 
-6 of 7 at rank 1. This is a sanity check, not evidence for the frontier attribution: a list of
-uncovered functions by size passes it too. It also shows a real limit: dropping an early
-action leaves every later action's code unreached as well, and the map reports each as its own
-frontier (`handle_prepare`: `on_accept` outranks the truth). Coverage cannot see that one gap
-causes another through state.
+These units are too easy to tell the map from the baseline: the map's edge on the first two
+rows is helpers charged to their caller, by a margin of half a line on `become_leader`. They
+also show a real limit: dropping an early action leaves every later action's code unreached
+as well, and the map reports each as its own frontier (`handle_prepare`: `on_accept` outranks
+the truth). Coverage cannot see that one gap causes another through state.
+
+An eighth unit, `MAX_BALLOT = 1`, is invalid: it breaks the model's `max_ballot_assumption`,
+so every walk is empty. The map still answered confidently ("`on_accept`, `on_prepare`: entry
+never called"). A map over empty or near-empty walks should refuse; it does not yet.
 
 ## Check 3: raft-rs, before and after the hand widening
 
 The raft-rs thread widened `small` to `wide` by hand (ticks as an input, `CHECK_QUORUM` and
-lease, `MAX_UNCOMMITTED = 2`, one entry per append) without seeing this map. The map's
-features on D's own walks, and how many of each feature's stake mutants are still unreached
-under weighted walks on `small`, and uniform and weighted walks on `wide` (all 10 seeds x 10
-walks x 60 steps; weights as in that thread, plus `tick=4` on `wide`):
+lease, `MAX_UNCOMMITTED = 2`, one entry per append) without seeing this map. The map's features
+on D's own walks, labelled by the functions their stake mutants sit in, and how many of each
+feature's stake mutants are still unreached under weighted walks on `small`, and uniform and
+weighted walks on `wide` (10 seeds x 10 walks x 60 steps; weights as in that thread, plus
+`tick=4` on `wide`). Every feature with stake is in the table (ranks 21+ grouped).
 
-| rank | feature (test words) | key functions | stake | small, weighted | wide, uniform | wide, weighted |
+| rank | test words | stake mutants' functions | stake | small, weighted | wide, uniform | wide, weighted |
 |---|---|---|---|---|---|---|
-| 1 | group commit | assign_commit_groups, check_group_commit_consistent | 20 | 20 | 20 | 20 |
-| 2 | timeout randomized | tick, election_timeout | 17 | 17 | 2 | 2 |
-| 3 | read index (option released) | pending_read_count, take_get_entries_context | 16 | 16 | 16 | 16 |
-| 4 | read index, conf (postponed remove) | release_pending_read_index_messages, post_conf_change | 15 | 15 | 11 | 11 |
-| 5 | uncommitted entries | maybe_increase/reduce_uncommitted_size | 13 | 13 | 0 | 0 |
-| 6 | snapshots (postponed async snap) | apply_snapshot, step_follower | 10 | 10 | 10 | 10 |
-| 7 | snapshots (request snap) | maybe_send_append | 8 | 8 | 8 | 8 |
-| 8 | propose direct advance | should_bcast_commit | 8 | 8 | 8 | 8 |
-| 9 | inflight buffers | inflight_buffers_size | 7 | 7 | 7 | 7 |
-| 14 | dueling / commit by vote | maybe_commit_by_vote | 4 | 0 | 4 | 0 |
-| 16 | check quorum | step (in_lease) | 4 | 4 | 0 | 0 |
-| 17-20 | commit by vote, append responses, transfer | maybe_commit_by_vote, handle_append_response | 10 | 0 | 9 | 0 |
+| 1 | group commit | check_group_commit_consistent 7, enable_group_commit 5, assign_commit_groups 4, apply_to_current_term 3 | 20 | 20 | 20 | 20 |
+| 2 | timeout randomized | tick_heartbeat 10, tick_election 3, pass_election_timeout 2, election_timeout 2 | 17 | 17 | 2 | 2 |
+| 3 | lease option bounded | try_batching 6, step_leader 5, pending_read_count 4 | 16 | 16 | 16 | 16 |
+| 4 | postponed remove lease | handle_ready_read_index 5, step_leader 2, check_quorum_active 2, release_pending_read_index_messages 2 | 15 | 15 | 11 | 11 |
+| 5 | uncommitted entries | maybe_increase_uncommitted_size 8, maybe_reduce_uncommitted_size 4, uncommitted_size 2 | 14 | 14 | 0 | 0 |
+| 6 | async postponed snap | restore 8, handle_snapshot 1, step_follower 1 | 10 | 10 | 10 | 10 |
+| 7 | snapshot request snap | prepare_send_snapshot 5, maybe_send_append 2, on_persist_snap 1 | 8 | 8 | 8 | 8 |
+| 8 | propose direct advance | step_leader 5, has_pending_conf 3 | 8 | 8 | 8 | 8 |
+| 9 | (broad) | inflight_buffers_size 6, maybe_free_inflight_buffers 1 | 7 | 7 | 7 | 7 |
+| 10 | newer logs slow | handle_unreachable 2, step_leader 2, handle_snapshot_status 2, handle_append_response 1 | 7 | 6 | 7 | 6 |
+| 11 | lease option released | commit_to_current_term 3, release_pending_read_index_messages 2, step_leader 2 | 7 | 7 | 7 | 7 |
+| 12 | async group newer | load_state 7 | 7 | 7 | 7 | 7 |
+| 13 | request change snapshot | request_snapshot 5, send_request_snapshot 1 | 6 | 6 | 6 | 6 |
+| 14 | dueling direct advance | maybe_commit_by_vote 4 | 4 | 0 | 4 | 0 |
+| 15 | advance request raw | commit_apply_internal 4 | 4 | 4 | 4 | 4 |
+| 16 | disruptive check quorum | step 4 | 4 | 4 | 0 | 0 |
+| 17 | postponed released not | has_unapplied_conf_changes 3 | 3 | 0 | 3 | 0 |
+| 18-20 | commit by vote, append responses | maybe_commit_by_vote 6, handle_append_response 2 | 8 | 0 | 8 | 0 |
+| 21+ | 16 other groups | | 20 | 17 | 18 | 16 |
 
-Stake mutants unreached: 181 (small, uniform), 165 (small, weighted), 144 (wide, uniform), 128
-(wide, weighted). The features the widening targeted closed (ticks 17 -> 2, uncommitted
-13 -> 0, check quorum 4 -> 0); the ones it left out did not move (group commit, read index,
-snapshots); and walk shape alone (weights, no widening) closed the features the map ties to
-`maybe_commit_by_vote`, append responses and transfer (ranks 14, 17-20). The map predicted, per feature, what the widening would bring into reach.
+Stake mutants unreached: 185 (small, uniform), 166 (small, weighted), 147 (wide, uniform), 128
+(wide, weighted); widening closed 38 that weights alone did not, and opened none. The features
+the widening targeted closed (ticks 17 -> 2, uncommitted 14 -> 0, check quorum 4 -> 0, and
+the check-quorum part of rank 4); the ones it left out did not move (group commit, read index,
+snapshots, `load_state`); weights alone closed the `maybe_commit_by_vote` and append-response
+features. This is consistent with the map, not a forecast: the comparison was made after the
+widening, and the feature threshold was fixed after the `wide` profiles existed.
 
-Ranking against the hand choice: of the hand picks, ticks and the uncommitted limit are in the
-map's top 5; check quorum is rank 16 (4 mutants); one-entry appends has no feature of its own
-(its frontier, `batch_append`, sits in a broad group). The map would have put **group commit**
-(20) and **read index** (about 34 over three groups) first. The hand picks are cheaper to model
-(constants and a `tick` input against new message kinds and state), which the map does not
-price.
+**Baseline.** Grouping the same stake mutants by the function they sit in does as well on this
+check: of the 166 unreached on `small` (weighted), 149 sit in function groups that close all
+or nothing under widening, against 134 for the map's features. The per-function top 4
+(`step_leader` 17, `tick_heartbeat` 10, `maybe_commit_by_vote` 10,
+`maybe_increase_uncommitted_size` 8) also surfaces ticks and the uncommitted limit. What the map
+adds on raft-rs is aggregation across functions (group commit, 20 over 5 functions, is one
+feature; 36 groups against 53 functions) and the frontier decision with its concepts; its
+grouping also mixes concepts (rank 3 is batching plus read index).
 
-Next, by the map on `wide` (weighted): group commit 20, read index about 34, snapshots about 27
-(split over 3 to 4 groups), inflight buffers 7, async log fetch 7. Reached but not killed grew
-from 53 to 110: widening raises reach, and whether reach turns into kills is the all-mutant run
-on `wide`, and the driver-observability question.
+Ranking against the hand choice: ticks and the uncommitted limit are in the map's top 5; check
+quorum is split over ranks 4 and 16; one-entry appends has no feature of its own. The map would
+have put **group commit** (20) first, then read index (spread over ranks 3, 4 and 11). The hand
+picks are cheaper to model (constants and a `tick` input against new message kinds and state),
+which the map does not price.
+
+Next, by the map on `wide` (weighted): group commit 20, read index, snapshots (restore,
+`prepare_send_snapshot`, `request_snapshot`: 24), `load_state` 7, inflight buffers 7, batching
+(`try_batching`) 6. 110 stake mutants are now reached by the `wide` walks; their kill status on
+`wide` is not measured here (the all-mutant run on `wide` is the raft-rs thread's).
 
 ## Limits
 
@@ -122,7 +145,10 @@ on `wide`, and the driver-observability question.
   (Jaccard 0.3 merges read index with conf changes, because tests exercise them together).
   Labels from test names are rough ("option released not"). Both are the agent's part.
 - Call sites are found by name; a frequently used short name (`len`, `count`) spreads a little
-  stake over unrelated frontiers. Charging is split evenly over call sites.
+  stake over unrelated frontiers. Charging is split evenly over call sites. Features group by
+  a frontier's seed only (order-dependent), from the union of tests over all its charged
+  regions.
+- One run per config; no variance over seeds.
 - Decisions are read from source text around the region start, so a few heads are a block's
   tail rather than its condition.
 - The map ranks by stake only. It does not estimate the cost of modelling a feature.
