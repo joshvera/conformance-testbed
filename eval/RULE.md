@@ -27,16 +27,28 @@ targets only. Concurrent lanes are out of scope (item 10).
    run too. raft-rs decides only if it runs through this harness (`cargo xtask eval`) at
    the frozen commit; otherwise it is named out of scope. All of a spec's models are one
    target. Paxos runs on `three_acceptors`/`three_ballots` and on `one_acceptor_walk`, and a
-   mutant killed under either counts once, for Paxos.
+   mutant killed under either counts once, for Paxos. Multi-Paxos, if it decides, runs a
+   random sample of 30 of its compiling mutants and 30 of its wrong models. The sample is
+   drawn with seed 3 and frozen in `eval/mutants/multipaxos-3c.json`. Its D300 arm is skipped
+   if one clean walk takes over 60 s. Whether raft-rs is in is fixed in the freeze commit.
 
-3. **Mutants.** Both of v3's arms run:
+3. **Mutants.** Both of v3's arms run, and their counted kills are pooled (a target counts
+   once; item 8). v4's sufficiency test (item 5) replaces v3's pool thresholds on both arms:
    - cargo-mutants' mutants (the implementation arm);
    - spec mutants (the wrong-model arm).
-   One operator is added before any run: **assignment deletion**. In each target's
-   implementation file, one deletion per statement that assigns to a field or a local
-   (`x = e;`, `self.f = e;`, `x += e;`, ...), outside `fn main` and tests. Each compiles or
-   is unviable. It is frozen with the others. cargo-mutants never deletes an assignment,
-   and that is the fault class writes targets.
+   One operator is added before any run: **assignment deletion**, frozen by
+   `cargo xtask eval del-freeze T` into `eval/mutants/T-del.json`, with ids `T-del-NNN`. In
+   the target's implementation file, outside `#[cfg(test)]` and `fn main`, it deletes one
+   statement per mutant. Each statement is one of these:
+   - an assignment or compound assignment to a place: `x = e;`, `self.f = e;`, `v[i] = e;`,
+     `*x = e;`, `x += e;`, and the like;
+   - a call statement to a method whose receiver is mutably borrowed: `x.push(e);`,
+     `x.insert(..);`, `x.remove(..);`, `x.clear();`, `x.extend(..);`, `x.retain(..);`,
+     `x.truncate(..);`, `x.pop();` used as a statement.
+   `let` bindings are not deleted. A mutant that doesn't compile is unviable. cargo-mutants
+   never deletes an assignment, and that is the fault class writes targets. The operator
+   was added after 3b, so every count is reported with and without deletion mutants, and a
+   family kept only through them is labelled so.
 
 4. **Default arms.** Each seed runs 10 walks in each arm. Every arm is strict and probes every
    input in every state.
@@ -48,45 +60,69 @@ targets only. Concurrent lanes are out of scope (item 10).
    1. Run 100 uniform 60-step walks.
    2. An action taken in a fraction p of all steps weighs `min(12, ceil(p_max / p))`.
    3. An action never taken weighs 12.
-   The weights are frozen in `eval/weights/T.json`.
+   Two more schemes are derived with the same seeds:
+   - **iterated:** the same formula applied 3 times, each round measuring p on the previous
+     round's weighted walks;
+   - **goal path:** weight 12 on every action of some `--cover actions` case that reaches an
+     action that uniform walks take in fewer than 10 of the 100 walks, and 1 on the others.
+   Per target, W60 uses the scheme whose 100 clean walks (seeds 1000 to 1099) reach the most
+   distinct family goals: an action taken, or a guard's input probed in a state that
+   satisfies the goal. Ties go to the first scheme listed. The three schemes and the choice
+   are frozen in `eval/weights/T.json`.
    An arm whose 100 clean walks are step-for-step identical to D60's is reported as
    identical and does not count as a separate arm. Before any mutant runs, a **reach table**
-   is frozen: for each target, how many of the clean 100 walks in each arm take each action,
-   and how many of each family's goals each arm's walks reach.
+   is frozen: for each target, how many of the 100 clean walks in each arm take each action,
+   and how many of each family's goals each arm's walks reach. Each counted kill is
+   labelled:
+   - **reach:** no arm's clean walks reach the killing witness's goal;
+   - **luck:** some arm's walks reach that goal but miss the mutant.
+   D300 and W60 run only on mutants that D60 does not kill on all 10 seeds. A 10-of-10 kill
+   already settles a mutant as uncontested.
 
 5. **Contested mutants (replaces v3's pool threshold and v4-draft's headroom gate).** First,
    every viable mutant runs every default arm at its base budget, with no family replayed.
-   A mutant is **contested** if no arm kills it on all 10 seeds. Every contested mutant is
-   triaged by hand before any family is replayed on it:
-   - **equivalent:** no behaviour a user can observe differs, shown by argument or a
-     bounded check;
-   - **not_behavioural**;
-   - **real**.
-   Only real contested mutants can be counted kills. 3c is sufficient if there are at least
-   20 real contested mutants, over at least 3 targets, across both arms. Otherwise it
-   reports "insufficient" and decides nothing.
+   A mutant is **contested** if no arm kills it on all 10 seeds.
+   - **Killed on some seed:** a contested mutant that any arm kills on any seed is real,
+     with no hand triage.
+   - **Killed on no seed:** these are triaged by hand before any family is replayed on
+     them. A mutant is **equivalent** when no behaviour a user can observe differs, shown by
+     an argument or a bounded check. It is **not_behavioural** when a failure would come
+     from the harness or driver, not the mutated behaviour. Otherwise it is **real**.
+   - **Triage errors:** a family kill of a mutant triaged equivalent is listed as a triage
+     error and counts as real.
+   A real contested mutant is **eligible** when every arm kills it on at most 3 of 10 seeds,
+   or when it passes the item 6 rerun. 3c is sufficient if there are at least 20 eligible
+   mutants over at least 3 deciding targets, with both arms pooled. Otherwise it reports
+   "insufficient" and decides nothing.
 
 6. **Counted kill (replaces v3's).** A real contested mutant is a counted kill for group g
    when some witness of g kills it, and every default arm misses it often enough. The bar,
    within that arm's budget plus g's extra walks (`ceil(T_g / t_walk(arm))`):
    - every arm kills it on 0 of 10 seeds; or
-   - an arm killed it on 1 to 9 seeds: rerun it on seeds 10 to 39 in every arm, and it
-     counts if no arm kills it on more than 12 of the 40 seeds (30%).
+   - an arm killed it on 1 to 9 seeds: rerun it on seeds 10 to 39 in every arm, each seed
+     walking its base budget plus g's extra walks. It counts if no arm kills it on more
+     than 12 of the 40 seeds (30%).
+   Why 30%: such a mutant survives a single default seed 70% of the time or more, which a
+   family's fixed witness never does. With 40 seeds, a true kill rate of 20% counts 96% of
+   the time, 30% counts 58%, and 40% counts 13%.
    The report also gives, per group, the sum over its killed mutants of
    (1 - the strongest arm's kill rate). That is how much luck the group removes.
 
-7. **Cost.** Generating one family on one target is capped at 30 minutes. A family that
+7. **Cost.** Generating one family on one target is capped at 30 minutes and 8 GB of memory.
+   A family that
    doesn't generate within the cap is recorded as "did not generate" for that target. It is
    reported per family and target, and its count there is 0. Each family's time (generation
    plus replay) buys every arm extra walks, as in v3.
 
-8. **Shortlist (v3's thresholds, plus complementarity).** A family needs at least 4 counted
-   kills from at least 3 targets, with no target supplying more than half. A write operator
-   needs at least 2 kills from 2 targets. A group stays if it is shortlisted on either arm.
-   Groups are ordered by mean `T_g`, cheapest first. A group is credited only for counted
-   kills that no cheaper shortlisted group also makes. One whose credited kills fall below
-   the thresholds is not shortlisted. The report shows, per family, all of its kills and its
-   credited kills.
+8. **Shortlist (v3's thresholds over both arms pooled).** A family needs at least 4 counted
+   kills from at least 3 deciding targets, with no target supplying more than half. A write
+   operator needs at least 2 from 2. The kills are counted over both arms together, and a
+   target counts once.
+   - **Not assessable:** a family with witnesses on fewer than 3 deciding targets is
+     reported "not assessable" and is not cut by 3c. Conditions is the expected case.
+   - **Redundancy:** among the four families only, the report lists each shortlisted
+     family's counted kills that no other shortlisted family makes. If there are none, it
+     says "kept, redundant with X". That never cuts a family by itself; Josh rules on it.
 
 9. **Equal-time arm (reported, never decides).** For each family: its witnesses plus D60 walks
    filling the rest of one D60 seed's time, against one D60 seed alone.
@@ -99,8 +135,8 @@ targets only. Concurrent lanes are out of scope (item 10).
     - `--cover conditions` covers only requires with `||` or `==>`, so a target without
       them gives it no witnesses. That is reported per target.
 
-11. **What 3c decides.** A family not shortlisted moves to `exp/`, built in CI behind an
-    experimental flag. The default's action coverage, the case and goal format, and anything
+11. **What 3c decides.** Josh chose on Dec 7 that whatever fails 3c moves. So a family that is
+    assessable and not shortlisted moves to `exp/`, built in CI behind an experimental flag. The default's action coverage, the case and goal format, and anything
     F0007 needs stay on trunk.
 
 ---
