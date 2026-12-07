@@ -1,0 +1,135 @@
+{
+ "B": {
+  "actions": {
+   "result": "insufficient",
+   "counting_targets": [
+    "sweep"
+   ]
+  },
+  "guards": {
+   "counting_targets": [
+    "ckpt",
+    "placement"
+   ],
+   "corrected_real": [
+    "ckpt-005"
+   ],
+   "without_hints": {
+    "delta": 6.73760569826255,
+    "per_target": {
+     "sweep": 0.0,
+     "defrag": 0.0,
+     "ckpt": 16.844014245656375,
+     "admit": 0.0,
+     "placement": 16.844014245656375
+    },
+    "delta_N5": 1.5518107776984682,
+    "delta_N100": 22.784087712753525,
+    "interval_90": [
+     6.73760569826255,
+     6.73760569826255
+    ],
+    "noise_floor": 0.0,
+    "bar": 1.0,
+    "overruns": [],
+    "result": "pass"
+   },
+   "with_hints": {
+    "delta": 8.422007122828187,
+    "per_target": {
+     "hints_v3": 16.844014245656375,
+     "sweep": 0.0,
+     "defrag": 0.0,
+     "ckpt": 16.844014245656375,
+     "admit": 0.0,
+     "placement": 16.844014245656375
+    },
+    "delta_N5": 1.9397634721230852,
+    "delta_N100": 28.480109640941908,
+    "interval_90": [
+     8.422007122828187,
+     8.422007122828187
+    ],
+    "noise_floor": 0.0,
+    "bar": 1.0,
+    "overruns": [],
+    "result": "pass"
+   },
+   "result": "pass"
+  },
+  "writes": {
+   "counting_targets": [
+    "sweep",
+    "defrag",
+    "admit"
+   ],
+   "corrected_real": [],
+   "without_hints": {
+    "delta": 0.0,
+    "per_target": {
+     "sweep": 0.0,
+     "defrag": 0.0,
+     "ckpt": 0.0,
+     "admit": 0.0,
+     "placement": 0.0
+    },
+    "delta_N5": 0.0,
+    "delta_N100": 0.0,
+    "interval_90": [
+     0.0,
+     0.0
+    ],
+    "noise_floor": 0.0,
+    "bar": 1.0,
+    "overruns": [
+     "admit"
+    ],
+    "result": "fail"
+   },
+   "with_hints": {
+    "delta": 0.0,
+    "per_target": {
+     "hints_v3": 0.0,
+     "sweep": 0.0,
+     "defrag": 0.0,
+     "ckpt": 0.0,
+     "admit": 0.0,
+     "placement": 0.0
+    },
+    "delta_N5": 0.0,
+    "delta_N100": 0.0,
+    "interval_90": [
+     0.0,
+     0.0
+    ],
+    "noise_floor": 0.0,
+    "bar": 1.0,
+    "overruns": [
+     "admit"
+    ],
+    "result": "fail"
+   },
+   "result": "fail"
+  }
+ },
+ "verdict": {
+  "actions": {
+   "kills": "unassessed/insufficient",
+   "verdict": "stays, marked unproven"
+  },
+  "guards": {
+   "kills": "unassessed/insufficient",
+   "verdict": "stays"
+  },
+  "writes": {
+   "kills": "unassessed/insufficient",
+   "verdict": "moves"
+  }
+ },
+ "equiv_fams": {
+  "ckpt-005": [
+   "guards"
+  ]
+ },
+ "seed": "3c+18:B:"
+}

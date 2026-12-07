@@ -29,6 +29,21 @@ TARGETS = [
     ("raft", ["raft"]),
     ("multipaxos", ["multipaxos"]),
 ]
+# The addendum (eval/RULE.md item 18, `--addendum`): new targets in admission order (the
+# implementation-attempts table of eval/targets/candidates.md); hints_v3 counts for nothing.
+ADDENDUM = False
+ADD_TARGETS = [
+    ("hints_v3", ["hints_v3"]),
+    ("sweep", ["sweep"]),
+    ("defrag", ["defrag"]),
+    ("ckpt", ["ckpt"]),
+    ("admit", ["admit"]),
+    ("placement", ["placement"]),
+]
+HINTS = {"hints_v3"}
+SUFFICIENCY_ONLY = False
+B18_FAMILIES = ["actions", "guards", "writes"]
+VERDICT_3C = {"actions": "stays, marked unproven", "guards": "stays, marked unproven", "writes": "moves"}
 ARMS = ["d60", "d300", "w60"]
 A_ARMS = ARMS + ["s60"]
 SUFFIX = {"d60": "", "d300": "-d300", "w60": "-w60", "s60": "-s60"}
@@ -290,6 +305,8 @@ def mutant_sets(t, pair):
     sample = None
     if t == "multipaxos":
         sample = json.loads((mdir / "multipaxos-3c.json").read_text())
+    elif ADDENDUM and (mdir / f"{name}-3c.json").exists():
+        sample = json.loads((mdir / f"{name}-3c.json").read_text())
     out = []
     for file, kind in ((f"{name}.json", "impl"), (f"{name}-del.json", "impl"), (f"{name}-spec.json", "spec")):
         path = mdir / file
@@ -375,12 +392,24 @@ def analyse(targets):
                 elif tri is None:
                     res["problems"].append(f"{mid}: killed on no seed and not triaged")
                     label = None
+                elif ADDENDUM and tri == "equivalent" and s60_known and k["s60"] > 0:
+                    label = "real"
+                    res.setdefault("triage_errors", []).append(mid)
+                elif ADDENDUM and tri == "equivalent":
+                    # Item 18: corrected per family, by that family's own witnesses only.
+                    label = tri
+                    res.setdefault("equiv_fams", {})[(t.name, mid)] = sorted(
+                        t.killed_by(mid) & set(FAMILIES))
                 elif tri == "equivalent" and ((s60_known and k["s60"] > 0) or fam_kill):
                     label = "real"
                     res.setdefault("triage_errors", []).append(mid)
                 else:
                     label = tri
-                if label == "real":
+                if ADDENDUM and label == "real" and any(k[a] > 0 for a in ARMS):
+                    res.setdefault("base_killed", set()).add((t.name, mid))
+                if label == "real" and ADDENDUM:
+                    real[(t.name, mid)] = (kind, is_del)
+                elif label == "real":
                     real[(t.name, mid)] = (kind, is_del)
                     rs, bar = rerun_seeds(t.name)
                     ok = all(k[a] <= 3 for a in ARMS)
@@ -398,6 +427,17 @@ def analyse(targets):
             if some_kill and some_miss:
                 a_contested[(t.name, mid)] = (kind, is_del)
         res["targets"][t.name] = info
+    if ADDENDUM:
+        res["contested"] = len(contested)
+        res["real"] = sorted(m for _, m in real)
+        if SUFFICIENCY_ONLY:
+            res["sufficiency"] = sufficiency18(targets, real, res)
+            return res
+        res["B"] = question_b18(targets, real, res)
+        res["verdict"] = verdict18(res)
+        res.pop("base_killed", None)
+        res["equiv_fams"] = {m: f for (_, m), f in sorted(res.get("equiv_fams", {}).items())}
+        return res
     res["contested"] = len(contested)
     res["real"] = sorted(m for _, m in real)
     res["eligible"] = sorted(m for _, m in eligible)
@@ -721,6 +761,78 @@ def delta_of(rows, pick, n_delay=N):
     return (statistics.mean(per_t.values()) if per_t else 0.0), per_t
 
 
+def b_stat(entry, rows, order, fam, seed, uncounted):
+    """Item 14's statistic over `rows` (control, delta, interval, noise floor, bar, spread),
+    into `entry`. `uncounted` targets enter the mean, the positive sum and the 75% cap but not
+    the count of 2 (item 18: hints)."""
+    full = {tn: list(range(len(held_seeds(tn)))) for tn in order}
+    delta, per_t = delta_of(rows, lambda tn, m: full[tn])
+    entry["delta"] = delta
+    entry["per_target"] = per_t
+    entry["delta_N5"] = delta_of(rows, lambda tn, m: full[tn], 5)[0]
+    entry["delta_N100"] = delta_of(rows, lambda tn, m: full[tn], 100)[0]
+    entry["overruns"] = [tn for tn, r in rows.items() if r["zero"] == "overrun"]
+    any_kill = any(row["pF"] > 0 for r in rows.values() if not r["zero"] for row in r["mutants"].values())
+    rng = SplitMix64(fnv1a64(seed + fam))
+    drawing = [tn for tn in order if tn in rows]
+    reps = []
+    for _ in range(REPS):
+        sub = {}
+        for tn in drawing:
+            r = rows[tn]
+            if r["zero"]:
+                sub[tn] = r
+                continue
+            ids = sorted(r["mutants"], key=lambda m: m.encode())
+            if not ids:
+                continue
+            drawn = [ids[rng.index(len(ids))] for _ in ids]
+            n = len(held_seeds(tn))
+            ms = {}
+            for j, m in enumerate(drawn):
+                ms[(j, m)] = (r["mutants"][m], [rng.index(n) for _ in range(n)])
+            sub[tn] = {"zero": None, "mutants": {k: v[0] for k, v in ms.items()}, "idx": {k: v[1] for k, v in ms.items()}}
+        reps.append(delta_of(sub, lambda tn, m: sub[tn]["idx"][m])[0])
+    reps.sort()
+    entry["interval_90"] = [nearest_rank(reps, 5), nearest_rank(reps, 95)]
+    # Noise floor: the control on one half of the seeds against the other.
+    noise = []
+    for _ in range(SPLITS):
+        halves = {}
+        for tn in drawing:
+            n = len(held_seeds(tn))
+            idx = list(range(n))
+            for i in range(n - 1, 0, -1):
+                j = rng.index(i + 1)
+                idx[i], idx[j] = idx[j], idx[i]
+            halves[tn] = (idx[: n // 2], idx[n // 2 :])
+        per = {}
+        for tn in drawing:
+            r = rows[tn]
+            if r["zero"]:
+                per[tn] = 0.0
+                continue
+            ms = r["mutants"]
+            if not ms:
+                continue
+            d1 = {m: config_delays(row, halves[tn][0]) for m, row in ms.items()}
+            d2 = {m: config_delays(row, halves[tn][1]) for m, row in ms.items()}
+            c1, c2 = control(d1), control(d2)
+            per[tn] = statistics.mean(d1[m][c1] - d2[m][c2] for m in ms)
+        noise.append(abs(statistics.mean(per.values())) if per else 0.0)
+    noise.sort()
+    floor = noise[189]
+    bar = max(1.0, 2 * floor)
+    pos = {tn: v for tn, v in per_t.items() if v > 0}
+    counted_pos = [tn for tn in pos if tn not in uncounted]
+    spread = len(counted_pos) >= 2 and all(v <= 0.75 * sum(pos.values()) for v in pos.values())
+    entry.update(noise_floor=floor, bar=bar)
+    passed = any_kill and delta >= bar and entry["interval_90"][0] > 0 and spread
+    entry["result"] = "pass" if passed else "fail"
+    if not any_kill:
+        entry["why"] = "no witness kills any mutant (p_F = 0 throughout)"
+
+
 def question_b(targets, real, res):
     out = {}
     order = [t.name for t in targets]
@@ -736,71 +848,7 @@ def question_b(targets, real, res):
             entry["result"] = "insufficient"
             out[fam] = entry
             continue
-        full = {tn: list(range(len(held_seeds(tn)))) for tn in order}
-        delta, per_t = delta_of(rows, lambda tn, m: full[tn])
-        entry["delta"] = delta
-        entry["per_target"] = per_t
-        entry["delta_N5"] = delta_of(rows, lambda tn, m: full[tn], 5)[0]
-        entry["delta_N100"] = delta_of(rows, lambda tn, m: full[tn], 100)[0]
-        entry["overruns"] = [tn for tn, r in rows.items() if r["zero"] == "overrun"]
-        any_kill = any(row["pF"] > 0 for r in rows.values() if not r["zero"] for row in r["mutants"].values())
-        rng = SplitMix64(fnv1a64("3c:B:" + fam))
-        drawing = [tn for tn in order if tn in rows]
-        reps = []
-        for _ in range(REPS):
-            sub = {}
-            for tn in drawing:
-                r = rows[tn]
-                if r["zero"]:
-                    sub[tn] = r
-                    continue
-                ids = sorted(r["mutants"], key=lambda m: m.encode())
-                if not ids:
-                    continue
-                drawn = [ids[rng.index(len(ids))] for _ in ids]
-                n = len(held_seeds(tn))
-                ms = {}
-                for j, m in enumerate(drawn):
-                    ms[(j, m)] = (r["mutants"][m], [rng.index(n) for _ in range(n)])
-                sub[tn] = {"zero": None, "mutants": {k: v[0] for k, v in ms.items()}, "idx": {k: v[1] for k, v in ms.items()}}
-            reps.append(delta_of(sub, lambda tn, m: sub[tn]["idx"][m])[0])
-        reps.sort()
-        entry["interval_90"] = [nearest_rank(reps, 5), nearest_rank(reps, 95)]
-        # Noise floor: the control on one half of the seeds against the other.
-        noise = []
-        for _ in range(SPLITS):
-            halves = {}
-            for tn in drawing:
-                n = len(held_seeds(tn))
-                idx = list(range(n))
-                for i in range(n - 1, 0, -1):
-                    j = rng.index(i + 1)
-                    idx[i], idx[j] = idx[j], idx[i]
-                halves[tn] = (idx[: n // 2], idx[n // 2 :])
-            per = {}
-            for tn in drawing:
-                r = rows[tn]
-                if r["zero"]:
-                    per[tn] = 0.0
-                    continue
-                ms = r["mutants"]
-                if not ms:
-                    continue
-                d1 = {m: config_delays(row, halves[tn][0]) for m, row in ms.items()}
-                d2 = {m: config_delays(row, halves[tn][1]) for m, row in ms.items()}
-                c1, c2 = control(d1), control(d2)
-                per[tn] = statistics.mean(d1[m][c1] - d2[m][c2] for m in ms)
-            noise.append(abs(statistics.mean(per.values())) if per else 0.0)
-        noise.sort()
-        floor = noise[189]
-        bar = max(1.0, 2 * floor)
-        pos = {tn: v for tn, v in per_t.items() if v > 0}
-        spread = len(pos) >= 2 and all(v <= 0.75 * sum(pos.values()) for v in pos.values())
-        entry.update(noise_floor=floor, bar=bar)
-        passed = any_kill and delta >= bar and entry["interval_90"][0] > 0 and spread
-        entry["result"] = "pass" if passed else "fail"
-        if not any_kill:
-            entry["why"] = "no witness kills any mutant (p_F = 0 throughout)"
+        b_stat(entry, rows, order, fam, "3c:B:", set())
         out[fam] = entry
     return out
 
@@ -864,6 +912,127 @@ def question_c():
     }
 
 
+# ---------------------------------------------------------------- the addendum (item 18)
+
+
+def sufficiency18(targets, real, res):
+    """Item 18's Sufficiency per family, from stage-1 data and the triage (fixed before stage 3).
+    A new target counts when it is not hints, the family has a rare witness goal there, it has
+    at least 4 real contested mutants some arm kills on some seed of 0 to 9, and the family
+    yields witnesses there. Assessable: at least 2 count, and item 14's test (rare goals on 2
+    deciding targets, 8 real contested mutants where the family generated) without hints."""
+    new = {n for n, _ in ADD_TARGETS}
+    killed = res.get("base_killed", set())
+    out = {}
+    for fam in B18_FAMILIES:
+        rare = [tn for tn in rare_targets(targets, fam) if tn not in HINTS]
+        counting = []
+        for t in targets:
+            if t.name not in new or t.name in HINTS or t.name not in rare:
+                continue
+            n = sum(1 for (tn, m) in killed if tn == t.name)
+            if n >= 4 and t.yields(fam)[0]:
+                counting.append(t.name)
+        gen = [t.name for t in targets if t.name not in HINTS and t.yields(fam)[1]]
+        n_real = sum(1 for (tn, m) in real if tn in gen)
+        out[fam] = {"counting_targets": counting, "rare_targets": rare,
+                    "real_contested_with_witnesses": n_real,
+                    "assessable": len(counting) >= 2 and len(rare) >= 2 and n_real >= 8}
+    return out
+
+
+def question_b18(targets, real, res):
+    """B for actions, guards and writes over 3c's deciding targets plus the admitted ones,
+    computed with hints and without it; Sufficiency is read from eval/sufficiency18.json."""
+    path = EVAL / "sufficiency18.json"
+    suff = json.loads(path.read_text()) if path.exists() else sufficiency18(targets, real, res)
+    equiv = res.get("equiv_fams", {})
+    out = {}
+    for fam in B18_FAMILIES:
+        entry = {"sufficiency": suff[fam], "seed": "3c+18:B:" + fam}
+        if not suff[fam]["assessable"]:
+            entry["result"] = "insufficient"
+            out[fam] = entry
+            continue
+        real_f = dict(real)
+        for (tn, m), fams in equiv.items():
+            if fam in fams:
+                real_f[(tn, m)] = targets_by_name(targets)[tn].mutants[m]
+        entry["corrected_real"] = sorted(m for (tn, m) in real_f if (tn, m) not in real)
+        results = {}
+        for name, excl in (("without_hints", True), ("with_hints", False)):
+            ts = [t for t in targets if not (excl and t.name in HINTS)]
+            rows = b_rows(ts, real_f, fam, res["problems"])
+            sub = {}
+            b_stat(sub, rows, [t.name for t in ts], fam, "3c+18:B:", HINTS)
+            results[name] = sub
+        entry.update(results)
+        entry["result"] = "pass" if all(r["result"] == "pass" for r in results.values()) else "fail"
+        out[fam] = entry
+    return out
+
+
+def targets_by_name(targets):
+    return {t.name: t for t in targets}
+
+
+def verdict18(res):
+    """Row 3 (kills unassessed) with the new B; insufficient keeps the 3c verdict."""
+    out = {}
+    table = {"pass": "stays", "fail": "moves"}
+    for fam in B18_FAMILIES:
+        b = res["B"][fam]["result"]
+        out[fam] = {"kills": "unassessed/insufficient", "B": b,
+                    "verdict": table.get(b, VERDICT_3C[fam])}
+    return out
+
+
+def stage3_order_violations(eval_dir):
+    """Stage-3 run files of new targets committed before eval/triage18.json (refused)."""
+    import subprocess
+
+    def g(*a):
+        return subprocess.run(["git", "-C", str(eval_dir), *a], capture_output=True, text=True)
+
+    if g("rev-parse", "--git-dir").returncode != 0:
+        return ["not in a git repository"]
+    tri = g("log", "--format=%H", "--diff-filter=A", "--", "triage18.json").stdout.split()
+    out = []
+    for n, pairs in ADD_TARGETS:
+        for p in pairs:
+            for arm in A_ARMS:
+                d = stage3_dir(p, arm)
+                if not d.exists():
+                    continue
+                if g("status", "--porcelain", "--", str(d)).stdout.strip():
+                    out.append(f"{d.name}: uncommitted stage-3 runs")
+                first = g("log", "--format=%H", "--reverse", "--diff-filter=A", "--", str(d)).stdout.split()
+                if not first:
+                    continue
+                if not tri:
+                    out.append(f"{d.name}: stage-3 runs but no committed triage18.json")
+                elif g("merge-base", "--is-ancestor", tri[-1], first[0]).returncode != 0:
+                    out.append(f"{d.name}: stage-3 runs committed before triage18.json")
+    return out
+
+
+def markdown18(res):
+    L = ["# Addendum report (eval/RULE.md item 18)", "",
+         "Generated by `eval/report3c.py --addendum`. B for actions, guards and writes over 3c's "
+         "deciding targets plus the admitted ones; the kill row stays row 3. This is a second "
+         "look at B for three families after 3c's first (item 15's multiplicity note).", ""]
+    if res["problems"]:
+        L += ["## Problems", ""] + [f"- {p}" for p in res["problems"]] + [""]
+    L += [f"Real contested mutants: {len(res['real'])}; equivalent ones corrected per family: "
+          f"{json.dumps(res.get('equiv_fams', {}))}.", "", "## B", ""]
+    for fam, e in res["B"].items():
+        L.append(f"- **{fam}**: {e['result']}. " + json.dumps({k: v for k, v in e.items() if k != "result"}, sort_keys=True))
+    L += ["", "## Verdicts", "", "| family | kills | B | verdict |", "|---|---|---|---|"]
+    for f, v in res["verdict"].items():
+        L.append(f"| {f} | {v['kills']} | {v['B']} | {v['verdict']} |")
+    return "\n".join(L) + "\n"
+
+
 # ---------------------------------------------------------------- output
 
 
@@ -919,7 +1088,7 @@ def stage1():
     the ones stage 3 runs (some arm of the four misses them on some base seed), per model pair
     and set, into eval/stage3.json."""
     out, triage = {}, []
-    for tn, pairs in TARGETS:
+    for tn, pairs in (ADD_TARGETS if ADDENDUM else TARGETS):
         t = Target(tn, pairs, {})
         for mid, (kind, is_del) in sorted(t.mutants.items()):
             base = {a: t.base_kills(mid, a) for a in A_ARMS}
@@ -934,16 +1103,20 @@ def stage1():
             sset = "spec" if kind == "spec" else ("del" if is_del else "machine")
             for p in pairs:
                 out.setdefault(p, {}).setdefault(sset, []).append(mid)
-    (EVAL / "stage3.json").write_text(json.dumps({"runs": out, "triage": triage}, indent=1) + "\n")
+    (EVAL / ("stage3_18.json" if ADDENDUM else "stage3.json")).write_text(
+        json.dumps({"runs": out, "triage": triage}, indent=1) + "\n")
     print(f"stage 3: {sum(len(v) for d in out.values() for v in d.values())} runs; to triage: {triage}")
 
 
 def main():
-    global EVAL
+    global EVAL, ADDENDUM
     if "--selftest" in sys.argv:
         return selftest()
     if "--eval" in sys.argv:
         EVAL = Path(sys.argv[sys.argv.index("--eval") + 1]).resolve()
+    if "--addendum" in sys.argv:
+        ADDENDUM = True
+        return main18()
     if "--stage1" in sys.argv:
         return stage1()
     triage_path = EVAL / "triage3c.json"
@@ -953,6 +1126,42 @@ def main():
     (EVAL / "report3c.json").write_text(json.dumps(res, indent=1, sort_keys=True, default=str) + "\n")
     (EVAL / "report3c.md").write_text(markdown(res))
     print(markdown(res))
+
+
+def main18():
+    """`--addendum`: `--stage1` (eval/stage3_18.json), `--sufficiency` (after triage18.json:
+    eval/sufficiency18.json), or the report (eval/report18.{md,json})."""
+    if "--stage1" in sys.argv:
+        return stage1()
+    triage = {}
+    for f in ("triage3c.json", "triage18.json"):
+        if (EVAL / f).exists():
+            triage.update(json.loads((EVAL / f).read_text()))
+    targets = [Target(n, ps, triage) for n, ps in TARGETS + ADD_TARGETS]
+    if "--sufficiency" in sys.argv:
+        if not (EVAL / "triage18.json").exists():
+            print("triage first: eval/triage18.json", file=sys.stderr)
+            return 1
+        if (EVAL / "sufficiency18.json").exists():
+            print("eval/sufficiency18.json exists; it is fixed once written", file=sys.stderr)
+            return 1
+        global SUFFICIENCY_ONLY
+        SUFFICIENCY_ONLY = True
+        suff = analyse(targets)["sufficiency"]
+        (EVAL / "sufficiency18.json").write_text(json.dumps(suff, indent=1, sort_keys=True) + "\n")
+        print(json.dumps(suff, indent=1, sort_keys=True))
+        return 0
+    if "--no-order-check" not in sys.argv:
+        bad = stage3_order_violations(EVAL)
+        if bad:
+            print("refused:\n" + "\n".join(bad), file=sys.stderr)
+            return 1
+    res = analyse(targets)
+    (EVAL / "report18.json").write_text(json.dumps(res, indent=1, sort_keys=True, default=str) + "\n")
+    (EVAL / "report18.md").write_text(markdown18(res))
+    if "--json-only" not in sys.argv:
+        print(markdown18(res))
+    return 0
 
 
 def selftest():

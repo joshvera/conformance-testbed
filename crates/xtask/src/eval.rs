@@ -116,6 +116,10 @@ enum Cmd {
         /// of the measure's.
         #[arg(long, value_parser = parse_seeds)]
         seeds: Option<(u64, u64)>,
+        /// Replay only these families and their corpora (eval/RULE.md item 18, stage 3); all
+        /// four by default, as in 3c.
+        #[arg(long = "family", value_parser = ["actions", "guards", "writes", "conditions"])]
+        families: Vec<String>,
     },
     /// List and freeze a protocol's assignment deletions (eval/RULE.md v4, item 3), each
     /// checked to compile.
@@ -537,7 +541,7 @@ fn corpus_path(p: Protocol) -> PathBuf {
 /// The corpora a run replays: the clean spec's (`default`), or for a spec mutant the ones
 /// built from its wrong model (`by_mutant`; none when it has no entry). Each carries the file's
 /// steps and weights (W\*'s).
-fn corpora(p: Protocol, mutant: Option<&str>) -> Vec<Value> {
+fn corpora(p: Protocol, mutant: Option<&str>, families: &[&str]) -> Vec<Value> {
     let path = corpus_path(p);
     if !path.exists() {
         return vec![];
@@ -556,6 +560,7 @@ fn corpora(p: Protocol, mutant: Option<&str>) -> Vec<Value> {
     list.as_array()
         .into_iter()
         .flatten()
+        .filter(|c| c["family"].as_str().is_none_or(|f| families.contains(&f)))
         .map(|c| {
             json!({
                 "name": c["name"],
@@ -1297,7 +1302,7 @@ fn replay_time(p: Protocol, roots: &Roots, repeat: u32) -> ExitCode {
             "seeds": [],
             "walks": 0,
             "steps": STEPS,
-            "corpora": corpora(p, None),
+            "corpora": corpora(p, None, &FAMILIES),
             "repeat": repeat,
         }),
         p.model_overrides(),
@@ -1402,7 +1407,10 @@ fn run(
     arm: Arm,
     base_only: bool,
     seed_range: Option<(u64, u64)>,
+    family_filter: &[String],
 ) -> ExitCode {
+    let keep = |f: &str| family_filter.is_empty() || family_filter.iter().any(|g| g == f);
+    let replayed: Vec<&str> = FAMILIES.iter().copied().filter(|f| keep(f)).collect();
     let swarm = if arm == Arm::S60 {
         match swarm_actions(p, roots) {
             Ok(a) => a,
@@ -1488,7 +1496,7 @@ fn run(
             .max()
             .map_or(0, |m| m as u32 + 1)
     };
-    let families: Vec<(&str, u32)> = FAMILIES
+    let families: Vec<(&str, u32)> = replayed
         .iter()
         .map(|f| (*f, budget.extra.get(*f).copied().unwrap_or(0)))
         .collect();
@@ -1586,7 +1594,7 @@ fn run(
                 "mode": "mutant",
                 "out": out,
                 "witnesses": eval_dir().join("witnesses").join(p.name()),
-                "families": if replays { FAMILIES.as_slice() } else { &[] },
+                "families": if replays { replayed.as_slice() } else { &[] },
                 "seeds": seeds,
                 "walks": walks,
                 "extra": families,
@@ -1597,7 +1605,7 @@ fn run(
                 "plain": replays,
                 "regenerate": set.of_spec() && replays,
                 "corpora": if replays {
-                    corpora(p, set.of_spec().then_some(m.id.as_str()))
+                    corpora(p, set.of_spec().then_some(m.id.as_str()), &replayed)
                 } else {
                     vec![]
                 },
@@ -2069,8 +2077,9 @@ pub fn main() -> ExitCode {
             arm,
             base_only,
             seeds,
+            families,
         } => run(
-            protocol, &roots, set, shard, &mutants, resume, arm, base_only, seeds,
+            protocol, &roots, set, shard, &mutants, resume, arm, base_only, seeds, &families,
         ),
         Cmd::ReplayTime {
             protocol,
