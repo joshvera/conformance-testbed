@@ -43,3 +43,58 @@ the clean worker.
 4. L1 is an expected survivor in W (busy or passing, not quiescent). If W kills it, say how.
 
 Below the bar on 1 or 2, the item closes as a negative result.
+
+## Result v1 (859268e worker bugs, harness 9abde9c)
+
+Below the bar: the item closes as a negative result for this harness. Raw lines:
+[`results/v1.jsonl`](results/v1.jsonl) (20 witness seeds × 5 witnesses + 20 walks = 120 runs
+per subject and arm).
+
+| Subject | W | W0 | D |
+|---|---|---|---|
+| clean | 0 failed | 0 | 0 |
+| S1 lost wakeup | survives | survives | survives |
+| S2 retry not armed | **54/120 quiescent** | survives (159 inconclusive waits) | survives |
+| S3 stops early | survives | survives | survives |
+| S4 lost timer | survives | survives | survives |
+| L1 fails forever | survives (159 busy waits) | survives | survives |
+
+Bar 1: 1 of 4 (S2). Bars 2–4 hold: 0 clean failures, 0 inconclusive waits on the clean worker,
+L1 busy.
+
+Why, read from the bugs after the run:
+
+- **S3 is not silent.** After a failure the worker ignores its queue until the retry timer
+  fires, then works again. The model's fairness allows that delay (retry is a fair step too),
+  so no implementation of the spec can be faulted for it: an equivalent mutant for this spec.
+- **S1 and S4 are bugs of going idle, which the harness never let the system do.** S1's worker
+  parks when it finds its queue empty and misses the next enqueue in the same tick; S4's
+  worker drops a retry timer when a client re-enqueues a job in backoff, a request the worker
+  refuses. The v1 harness waited on throwaway copies and only at the states the run itself
+  reached. The run's own worker never parked, and no copy was waited on after a refused probe
+  or a taken one.
+
+## v2 (harness change made after v1, then frozen)
+
+The harness change (`crates/harness/src/quiet.rs`):
+
+1. A wait that ends idle without a step keeps its copy: the model can't tell it from the
+   system before the wait, and a real system sits there between a client's inputs.
+2. The harness waits after each probe too: after a refused probe (the model's state is the
+   same, so the system owes the same) and after a taken probe (a state of the run like any
+   other).
+
+Run on the v1 bugs after the change, it kills S1 (13/120), S2 (85/120) and S4 (64/120), all
+quiescent and none in W0 or D; clean 0 failures; 0 inconclusive clean waits
+([`results/v1-exploratory.jsonl`](results/v1-exploratory.jsonl)). That is 3 of 4, but it was
+fitted to these bugs, so it does not count.
+
+The countable test is a fresh set of bugs on the frozen v2 harness:
+
+- A second copy of the clean worker, `consensus::jobs_v2` (identical to 9abde9c's
+  `consensus::jobs`), gets bugs from a new blind agent, given the same `BRIEF.md` with the file
+  name changed and no sight of `consensus::jobs` or the v1 bugs.
+- Arms, runs, seeds and bar as above, unchanged, with `MEASURE_SET=v2`. The measurement code
+  only gains the v2 subjects.
+- Bar 1 counts every bug the agent writes, including any that turns out equivalent, as S3 did.
+- The 1,000-run clean check (bar 2) runs on the v2 harness.

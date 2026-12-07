@@ -2,12 +2,12 @@
 //!
 //! A test gives jobs (`Jobs::enqueue`); the worker's other steps are its own. In [`Mode::Waits`]
 //! the rig lets the worker take them, one per [`Target::wait`], and certifies it idle when
-//! [`Worker::step`] has nothing to do: the worker runs on a virtual clock and nothing else
+//! `Worker::step` has nothing to do: the worker runs on a virtual clock and nothing else
 //! moves it, so its idleness is a fact. In [`Mode::Drives`], the way every other testbed rig
 //! works today, the test gives the worker's steps too and the rig forces them, whatever the
 //! worker would have done: the baseline quiescence is measured against.
 
-use consensus::jobs::{Event, Job, Worker};
+use consensus::jobs::Job;
 use harness::{Applied, DriverError, Input, Target, Waited};
 use serde_json::{Value, json};
 
@@ -26,14 +26,77 @@ pub enum Mode {
     Drives,
 }
 
+/// A worker the rig drives: each copy of the worker ([`consensus::jobs`],
+/// [`consensus::jobs_v2`]) has the same API and its own bugs.
+pub trait Queue: Clone {
+    fn enqueue(&mut self, job: Job) -> bool;
+    /// The worker's next step, by the model's action name; `None` when it does nothing.
+    fn step(&mut self) -> Option<&'static str>;
+    fn force_start(&mut self) -> bool;
+    fn force_finish(&mut self) -> bool;
+    fn force_fail(&mut self) -> bool;
+    fn force_retry(&mut self) -> bool;
+    fn queue(&self) -> Vec<Job>;
+    fn running(&self) -> Option<Job>;
+    fn backoff(&self) -> Vec<Job>;
+    fn done(&self) -> Vec<Job>;
+}
+
+macro_rules! queue {
+    ($worker:ty, $event:ident) => {
+        impl Queue for $worker {
+            fn enqueue(&mut self, job: Job) -> bool {
+                self.enqueue(job)
+            }
+            fn step(&mut self) -> Option<&'static str> {
+                Some(match self.step()? {
+                    $event::Started(_) => "Jobs::start",
+                    $event::Finished(_) => "Jobs::finish",
+                    $event::Failed(_) => "Jobs::fail",
+                    $event::Retried(_) => "Jobs::retry",
+                })
+            }
+            fn force_start(&mut self) -> bool {
+                self.force_start()
+            }
+            fn force_finish(&mut self) -> bool {
+                self.force_finish()
+            }
+            fn force_fail(&mut self) -> bool {
+                self.force_fail()
+            }
+            fn force_retry(&mut self) -> bool {
+                self.force_retry()
+            }
+            fn queue(&self) -> Vec<Job> {
+                self.queue().into_iter().collect()
+            }
+            fn running(&self) -> Option<Job> {
+                self.running()
+            }
+            fn backoff(&self) -> Vec<Job> {
+                self.backoff().iter().copied().collect()
+            }
+            fn done(&self) -> Vec<Job> {
+                self.done().iter().copied().collect()
+            }
+        }
+    };
+}
+
+use consensus::jobs::Event as Event1;
+use consensus::jobs_v2::Event as Event2;
+queue!(consensus::jobs::Worker, Event1);
+queue!(consensus::jobs_v2::Worker, Event2);
+
 #[derive(Clone)]
-pub struct Rig {
-    pub worker: Worker,
+pub struct Rig<W: Queue = consensus::jobs::Worker> {
+    pub worker: W,
     pub mode: Mode,
 }
 
-impl Rig {
-    pub fn new(worker: Worker, mode: Mode) -> Rig {
+impl<W: Queue> Rig<W> {
+    pub fn new(worker: W, mode: Mode) -> Rig<W> {
         Rig { worker, mode }
     }
 }
@@ -58,7 +121,7 @@ fn names(jobs: impl IntoIterator<Item = Job>) -> Result<Value, DriverError> {
     Ok(json!(all))
 }
 
-impl Target for Rig {
+impl<W: Queue> Target for Rig<W> {
     fn apply(&mut self, input: &Input) -> Result<Applied, DriverError> {
         let took = |ok: bool, why: &str| {
             if ok { Applied::Took } else { Applied::Refused(why.into()) }
@@ -82,8 +145,8 @@ impl Target for Rig {
         Ok(json!({
             "queue": names(w.queue())?,
             "running": w.running().map(name).transpose()?,
-            "backoff": names(w.backoff().iter().copied())?,
-            "done": names(w.done().iter().copied())?,
+            "backoff": names(w.backoff())?,
+            "done": names(w.done())?,
         }))
     }
 
@@ -98,15 +161,10 @@ impl Target for Rig {
         if self.mode == Mode::Drives {
             return Ok(Waited::Unsupported);
         }
-        let step = |action: &str| Waited::Stepped(Input { action: action.into(), args: json!([]) });
+        // `None` is idle whatever the worker thinks: on a virtual clock nothing else will move
+        // it, so a worker with work it doesn't do (a lost timer, a missed wakeup) stays put.
         Ok(match self.worker.step() {
-            Some(Event::Started(_)) => step("Jobs::start"),
-            Some(Event::Finished(_)) => step("Jobs::finish"),
-            Some(Event::Failed(_)) => step("Jobs::fail"),
-            Some(Event::Retried(_)) => step("Jobs::retry"),
-            None if self.worker.idle() => Waited::Idle,
-            // A worker with work it doesn't do, and no step it will take: a timer it lost
-            // or a wakeup it missed. Nothing will move it, so it is idle all the same.
+            Some(action) => Waited::Stepped(Input { action: action.into(), args: json!([]) }),
             None => Waited::Idle,
         })
     }

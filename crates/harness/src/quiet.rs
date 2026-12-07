@@ -7,7 +7,14 @@
 //! model's fairness says it owes a step of its own in every state it could be in, no fair
 //! behavior of the model stays put there: the run fails with [`Kind::Quiescent`]. Where the
 //! states disagree, or the rig can only say nothing came in time, the wait is inconclusive
-//! and counted, never a failure. The copy is thrown away, so the run goes on as before.
+//! and counted, never a failure.
+//!
+//! A copy that took own steps is thrown away, so the run goes on as before. A copy that was
+//! idle without a step is kept: the model can't tell it from the system before the wait, and a
+//! real system sits there between a client's inputs. Throwing it away would hide bugs in going
+//! idle itself, such as a worker that parks and then misses a wakeup. A refused probe is waited
+//! on too: the model's state is the same, so is what the system owes, but a refusal may have
+//! changed what the model can't see.
 
 use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -60,25 +67,55 @@ pub fn own<T: Target>(target: &T, action: &str) -> bool {
     target.own().contains(&action)
 }
 
-/// Waits on a copy of `target` after `run` (F0009): a failure if the system takes an own step
-/// no behavior of the model takes, or is idle where the model owes one. `None` for a rig
-/// with no own actions.
+/// How a wait ended.
+pub(crate) enum Settled<T> {
+    /// The system took an own step no behavior of the model takes, or is idle where the model
+    /// owes one.
+    Failed(Verdict),
+    /// The system was idle without a step, and is now this copy, which the run keeps.
+    Idle(T),
+    /// Anything else, including a rig with no own actions: the run goes on as before.
+    Other,
+}
+
+/// What `target` was given since the end of the run it waits after.
+#[derive(Clone, Copy)]
+pub(crate) enum After<'a> {
+    /// Nothing: it is where the run is.
+    Run,
+    /// A probe it refused, which leaves the model where it was.
+    Refused(&'a Input),
+    /// A probe it took, and what it showed after.
+    Took(&'a Input, &'a serde_json::Value),
+}
+
+/// Waits on a copy of `target` after `run` and `after` (F0009).
 pub(crate) fn settle<T: Target>(
     target: &T,
     run: &Run,
     checker: &mut Checker,
-) -> Result<Option<Verdict>, RunError> {
+    after: After,
+) -> Result<Settled<T>, RunError> {
     if target.own().is_empty() {
-        return Ok(None);
+        return Ok(Settled::Other);
     }
     if let Some(failed) = checker.branch(run)? {
-        return Ok(Some(judge(&run.inputs(), failed)));
+        return Ok(Settled::Failed(judge(&run.inputs(), failed)));
     }
+    let (mut last, at) = match after {
+        After::Run => (run.inputs().pop(), run.steps()),
+        After::Refused(input) => (Some(input.clone()), run.steps()),
+        After::Took(input, observed) => {
+            if checker.branch_line(&Run::line(input, observed))?.is_some() {
+                unreachable!("the probe was traced already");
+            }
+            (Some(input.clone()), run.steps() + 1)
+        }
+    };
     count(0);
     let mut t = target.clone();
-    let at = run.steps();
-    let mut last = run.inputs().pop();
     let mut taken = 0;
+    let mut idle = false;
     let verdict = loop {
         match t.wait()? {
             Waited::Stepped(input) => {
@@ -103,6 +140,7 @@ pub(crate) fn settle<T: Target>(
                     Holds::Some => count(3),
                     Holds::None => count(1),
                 }
+                idle = taken == 0;
                 break None;
             }
             Waited::Elapsed => {
@@ -120,7 +158,11 @@ pub(crate) fn settle<T: Target>(
         }
     };
     checker.rewind()?;
-    Ok(verdict)
+    Ok(match verdict {
+        Some(verdict) => Settled::Failed(verdict),
+        None if idle => Settled::Idle(t),
+        None => Settled::Other,
+    })
 }
 
 /// The failure of an own step, `input`, that no behavior of the model takes after `at` steps

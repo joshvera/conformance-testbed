@@ -972,7 +972,7 @@ fn probing_run<T: Target>(
             detail,
         })))
     };
-    let mut probe = |target: &T,
+    let mut probe = |target: &mut T,
                      run: &Run,
                      probes: &[Input]|
      -> Result<Option<Verdict>, RunError> {
@@ -981,8 +981,10 @@ fn probing_run<T: Target>(
         // Wait for the system's own steps on a copy, once per observed state (F0009).
         let waited = format!("{before}|wait");
         if !target.own().is_empty() && !seen.contains(&waited) {
-            if let Some(verdict) = quiet::settle(target, run, &mut checker)? {
-                return Ok(Some(verdict));
+            match quiet::settle(target, run, &mut checker, quiet::After::Run)? {
+                quiet::Settled::Failed(verdict) => return Ok(Some(verdict)),
+                quiet::Settled::Idle(idle) => *target = idle,
+                quiet::Settled::Other => {}
             }
             seen.insert(waited);
         }
@@ -1032,6 +1034,12 @@ fn probing_run<T: Target>(
                             detail,
                         );
                     }
+                    // The refusal left the model where it was, so the system owes what it did.
+                    if let quiet::Settled::Failed(verdict) =
+                        quiet::settle(&t, run, &mut checker, quiet::After::Refused(input))?
+                    {
+                        return Ok(Some(verdict));
+                    }
                     // Strict: the model must not enable what the implementation refused.
                     if strict {
                         match checker.refused(run, input)? {
@@ -1074,7 +1082,15 @@ fn probing_run<T: Target>(
                 return Ok(Some(judge(&run.inputs(), traced)));
             }
             match traced {
-                Traced::Matches { .. } => {}
+                Traced::Matches { .. } => {
+                    // A probe's state is a state of the run: wait there too.
+                    let after = quiet::After::Took(input, &observed);
+                    if let quiet::Settled::Failed(verdict) =
+                        quiet::settle(&t, run, &mut checker, after)?
+                    {
+                        return Ok(Some(verdict));
+                    }
+                }
                 Traced::Diverges {
                     whys,
                     fields,
@@ -1124,7 +1140,7 @@ fn probing_run<T: Target>(
     let some = |k: usize| if probe_at(k) { probes } else { &[][..] };
     // Whether the system took another own step than the witness's, or none (F0009).
     let mut lost = false;
-    if let Some(fail) = probe(&target, &run, some(0))? {
+    if let Some(fail) = probe(&mut target, &run, some(0))? {
         return Ok(fail);
     }
     for (i, input) in witness.inputs.iter().enumerate() {
@@ -1151,7 +1167,7 @@ fn probing_run<T: Target>(
                 return Ok(Verdict::Fail(f));
             }
             run.step(&taken, &observed);
-            if let Some(fail) = probe(&target, &run, some(i + 1))? {
+            if let Some(fail) = probe(&mut target, &run, some(i + 1))? {
                 return Ok(fail);
             }
             lost |= taken != *input;
@@ -1188,11 +1204,11 @@ fn probing_run<T: Target>(
             return Ok(Verdict::Fail(f));
         }
         run.step(input, &observed);
-        if let Some(fail) = probe(&target, &run, some(i + 1))? {
+        if let Some(fail) = probe(&mut target, &run, some(i + 1))? {
             return Ok(fail);
         }
     }
-    if let Some(fail) = probe(&target, &run, witness.probe.as_slice())? {
+    if let Some(fail) = probe(&mut target, &run, witness.probe.as_slice())? {
         return Ok(fail);
     }
     // The run's own inputs, which a lost aim may have cut short or changed.

@@ -202,7 +202,7 @@ impl Worker {
         x ^= x >> 7;
         x ^= x << 17;
         self.luck = x;
-        x % 3 == 0
+        x.is_multiple_of(3)
     }
 
     // A test that drives every step forces them, whatever the worker would have done.
