@@ -101,7 +101,7 @@ impl Action {
 }
 
 /// Each step action's arguments over their finite domains, the first varying slowest.
-const INPUTS: &str = r#"[["State::phase1a",[[0,1]]],["State::phase1b",[["a1","a2","a3"],[0,1]]],["State::phase2a",[[0,1],["v1","v2"]]],["State::phase2b",[["a1","a2","a3"],[{"bal":0,"val":"v1"},{"bal":0,"val":"v2"},{"bal":1,"val":"v1"},{"bal":1,"val":"v2"}]]]]"#;
+const INPUTS: &str = r#"[["State::phase1a",[[0,1]]],["State::phase1b",[["a1","a2","a3","a4"],[0,1]]],["State::phase2a",[[0,1],["v1","v2"]]],["State::phase2b",[["a1","a2","a3","a4"],[{"bal":0,"val":"v1"},{"bal":0,"val":"v2"},{"bal":1,"val":"v1"},{"bal":1,"val":"v2"}]]]]"#;
 
 /// Step actions `Action::all()` leaves out, and why.
 pub const OMITTED: &[(&str, &str)] = &[];
@@ -190,6 +190,8 @@ pub enum Acceptor {
     A2,
     #[serde(rename = "a3")]
     A3,
+    #[serde(rename = "a4")]
+    A4,
 }
 
 /// `Value`

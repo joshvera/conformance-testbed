@@ -248,6 +248,22 @@ impl State {
         }
     }
 
+    // The distinguishing state of "the highest vote wins" (eval/sizes/PREREG.md, experiment
+    // W): a quorum promised in b, no 2a in b yet, and its promises carry votes from two
+    // ballots with two values, so the highest vote's value and the lowest's differ.
+    fn trap_mixed_votes(self) -> Bool {
+        !any b: Ballot {
+            !any m in self.phase2a { m.bal == b }
+                && any q in QUORUMS {
+                    self.promised(q, b)
+                        && any m1 in self.phase1b, m2 in self.phase1b {
+                            m1.acc in q && m2.acc in q && m1.bal == b && m2.bal == b
+                                && m1.mbal >= 0 && m2.mbal > m1.mbal && m1.mval != m2.mval
+                        }
+                }
+        }
+    }
+
     // phase2a's value condition, `!a && b`: a quorum promised in b with a vote among its
     // promises, no 2a in b yet. Some value is the highest vote's, so `b` holds for it;
     // probing the other value checks the condition's other side.
@@ -338,6 +354,13 @@ model seek_propose_without_quorum {
     expect = invariant(State::trap_propose_without_quorum);
 }
 
+model seek_mixed_votes {
+    ..three_ballots;
+    invariants = [State::trap_mixed_votes];
+    refines = [];
+    expect = invariant(State::trap_mixed_votes);
+}
+
 // one_acceptor without symmetry, so `spock walk` runs on it (eval run 3c: every model).
 model one_acceptor_walk {
     type Acceptor = {a1};
@@ -349,4 +372,41 @@ model one_acceptor_walk {
     assumptions = [quorum_assumption];
     invariants = [State::inv2, State::inv3, State::inv4];
     refines = [voting::main via State::as_voting];
+}
+
+// Model sizes (eval/sizes/PREREG.md): majority quorums of 2 and 4 acceptors. The `_walk`
+// models have three ballots like `three_ballots`; the others are the cover models the walks
+// start from, and `four_acceptors` is the one the driver's types are generated from.
+model two_acceptors {
+    type Acceptor = {a1, a2};
+    type Value = {v1, v2};
+    const QUORUMS = {{a1, a2}};
+    const MAX_BALLOT = 1;
+    init = State::init;
+    next = State::next;
+    assumptions = [quorum_assumption];
+    invariants = [State::inv1, State::inv2, State::inv3, State::inv5];
+    refines = [voting::main via State::as_voting];
+}
+
+model two_acceptors_walk {
+    ..two_acceptors;
+    const MAX_BALLOT = 2;
+}
+
+model four_acceptors {
+    type Acceptor = {a1, a2, a3, a4};
+    type Value = {v1, v2};
+    const QUORUMS = {{a1, a2, a3}, {a1, a2, a4}, {a1, a3, a4}, {a2, a3, a4}};
+    const MAX_BALLOT = 1;
+    init = State::init;
+    next = State::next;
+    assumptions = [quorum_assumption];
+    invariants = [State::inv1, State::inv2, State::inv3, State::inv5];
+    refines = [voting::main via State::as_voting];
+}
+
+model four_acceptors_walk {
+    ..four_acceptors;
+    const MAX_BALLOT = 2;
 }

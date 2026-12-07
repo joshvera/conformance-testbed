@@ -5,9 +5,9 @@ use std::path::{Path, PathBuf};
 
 use harness::eval::{Plan, Subject};
 use harness::{Input, Target};
-use paxos_driver::Paxos;
+use paxos_driver::{Paxos, in_model};
 use paxos_driver::generated::{Action, Driver, State, dispatch};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 #[derive(Clone)]
 struct Impl(Paxos);
@@ -35,24 +35,26 @@ fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
 }
 
-/// Whether every acceptor and value an input names is one of `model`'s: `Action::all()` lists
-/// the driver's inputs over `three_acceptors`' types, and `one_acceptor_walk` has only `a1` and
-/// `v1`.
-fn in_model(model: &str, args: &Value) -> bool {
-    fn names(v: &Value, out: &mut Vec<String>) {
-        match v {
-            Value::String(s) => out.push(s.clone()),
-            Value::Array(xs) => xs.iter().for_each(|x| names(x, out)),
-            Value::Object(m) => m.values().for_each(|x| names(x, out)),
-            _ => {}
+/// `probes` plus ballot 2's inputs for `model`'s acceptors (eval/sizes/PREREG.md, amendment 1,
+/// W2): `Action::all()` has the cover model's ballots 0 and 1 only, and the walk models with
+/// three ballots take ballot-2 steps that no probe would otherwise try.
+fn with_third_ballot(model: &str, mut probes: Vec<Input>) -> Vec<Input> {
+    let input = |action: &str, args: Value| Input {
+        action: format!("State::{action}"),
+        args,
+    };
+    let mut extra = vec![input("phase1a", json!([2]))];
+    for a in ["a1", "a2", "a3", "a4"] {
+        extra.push(input("phase1b", json!([a, 2])));
+        for v in ["v1", "v2"] {
+            extra.push(input("phase2b", json!([a, {"bal": 2, "val": v}])));
         }
     }
-    let mut seen = vec![];
-    names(args, &mut seen);
-    match model {
-        "one_acceptor_walk" => seen.iter().all(|n| n == "a1" || n == "v1"),
-        _ => true,
+    for v in ["v1", "v2"] {
+        extra.push(input("phase2a", json!([2, v])));
     }
+    probes.extend(extra.into_iter().filter(|i| in_model(model, &i.args)));
+    probes
 }
 
 #[test]
@@ -73,7 +75,12 @@ fn eval() {
             action: a.name().to_string(),
             args: a.args(),
         })
-        .collect();
+        .collect::<Vec<_>>();
+    let probes = if std::env::var_os("EVAL_PROBE_THIRD_BALLOT").is_some() {
+        with_third_ballot(&model, probes)
+    } else {
+        probes
+    };
     let subject = Subject {
         spec,
         model: "three_acceptors",

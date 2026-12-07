@@ -62,3 +62,27 @@ Not tested here: a fresh quorum target nobody has triaged (Multi-Paxos walks tak
 each). Experiment M's new-kill list is the only untriaged evidence it gives.
 
 ---
+
+## Amendment 1, 2026-12-07, before any experiment M result is read
+
+**Experiment W result (its pre-registered part is done).** `--cover writes` on `three_ballots`
+gives 26 reached goals (keep-old 8, keep-old-when-set 8, read-init 6, drop-set-op 4) and no
+goal on the highest-vote choice: that choice is in a `require` of `phase2a`
+(`all mm in q1bv { m.mbal >= mm.mbal }`), not in a write, so no write operator mutates it.
+All 26 witnesses, replayed strictly with every input probed, pass on the clean implementation
+and on lowest-vote-wins. **The prediction failed.** (Control: the same tier kills
+vote-keeps-old-value.) The review's "the writes tier does" refers to the hand-written trap of
+the writes report, not to a generated goal.
+
+**Probe-domain gap found.** The eval's probes are `Action::all()` over the cover model's
+types, whose ballots are 0..1, also when walks run on `three_ballots` (ballots 0..2). No probe
+on that walk model ever tries a ballot-2 input. A hand-written goal for the distinguishing
+state (`seek_mixed_votes`, 13 steps) passes on the mutant under the eval's probes and fails it
+once the probes include ballot 2 (`mixed_votes_witness_conforms_strictly`, which probes
+`three_ballots`' whole domain). So lowest-vote-wins may be a probe-domain miss, not a walk miss.
+
+**Added before running (W2, reported only, no decision):** the 1,000 W60 walks of experiment W
+rerun with probes over `three_ballots`' whole domain (the ballot-2 inputs added), against
+lowest-vote-wins and, for false alarms, 400 clean walks (seeds 1000 to 1039). Experiment M is
+unchanged: every arm's Paxos instances with three ballots share the gap, so the comparison is
+like for like, and its instances keep the eval's probes.
