@@ -615,7 +615,8 @@ def refusal_fixtures():
         # run3c.sh: each stage's refusal.
         cases = []
         (clone / "eval" / "clean18").mkdir(exist_ok=True)
-        (clone / "eval" / "clean18" / "hints_v3.json").write_text("{}")
+        for m in AGENTS:
+            (clone / "eval" / "clean18" / f"{m}.json").write_text("{}")
         cases.append(("clean", "admission test runs once"))
         (clone / "eval" / "measure" / "hints_v3.jsonl").write_text("")
         cases.append(("measure", "measures are final"))

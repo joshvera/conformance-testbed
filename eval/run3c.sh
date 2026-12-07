@@ -112,9 +112,11 @@ if [ "$ADDENDUM" = 1 ]; then
   refuse() { echo "refused: $*"; exit 3; }
   case "$stage" in
   clean)
+    todo=0
     for p in "${PAIRS[@]}"; do
-      [ -e "eval/clean18/$(file "$p").json" ] && refuse "eval/clean18/$(file "$p").json exists: the admission test runs once"
-    done ;;
+      [ -e "eval/clean18/$(file "$p").json" ] || todo=1
+    done
+    [ "$todo" = 1 ] || refuse "every eval/clean18/T.json exists: the admission test runs once per target" ;;
   measure)
     for p in "${PAIRS[@]}"; do
       [ -e "eval/measure/$(file "$p").jsonl" ] && refuse "eval/measure/$(file "$p").jsonl exists: measures are final"
@@ -179,8 +181,10 @@ EOF
     ;;
   clean)
     mkdir -p eval/clean18
-    for p in "${PAIRS[@]}"; do
+    # Targets in parallel (one process each; the admission test is not timed).
+    for p in "${PAIRS[@]}"; do (
       f=$(file "$p")
+      if [ -e "eval/clean18/$f.json" ]; then echo "$f: admission test done; not rerun"; exit 0; fi
       for a in d60 d300 w60 s60; do
         cargo xtask eval measure "$p" --arm "$a" --first-seed 0 --seeds 50 || true
         suffix=""; [ "$a" = d60 ] || suffix="-$a"
@@ -188,7 +192,8 @@ EOF
       done
       rm -rf "eval/witnesses/$f"
       python3 -I eval/clean18.py "$f"
-    done
+    ) & done
+    wait
     exit 0
     ;;
   measure)
