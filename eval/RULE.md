@@ -576,7 +576,7 @@ were known.
       a transitive share and a prompt differing outside the substitution table) that
       `check18.py` must reject, run as part of its check, and a positive fixture: synthetic
       runs with a hand-computed `report18.json` that `report3c.py --addendum` must reproduce,
-      covering Sufficiency, both target sets, hints' exclusion from the count of 2 and its
+      covering Sufficiency, both target sets, the per-family equivalence correction, hints' exclusion from the count of 2 and its
       place in the 75% cap, an overrun, the row-3 pin, the noise floor's run set and the
       stream seed; `check18.py` runs it. `report3c.py --addendum` refuses stage-3 run files
       committed before `eval/triage18.json`, and `run3c.sh --addendum` refuses to replay
@@ -597,7 +597,8 @@ were known.
       through one `--addendum` switch of `eval/report3c.py` and `eval/run3c.sh`: the target
       list, paths and sampling (files `eval/{reach,weights,measure,corpus,mutants,runs}/T*`);
       the stream seed; the Sufficiency test and stage-3 gating below; the with-hints and
-      without-hints computations and hints' exclusions (Admission); the noise floor's run
+      without-hints computations and hints' exclusions (Admission); the per-family
+      correction of "equivalent" labels (Runs); the noise floor's run
       set (Statistic); the kill row pinned at
       row 3; output of B for the three families only, to `eval/report18.{md,json}`. With the
       switch off, the patched code must reproduce
@@ -614,16 +615,17 @@ were known.
       triage of contested mutants killed on no seed by three fresh claude-fable-5-2 agents per mutant (one run each, all
       three outputs committed, no rerun),
       whose committed prompt is item 5's three definitions verbatim plus the mutant, spec
-      and implementation; majority label (no majority: real), committed to `eval/triage18.json`
+      and implementation, and fixes the output format and how the label is parsed; majority label (no majority: real), committed to `eval/triage18.json`
       before any stage 3. Sufficiency is then fixed and not recomputed. Stage 3 then replays only the families (and their corpora R) whose
       Sufficiency is met, on every admitted target, with held-out seeds 10 to
       49 walked against mutants only then; no family's witnesses run against any mutant of an admitted target
       before its Sufficiency is met. Stage 3 is mandatory for such a
-      family, and its runs and report are completed and published by Jan 11, 2027, 23:59
+      family, and its runs and report are completed and published (pushed to origin) by Jan 11, 2027, 23:59
       UTC; a family whose stage 3 is not completed by then fails. If stage 1 or triage is
       not complete by then, every family takes its 3c verdict. For a family, an "equivalent" label is corrected only by an S60
-      kill or that family's own witnesses, so stage 3 replays witnesses on
-      equivalent-labelled mutants too.
+      kill or that family's own witnesses, so stage 3 runs equivalent-labelled mutants
+      through every stage-3 configuration (walk arms, W\*+R and W\*+F on seeds 10 to 49), like
+      real ones.
       A crashed run is not counted (the 3a rule's Kill section), as in 3c; a crashed
       stage-3 run is rerun once, and a second crash is not counted.
     - **Sufficiency (per family).** A new target counts for a family when it has a rare
@@ -645,7 +647,7 @@ were known.
       verdict (One freeze). This is a second look at B for three
       families after 3c's first, and the report says so beside item 15's multiplicity note.
     - **Disclosure.** Written after 3c's results, by the author of 3c's code. Fable reviewed
-      this item in rounds graded 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4 and 4 before this revision. Its Implementation
+      this item in rounds graded 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4 and 5 (round 16, rev 18; this revision applies its four nits). Its Implementation
       clause (14:51 UTC) was written a minute before the implementations were committed
       (06f3410, 14:52), and ba0dac1 (prompt, specs, APIs) 2.5 minutes before them; their
       agents' times are reconstructed (Implementation). Specs are designed and tuned against
