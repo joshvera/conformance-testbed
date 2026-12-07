@@ -11,6 +11,11 @@ a843444 to 19890ce only `spock trace` (sessions) and a clippy allowance change, 
 and `spock check` answer the same. The measures (item 4), corpora R and replay times (item 14)
 are made at the freeze commit by `eval/run3c.sh measure` and committed before stage 1. Fable
 reviewed this text in 11 rounds, scoring 3, 3, 4, 4, 4, 4, 4, 4, 4, 4 and 5 out of 5.
+**Refrozen** by the commit that adds this sentence: the first freeze (84b90a3) failed its own
+measure stage on Paxos's second pair, whose eval test started the implementation from
+`three_acceptors` and probed acceptors and values `one_acceptor_walk` lacks. Only
+`crates/drivers/paxos/tests/eval.rs` changed; no mutant had run and no measure was kept.
+C's labels (`eval/lint/labels.json`) were made between the two freezes, as item 16 allows.
 Where v4 says nothing, v3 (below) applies.
 
 **Disclosure.** v4 was written after 3b's results (nothing shortlisted) and raft-rs's (no
