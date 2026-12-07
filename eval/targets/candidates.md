@@ -1,0 +1,31 @@
+# Candidate targets for the 3c addendum (eval/RULE.md item 18)
+
+Every spec measured for the addendum, and every implementation attempt, with date and
+commit. Reach is `eval/reach.py` (100 walks per scheme); "rare" is the best arm's count of
+100 for goals under 30. Kill runs were made only where stated, all before item 18 existed.
+
+## Specs
+
+| spec | first measured | commit | reach gate | rare goals (best arm, of 100) | notes |
+|---|---|---|---|---|---|
+| `specs/lsm/lsm.spock` small | 2026-12-07 | 6c3ae15 | passes (d300 min 19) | writes: 4 | kills run (47/47 killed) |
+| `specs/locks/locks.spock` small | 2026-12-07 | 6c3ae15 | fails | none | kills run (46/46) |
+| `specs/locks/locks.spock` deep | 2026-12-07 | 6c3ae15 | passes (25) | conditions: 1 | |
+| `eval/targets/specs/admit.spock` small, deep | 2026-12-07 | cbf04ef | small fails; deep passes (w60 10) | deep writes: 2 | spec only |
+| `eval/targets/specs/ebr.spock` small, deep | 2026-12-07 | cbf04ef | fails | none | spec only |
+| `eval/targets/specs/buddy.spock` small | 2026-12-07 | cbf04ef | fails | none | spec only |
+| `specs/hints/hints.spock` small | 2026-12-07 | 1b69760 | passes (d300 min 1) | actions 0; guards 0, 1, 2; writes 1 ×4 | kills run on main and control (below) |
+| `specs/sweep/sweep.spock` small | 2026-12-07 | 00f5aa6 | passes (d300 min 1) | actions 1; writes 1 ×9 | spec only; a first version (branch in `deliver`) reached 5.2% of D60 walks, not committed |
+| `specs/defrag/defrag.spock` small | 2026-12-07 | this commit | passes (d300 min 1) | actions 1; writes 0 ×3, 1 ×2, 3 ×5 | spec only; screened with `screen.py` before this log entry |
+| `specs/ckpt/ckpt.spock` small | 2026-12-07 | this commit | passes (w60 min 1) | actions 0; guards 0, 0, 1; writes 0 ×4 | spec only; screened before this log entry (a 2.1M-state first version, R 5 with a `stable` field, was cut down) |
+
+## Implementation attempts
+
+| module | spec | date | commit | written from | kills run |
+|---|---|---|---|---|---|
+| `hints` (main) | hints | 2026-12-07 | f7fad72 | spec, API, BRIEF.md | yes (3 contested): not admissible |
+| `hints_control` | hints | 2026-12-07 | f7fad72 | spec, API | yes (3 contested): not admissible |
+| `hints_v3` | hints | 2026-12-07 | pending | spec, `API_v3.md`, `specs/PROMPT.md` | no |
+| `sweep` | sweep | 2026-12-07 | pending | spec, API, prompt | no |
+| `defrag` | defrag | 2026-12-07 | pending | spec, API, prompt | no |
+| `ckpt` | ckpt | 2026-12-07 | pending | spec, API, prompt | no |
