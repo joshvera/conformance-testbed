@@ -16,6 +16,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 pub mod refusals;
+mod session;
+
+pub use session::use_sessions;
+use session::{Checker, Refused};
 
 /// The `spock` binary: `$SPOCK_BIN`, or `spock` on the `PATH`.
 pub fn spock() -> PathBuf {
@@ -388,9 +392,12 @@ impl Run {
     }
 
     pub fn step<O: Serialize>(&mut self, input: &Input, observed: &O) {
-        self.lines.push(serde_json::json!({
-            "action": input.action, "args": input.args, "state": observed,
-        }));
+        self.lines.push(Run::line(input, observed));
+    }
+
+    /// The line of a step that took `input` to `observed`.
+    fn line<O: Serialize>(input: &Input, observed: &O) -> Value {
+        serde_json::json!({ "action": input.action, "args": input.args, "state": observed })
     }
 
     /// The run's inputs: each line's action and arguments, after the initial state's.
@@ -514,7 +521,11 @@ impl Failure {
                 k => k.clone(),
             },
             action: self.trigger.action.clone(),
-            whys: self.whys.iter().map(|w| Signature::why(w).to_string()).collect(),
+            whys: self
+                .whys
+                .iter()
+                .map(|w| Signature::why(w).to_string())
+                .collect(),
             fields: self.fields.clone(),
         }
     }
@@ -775,6 +786,7 @@ pub fn replay_probing<T: Target>(
         strict_allowed(spec, model)?;
     }
     let mut run = Run::new(&target.observe()?);
+    let mut checker = Checker::new(spec, model)?;
     let fail = |kind, at, trigger: &Input, probe, whys, fields, differences, detail| {
         Ok(Some(Verdict::Fail(Failure {
             kind,
@@ -832,25 +844,16 @@ pub fn replay_probing<T: Target>(
                             detail,
                         );
                     }
-                    // Strict: the model must not enable what the implementation refused. A
-                    // line with the action and arguments and no state asks just that, as
-                    // `spock trace` reads a field left out as unknown.
+                    // Strict: the model must not enable what the implementation refused.
                     if strict {
-                        let mut asked = run.clone();
-                        asked.step(input, &serde_json::json!({}));
-                        let last = asked.len();
-                        let traced = trace(spec, model, &asked)?;
-                        match traced.line() {
+                        match checker.refused(run, input)? {
                             // The run before the probe already fails: that is the failure,
                             // not the probe's.
-                            Some(line) if line < last => {
+                            Refused::Before(traced) => {
                                 return Ok(Some(judge(&run.inputs(), traced)));
                             }
-                            // The model refuses the input too.
-                            Some(_) if matches!(traced, Traced::Diverges { .. }) => {}
-                            // A step matches: the model enables the input, even where that
-                            // step then breaks an invariant.
-                            _ => {
+                            Refused::Disabled => {}
+                            Refused::Enabled => {
                                 let detail = format!(
                                     "refused {} {} after step {at}, which the model enables",
                                     input.action, input.args
@@ -872,10 +875,8 @@ pub fn replay_probing<T: Target>(
                     continue;
                 }
             }
-            let mut probed = run.clone();
-            probed.step(input, &t.observe()?);
-            let last = probed.len();
-            let traced = trace(spec, model, &probed)?;
+            let last = run.len() + 1;
+            let traced = checker.taken(run, input, &t.observe()?)?;
             // The run before the probe already fails: that is the failure, not the probe's.
             if traced.line().is_some_and(|line| line < last) {
                 return Ok(Some(judge(&run.inputs(), traced)));
@@ -965,7 +966,7 @@ pub fn replay_probing<T: Target>(
     if let Some(fail) = probe(&target, &run, witness.probe.as_slice())? {
         return Ok(fail);
     }
-    Ok(judge(&witness.inputs, trace(spec, model, &run)?))
+    Ok(judge(&witness.inputs, checker.whole(&run)?))
 }
 
 /// The verdict on a run of `inputs` that `spock trace` judged `traced`: a failure's trigger is
@@ -1064,6 +1065,12 @@ pub fn trace(spec: &Path, model: &str, run: &Run) -> Result<Traced, String> {
             String::from_utf8_lossy(&out.stderr)
         )
     })?;
+    traced(&report).map_err(|e| format!("spock trace exited {:?}: {e}", out.status.code()))
+}
+
+/// What a report of `spock trace --json` (or of `--session`) says of a run. A coverage gate
+/// that fails, or an error, is an `Err`: neither says the implementation is wrong.
+fn traced(report: &Value) -> Result<Traced, String> {
     let outcome = &report["outcome"];
     let line = outcome["line"].as_u64().unwrap_or(0) as usize;
     let text = || {
@@ -1071,11 +1078,11 @@ pub fn trace(spec: &Path, model: &str, run: &Run) -> Result<Traced, String> {
         s.truncate(600);
         s
     };
-    match (out.status.code(), outcome["kind"].as_str()) {
-        (Some(0), Some("matches")) => Ok(Traced::Matches {
+    match outcome["kind"].as_str() {
+        Some("matches") => Ok(Traced::Matches {
             most: report["most"].as_u64().unwrap_or(0),
         }),
-        (Some(14), Some("diverges")) => {
+        Some("diverges") => {
             let misses = outcome["misses"].as_array().cloned().unwrap_or_default();
             let whys = misses
                 .iter()
@@ -1102,12 +1109,12 @@ pub fn trace(spec: &Path, model: &str, run: &Run) -> Result<Traced, String> {
                 report: text(),
             })
         }
-        (Some(12 | 13), Some("invariant" | "step_property")) => Ok(Traced::Violated {
+        Some("invariant" | "step_property") => Ok(Traced::Violated {
             name: outcome["name"].as_str().unwrap_or_default().to_string(),
             line,
             report: text(),
         }),
-        (code, _) => Err(format!("spock trace exited {code:?}: {}", text())),
+        _ => Err(text()),
     }
 }
 
@@ -1201,7 +1208,10 @@ mod signature_tests {
         Failure {
             kind: Kind::TookDisabled,
             at: 3,
-            trigger: Input { action: "S::put".into(), args: json!([0]) },
+            trigger: Input {
+                action: "S::put".into(),
+                args: json!([0]),
+            },
             probe: true,
             whys: whys.iter().map(|w| w.to_string()).collect(),
             fields: Default::default(),
