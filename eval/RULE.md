@@ -65,8 +65,8 @@ were known.
    implementation mutants (the viable ids of `eval/mutants/multipaxos.json` plus the
    viable `multipaxos-del` ids) and 30 spec mutants (the ids `cargo xtask eval spec-freeze
    multipaxos` classes wrong model or same-counts, frozen before the sample): in each pool
-   the ids sorted by the 64-bit FNV-1a hash (over UTF-8 bytes) of "3c:" plus the id, the
-   first 30 taken (a pool under 30 is taken whole). It is frozen in `eval/mutants/multipaxos-3c.json`. Its D300 arm is skipped
+   the ids sorted by SplitMix64's finalizer (as `eval/sample3c.py` computes it) of the 64-bit FNV-1a
+   hash (over UTF-8 bytes) of "3c:" plus the id, the first 30 taken (a pool under 30 is taken whole). It is frozen in `eval/mutants/multipaxos-3c.json`. Its D300 arm is skipped
    if one clean walk takes over 60 s.
 
 3. **Mutants.** Both of v3's arms run, and their counted kills are pooled (a target counts
@@ -385,6 +385,9 @@ were known.
       only, conditions on Raft vote only, actions none). The rare-goal test (under 30 of
       100) was chosen after seeing this, and it makes writes and conditions assessable.
     - Every calibration walk on the gated targets stops with no moves within 25 steps.
+    - The Multi-Paxos sample first sorted by FNV-1a alone, which orders ids by their shared
+      prefix and put no deletion mutant in the sample; the finalizer was added after seeing
+      that ordering, before any mutant ran.
     - Until a843444, walks never credited short-circuit guard goals, which made 6 of
       Multi-Paxos's guards goals look never walked (item 12 had 11 rare, 7 zero-reach; now
       5 and 1). The deep eval targets thread found it. Gate and W60 choices did not change.
