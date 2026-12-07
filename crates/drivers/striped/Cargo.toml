@@ -1,0 +1,14 @@
+[package]
+name = "striped-driver"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+description = "F0006 stage 1: a striped four-account bank store driven by F0004's walks and probes, against a stress test with invariant assertions."
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[features]
+# F0006 stage 1b: CAP = 8 (specs/bank/bank_cap8.spock).
+cap8 = []

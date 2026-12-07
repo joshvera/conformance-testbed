@@ -4,11 +4,15 @@
 // function by function; each function below names the raft-rs function it follows.
 //
 // What the model leaves out, and the configuration that makes that exact:
-// - no ticks: an election timeout is the `campaign` input (RawNode::campaign), a heartbeat
-//   timeout the `beat` input (RawNode::ping); check_quorum is off;
+// - ticks are the `tick` input (RawNode::tick) with a fixed election timeout
+//   (min_election_tick = ELECTION, max_election_tick = ELECTION + 1, so the randomized
+//   timeout is ELECTION); `campaign` (RawNode::campaign) and `beat` (RawNode::ping) stay
+//   inputs of their own; check_quorum is CHECK_QUORUM; a proposal carries one byte, and
+//   max_uncommitted_size is MAX_UNCOMMITTED (0 for NO_LIMIT);
 // - no snapshots, no compaction, no conf changes, no read index; a proposal is one entry;
-// - max_size_per_msg = NO_LIMIT and max_inflight_msgs = 256, so a MsgAppend carries every
-//   entry from next_idx on and a progress in Replicate is never paused;
+// - max_inflight_msgs = 256, so a progress in Replicate is never paused; max_size_per_msg
+//   is NO_LIMIT (a MsgAppend carries every entry from next_idx on) or 1 byte (one entry),
+//   MAX_MSG_ENTRIES;
 // - every Ready is persisted, sent and applied before an input returns, so a leader's own
 //   match index is its last index between steps.
 //
@@ -28,6 +32,18 @@ const PRE_VOTE: Bool;
 
 // !Config::disable_proposal_forwarding: a follower that knows a leader forwards a proposal.
 const FORWARD: Bool;
+
+// Config::check_quorum, election_tick (and the fixed randomized timeout), heartbeat_tick,
+// and max_uncommitted_size in one-byte proposals (0: NO_LIMIT).
+const CHECK_QUORUM: Bool;
+const ELECTION: Int;
+const HEARTBEAT: Int;
+const MAX_UNCOMMITTED: Int;
+
+// Entries a MsgAppend carries at most (0: every entry from next_idx on). raft-rs requires
+// max_size_per_msg <= max_uncommitted_size, so a limit on uncommitted proposals comes with
+// max_size_per_msg = 1 byte, and limit_size then keeps only the first entry.
+const MAX_MSG_ENTRIES: Int;
 
 // Bounds of the checked model (constraints, so they never disable an input).
 const MAX_TERM: Int;
@@ -59,6 +75,7 @@ struct Prog {
     next_idx: Int,
     state: PrState,
     paused: Bool,
+    recent_active: Bool,
 }
 
 // eraftpb::Message, the fields this configuration sets. `entries` are the entries' terms;
@@ -90,6 +107,11 @@ struct Raft {
     commit: Int,
     votes: Map<Node, Bool>,
     prs: Map<Node, Prog>,
+    election_elapsed: Int,
+    heartbeat_elapsed: Int,
+    // UncommittedState::uncommitted_size: a leader's proposals not yet committed. Kept as it
+    // was when the node stops leading (raft-rs only resets it on become_leader).
+    uncommitted: Int,
 }
 
 struct State {
@@ -239,7 +261,15 @@ fn decr_to(pr: Prog, rejected: Int, hint: Int) -> Option<Prog> {
 fn reset(r: Raft, term: Int) -> Raft {
     let fresh = if r.term != term { Raft { ..r, term, vote: None } } else { r };
     let prs: Map<Node, Prog> = {};
-    Raft { ..fresh, leader: None, lead_transferee: None, votes: {}, prs }
+    Raft {
+        ..fresh,
+        leader: None,
+        lead_transferee: None,
+        votes: {},
+        prs,
+        election_elapsed: 0,
+        heartbeat_elapsed: 0,
+    }
 }
 
 fn become_follower(r: Raft, term: Int, leader: Option<Node>) -> Raft {
@@ -259,10 +289,16 @@ fn become_pre_candidate(r: Raft) -> Raft {
 fn become_leader(r: Raft, me: Node) -> Raft {
     let r1 = reset(r, r.term);
     let prs = {
-        p -> Prog { matched: 0, next_idx: r.log.len() + 1, state: Probe, paused: false }
+        p -> Prog {
+            matched: 0,
+            next_idx: r.log.len() + 1,
+            state: Probe,
+            paused: false,
+            recent_active: false,
+        }
         for p in peers(me)
     };
-    Raft { ..r1, leader: Some(me), role: Leader, prs, log: r1.log.push(r1.term) }
+    Raft { ..r1, leader: Some(me), role: Leader, prs, log: r1.log.push(r1.term), uncommitted: 0 }
 }
 
 // RaftCore::maybe_send_append, without snapshots and with no size limit.
@@ -271,7 +307,8 @@ fn send_append(r: Raft, me: Node, to: Node, allow_empty: Bool) -> Out {
     if is_paused(pr) {
         same(r)
     } else {
-        let ents = skip(r.log, pr.next_idx - 1);
+        let rest = skip(r.log, pr.next_idx - 1);
+        let ents = if MAX_MSG_ENTRIES > 0 { take(rest, MAX_MSG_ENTRIES) } else { rest };
         if !allow_empty && ents.len() == 0 {
             same(r)
         } else {
@@ -285,6 +322,18 @@ fn send_append(r: Raft, me: Node, to: Node, allow_empty: Bool) -> Out {
             let pr2 = if ents.len() == 0 { pr } else { update_state(pr, pr.next_idx - 1 + ents.len()) };
             Out { r: Raft { ..r, prs: r.prs.update(to, pr2) }, sent: {m} }
         }
+    }
+}
+
+// RaftCore::send_append_aggressively: non-empty appends while there are entries to send
+// (more than one only when a MsgAppend carries at most MAX_MSG_ENTRIES).
+fn send_append_aggressively(r: Raft, me: Node, to: Node) -> Out {
+    let o = send_append(r, me, to, false);
+    if o.sent.len() == 0 {
+        o
+    } else {
+        let rest = send_append_aggressively(o.r, me, to);
+        Out { r: rest.r, sent: o.sent | rest.sent }
     }
 }
 
@@ -314,6 +363,24 @@ fn quorum_index(r: Raft, me: Node) -> Int {
 fn maybe_commit(r: Raft, me: Node) -> Raft {
     let mci = quorum_index(r, me);
     if mci > r.commit && term_at(r.log, mci) == r.term { Raft { ..r, commit: mci } } else { r }
+}
+
+// What a leader's uncommitted size is once the input's committed entries are applied
+// (RawNode reduces it by every committed entry past the log's tail at become_leader; only
+// proposals carry data). The leader's entries from tail + 1 on are those of its term, the
+// first of them its empty entry.
+fn first_of_term(log: Seq<Int>, t: Int, i: Int) -> Int {
+    if i > 1 && term_at(log, i - 1) == t { first_of_term(log, t, i - 1) } else { i }
+}
+
+fn settle(r: Raft) -> Raft {
+    if r.role != Leader {
+        r
+    } else {
+        let empty = first_of_term(r.log, r.term, r.log.len());
+        let from = if r.commit > empty { r.commit } else { empty };
+        Raft { ..r, uncommitted: r.log.len() - from }
+    }
 }
 
 // Raft::maybe_commit_by_vote, without conf changes.
@@ -419,10 +486,10 @@ fn handle_append_response(r: Raft, me: Node, m: Msg) -> Out {
     } else {
         m.reject_hint
     };
-    let pr = r.prs[m.from];
+    let pr = Prog { ..r.prs[m.from], recent_active: true };
     if m.reject {
         match decr_to(pr, m.index, next_probe) {
-            None => same(r),
+            None => same(Raft { ..r, prs: r.prs.update(m.from, pr) }),
             Some(pr2) => {
                 let pr3 = if pr.state == Replicate { become_probe(pr2) } else { pr2 };
                 send_append(Raft { ..r, prs: r.prs.update(m.from, pr3) }, me, m.from, true)
@@ -448,7 +515,7 @@ fn handle_append_response(r: Raft, me: Node, m: Msg) -> Out {
             } else {
                 same(r2)
             };
-            let o2 = send_append(o1.r, me, m.from, false);
+            let o2 = send_append_aggressively(o1.r, me, m.from);
             maybe_timeout_now(Out { r: o2.r, sent: o1.sent | o2.sent }, me, m.from)
         }
     }
@@ -480,7 +547,7 @@ fn handle_transfer_leader(r: Raft, me: Node, to: Node) -> Out {
     } else if to == me {
         same(Raft { ..r, lead_transferee: None })
     } else {
-        let r1 = Raft { ..r, lead_transferee: Some(to) };
+        let r1 = Raft { ..r, lead_transferee: Some(to), election_elapsed: 0 };
         if r1.prs[to].matched == r1.log.len() {
             Out { r: r1, sent: timeout_now(r1, me, to) }
         } else {
@@ -513,9 +580,22 @@ fn handle_heartbeat(r: Raft, me: Node, m: Msg) -> Out {
 // Raft::handle_heartbeat_response, without read index: the follower's progress resumes and
 // one that lags gets an append.
 fn handle_heartbeat_response(r: Raft, me: Node, m: Msg) -> Out {
-    let pr = Prog { ..r.prs[m.from], paused: false };
+    let pr = Prog { ..r.prs[m.from], paused: false, recent_active: true };
     let r1 = Raft { ..r, prs: r.prs.update(m.from, pr) };
     if pr.matched < r1.log.len() { send_append(r1, me, m.from, true) } else { same(r1) }
+}
+
+// The leader's MsgCheckQuorum (when CHECK_QUORUM) and the transfer abort at its election
+// timeout. ProgressTracker::quorum_recently_active clears every follower's recent_active.
+fn check_quorum(r: Raft, me: Node) -> Raft {
+    let r1 = if CHECK_QUORUM {
+        let active = { p for p in peers(me) if r.prs[p].recent_active }.len() + 1;
+        let prs = { p -> Prog { ..r.prs[p], recent_active: false } for p in peers(me) };
+        if active >= QUORUM { Raft { ..r, prs } } else { become_follower(Raft { ..r, prs }, r.term, None) }
+    } else {
+        r
+    };
+    if r1.role == Leader && r1.lead_transferee != None { Raft { ..r1, lead_transferee: None } } else { r1 }
 }
 
 fn response_kind(k: Kind) -> Kind {
@@ -531,7 +611,11 @@ fn handle_vote(r: Raft, me: Node, m: Msg) -> Out {
     let prio_ok = m.transfer || m.index > r.log.len() || PRIO[me] <= m.priority;
     if can_vote && up_to_date(r.log, m.index, m.log_term) && prio_ok {
         let resp = blank(response_kind(m.kind), me, m.from, m.term);
-        let r1 = if m.kind == MsgRequestVote { Raft { ..r, vote: Some(m.from) } } else { r };
+        let r1 = if m.kind == MsgRequestVote {
+            Raft { ..r, vote: Some(m.from), election_elapsed: 0 }
+        } else {
+            r
+        };
         Out { r: r1, sent: {resp} }
     } else {
         let resp = Msg {
@@ -566,9 +650,9 @@ fn step_candidate(r: Raft, me: Node, m: Msg) -> Out {
 // Raft::step_follower, for messages from the network.
 fn step_follower(r: Raft, me: Node, m: Msg) -> Out {
     if m.kind == MsgAppend {
-        handle_append_entries(Raft { ..r, leader: Some(m.from) }, me, m)
+        handle_append_entries(Raft { ..r, leader: Some(m.from), election_elapsed: 0 }, me, m)
     } else if m.kind == MsgHeartbeat {
-        handle_heartbeat(Raft { ..r, leader: Some(m.from) }, me, m)
+        handle_heartbeat(Raft { ..r, leader: Some(m.from), election_elapsed: 0 }, me, m)
     } else if m.kind == MsgTimeoutNow {
         campaign(r, me, false, true)
     } else if m.kind == MsgPropose {
@@ -615,6 +699,14 @@ fn dispatch(r: Raft, me: Node, m: Msg) -> Out {
 fn step(r: Raft, me: Node, m: Msg) -> Out {
     if m.term == 0 {
         dispatch(r, me, m)
+    } else if m.term > r.term
+        && (m.kind == MsgRequestVote || m.kind == MsgRequestPreVote)
+        && !m.transfer
+        && CHECK_QUORUM
+        && r.leader != None
+        && r.election_elapsed < ELECTION {
+        // In the leader's lease: the vote is ignored, the term kept.
+        same(r)
     } else if m.term > r.term {
         let keep = m.kind == MsgRequestPreVote || (m.kind == MsgRequestPreVoteResponse && !m.reject);
         let r1 = if keep {
@@ -626,7 +718,7 @@ fn step(r: Raft, me: Node, m: Msg) -> Out {
         };
         dispatch(r1, me, m)
     } else if m.term < r.term {
-        if PRE_VOTE && (m.kind == MsgAppend || m.kind == MsgHeartbeat) {
+        if (CHECK_QUORUM || PRE_VOTE) && (m.kind == MsgAppend || m.kind == MsgHeartbeat) {
             Out { r, sent: {blank(MsgAppendResponse, me, m.from, r.term)} }
         } else if m.kind == MsgRequestPreVote {
             Out { r, sent: {Msg { ..blank(MsgRequestPreVoteResponse, me, m.from, r.term), reject: true }} }
@@ -653,6 +745,9 @@ impl State {
                     commit: 0,
                     votes: {},
                     prs,
+                    election_elapsed: 0,
+                    heartbeat_elapsed: 0,
+                    uncommitted: 0,
                 }
                 for n: Node
             },
@@ -661,7 +756,7 @@ impl State {
     }
 
     fn apply(self, n: Node, o: Out) -> State {
-        Self { ..self, node: self.node.update(n, o.r), net: self.net | o.sent }
+        Self { ..self, node: self.node.update(n, settle(o.r)), net: self.net | o.sent }
     }
 
     // RawNode::campaign: MsgHup. A leader ignores it; anyone else starts a pre-vote, or an
@@ -682,13 +777,41 @@ impl State {
     // (ProposalDropped).
     action propose(self, n: Node) -> State {
         let r = self.node[n];
-        require (r.role == Leader && r.lead_transferee == None)
+        require (r.role == Leader && r.lead_transferee == None
+                && (MAX_UNCOMMITTED == 0 || r.uncommitted == 0 || r.uncommitted + 1 <= MAX_UNCOMMITTED))
             || (FORWARD && r.role == Follower && r.leader != None);
         let m = Msg { ..blank(MsgPropose, n, n, 0), entries: [0] };
         if r.role == Leader {
             self.apply(n, leader_propose(r, n, 1))
         } else {
             self.apply(n, forward_propose(r, n, m))
+        }
+    }
+
+    // RawNode::tick. A follower or candidate whose election timeout passes campaigns
+    // (Raft::tick_election, MsgHup). A leader counts both timeouts (Raft::tick_heartbeat): at
+    // the election timeout it checks its quorum was recently active when CHECK_QUORUM, stepping
+    // down if not, and aborts a transfer in progress; at the heartbeat timeout it beats.
+    action tick(self, n: Node) -> State {
+        let r = self.node[n];
+        if r.role != Leader {
+            let ee = r.election_elapsed + 1;
+            if ee >= ELECTION {
+                self.apply(n, campaign(Raft { ..r, election_elapsed: 0 }, n, PRE_VOTE, false))
+            } else {
+                self.apply(n, same(Raft { ..r, election_elapsed: ee }))
+            }
+        } else {
+            let r1 = Raft { ..r, election_elapsed: r.election_elapsed + 1, heartbeat_elapsed: r.heartbeat_elapsed + 1 };
+            let r2 = if r1.election_elapsed >= ELECTION { check_quorum(Raft { ..r1, election_elapsed: 0 }, n) } else { r1 };
+            if r2.role != Leader {
+                self.apply(n, same(r2))
+            } else if r2.heartbeat_elapsed >= HEARTBEAT {
+                let r3 = Raft { ..r2, heartbeat_elapsed: 0 };
+                self.apply(n, Out { r: r3, sent: bcast_heartbeat(r3, n) })
+            } else {
+                self.apply(n, same(r2))
+            }
         }
     }
 
@@ -724,6 +847,7 @@ impl State {
                 any {
                     self.campaign(n),
                     self.beat(n),
+                    self.tick(n),
                     self.propose(n),
                     any to: Node { self.transfer(n, to) },
                 }
@@ -741,6 +865,7 @@ impl State {
                 any {
                     self.campaign(n),
                     self.beat(n),
+                    self.tick(n),
                     self.propose(n),
                     any to: Node { self.transfer(n, to) },
                 }
@@ -782,6 +907,11 @@ model small {
     const PRIO = {n1 -> 2, n2 -> 2, n3 -> 1};
     const PRE_VOTE = true;
     const FORWARD = false;
+    const CHECK_QUORUM = false;
+    const ELECTION = 3;
+    const HEARTBEAT = 2;
+    const MAX_UNCOMMITTED = 0;
+    const MAX_MSG_ENTRIES = 0;
     const MAX_TERM = 2;
     const MAX_LOG = 3;
     init = State::init;
@@ -802,6 +932,8 @@ model bounded {
 // 0, with and without pre-vote, three or five nodes.
 model tests3 {
     ..small;
+    const ELECTION = 10;
+    const HEARTBEAT = 1;
     const PRIO = {n1 -> 0, n2 -> 0, n3 -> 0};
     const PRE_VOTE = false;
     const FORWARD = true;
@@ -823,4 +955,19 @@ model tests5 {
 model tests5_pre_vote {
     ..tests5;
     const PRE_VOTE = true;
+}
+
+// The widened run (Dec 7): small with check_quorum, a limit of two uncommitted proposals,
+// and so one entry per MsgAppend (max_size_per_msg = 1 byte).
+// The driver runs this configuration; `tick` is an input.
+model wide {
+    ..small;
+    const CHECK_QUORUM = true;
+    const MAX_UNCOMMITTED = 2;
+    const MAX_MSG_ENTRIES = 1;
+}
+
+model wide_bounded {
+    ..wide;
+    constraints = [State::bounded];
 }

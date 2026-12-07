@@ -227,7 +227,7 @@ fn replay_with<T: Target>(
     match result {
         Ok(Ok(Verdict::Pass)) => Outcome::Pass,
         Ok(Ok(Verdict::Fail(f))) => Outcome::Fail {
-            signature: f.signature(),
+            signature: f.signature().key(),
             at: f.at,
         },
         // The driver can't run the witness: nothing is judged.
@@ -493,7 +493,7 @@ fn walk_seed_run<T: Target>(
         let walk_seed = walk_seed(seed, k);
         let outcome = match crate::shrink::walk(&s.spec, s.walk_model, walk_seed, plan.steps) {
             Err(message) => Outcome::Error { message },
-            Ok(inputs) => {
+            Ok((inputs, _ambiguous)) => {
                 let w = Witness {
                     action: format!("walk {walk_seed}"),
                     inputs,
@@ -530,7 +530,7 @@ fn plain_seed_run<T: Target>(
         let walk_seed = walk_seed(seed, k);
         let outcome = match crate::shrink::walk(&s.spec, s.walk_model, walk_seed, plan.steps) {
             Err(message) => Outcome::Error { message },
-            Ok(inputs) => {
+            Ok((inputs, _ambiguous)) => {
                 let w = Witness {
                     action: format!("walk {walk_seed}"),
                     inputs,

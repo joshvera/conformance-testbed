@@ -28,6 +28,8 @@ pub enum Action {
     Beat { n: Node },
     /// `State::propose`
     Propose { n: Node },
+    /// `State::tick`
+    Tick { n: Node },
     /// `State::transfer`
     Transfer { n: Node, to: Node },
     /// `State::deliver`
@@ -43,6 +45,7 @@ impl Action {
             Action::Campaign { .. } => "State::campaign",
             Action::Beat { .. } => "State::beat",
             Action::Propose { .. } => "State::propose",
+            Action::Tick { .. } => "State::tick",
             Action::Transfer { .. } => "State::transfer",
             Action::Deliver { .. } => "State::deliver",
             Action::Drop { .. } => "State::drop",
@@ -55,6 +58,7 @@ impl Action {
             Action::Campaign { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::Beat { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::Propose { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
+            Action::Tick { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::Transfer { n: a0, to: a1 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON")]),
             Action::Deliver { m: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::Drop { m: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
@@ -71,6 +75,7 @@ impl Action {
             "State::campaign" | "campaign" => Ok(Action::Campaign { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::campaign argument 0: {e}"))? }),
             "State::beat" | "beat" => Ok(Action::Beat { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::beat argument 0: {e}"))? }),
             "State::propose" | "propose" => Ok(Action::Propose { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::propose argument 0: {e}"))? }),
+            "State::tick" | "tick" => Ok(Action::Tick { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::tick argument 0: {e}"))? }),
             "State::transfer" | "transfer" => Ok(Action::Transfer { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::transfer argument 0: {e}"))?, to: serde_json::from_value(arg(1)?).map_err(|e| format!("State::transfer argument 1: {e}"))? }),
             "State::deliver" | "deliver" => Ok(Action::Deliver { m: serde_json::from_value(arg(0)?).map_err(|e| format!("State::deliver argument 0: {e}"))? }),
             "State::drop" | "drop" => Ok(Action::Drop { m: serde_json::from_value(arg(0)?).map_err(|e| format!("State::drop argument 0: {e}"))? }),
@@ -101,7 +106,7 @@ impl Action {
 }
 
 /// Each step action's arguments over their finite domains, the first varying slowest.
-const INPUTS: &str = r#"[["State::campaign",[["n1","n2","n3"]]],["State::beat",[["n1","n2","n3"]]],["State::propose",[["n1","n2","n3"]]],["State::transfer",[["n1","n2","n3"],["n1","n2","n3"]]]]"#;
+const INPUTS: &str = r#"[["State::campaign",[["n1","n2","n3"]]],["State::beat",[["n1","n2","n3"]]],["State::propose",[["n1","n2","n3"]]],["State::tick",[["n1","n2","n3"]]],["State::transfer",[["n1","n2","n3"],["n1","n2","n3"]]]]"#;
 
 /// Step actions `Action::all()` leaves out, and why.
 pub const OMITTED: &[(&str, &str)] = &[("State::deliver", "an Int argument has no finite list of values"), ("State::drop", "an Int argument has no finite list of values")];
@@ -160,6 +165,8 @@ pub trait Driver: Sized {
     fn beat(&mut self, n: Node) -> Result<Applied, DriverError>;
     /// Take a step of `State::propose`.
     fn propose(&mut self, n: Node) -> Result<Applied, DriverError>;
+    /// Take a step of `State::tick`.
+    fn tick(&mut self, n: Node) -> Result<Applied, DriverError>;
     /// Take a step of `State::transfer`.
     fn transfer(&mut self, n: Node, to: Node) -> Result<Applied, DriverError>;
     /// Take a step of `State::deliver`.
@@ -181,6 +188,7 @@ pub fn dispatch<D: Driver>(driver: &mut D, action: &Action) -> Result<Applied, D
         Action::Campaign { n: a0 } => driver.campaign(a0),
         Action::Beat { n: a0 } => driver.beat(a0),
         Action::Propose { n: a0 } => driver.propose(a0),
+        Action::Tick { n: a0 } => driver.tick(a0),
         Action::Transfer { n: a0, to: a1 } => driver.transfer(a0, a1),
         Action::Deliver { m: a0 } => driver.deliver(a0),
         Action::Drop { m: a0 } => driver.drop(a0),
@@ -252,6 +260,8 @@ pub enum Kind {
     MsgHeartbeat,
     #[serde(rename = "MsgHeartbeatResponse")]
     MsgHeartbeatResponse,
+    #[serde(rename = "MsgPropose")]
+    MsgPropose,
 }
 
 /// `Raft`
@@ -275,6 +285,12 @@ pub struct Raft {
     pub votes: Map<Node, bool>,
     #[serde(rename = "prs")]
     pub prs: Map<Node, Prog>,
+    #[serde(rename = "election_elapsed")]
+    pub election_elapsed: i64,
+    #[serde(rename = "heartbeat_elapsed")]
+    pub heartbeat_elapsed: i64,
+    #[serde(rename = "uncommitted")]
+    pub uncommitted: i64,
 }
 
 /// `Role`
@@ -301,6 +317,8 @@ pub struct Prog {
     pub state: PrState,
     #[serde(rename = "paused")]
     pub paused: bool,
+    #[serde(rename = "recent_active")]
+    pub recent_active: bool,
 }
 
 /// `PrState`

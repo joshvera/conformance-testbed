@@ -9,7 +9,7 @@ use raftrs_driver::RaftRs;
 use raftrs_driver::generated::{Action, Applied, Driver, State, dispatch};
 use serde_json::Value;
 
-const WALK_MODEL: &str = "small";
+const WALK_MODEL: &str = "wide";
 
 fn spec() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../specs/raftrs/raftrs.spock")
@@ -55,7 +55,7 @@ fn init() -> State {
     serde_json::from_value(v["trace"][0]["state"].clone()).expect("an initial state")
 }
 
-/// Seeded random walks of `small`, strict, every input probed in every state.
+/// Seeded random walks of `wide`, strict, every input probed in every state.
 #[test]
 fn walks_conform_strictly_under_probes() {
     let n: u64 = std::env::var("RAFTRS_WALKS").ok().and_then(|s| s.parse().ok()).unwrap_or(5);
@@ -63,7 +63,7 @@ fn walks_conform_strictly_under_probes() {
     let mut seen = HashSet::new();
     let mut failed = vec![];
     for seed in 0..n {
-        let inputs = harness::shrink::walk(&spec(), WALK_MODEL, seed, 60).expect("spock walk");
+        let inputs = harness::shrink::walk(&spec(), WALK_MODEL, seed, 60).expect("spock walk").0;
         let w = Witness { action: format!("walk {seed}"), inputs, probe: None };
         let target = Impl(RaftRs::init(&init).expect("start raft-rs"));
         let verdict = harness::replay(&spec(), WALK_MODEL, target, &w, &probes(), true, &mut seen)
@@ -80,7 +80,7 @@ fn walks_conform_strictly_under_probes() {
 #[test]
 fn generated_code_is_current() {
     let out = std::process::Command::new(harness::spock())
-        .args(["types", "--lang", "rust", "--model", "small"])
+        .args(["types", "--lang", "rust", "--model", "wide"])
         .arg(spec())
         .output()
         .expect("run spock types");
@@ -99,7 +99,15 @@ fn dump_walk() {
     let seed: u64 = std::env::var("RAFTRS_SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
     let path = std::env::var("RAFTRS_DUMP").unwrap_or_else(|_| "/tmp/raftrs-walk.jsonl".into());
     let init = init();
-    let inputs = harness::shrink::walk(&spec(), WALK_MODEL, seed, 60).expect("spock walk");
+    let mut inputs = harness::shrink::walk(&spec(), WALK_MODEL, seed, 60).expect("spock walk").0;
+    // RAFTRS_STOP=k keeps the first k inputs; RAFTRS_THEN='{"action":..,"args":[..]}' adds one
+    // (a probe to look at).
+    if let Some(k) = std::env::var("RAFTRS_STOP").ok().and_then(|s| s.parse::<usize>().ok()) {
+        inputs.truncate(k);
+    }
+    if let Ok(then) = std::env::var("RAFTRS_THEN") {
+        inputs.push(serde_json::from_str(&then).expect("RAFTRS_THEN is an input"));
+    }
     let mut t = Impl(RaftRs::init(&init).expect("start raft-rs"));
     let mut run = harness::Run::new(&t.observe().unwrap());
     for i in &inputs {

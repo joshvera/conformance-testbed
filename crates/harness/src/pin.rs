@@ -102,7 +102,7 @@ pub fn signature_dir(failure: &Failure) -> String {
         "{}.{}.{}",
         clean(&kind),
         clean(action),
-        &hash(failure.signature().as_bytes())[..8]
+        &hash(failure.signature().key().as_bytes())[..8]
     )
 }
 
@@ -298,8 +298,8 @@ pub struct Pinned {
 
 impl Pinned {
     /// The signature the read records.
-    pub fn signature(&self) -> Option<&str> {
-        self.read["signature"].as_str()
+    pub fn signature(&self) -> Option<crate::Signature> {
+        serde_json::from_value(self.read["signature"].clone()).ok()
     }
 
     /// The passing input as a case: the same trigger kind as the failing one.
@@ -314,7 +314,9 @@ impl Pinned {
     }
 }
 
-/// Every pinned case under `root`, in path order; none if `root` doesn't exist.
+/// Every pinned case under `root`, in path order; none if `root` doesn't exist. Cases are in
+/// signature folders, so files at `root` itself (such as `cargo xtask golden`'s records) are
+/// not read.
 pub fn load(root: &Path) -> Result<Vec<Pinned>, String> {
     let mut files = BTreeSet::new();
     let mut dirs = vec![root.to_path_buf()];
@@ -326,7 +328,7 @@ pub fn load(root: &Path) -> Result<Vec<Pinned>, String> {
             let path = entry.map_err(|e| e.to_string())?.path();
             if path.is_dir() {
                 dirs.push(path);
-            } else {
+            } else if dir != root {
                 files.insert(path);
             }
         }
@@ -387,7 +389,15 @@ pub fn replay<T: Target>(
         probe: case.probe.then(|| case.trigger.clone()),
     };
     let mut seen = Default::default();
-    Ok(crate::replay(spec, model, make(), &witness, &[], strict, &mut seen)?)
+    Ok(crate::replay(
+        spec,
+        model,
+        make(),
+        &witness,
+        &[],
+        strict,
+        &mut seen,
+    )?)
 }
 
 /// Replays each pin under `root`, its case and its passing input, in the model and strictness
@@ -413,7 +423,7 @@ pub fn check<T: Target>(
             }
             match (replay(spec, model, make, strict, &pin.case)?, bug) {
                 (Verdict::Pass, false) => {}
-                (Verdict::Fail(f), true) if Some(f.signature().as_str()) == pin.signature() => {}
+                (Verdict::Fail(f), true) if Some(f.signature()) == pin.signature() => {}
                 (v, _) => return Err(format!("case: {v}")),
             }
             if let Some(pass) = pin.pass_case()
@@ -475,6 +485,7 @@ mod tests {
             },
             pass: Some(vec![input("State::admit", 2), input("State::poll", 3)]),
             stats: Default::default(),
+            slipped: vec![],
         }
     }
 
@@ -524,11 +535,23 @@ mod tests {
         assert_eq!(pins[0].case, s.case);
         assert_eq!(pins[0].pass, s.pass);
         assert_eq!(pins[0].read["found"]["seed"], 1);
-        assert_eq!(pins[0].signature(), Some(s.failure.signature().as_str()));
+        assert_eq!(pins[0].signature(), Some(s.failure.signature()));
         // A probe case of the same inputs is another case.
         let mut p = s.clone();
         p.case.probe = true;
         assert_ne!(case_hash(&p.case), case_hash(&s.case));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn files_beside_the_signature_folders_are_not_pins() {
+        let root = std::env::temp_dir().join(format!("pin-root-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let s = shrunk();
+        write(&root, &s, &read(&s, json!({"seed": 1}), 3, 3, Some(3))).unwrap();
+        // `cargo xtask golden` keeps its records at a protocol's root.
+        std::fs::write(root.join("lengths.json"), r#"{"m": {"length": 3}}"#).unwrap();
+        assert_eq!(load(&root).unwrap().len(), 1);
         std::fs::remove_dir_all(&root).unwrap();
     }
 }
