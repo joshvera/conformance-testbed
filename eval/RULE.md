@@ -739,8 +739,8 @@ were known.
       or too narrow. Not useful = dead code on a write goal and generator artifact.
       Intended goals leave the denominator. Useful must be more than half of the rest (a
       tie is not, as in item 16). Raters as in item 16: three fresh claude-fable-5-2 agents,
-      majority label, no majority = intended. Over 300 findings, a sample of 300 by ascending
-      goal id decides, stated with the full count.
+      majority label, no majority = intended. Every finding is rated: F0008 allows no
+      verdict from a sample.
     - **Marking intended.** A finding is marked intended by F0008's intent form (a model
       that leaves the action, or the property, out), or by a row `intended` in the census
       triage file, joined by goal id; the census fails if a row names a goal that no longer
