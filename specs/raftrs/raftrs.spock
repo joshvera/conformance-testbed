@@ -79,8 +79,9 @@ type Kind =
     | MsgPropose
     | MsgReadIndex
     | MsgReadIndexResp
+    | MsgSnapshot
 
-type PrState = | Probe | Replicate
+type PrState = | Probe | Replicate | Snapshot
 
 // ConfChangeSingle: AddNode, AddLearnerNode, RemoveNode.
 type Change = | AddVoter(Node) | AddLearner(Node) | Remove(Node)
@@ -91,8 +92,11 @@ type Change = | AddVoter(Node) | AddLearner(Node) | Remove(Node)
 type CC = | Simple(Change) | Joint { ch: Change, auto: Bool } | Leave
 
 // An entry's data: the leader's empty entry (or a conf change a leader ignored), a proposal
-// of one byte, or a ConfChangeV2.
-type Data = | Empty | Prop | Conf(CC)
+// of one byte, or a ConfChangeV2. Gone is an index the log no longer holds (compacted, or
+// covered by a restored snapshot): its term is 0 below the log's dummy index (first index
+// - 1, where RaftLog::term answers 0), and at the dummy index the snapshot's term, or -1
+// where raft-rs gives an error (Compacted).
+type Data = | Empty | Prop | Conf(CC) | Gone
 
 struct Ent {
     term: Int,
@@ -106,6 +110,26 @@ struct Prog {
     state: PrState,
     paused: Bool,
     recent_active: Bool,
+    // The index of the snapshot in flight (Snapshot state), and a snapshot the follower
+    // asked for (Progress::pending_request_snapshot, 0 for none).
+    pending_snapshot: Int,
+    pending_req: Int,
+}
+
+// ConfState: a configuration as a snapshot and the storage hold it.
+struct Conf {
+    voters: Set<Node>,
+    voters_out: Set<Node>,
+    learners: Set<Node>,
+    learners_next: Set<Node>,
+    auto_leave: Bool,
+}
+
+// A snapshot's metadata (the model's snapshots carry no data).
+struct Snap {
+    index: Int,
+    term: Int,
+    conf: Conf,
 }
 
 // eraftpb::Message, the fields this configuration sets. `entries` are the entries' terms;
@@ -127,6 +151,9 @@ struct Msg {
     // A read's context: the data of MsgReadIndex's and MsgReadIndexResp's one entry, or a
     // heartbeat's (and its response's) context; 0 is empty.
     ctx: Int,
+    // MsgSnapshot's snapshot, and a MsgAppendResponse's request_snapshot (0 for none).
+    snap: Option<Snap>,
+    request_snapshot: Int,
 }
 
 // ReadState: a read index the application got (Ready::read_states), and its context.
@@ -185,6 +212,14 @@ struct Raft {
     // Raft::pending_conf_index and Raft::promotable.
     pending_conf: Int,
     promotable: Bool,
+    // Raft::pending_request_snapshot: the index this follower asked a snapshot for, 0 for none.
+    pending_req: Int,
+    // What MemStorage holds of the hard state's commit index and the ConfState: a snapshot
+    // the leader sends is built from them. Between inputs they are the commit index and the
+    // configuration; within one they lag (the driver persists after the step, and sets the
+    // ConfState after each conf change it applies).
+    stored: Int,
+    stored_conf: Conf,
 }
 
 struct State {
@@ -227,7 +262,13 @@ fn blank(kind: Kind, from: Node, to: Node, term: Int) -> Msg {
         transfer: false,
         priority: 0,
         ctx: 0,
+        snap: None,
+        request_snapshot: 0,
     }
+}
+
+fn conf_of(r: Raft) -> Conf {
+    Conf { voters: r.voters, voters_out: r.voters_out, learners: r.learners, learners_next: r.learners_next, auto_leave: r.auto_leave }
 }
 
 // ---- Configuration (tracker, quorum, confchange::Changer) ----
@@ -293,6 +334,7 @@ fn change_size(ch: Change) -> Int {
 fn data_size(d: Data) -> Int {
     match d {
         Empty => 0,
+        Gone => 0,
         Prop => 1,
         Conf(cc) => match cc {
             Simple(ch) => change_size(ch),
@@ -376,6 +418,31 @@ fn term_at(log: Seq<Ent>, i: Int) -> Int {
     if i <= 0 || i > log.len() { 0 } else { log[i - 1].term }
 }
 
+fn is_gone(e: Ent) -> Bool {
+    e.data == Gone
+}
+
+// RaftLog::first_index: one past the indices the log no longer holds.
+fn first_index(log: Seq<Ent>) -> Int {
+    { i for i in 0..=log.len() if i == 0 || is_gone(log[i - 1]) }.max() + 1
+}
+
+// The log after MemStorage::compact(to): entries before `to` are gone, and the dummy index
+// to - 1 is no snapshot's, so its term is an error.
+fn compacted(log: Seq<Ent>, to: Int) -> Seq<Ent> {
+    gones(to - 2, 0) ++ gones(1, -1) ++ skip(log, to - 1)
+}
+
+// k gone entries of term t.
+fn gones(k: Int, t: Int) -> Seq<Ent> {
+    if k <= 0 { [] } else { [Ent { term: t, data: Gone }] ++ gones(k - 1, t) }
+}
+
+// The log after RaftLog::restore of a snapshot at (index, term).
+fn restored(index: Int, term: Int) -> Seq<Ent> {
+    gones(index - 1, 0) ++ gones(1, term)
+}
+
 fn last_term(log: Seq<Ent>) -> Int {
     term_at(log, log.len())
 }
@@ -427,15 +494,22 @@ fn is_paused(pr: Prog) -> Bool {
     match pr.state {
         Probe => pr.paused,
         Replicate => false,
+        Snapshot => true,
     }
 }
 
+// Progress::become_probe: after a snapshot, probing resumes past it.
 fn become_probe(pr: Prog) -> Prog {
-    Prog { ..pr, state: Probe, paused: false, next_idx: pr.matched + 1 }
+    let n = if pr.state == Snapshot && pr.pending_snapshot + 1 > pr.matched + 1 { pr.pending_snapshot + 1 } else { pr.matched + 1 };
+    Prog { ..pr, state: Probe, paused: false, pending_snapshot: 0, next_idx: n }
 }
 
 fn become_replicate(pr: Prog) -> Prog {
-    Prog { ..pr, state: Replicate, paused: false, next_idx: pr.matched + 1 }
+    Prog { ..pr, state: Replicate, paused: false, pending_snapshot: 0, next_idx: pr.matched + 1 }
+}
+
+fn become_snapshot(pr: Prog, i: Int) -> Prog {
+    Prog { ..pr, state: Snapshot, paused: false, pending_snapshot: i }
 }
 
 // Progress::update_state, after sending entries up to `last`.
@@ -443,24 +517,31 @@ fn update_state(pr: Prog, last: Int) -> Prog {
     match pr.state {
         Replicate => Prog { ..pr, next_idx: last + 1 },
         Probe => Prog { ..pr, paused: true },
+        Snapshot => pr,
     }
 }
 
-// Progress::maybe_decr_to, without snapshots: the progress after a rejection, if it moves.
-fn decr_to(pr: Prog, rejected: Int, hint: Int) -> Option<Prog> {
-    match pr.state {
-        Replicate => if rejected <= pr.matched {
+// Progress::maybe_decr_to: the progress after a rejection, if it moves. `req` is the
+// rejection's request_snapshot.
+fn decr_to(pr: Prog, rejected: Int, hint: Int, req: Int) -> Option<Prog> {
+    if pr.state == Replicate {
+        if rejected < pr.matched || (rejected == pr.matched && req == 0) {
             None
-        } else {
+        } else if req == 0 {
             Some(Prog { ..pr, next_idx: pr.matched + 1 })
-        },
-        Probe => if pr.next_idx - 1 != rejected {
-            None
         } else {
-            let n = if rejected < hint + 1 { rejected } else { hint + 1 };
-            let n2 = if n < pr.matched + 1 { pr.matched + 1 } else { n };
-            Some(Prog { ..pr, next_idx: n2, paused: false })
-        },
+            Some(Prog { ..pr, pending_req: req })
+        }
+    } else if pr.next_idx - 1 != rejected && req == 0 {
+        None
+    } else if req == 0 {
+        let n = if rejected < hint + 1 { rejected } else { hint + 1 };
+        let n2 = if n < pr.matched + 1 { pr.matched + 1 } else { n };
+        Some(Prog { ..pr, next_idx: n2, paused: false })
+    } else if pr.pending_req == 0 {
+        Some(Prog { ..pr, pending_req: req, paused: false })
+    } else {
+        Some(Prog { ..pr, paused: false })
     }
 }
 
@@ -481,11 +562,13 @@ fn reset(r: Raft, term: Int) -> Raft {
         read_queue: [],
         postponed: [],
         pending_conf: 0,
+        pending_req: 0,
     }
 }
 
+// Raft::become_follower keeps a snapshot request.
 fn become_follower(r: Raft, term: Int, leader: Option<Node>) -> Raft {
-    Raft { ..reset(r, term), leader, role: Follower }
+    Raft { ..reset(r, term), leader, role: Follower, pending_req: r.pending_req }
 }
 
 fn become_candidate(r: Raft, me: Node) -> Raft {
@@ -508,6 +591,8 @@ fn become_leader(r: Raft, me: Node) -> Raft {
             state: Probe,
             paused: false,
             recent_active: false,
+            pending_snapshot: 0,
+            pending_req: 0,
         }
         for p in others(r, me)
     };
@@ -522,16 +607,39 @@ fn become_leader(r: Raft, me: Node) -> Raft {
     }
 }
 
-// RaftCore::maybe_send_append, without snapshots and with no size limit.
+// RaftCore::prepare_send_snapshot: to a recently active follower, MemStorage::snapshot
+// (the stored commit index, raised to a requested index, with the stored commit's term and
+// the stored ConfState); the progress waits for it.
+fn send_snapshot(r: Raft, me: Node, to: Node) -> Out {
+    let pr = r.prs[to];
+    if !pr.recent_active {
+        same(r)
+    } else {
+        let index = if pr.pending_req > r.stored { pr.pending_req } else { r.stored };
+        let s = Snap { index, term: term_at(r.log, r.stored), conf: r.stored_conf };
+        Out {
+            r: Raft { ..r, prs: r.prs.update(to, become_snapshot(pr, index)) },
+            sent: {Msg { ..blank(MsgSnapshot, me, to, r.term), snap: Some(s) }},
+        }
+    }
+}
+
+// RaftCore::maybe_send_append with no size limit: a snapshot when the follower asked for
+// one, or when the entries from next_idx or the term before them are gone.
 fn send_append(r: Raft, me: Node, to: Node, allow_empty: Bool) -> Out {
     let pr = r.prs[to];
     if is_paused(pr) {
         same(r)
+    } else if pr.pending_req != 0 {
+        send_snapshot(r, me, to)
     } else {
+        let gone = pr.next_idx < first_index(r.log);
         let rest = skip(r.log, pr.next_idx - 1);
         let ents = if MAX_MSG_ENTRIES > 0 { take(rest, MAX_MSG_ENTRIES) } else { rest };
-        if !allow_empty && ents.len() == 0 {
+        if !allow_empty && (gone || ents.len() == 0) {
             same(r)
+        } else if gone || term_at(r.log, pr.next_idx - 1) == -1 {
+            send_snapshot(r, me, to)
         } else {
             let m = Msg {
                 ..blank(MsgAppend, me, to, r.term),
@@ -781,7 +889,7 @@ fn sizes(ents: Seq<Ent>) -> Int {
 }
 
 fn settle(r0: Raft) -> Raft {
-    let r = Raft { ..r0, pending_count: r0.read_queue.len() + r0.postponed.len() };
+    let r = Raft { ..r0, pending_count: r0.read_queue.len() + r0.postponed.len(), stored: r0.commit, stored_conf: conf_of(r0) };
     // With no limit, maybe_increase_uncommitted_size takes the fast path and counts nothing.
     if r.role != Leader || MAX_UNCOMMITTED == 0 {
         r
@@ -823,7 +931,7 @@ fn apply_conf(r: Raft, me: Node, cc: CC) -> Out {
                     p -> if p in r.prs.keys() {
                         r.prs[p]
                     } else {
-                        Prog { matched: 0, next_idx: r.log.len(), state: Probe, paused: false, recent_active: true }
+                        Prog { matched: 0, next_idx: r.log.len(), state: Probe, paused: false, recent_active: true, pending_snapshot: 0, pending_req: 0 }
                     }
                     for p in others(c, me)
                 }
@@ -831,30 +939,37 @@ fn apply_conf(r: Raft, me: Node, cc: CC) -> Out {
                 r.prs
             };
             let r1 = Raft { ..c, prs, promotable: me in all_voters(c) };
-            if r1.role != Leader || !r1.promotable {
-                same(r1)
-            } else {
-                let r2 = maybe_commit(r1, me);
-                let o1 = if r2.commit > r1.commit {
-                    let rel = release_pending(r2, me);
-                    with(bcast_append(rel.r, me, others(rel.r, me)), rel.sent)
-                } else {
-                    send_nonempty(r1, me, others(r1, me))
-                };
-                let q = o1.r.read_queue;
-                let o2 = if q.len() == 0 {
-                    o1
-                } else {
-                    let ctx = last_pend(q).ctx;
-                    let q2 = ack(q, me, ctx);
-                    let r3 = Raft { ..o1.r, read_queue: q2 };
-                    if has_quorum(r3, acks_of(q2, ctx)) { with(advance(r3, me, q2, ctx), o1.sent) } else { Out { r: r3, sent: o1.sent } }
-                };
-                let t = o2.r.lead_transferee;
-                let abort = match t { Some(e) => !(e in all_voters(o2.r)), None => false };
-                if abort { Out { r: Raft { ..o2.r, lead_transferee: None }, sent: o2.sent } } else { o2 }
-            }
+            // The driver sets the ConfState in storage after apply_conf_change returns.
+            let o = apply_conf_sends(r1, me);
+            Out { r: Raft { ..o.r, stored_conf: conf_of(c) }, sent: o.sent }
         },
+    }
+}
+
+// What a leader still a voter does after a conf change (Raft::post_conf_change).
+fn apply_conf_sends(r1: Raft, me: Node) -> Out {
+    if r1.role != Leader || !r1.promotable {
+        same(r1)
+    } else {
+        let r2 = maybe_commit(r1, me);
+        let o1 = if r2.commit > r1.commit {
+            let rel = release_pending(r2, me);
+            with(bcast_append(rel.r, me, others(rel.r, me)), rel.sent)
+        } else {
+            send_nonempty(r1, me, others(r1, me))
+        };
+        let q = o1.r.read_queue;
+        let o2 = if q.len() == 0 {
+            o1
+        } else {
+            let ctx = last_pend(q).ctx;
+            let q2 = ack(q, me, ctx);
+            let r3 = Raft { ..o1.r, read_queue: q2 };
+            if has_quorum(r3, acks_of(q2, ctx)) { with(advance(r3, me, q2, ctx), o1.sent) } else { Out { r: r3, sent: o1.sent } }
+        };
+        let t = o2.r.lead_transferee;
+        let abort = match t { Some(e) => !(e in all_voters(o2.r)), None => false };
+        if abort { Out { r: Raft { ..o2.r, lead_transferee: None }, sent: o2.sent } } else { o2 }
     }
 }
 
@@ -910,8 +1025,10 @@ fn auto_leave(r: Raft, c0: Int) -> Raft {
 // auto-leave check.
 fn after(r: Raft, me: Node, c0: Int) -> Out {
     let a = apply_committed(r, me, c0 + 1);
-    let b = persist(a.r, me, c0);
-    let c = apply_committed(b.r, me, a.r.commit + 1);
+    // The Ready's hard state is stored before persisting counts the leader's own entries; the
+    // LightReady's commit index before the entries it commits are applied.
+    let b = persist(Raft { ..a.r, stored: r.commit }, me, c0);
+    let c = apply_committed(Raft { ..b.r, stored: b.r.commit }, me, a.r.commit + 1);
     Out { r: auto_leave(c.r, c0), sent: a.sent | b.sent | c.sent }
 }
 
@@ -982,7 +1099,9 @@ fn poll(r: Raft, me: Node, from: Node, granted: Bool) -> Out {
 // Raft::handle_append_entries
 fn handle_append_entries(r: Raft, me: Node, m: Msg) -> Out {
     let resp = blank(MsgAppendResponse, me, m.from, r.term);
-    if m.index < r.commit {
+    if r.pending_req != 0 {
+        send_request_snapshot(r, me)
+    } else if m.index < r.commit {
         Out { r, sent: {Msg { ..resp, index: r.commit, commit: r.commit }} }
     } else if match_term(r.log, m.index, m.log_term) {
         let c = find_conflict(r.log, m.index + 1, m.entries);
@@ -1035,7 +1154,7 @@ fn handle_append_response(r: Raft, me: Node, m: Msg) -> Out {
     };
     let pr = Prog { ..r.prs[m.from], recent_active: true };
     if m.reject {
-        match decr_to(pr, m.index, next_probe) {
+        match decr_to(pr, m.index, next_probe, m.request_snapshot) {
             None => same(Raft { ..r, prs: r.prs.update(m.from, pr) }),
             Some(pr2) => {
                 let pr3 = if pr.state == Replicate { become_probe(pr2) } else { pr2 };
@@ -1052,6 +1171,7 @@ fn handle_append_response(r: Raft, me: Node, m: Msg) -> Out {
             let pr2 = match pr1.state {
                 Probe => become_replicate(pr1),
                 Replicate => pr1,
+                Snapshot => if pr1.matched >= pr1.pending_snapshot { become_probe(pr1) } else { pr1 },
             };
             let r1 = Raft { ..r, prs: r.prs.update(m.from, pr2) };
             let r2 = maybe_commit(r1, me);
@@ -1150,10 +1270,82 @@ fn bcast_heartbeat(r: Raft, me: Node) -> Set<Msg> {
 // Raft::handle_heartbeat
 fn handle_heartbeat(r: Raft, me: Node, m: Msg) -> Out {
     let commit = if m.commit > r.commit { m.commit } else { r.commit };
-    Out {
-        r: Raft { ..r, commit },
-        sent: {Msg { ..blank(MsgHeartbeatResponse, me, m.from, r.term), commit, ctx: m.ctx }},
+    if r.pending_req != 0 {
+        send_request_snapshot(Raft { ..r, commit }, me)
+    } else {
+        Out {
+            r: Raft { ..r, commit },
+            sent: {Msg { ..blank(MsgHeartbeatResponse, me, m.from, r.term), commit, ctx: m.ctx }},
+        }
     }
+}
+
+// Raft::send_request_snapshot: a rejection carrying the request, to the leader.
+fn send_request_snapshot(r: Raft, me: Node) -> Out {
+    match r.leader {
+        None => same(r),
+        Some(l) => Out {
+            r,
+            sent: {
+                Msg {
+                    ..blank(MsgAppendResponse, me, l, r.term),
+                    index: r.commit,
+                    reject: true,
+                    reject_hint: r.log.len(),
+                    request_snapshot: r.pending_req,
+                    log_term: last_term(r.log),
+                }
+            },
+        },
+    }
+}
+
+// Raft::restore: the node after a snapshot, and whether it restored it. A snapshot older
+// than the commit index, or whose configuration leaves this node out, is ignored; one this
+// log already matches (with no request pending) only moves the commit index.
+fn restore(r: Raft, me: Node, s: Snap) -> Option<Raft> {
+    let c = s.conf;
+    if s.index < r.commit {
+        None
+    } else if !(me in c.voters | c.voters_out | c.learners) {
+        None
+    } else if r.pending_req == 0 && match_term(r.log, s.index, s.term) {
+        Some(Raft { ..r, commit: s.index })
+    } else {
+        Some(Raft {
+            ..r,
+            log: restored(s.index, s.term),
+            commit: s.index,
+            voters: c.voters,
+            voters_out: c.voters_out,
+            learners: c.learners,
+            learners_next: c.learners_next,
+            auto_leave: c.auto_leave,
+            promotable: me in c.voters | c.voters_out,
+            pending_req: 0,
+        })
+    }
+}
+
+// Raft::handle_snapshot: the answer is the last index after a restore, else the commit index.
+fn handle_snapshot(r: Raft, me: Node, m: Msg) -> Out {
+    let resp = blank(MsgAppendResponse, me, m.from, r.term);
+    match m.snap {
+        None => same(r),
+        Some(s) => match restore(r, me, s) {
+            None => Out { r, sent: {Msg { ..resp, index: r.commit }} },
+            // Restored, the last index is the snapshot's; fast-forwarded, the commit index is.
+            Some(r1) => Out { r: r1, sent: {Msg { ..resp, index: r1.commit }} },
+        },
+    }
+}
+
+// Raft::handle_snapshot_status (RawNode::report_snapshot): a leader's progress waiting for a
+// snapshot probes again, paused; a failure forgets the snapshot's index.
+fn snapshot_status(r: Raft, to: Node, ok: Bool) -> Raft {
+    let pr = r.prs[to];
+    let pr1 = if ok { pr } else { Prog { ..pr, pending_snapshot: 0 } };
+    Raft { ..r, prs: r.prs.update(to, Prog { ..become_probe(pr1), paused: true, pending_req: 0 }) }
 }
 
 // Raft::handle_heartbeat_response: the follower's progress resumes, one that lags gets an
@@ -1218,6 +1410,8 @@ fn step_candidate(r: Raft, me: Node, m: Msg) -> Out {
         handle_append_entries(become_follower(r, m.term, Some(m.from)), me, m)
     } else if m.kind == MsgHeartbeat {
         handle_heartbeat(become_follower(r, m.term, Some(m.from)), me, m)
+    } else if m.kind == MsgSnapshot {
+        handle_snapshot(become_follower(r, m.term, Some(m.from)), me, m)
     } else if m.kind == MsgRequestPreVoteResponse || m.kind == MsgRequestVoteResponse {
         if (r.role == PreCandidate && m.kind != MsgRequestPreVoteResponse)
             || (r.role == Candidate && m.kind != MsgRequestVoteResponse) {
@@ -1237,6 +1431,8 @@ fn step_follower(r: Raft, me: Node, m: Msg) -> Out {
         handle_append_entries(Raft { ..r, leader: Some(m.from), election_elapsed: 0 }, me, m)
     } else if m.kind == MsgHeartbeat {
         handle_heartbeat(Raft { ..r, leader: Some(m.from), election_elapsed: 0 }, me, m)
+    } else if m.kind == MsgSnapshot {
+        handle_snapshot(Raft { ..r, leader: Some(m.from), election_elapsed: 0 }, me, m)
     } else if m.kind == MsgTimeoutNow {
         if r.promotable { campaign(r, me, false, true) } else { same(r) }
     } else if m.kind == MsgPropose {
@@ -1308,7 +1504,7 @@ fn step(r: Raft, me: Node, m: Msg) -> Out {
         let keep = m.kind == MsgRequestPreVote || (m.kind == MsgRequestPreVoteResponse && !m.reject);
         let r1 = if keep {
             r
-        } else if m.kind == MsgAppend || m.kind == MsgHeartbeat {
+        } else if m.kind == MsgAppend || m.kind == MsgHeartbeat || m.kind == MsgSnapshot {
             become_follower(r, m.term, Some(m.from))
         } else {
             become_follower(r, m.term, None)
@@ -1356,6 +1552,9 @@ impl State {
                     auto_leave: false,
                     pending_conf: 0,
                     promotable: true,
+                    pending_req: 0,
+                    stored: 0,
+                    stored_conf: Conf { voters: { v for v: Node }, voters_out: {}, learners: {}, learners_next: {}, auto_leave: false },
                 }
                 for n: Node
             },
@@ -1459,13 +1658,45 @@ impl State {
     // lost. Messages in flight to and from n stay in the network.
     action restart(self, n: Node) -> State {
         let r = self.node[n];
-        self.apply(n, same(become_follower(Raft { ..r, uncommitted: 0, reads: [] }, r.term, None)))
+        self.apply(n, same(become_follower(Raft { ..r, uncommitted: 0, reads: [], pending_req: 0 }, r.term, None)))
     }
 
     // RawNode::read_index with context c (0: empty).
     action read(self, n: Node, c: Int) -> State {
         require c >= 0 && c <= MAX_CTX;
         self.apply(n, read_index(self.node[n], n, None, c))
+    }
+
+    // The application compacts n's MemStorage up to its applied (commit) index: entries
+    // before it are gone (MemStorage::compact(commit)).
+    action compact(self, n: Node) -> State {
+        let r = self.node[n];
+        require r.commit > first_index(r.log);
+        self.apply(n, same(Raft { ..r, log: compacted(r.log, r.commit) }))
+    }
+
+    // RawNode::request_snapshot on a follower that knows a leader, has no request pending, and
+    // whose last entry is of its term: it asks for a snapshot up to its last index.
+    action request_snapshot(self, n: Node) -> State {
+        let r = self.node[n];
+        require r.role != Leader && r.leader != None && r.pending_req == 0 && last_term(r.log) == r.term;
+        let r1 = Raft { ..r, pending_req: r.log.len() };
+        self.apply(n, send_request_snapshot(r1, n))
+    }
+
+    // RawNode::report_snapshot(to, Finish or Failure) on a leader whose progress for `to`
+    // waits for a snapshot.
+    action report_snapshot(self, n: Node, to: Node, ok: Bool) -> State {
+        let r = self.node[n];
+        require r.role == Leader && to in r.prs.keys() && r.prs[to].state == Snapshot;
+        self.apply(n, same(snapshot_status(r, to, ok)))
+    }
+
+    // RawNode::report_unreachable(to) on a leader replicating to `to`: it probes again.
+    action report_unreachable(self, n: Node, to: Node) -> State {
+        let r = self.node[n];
+        require r.role == Leader && to in r.prs.keys() && r.prs[to].state == Replicate;
+        self.apply(n, same(Raft { ..r, prs: r.prs.update(to, become_probe(r.prs[to])) }))
     }
 
     // The network hands m to its receiver (RawNode::step).
@@ -1508,6 +1739,26 @@ impl State {
         }
     }
 
+    // next_restart, with compaction, snapshot requests and reports (model wide_snap).
+    action next_snap(self) -> State {
+        any {
+            self.next_restart(),
+            any n: Node {
+                any {
+                    self.compact(n),
+                    self.request_snapshot(n),
+                    any to: Node {
+                        any {
+                            self.report_snapshot(n, to, true),
+                            self.report_snapshot(n, to, false),
+                            self.report_unreachable(n, to),
+                        }
+                    },
+                }
+            },
+        }
+    }
+
     // next without message loss.
     action next_reliable(self) -> State {
         any {
@@ -1534,11 +1785,13 @@ impl State {
         }
     }
 
-    // Committed entries agree.
+    // Committed entries agree (where both logs still hold them).
     fn committed_agree(self) -> Bool {
         all a: Node, b: Node {
+            let la = self.node[a].log;
+            let lb = self.node[b].log;
             let c = if self.node[a].commit < self.node[b].commit { self.node[a].commit } else { self.node[b].commit };
-            take(self.node[a].log, c) == take(self.node[b].log, c)
+            all i in 1..=c { is_gone(la[i - 1]) || is_gone(lb[i - 1]) || la[i - 1] == lb[i - 1] }
         }
     }
 
@@ -1664,4 +1917,11 @@ model wide_conf {
     ..wide_restart;
     const MAX_UNCOMMITTED = 0;
     const MAX_MSG_ENTRIES = 0;
+}
+
+// wide_conf with compaction and snapshots: the application compacts its storage, asks for
+// snapshots, and reports how sending one went.
+model wide_snap {
+    ..wide_conf;
+    next = State::next_snap;
 }

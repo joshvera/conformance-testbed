@@ -59,7 +59,10 @@ fn audit() {
     let spec = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../specs/raftrs/raftrs.spock");
     let probes: Vec<Input> = Action::all()
         .iter()
-        .map(|a| Input { action: a.name().to_string(), args: a.args() })
+        .map(|a| Input {
+            action: a.name().to_string(),
+            args: a.args(),
+        })
         .collect();
     harness::audit::drive(&spec, "wide", &probes, &|init| {
         let state: State = serde_json::from_value(init.clone()).expect("a state");

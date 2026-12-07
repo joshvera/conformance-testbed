@@ -49,6 +49,17 @@ pub fn probes(model: &str) -> Vec<Input> {
     Action::all()
         .iter()
         .filter(|a| model != "wide" || !matches!(a, Action::Restart { .. }))
+        // Compaction and the snapshot inputs are in wide_snap's next only.
+        .filter(|a| {
+            model == "wide_snap"
+                || !matches!(
+                    a,
+                    Action::Compact { .. }
+                        | Action::RequestSnapshot { .. }
+                        | Action::ReportSnapshot { .. }
+                        | Action::ReportUnreachable { .. }
+                )
+        })
         .map(|a| Input {
             action: a.name().to_string(),
             args: a.args(),

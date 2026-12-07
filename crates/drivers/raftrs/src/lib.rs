@@ -16,15 +16,15 @@ pub mod generated;
 use std::collections::BTreeMap;
 
 use generated::{
-    Applied, Change, Data, DriverError, Ent, Fwd, Kind, Map, Msg, Node, Observation, Pend,
-    PrState, Prog, Raft, Role, SpockOption, State, CC, RS,
+    Applied, CC, Change, Conf, Data, DriverError, Ent, Fwd, Kind, Map, Msg, Node, Observation,
+    Pend, PrState, Prog, RS, Raft, Role, Snap, SpockOption, State,
 };
-use raft::protocompat::PbMessage;
 use raft::eraftpb::{
     ConfChangeSingle, ConfChangeTransition, ConfChangeType, ConfChangeV2, ConfState, Entry,
     EntryType, Message, MessageType,
 };
 use raft::prelude::*;
+use raft::protocompat::PbMessage;
 use raft::storage::MemStorage;
 use raft::{Error, GetEntriesContext, ProgressState, StateRole, Storage};
 
@@ -81,16 +81,20 @@ pub enum Instance {
     Lease,
     /// `wide_conf`: no uncommitted-size or message-size limit (conf changes fit).
     Conf,
+    /// `wide_snap`: `wide_conf`'s Config, and the application compacts, requests and
+    /// reports snapshots.
+    Snap,
 }
 
 impl Instance {
-    pub const ALL: [Instance; 6] = [
+    pub const ALL: [Instance; 7] = [
         Instance::Wide,
         Instance::Forward,
         Instance::NoPreVote,
         Instance::SkipBcast,
         Instance::Lease,
         Instance::Conf,
+        Instance::Snap,
     ];
 
     /// The model the instance walks (all of them with `restart`).
@@ -102,6 +106,7 @@ impl Instance {
             Instance::SkipBcast => "wide_skip_bcast",
             Instance::Lease => "wide_lease",
             Instance::Conf => "wide_conf",
+            Instance::Snap => "wide_snap",
         }
     }
 
@@ -114,6 +119,7 @@ impl Instance {
     }
 
     fn config(self, n: &Node) -> Config {
+        let unlimited = matches!(self, Instance::Conf | Instance::Snap);
         Config {
             id: id(n),
             election_tick: 3,
@@ -123,10 +129,10 @@ impl Instance {
             pre_vote: self != Instance::NoPreVote,
             check_quorum: true,
             // Two one-byte proposals (the model's MAX_UNCOMMITTED).
-            max_uncommitted_size: if self == Instance::Conf { raft::NO_LIMIT } else { 2 },
+            max_uncommitted_size: if unlimited { raft::NO_LIMIT } else { 2 },
             priority: priority(n),
             // One entry per MsgAppend (raft-rs wants it at most max_uncommitted_size).
-            max_size_per_msg: if self == Instance::Conf { raft::NO_LIMIT } else { 1 },
+            max_size_per_msg: if unlimited { raft::NO_LIMIT } else { 1 },
             max_inflight_msgs: 256,
             disable_proposal_forwarding: self != Instance::Forward,
             skip_bcast_commit: self == Instance::SkipBcast,
@@ -155,6 +161,7 @@ fn kind(t: MessageType) -> Result<Kind, DriverError> {
         MessageType::MsgPropose => Kind::MsgPropose,
         MessageType::MsgReadIndex => Kind::MsgReadIndex,
         MessageType::MsgReadIndexResp => Kind::MsgReadIndexResp,
+        MessageType::MsgSnapshot => Kind::MsgSnapshot,
         other => {
             return Err(DriverError(format!(
                 "a node sent {other:?}, which the model has no kind for"
@@ -192,7 +199,55 @@ fn seen(m: &Message) -> Result<Msg, DriverError> {
             }
             _ => 0,
         },
+        snap: match m.get_msg_type() {
+            MessageType::MsgSnapshot => {
+                let md = m.get_snapshot().get_metadata();
+                SpockOption::Some(Snap {
+                    index: md.index as i64,
+                    term: md.term as i64,
+                    conf: conf_of(md.get_conf_state())?,
+                })
+            }
+            _ => SpockOption::None,
+        },
+        request_snapshot: m.request_snapshot as i64,
     })
+}
+
+/// What the model sees of a ConfState.
+fn conf_of(cs: &ConfState) -> Result<Conf, DriverError> {
+    let set = |ids: &[u64]| -> Result<std::collections::BTreeSet<Node>, DriverError> {
+        ids.iter().map(|i| node(*i)).collect()
+    };
+    Ok(Conf {
+        voters: set(&cs.voters)?,
+        voters_out: set(&cs.voters_outgoing)?,
+        learners: set(&cs.learners)?,
+        learners_next: set(&cs.learners_next)?,
+        auto_leave: cs.auto_leave,
+    })
+}
+
+/// A log as the model sees it: indices before the dummy index (first - 1) are gone with
+/// term 0, the dummy index is gone with its term (-1 for an error), then the entries.
+fn log_of(first: u64, dummy: raft::Result<u64>, ents: &[Entry]) -> Result<Vec<Ent>, DriverError> {
+    let mut log = vec![];
+    for _ in 1..first.saturating_sub(1) {
+        log.push(Ent {
+            term: 0,
+            data: Data::Gone,
+        });
+    }
+    if first >= 2 {
+        log.push(Ent {
+            term: dummy.map_or(-1, |t| t as i64),
+            data: Data::Gone,
+        });
+    }
+    for e in ents {
+        log.push(ent(e)?);
+    }
+    Ok(log)
 }
 
 fn node_id(c: &ConfChangeSingle) -> Result<Node, DriverError> {
@@ -237,11 +292,18 @@ fn cc_of(cc: &ConfChangeV2) -> Result<CC, DriverError> {
         [] => {
             return match cc.get_transition() {
                 ConfChangeTransition::Auto => Ok(CC::Leave),
-                t => Err(DriverError(format!("an empty conf change with transition {t:?}"))),
+                t => Err(DriverError(format!(
+                    "an empty conf change with transition {t:?}"
+                ))),
             };
         }
         [c] => Box::new(change_of(c)?),
-        more => return Err(DriverError(format!("a conf change of {} changes", more.len()))),
+        more => {
+            return Err(DriverError(format!(
+                "a conf change of {} changes",
+                more.len()
+            )));
+        }
     };
     Ok(match cc.get_transition() {
         ConfChangeTransition::Auto => CC::Simple(ch),
@@ -284,7 +346,9 @@ fn ctx_of(data: &[u8]) -> Result<i64, DriverError> {
     match data {
         [] => Ok(0),
         [c] => Ok(*c as i64),
-        other => Err(DriverError(format!("a context the model has no value for: {other:?}"))),
+        other => Err(DriverError(format!(
+            "a context the model has no value for: {other:?}"
+        ))),
     }
 }
 
@@ -333,9 +397,12 @@ impl Clone for RaftRs {
 fn applied(r: Result<(), Error>) -> Result<Applied, DriverError> {
     match r {
         Ok(()) => Ok(Applied::Took),
-        Err(e @ (Error::ProposalDropped | Error::StepPeerNotFound | Error::StepLocalMsg)) => {
-            Ok(Applied::Refused(e.to_string()))
-        }
+        Err(
+            e @ (Error::ProposalDropped
+            | Error::StepPeerNotFound
+            | Error::StepLocalMsg
+            | Error::RequestSnapshotDropped),
+        ) => Ok(Applied::Refused(e.to_string())),
         Err(e) => Err(DriverError(e.to_string())),
     }
 }
@@ -367,6 +434,15 @@ impl RaftRs {
         RawNode::new(&instance.config(n), store, &logger).map_err(|e| DriverError(e.to_string()))
     }
 
+    /// Whether n leads and its progress for `to` is in `state` (when the application would
+    /// report on `to`).
+    fn waits(&self, n: &Node, to: &Node, state: ProgressState) -> bool {
+        let r = &self.nodes[n].raft;
+        r.state == StateRole::Leader
+            && to != n
+            && r.prs().get(id(to)).is_some_and(|pr| pr.state == state)
+    }
+
     fn raw(&mut self, n: &Node) -> &mut RawNode<MemStorage> {
         self.nodes.get_mut(n).expect("every node runs")
     }
@@ -375,6 +451,8 @@ impl RaftRs {
     fn pump(&mut self, n: &Node) -> Result<(), DriverError> {
         let mut out: Vec<Message> = vec![];
         let mut applied: Vec<(u64, u64)> = vec![];
+        // A restored snapshot replaces what the application applied.
+        let mut restored = false;
         let mut reads: Vec<RS> = vec![];
         let rn = self.nodes.get_mut(n).expect("every node runs");
         // The application applies each committed conf change and persists the ConfState.
@@ -404,10 +482,17 @@ impl RaftRs {
             applied.extend(rd.committed_entries().iter().map(|e| (e.index, e.term)));
             let committed = rd.take_committed_entries();
             apply_ccs(rn, &committed)?;
-            if !rd.snapshot().is_empty() {
-                return Err(DriverError("a Ready carried a snapshot".into()));
-            }
             let store = rn.mut_store().clone();
+            if !rd.snapshot().is_empty() {
+                let md = rd.snapshot().get_metadata();
+                applied.clear();
+                applied.push((md.index, md.term));
+                restored = true;
+                store
+                    .wl()
+                    .apply_snapshot(rd.snapshot().clone())
+                    .map_err(|e| DriverError(e.to_string()))?;
+            }
             store
                 .wl()
                 .append(rd.entries())
@@ -425,6 +510,9 @@ impl RaftRs {
             let committed = light.take_committed_entries();
             apply_ccs(rn, &committed)?;
             rn.advance_apply();
+        }
+        if restored {
+            self.applied.insert(n.clone(), vec![]);
         }
         self.applied.entry(n.clone()).or_default().extend(applied);
         self.reads.entry(n.clone()).or_default().extend(reads);
@@ -534,16 +622,14 @@ impl RaftRs {
                 .store()
                 .last_index()
                 .map_err(|e| DriverError(e.to_string()))?;
-            let ents: Vec<Ent> = if last < first {
+            let raw = if last < first {
                 vec![]
             } else {
                 rn.store()
                     .entries(first, last + 1, None, raft::GetEntriesContext::empty(false))
                     .map_err(|e| DriverError(e.to_string()))?
-                    .iter()
-                    .map(ent)
-                    .collect::<Result<_, _>>()?
             };
+            let ents = log_of(first, rn.store().term(first - 1), &raw)?;
             storage.push((at("log"), json(&ents)));
             applied.push((
                 at("commit"),
@@ -554,7 +640,9 @@ impl RaftRs {
                 at("commit"),
                 serde_json::json!(handed.last().map_or(0, |(i, _)| *i as i64)),
             ));
-            for (i, t) in &handed {
+            // The entries still in the log (compaction drops the rest).
+            let first = rn.raft.raft_log.first_index();
+            for (i, t) in handed.iter().filter(|(i, _)| *i >= first) {
                 applied.push((
                     format!("{}[{}].term", at("log"), i.saturating_sub(1)),
                     serde_json::json!(*t as i64),
@@ -615,16 +703,15 @@ impl RaftRs {
     fn observe_node(&self, n: &Node) -> Result<Raft, DriverError> {
         let r = &self.nodes[n].raft;
         let last = r.raft_log.last_index();
-        let log = if last == 0 {
+        let first = r.raft_log.first_index();
+        let raw = if last < first {
             vec![]
         } else {
             r.raft_log
-                .slice(1, last + 1, None, GetEntriesContext::empty(false))
+                .slice(first, last + 1, None, GetEntriesContext::empty(false))
                 .map_err(|e| DriverError(e.to_string()))?
-                .iter()
-                .map(ent)
-                .collect::<Result<Vec<_>, _>>()?
         };
+        let log = log_of(first, r.raft_log.term(first - 1), &raw)?;
         let cs = r.prs().conf().to_conf_state();
         let set = |ids: &[u64]| -> Result<std::collections::BTreeSet<Node>, DriverError> {
             ids.iter().map(|i| node(*i)).collect()
@@ -654,9 +741,7 @@ impl RaftRs {
                 let state = match pr.state {
                     ProgressState::Probe => PrState::Probe,
                     ProgressState::Replicate => PrState::Replicate,
-                    ProgressState::Snapshot => {
-                        return Err(DriverError("a progress is in Snapshot".into()));
-                    }
+                    ProgressState::Snapshot => PrState::Snapshot,
                 };
                 prs.0.insert(
                     p.clone(),
@@ -666,6 +751,8 @@ impl RaftRs {
                         state,
                         paused: pr.paused,
                         recent_active: pr.recent_active,
+                        pending_snapshot: pr.pending_snapshot as i64,
+                        pending_req: pr.pending_request_snapshot as i64,
                     },
                 );
             }
@@ -692,9 +779,10 @@ impl RaftRs {
                 .read_index_queue
                 .iter()
                 .map(|c| {
-                    let st = r.read_only.pending_read_index.get(c).ok_or_else(|| {
-                        DriverError("a queued read context has no status".into())
-                    })?;
+                    let st =
+                        r.read_only.pending_read_index.get(c).ok_or_else(|| {
+                            DriverError("a queued read context has no status".into())
+                        })?;
                     let mut acks = st
                         .acks
                         .iter()
@@ -728,6 +816,15 @@ impl RaftRs {
             auto_leave: cs.auto_leave,
             pending_conf: r.pending_conf_index as i64,
             promotable: r.promotable(),
+            pending_req: r.pending_request_snapshot as i64,
+            stored: self.nodes[n].store().rl().hard_state().commit as i64,
+            stored_conf: conf_of(
+                &self.nodes[n]
+                    .store()
+                    .initial_state()
+                    .map_err(|e| DriverError(e.to_string()))?
+                    .conf_state,
+            )?,
         })
     }
 }
@@ -891,10 +988,8 @@ impl generated::Driver for RaftRs {
     }
 
     fn read(&mut self, n: Node, c: i64) -> Result<Applied, DriverError> {
-        self.history.push(generated::Action::Read {
-            n: n.clone(),
-            c,
-        });
+        self.history
+            .push(generated::Action::Read { n: n.clone(), c });
         self.input(&n, |rn| {
             rn.read_index(ctx_bytes(c));
             Ok(())
@@ -914,6 +1009,68 @@ impl generated::Driver for RaftRs {
                 Err(Error::ProposalDropped) if rn.raft.pending_conf_index != before => Ok(()),
                 r => r,
             }
+        })
+    }
+
+    /// MemStorage::compact up to the applied index, which is the commit index.
+    fn compact(&mut self, n: Node) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::Compact { n: n.clone() });
+        let rn = self.raw(&n);
+        let applied = rn.raft.raft_log.applied;
+        if applied <= rn.raft.raft_log.first_index() {
+            return Ok(Applied::Refused("nothing applied to compact".into()));
+        }
+        let store = rn.mut_store().clone();
+        store
+            .wl()
+            .compact(applied)
+            .map_err(|e| DriverError(e.to_string()))?;
+        self.pump(&n)?;
+        Ok(Applied::Took)
+    }
+
+    fn request_snapshot(&mut self, n: Node) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::RequestSnapshot { n: n.clone() });
+        self.input(&n, |rn| rn.request_snapshot())
+    }
+
+    /// RawNode::report_snapshot, which the application calls only for a snapshot it sent.
+    fn report_snapshot(&mut self, n: Node, to: Node, ok: bool) -> Result<Applied, DriverError> {
+        self.history.push(generated::Action::ReportSnapshot {
+            n: n.clone(),
+            to: to.clone(),
+            ok,
+        });
+        if !self.waits(&n, &to, ProgressState::Snapshot) {
+            return Ok(Applied::Refused("no snapshot in flight to report".into()));
+        }
+        self.input(&n, |rn| {
+            rn.report_snapshot(
+                id(&to),
+                if ok {
+                    raft::SnapshotStatus::Finish
+                } else {
+                    raft::SnapshotStatus::Failure
+                },
+            );
+            Ok(())
+        })
+    }
+
+    /// RawNode::report_unreachable, for a follower the leader replicates to.
+    fn report_unreachable(&mut self, n: Node, to: Node) -> Result<Applied, DriverError> {
+        self.history.push(generated::Action::ReportUnreachable {
+            n: n.clone(),
+            to: to.clone(),
+        });
+        if !self.waits(&n, &to, ProgressState::Replicate) {
+            return Ok(Applied::Refused("not replicating to it".into()));
+        }
+        self.input(&n, |rn| {
+            rn.report_unreachable(id(&to));
+            Ok(())
         })
     }
 

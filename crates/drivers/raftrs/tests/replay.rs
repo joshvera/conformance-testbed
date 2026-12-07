@@ -65,7 +65,7 @@ fn walks_conform_strictly_under_probes() {
 #[test]
 fn generated_code_is_current() {
     let out = std::process::Command::new(harness::spock())
-        .args(["types", "--lang", "rust", "--model", "wide_restart"])
+        .args(["types", "--lang", "rust", "--model", "wide_snap"])
         .arg(spec())
         .output()
         .expect("run spock types");
