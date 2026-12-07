@@ -101,7 +101,8 @@ were known.
    walk's prefix plus the goal's step. A conditions goal is one row of its require's table.
    `eval/reach.py` computes this, writes every scheme, the scores and the choice into
    `eval/reach/T.json`, and writes the chosen weights to `eval/weights/T.json` (empty when
-   uniform wins), which `cargo xtask eval run --arm w60` reads. All twelve tables are
+   uniform wins), which `cargo xtask eval run --arm w60` reads (Raft vote's harness in raft-vote-testbed
+   reads `eval/weights/raft.json` from this repository at the freeze commit). All twelve tables are
    generated at one commit, named in the freeze. For spec mutants, the reach and luck labels
    come from 100 walks of the wrong model.
    An arm whose 100 clean walks are step-for-step identical to D60's is reported as
