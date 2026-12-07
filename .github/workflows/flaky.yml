@@ -1,7 +1,8 @@
 # Step 5a of the flaky-target design (crates/drivers/tally): originals shrunk by A0, A0k5 and
 # R5_1 at 1 worker on `tally`'s untuned `race` target, sharded over runners (one worker
-# each), finals classed from reruns. Results are uploaded as artifacts; commit them to
-# crates/drivers/tally/results/ and run scripts/eval5a.py.
+# each), finals classed from reruns. Results are uploaded as artifacts and printed to each
+# shard's log as `EVAL5A <json>` lines; commit them to crates/drivers/tally/results/ and run
+# scripts/eval5a.py.
 #
 # Started by a push that changes crates/drivers/tally/dispatch.json:
 #   {"spock_ref": ..., "originals_per_shard": 100, "base": 0, "arms": "A0,A0k5,R5_1"}
@@ -70,6 +71,9 @@ jobs:
       - run: >-
           target/release/eval5a out ${{ needs.config.outputs.n }} ${{ matrix.shard }} 4 race
           ${{ needs.config.outputs.arms }} ${{ needs.config.outputs.base }}
+      # The records again in the log, which a reader without artifact access can fetch.
+      - if: always()
+        run: sed 's/^/EVAL5A /' out/*.jsonl
       - if: always()
         uses: actions/upload-artifact@v4
         with:
