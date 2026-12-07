@@ -13,6 +13,5 @@ exactly one label and give a one-sentence reason.
 - **intended:** the spec author plainly meant the goal to be unreachable (a defensive
   `require`, a comment saying so, or a bound the implementation also enforces).
 
-If two labels fit, choose the last in the order above (intended before too narrow before
-dead code). Answer as JSON:
+If two labels fit, prefer intended, then too narrow, then dead code. Answer as JSON:
 {"label": "dead code" | "too narrow" | "intended", "reason": "..."}
