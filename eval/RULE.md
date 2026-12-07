@@ -267,7 +267,7 @@ were known.
     is charged at N = 20).
     - **Family goals** on a target are the family's witness goals there (item 12), matched
       to walk goals by description. A target where the family yields no witnesses is left
-      out of its statistic.
+      out of its statistic; a target where it did not generate has delta 0.
     - **Configurations**, each with per-run time T (item 4); every fill is
       max(0, floor((T − replay time − cost/20) / t_walk(W\*))) walks of W\*, and a fill
       floored at 0 is reported as an overrun:
@@ -278,11 +278,13 @@ were known.
         the fewest walks of the slice (ties: lowest goal id), add the whole lowest-seed walk
         of the slice that reaches it; stop when the next walk would push R's replay time
         past T/2. Cost: 20 × t_walk(W\*). On the wrong-model arm, R is rebuilt from each
-        wrong model's own calibration walks. A wrong model's R is not measured: its replay time
+        wrong model's own calibration walks. There, the family goals are the witness goals of
+        the family generated from that wrong model (v3), and R's walks are that model's 100
+        calibration walks under W\*'s scheme (item 4). A wrong model's R is not measured: its replay time
         is its number of walks × t_walk(W\*), and its F uses the clean F's measured replay
         time (v3). No wrong-model replay runs before the freeze.
       - **W\*+F:** the family's witnesses replayed, then the fill. Cost: generation time.
-      Replay time: each F and each R is replayed 5 times on the clean implementation at the
+      Replay time: each clean F and each clean R is replayed 5 times on the clean implementation at the
       freeze commit (`eval/measure/`), and its replay time is the median total. While R is
       being built, a walk's replay time is t_walk(W\*). If W\*+F's replay time plus cost/20
       exceeds T on a target, the family's delta there is 0.
@@ -364,8 +366,8 @@ were known.
       families.
 
 17. **Disclosure for items 12 to 16.** They were written after 3b's results, the reach
-    tables and item 12's counts were known, and after five Fable reviews of this text (this is
-    the sixth round's text; the freeze commit states the final count). Round 4 reversed the rater prompt's tie order to favour
+    tables and item 12's counts were known, and after six Fable reviews of this text (this is
+    the seventh round's text; the freeze commit states the final count). Round 4 reversed the rater prompt's tie order to favour
     "intended", after the unreachable counts below were known.
     - Section 5 of the steering report required zero-reach goals (no calibration walk
       reaches them) on 2 targets for B to be assessable. Under that test B would be
