@@ -48,3 +48,29 @@ Infection (`eval/raftrs/infection.py`, ported to `wide` and weighted walks) on t
 never-infected mutants (041 108 139 166 191 274 305 307 309 310 318 319 326 327 334 381 382
 383 384 387 388 417 449 450 452 453 461) with 1,000 weighted walks (100 seeds x 10). More than 5 infected
 falsifies the review's ceiling of about 2 for implementation-coverage-guided walks.
+
+---
+
+## Amendment, 2026-12-07, before any mutant result
+
+What was built differs from "Changes" above in three ways, fixed before the run:
+
+- **Observation** uses the driver's views (`harness::views`, `RAFTRS_VIEWS=1`, from the
+  observability thread, merged at 6dd4efe): storage hard state and log, applied index, a
+  leader's own progress entry, and the message fields; each must equal `observe()`. The
+  model gains no fields. A follower's own progress entry is not in any view, so 196 is
+  expected to survive this change.
+- **Instances.** `restart` is an input of every instance, so the first instance is
+  `wide_restart` (`wide` plus restart), not `wide` itself. The other three derive from it:
+  `wide_forward`, `wide_no_pre_vote` (pre_vote off, check_quorum on), `wide_skip_bcast`.
+  The 10 seeds go round-robin: seed i walks instance i mod 4.
+- **Model fixes found by the clean check** (40 seeds x 10 walks per instance, weighted with
+  `restart=1`, views on, no divergence after the fixes, f98e2f3): a forwarded proposal the
+  leader drops is consumed, not refused (driver); a leader applies the uncommitted limit to
+  forwarded proposals too (model); `should_bcast_commit` holds while the index before the
+  leader's empty entry is unapplied (model, raft-rs `pending_conf_index`).
+
+Scoring as pre-registered: `D` = a failing verdict or panic in the first 10 walks of a seed;
+`D+err` also counts an `error` outcome whose message starts `driver error`, since every clean
+walk on these seeds passed. Run: every mutant through `.github/workflows/raftrs.yml`
+(dispatch.json `env`), so collateral kills and regressions come from the same run.
