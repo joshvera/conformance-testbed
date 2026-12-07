@@ -1,8 +1,17 @@
 # Evidence program: the pre-registered rule (3c, v4)
 
-**Run 3c rule (v4). Draft, not yet frozen.** It freezes with a commit that says so, names the
-commit of the 3c report code (`eval/report3c.py`, run stage by stage by `eval/run3c.sh`) by hash, and comes before any 3c
-mutant runs. Where v4 says nothing, v3 (below) applies.
+**Run 3c rule (v4). Frozen** on Dec 7, 2026, by the commit that adds this paragraph, before
+any 3c mutant run. At the freeze: the 3c report code is `eval/report3c.py` at that commit (run
+stage by stage by `eval/run3c.sh`, with `eval/corpus3c.py` and `eval/lint3c.py`); S60's draws
+are conformance-testbed 931f409 and raft-vote-testbed ac819ba; the harnesses are this
+repository at that commit and raft-vote-testbed ad24383bd4b60517be491de555bbfba3b41224a3;
+spock is joshvera/spock 19890ceda9ae48f0fdca8c0363c7505ca36a1db3 (test-generation plus PR
+77). The twelve reach tables and W60 weights are 72dee8a's, made with spock a843444; from
+a843444 to 19890ce only `spock trace` (sessions) and a clippy allowance change, so `spock walk`
+and `spock check` answer the same. The measures (item 4), corpora R and replay times (item 14)
+are made at the freeze commit by `eval/run3c.sh measure` and committed before stage 1. Fable
+reviewed this text in 11 rounds, scoring 3, 3, 4, 4, 4, 4, 4, 4, 4, 4 and 5 out of 5.
+Where v4 says nothing, v3 (below) applies.
 
 **Disclosure.** v4 was written after 3b's results (nothing shortlisted) and raft-rs's (no
 counted kills) were known, and after a review of 3b found three things. No family could kill
@@ -412,6 +421,12 @@ were known.
       models' goals) made after review: a goal a planted bug makes unreachable can't be
       "intended", so wrong models would vote for the lint by construction.
     - Section 5 (revision 3) of the steering report was not re-reviewed; this text was.
+    - Written after round 11 while building the code, and not re-reviewed: each R and F is
+      replayed once per mutant, and a fill's walks are read from W\*'s own runs (item 14);
+      on Paxos an overrun on either model pair gives delta 0; a wrong model's W\*+F is
+      charged the clean F's generation time; stage 1 (every arm on every viable mutant)
+      runs after the freeze, not before it (item 12). `eval/lint3c.py` lists 45 unreachable
+      goals over 11 targets on the clean specs, the count above.
 
 ---
 
