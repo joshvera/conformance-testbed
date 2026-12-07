@@ -52,8 +52,8 @@ def main():
         arm = reach["strongest_arm"]
         counts = reach["counts"][{"d60": "uniform", "d300": "d300", "w60": w60}[arm]]
         searched = goals(spec, cm, [])
-        # The walk model's ids for the same goals: one walk lists every goal, reached or not.
-        walk_ids = goals(spec, wm, ["--walk-seed", "1000"])
+        # The walk model's ids for the same goals, from its own search.
+        walk_ids = goals(spec, wm, [])
         out = subprocess.run(
             [SPOCK, "check", "--json", "--model", cm, "--cover", "actions", spec],
             capture_output=True,
