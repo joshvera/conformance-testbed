@@ -1,0 +1,16 @@
+== two_phase (cover three_rms, walk three_rms, W60 = goal_path)
+  guards: 9 witness goals; never reached by W60's 100 walks: 0; by any scheme: 0; not a goal of the walk model: 0
+  writes: 24 witness goals; never reached by W60's 100 walks: 0; by any scheme: 0; not a goal of the walk model: 0
+  conditions: 0 witness goals; never reached by W60's 100 walks: 0; by any scheme: 0; not a goal of the walk model: 0
+== paxos (cover three_acceptors, walk three_ballots, W60 = inverse)
+  guards: 5 witness goals; never reached by W60's 100 walks: 0; by any scheme: 0; not a goal of the walk model: 0
+  writes: 26 witness goals; never reached by W60's 100 walks: 0; by any scheme: 0; not a goal of the walk model: 0
+  conditions: 5 witness goals; never reached by W60's 100 walks: 0; by any scheme: 0; not a goal of the walk model: 1
+== raft (cover three, walk three, W60 = inverse)
+  guards: 14 witness goals; never reached by W60's 100 walks: 0; by any scheme: 0; not a goal of the walk model: 0
+  writes: 54 witness goals; never reached by W60's 100 walks: 0; by any scheme: 0; not a goal of the walk model: 0
+  conditions: 20 witness goals; never reached by W60's 100 walks: 2; by any scheme: 2; not a goal of the walk model: 0
+== multipaxos (cover small, walk small, W60 = uniform)
+  guards: 22 witness goals; never reached by W60's 100 walks: 7; by any scheme: 7; not a goal of the walk model: 0
+  writes: 136 witness goals; never reached by W60's 100 walks: 1; by any scheme: 1; not a goal of the walk model: 0
+  conditions: 5 witness goals; never reached by W60's 100 walks: 0; by any scheme: 0; not a goal of the walk model: 0

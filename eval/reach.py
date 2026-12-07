@@ -54,8 +54,10 @@ def walk_goals(spec, model, seed, steps, weights):
     reached = {"action:" + a["action"] for a in cov.get("actions", [])}
     for fam in ("guards", "writes", "conditions"):
         for g in cov.get(fam) or []:
-            if g.get("status") == "reached":
-                reached.add(g["id"])
+            # A conditions entry is one require; its rows are the goals.
+            for row in g.get("rows") or [g]:
+                if row.get("status") == "reached":
+                    reached.add(row["id"])
     return reached
 
 

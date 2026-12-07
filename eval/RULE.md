@@ -12,13 +12,27 @@ families' wins came from reaching states that walks miss (two_phase-spec-029: th
 only some seeds. Josh chose (Dec 7, card) to hold the cut and rerun 3c on targets where
 covers and walks can be compared as two ways of searching the spec.
 
-**The question.** Covers aim at goals, and walks sample behaviors. Each reaches states the
-other misses. 3c asks, per family: at equal cost, does the family catch bugs that the
-strongest walks miss, often enough to be worth keeping? The verdict covers sequential
-targets only. Concurrent lanes are out of scope (item 10).
+**The questions.** Covers aim at goals, and walks sample behaviors. Each reaches states the
+other misses. 3c asks three separate questions, on sequential targets only (concurrent lanes
+are out of scope, item 10):
+- **Kills (items 5 to 8), decides families:** at equal cost, does the family catch bugs that
+  the strongest walks miss, often enough to be worth keeping?
+- **B, detection delay (item 14), decides families:** over 20 CI runs after a bug lands, do
+  the family's witnesses find it sooner than walks plus saved walks that cover the same
+  goals?
+- **A, the default walk (item 13), decides only Spock's default walk scheme.**
+- **C, unreachable goals (item 16), decides only whether they become a lint.**
+
+**Reframing (Dec 7).** Items 12 to 16 come from section 5 (revision 3) of the report "Steering
+walks toward spec goals" (/mnt/project-files/research/reports/). Josh adopted it on a card on
+Dec 7 at 02:34 UTC, choosing the option with the S60 swarm arm: a family stays if it kills
+**or** detects sooner (item 15); unreachable goals move to the lint question C; S60 decides
+only the default walk. The reframing was written after 3b's results and the v4 reach table
+were known.
 
 1. **Engine.** spock test-generation f1a3448 plus `spock walk --weight` (joshvera/spock PR
-   75), at the commit named in the freeze. The harness passes walk options as typed `Plan`
+   75) and `spock check --cover F --walk-seed S --walk-steps N --walk-weight A=N` (PR 77: the
+   goals one walk reaches), at the commit named in the freeze. The harness passes walk options as typed `Plan`
    fields. Generation fixes that land before the freeze are allowed, such as findings row 48
    (the tail-call blind spot). None land after.
 
@@ -72,10 +86,10 @@ targets only. Concurrent lanes are out of scope (item 10).
    Per target, W60 uses the scheme with the largest minimum, over the family goals any
    scheme reaches, of the number of its 100 clean walks (seeds 1000 to 1099) that reach the
    goal. Ties go to the larger sum, then to the first scheme listed. If uniform wins, W60 is
-   reported identical to D60. A walk reaches a goal when some step's state satisfies the
-   goal's predicate, as `spock walk --json --goals DIR` reports it. That flag is added to
-   spock before the freeze (item 1), and it lists the goal ids of DIR's manifest that each
-   step satisfies. For spec mutants, the labels come from 100 walks of the wrong model. The three schemes and the choice
+   reported identical to D60. A walk reaches a goal when `spock check --cover F --walk-seed S`
+   (item 1) reports it reached: the walk's states satisfy the goal, and its witness is the
+   walk's prefix plus the goal's step. A conditions goal is one row of its require's table.
+   `eval/reach.py` computes this. For spec mutants, the labels come from 100 walks of the wrong model. The three schemes and the choice
    are frozen in `eval/weights/T.json`.
    An arm whose 100 clean walks are step-for-step identical to D60's is reported as
    identical and does not count as a separate arm. Before any mutant runs, a **reach table**
@@ -86,12 +100,20 @@ targets only. Concurrent lanes are out of scope (item 10).
    - **luck:** some arm's walks reach a killing witness's goal but miss the mutant.
    Actions' counted kills are also reported against D60 and D300 alone, because the
    goal-path scheme steers walks with `--cover actions` output.
-   D300 and W60 run only on mutants that D60 does not kill on all 10 seeds. A 10-of-10 kill
-   already settles a mutant as uncontested.
+   - **S60, swarm (an A arm only, item 13):** each walk draws, from its own walk seed, an
+     inclusion mask (each action in with probability 1/2, redrawn until not empty), a weight
+     per included action, log-uniform on [1, 16] and rounded to a whole number, and a length
+     uniform on [30, 300]. Excluded actions get weight 0, which `spock walk` picks only when
+     no included action has a move. The harness draws these with SplitMix64 seeded by the
+     walk seed and passes them as `--weight` and `--steps`. S60 has no tuned parameters.
+   Every arm runs on every viable mutant, at its base budget (no family replayed). A needs
+   that: a weighted arm that loses an easy mutant is exactly the risk on abp, inbox and kvs.
 
 5. **Contested mutants (replaces v3's pool threshold and v4-draft's headroom gate).** First,
    every viable mutant runs every default arm at its base budget, with no family replayed.
-   A mutant is **contested** if no arm kills it on all 10 seeds.
+   A mutant is **contested** if no arm kills it on all 10 seeds. Here and in items 6, 8 and
+   14, "arm" means D60, D300 and W60 only. S60 never enters the contested or counted-kill
+   definitions, so adding it does not raise the families' bar.
    - **Killed on some seed:** a contested mutant that any arm kills on any seed is real,
      with no hand triage.
    - **Killed on no seed:** these are triaged by hand before any family is replayed on
@@ -153,8 +175,9 @@ targets only. Concurrent lanes are out of scope (item 10).
     - `--cover conditions` covers only requires with `||` or `==>`, so a target without
       them gives it no witnesses. That is reported per target.
 
-11. **What 3c decides.** Josh chose on Dec 7 that whatever fails 3c moves. So a family that is
-    assessable and not shortlisted moves to `exp/`, built in CI behind an experimental flag. The default's action coverage, the case and goal format, and anything
+11. **What 3c decides.** Josh chose on Dec 7 that whatever fails 3c moves. The verdict is item
+    15: a family moves to `exp/`, built in CI behind an experimental flag, only when it fails
+    both the kill question and B. The default's action coverage, the case and goal format, and anything
     F0007 needs stay on trunk.
 
 ---
