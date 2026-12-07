@@ -56,6 +56,12 @@ pub enum Action {
     AdjustInflight { n: Node, to: Node, c: i64 },
     /// `State::free_buffers`
     FreeBuffers { n: Node },
+    /// `State::set_check_quorum`
+    SetCheckQuorum { n: Node, b: bool },
+    /// `State::set_skip_bcast`
+    SetSkipBcast { n: Node, b: bool },
+    /// `State::set_priority`
+    SetPriority { n: Node, p: i64 },
     /// `State::deliver`
     Deliver { m: Msg },
     /// `State::drop`
@@ -83,6 +89,9 @@ impl Action {
             Action::ClearGroups { .. } => "State::clear_groups",
             Action::AdjustInflight { .. } => "State::adjust_inflight",
             Action::FreeBuffers { .. } => "State::free_buffers",
+            Action::SetCheckQuorum { .. } => "State::set_check_quorum",
+            Action::SetSkipBcast { .. } => "State::set_skip_bcast",
+            Action::SetPriority { .. } => "State::set_priority",
             Action::Deliver { .. } => "State::deliver",
             Action::Drop { .. } => "State::drop",
         }
@@ -108,6 +117,9 @@ impl Action {
             Action::ClearGroups { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::AdjustInflight { n: a0, to: a1, c: a2 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON"), serde_json::to_value(a2).expect("an argument is JSON")]),
             Action::FreeBuffers { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
+            Action::SetCheckQuorum { n: a0, b: a1 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON")]),
+            Action::SetSkipBcast { n: a0, b: a1 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON")]),
+            Action::SetPriority { n: a0, p: a1 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON")]),
             Action::Deliver { m: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::Drop { m: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
         }
@@ -137,6 +149,9 @@ impl Action {
             "State::clear_groups" | "clear_groups" => Ok(Action::ClearGroups { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::clear_groups argument 0: {e}"))? }),
             "State::adjust_inflight" | "adjust_inflight" => Ok(Action::AdjustInflight { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::adjust_inflight argument 0: {e}"))?, to: serde_json::from_value(arg(1)?).map_err(|e| format!("State::adjust_inflight argument 1: {e}"))?, c: serde_json::from_value(arg(2)?).map_err(|e| format!("State::adjust_inflight argument 2: {e}"))? }),
             "State::free_buffers" | "free_buffers" => Ok(Action::FreeBuffers { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::free_buffers argument 0: {e}"))? }),
+            "State::set_check_quorum" | "set_check_quorum" => Ok(Action::SetCheckQuorum { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::set_check_quorum argument 0: {e}"))?, b: serde_json::from_value(arg(1)?).map_err(|e| format!("State::set_check_quorum argument 1: {e}"))? }),
+            "State::set_skip_bcast" | "set_skip_bcast" => Ok(Action::SetSkipBcast { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::set_skip_bcast argument 0: {e}"))?, b: serde_json::from_value(arg(1)?).map_err(|e| format!("State::set_skip_bcast argument 1: {e}"))? }),
+            "State::set_priority" | "set_priority" => Ok(Action::SetPriority { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::set_priority argument 0: {e}"))?, p: serde_json::from_value(arg(1)?).map_err(|e| format!("State::set_priority argument 1: {e}"))? }),
             "State::deliver" | "deliver" => Ok(Action::Deliver { m: serde_json::from_value(arg(0)?).map_err(|e| format!("State::deliver argument 0: {e}"))? }),
             "State::drop" | "drop" => Ok(Action::Drop { m: serde_json::from_value(arg(0)?).map_err(|e| format!("State::drop argument 0: {e}"))? }),
             other => Err(format!("no step action is named {other}")),
@@ -166,10 +181,10 @@ impl Action {
 }
 
 /// Each step action's arguments over their finite domains, the first varying slowest.
-const INPUTS: &str = r#"[["State::campaign",[["n1","n2","n3"]]],["State::beat",[["n1","n2","n3"]]],["State::propose",[["n1","n2","n3"]]],["State::propose_cc",[["n1","n2","n3"],[{"Simple":{"AddVoter":"n1"}},{"Simple":{"AddVoter":"n2"}},{"Simple":{"AddVoter":"n3"}},{"Simple":{"AddLearner":"n1"}},{"Simple":{"AddLearner":"n2"}},{"Simple":{"AddLearner":"n3"}},{"Simple":{"Remove":"n1"}},{"Simple":{"Remove":"n2"}},{"Simple":{"Remove":"n3"}},{"Joint":{"auto":false,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":false,"ch":{"Remove":"n1"}}},{"Joint":{"auto":true,"ch":{"Remove":"n1"}}},{"Joint":{"auto":false,"ch":{"Remove":"n2"}}},{"Joint":{"auto":true,"ch":{"Remove":"n2"}}},{"Joint":{"auto":false,"ch":{"Remove":"n3"}}},{"Joint":{"auto":true,"ch":{"Remove":"n3"}}},"Leave"]]],["State::tick",[["n1","n2","n3"]]],["State::transfer",[["n1","n2","n3"],["n1","n2","n3"]]],["State::restart",[["n1","n2","n3"]]],["State::compact",[["n1","n2","n3"]]],["State::request_snapshot",[["n1","n2","n3"]]],["State::report_snapshot",[["n1","n2","n3"],["n1","n2","n3"],[false,true]]],["State::report_unreachable",[["n1","n2","n3"],["n1","n2","n3"]]],["State::enable_group_commit",[["n1","n2","n3"],[false,true]]],["State::clear_groups",[["n1","n2","n3"]]],["State::free_buffers",[["n1","n2","n3"]]]]"#;
+const INPUTS: &str = r#"[["State::campaign",[["n1","n2","n3"]]],["State::beat",[["n1","n2","n3"]]],["State::propose",[["n1","n2","n3"]]],["State::propose_cc",[["n1","n2","n3"],[{"Simple":{"AddVoter":"n1"}},{"Simple":{"AddVoter":"n2"}},{"Simple":{"AddVoter":"n3"}},{"Simple":{"AddLearner":"n1"}},{"Simple":{"AddLearner":"n2"}},{"Simple":{"AddLearner":"n3"}},{"Simple":{"Remove":"n1"}},{"Simple":{"Remove":"n2"}},{"Simple":{"Remove":"n3"}},{"Joint":{"auto":false,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":false,"ch":{"Remove":"n1"}}},{"Joint":{"auto":true,"ch":{"Remove":"n1"}}},{"Joint":{"auto":false,"ch":{"Remove":"n2"}}},{"Joint":{"auto":true,"ch":{"Remove":"n2"}}},{"Joint":{"auto":false,"ch":{"Remove":"n3"}}},{"Joint":{"auto":true,"ch":{"Remove":"n3"}}},"Leave"]]],["State::tick",[["n1","n2","n3"]]],["State::transfer",[["n1","n2","n3"],["n1","n2","n3"]]],["State::restart",[["n1","n2","n3"]]],["State::compact",[["n1","n2","n3"]]],["State::request_snapshot",[["n1","n2","n3"]]],["State::report_snapshot",[["n1","n2","n3"],["n1","n2","n3"],[false,true]]],["State::report_unreachable",[["n1","n2","n3"],["n1","n2","n3"]]],["State::enable_group_commit",[["n1","n2","n3"],[false,true]]],["State::clear_groups",[["n1","n2","n3"]]],["State::free_buffers",[["n1","n2","n3"]]],["State::set_check_quorum",[["n1","n2","n3"],[false,true]]],["State::set_skip_bcast",[["n1","n2","n3"],[false,true]]]]"#;
 
 /// Step actions `Action::all()` leaves out, and why.
-pub const OMITTED: &[(&str, &str)] = &[("State::read", "an Int argument has no finite list of values"), ("State::assign_group", "an Int argument has no finite list of values"), ("State::adjust_inflight", "an Int argument has no finite list of values"), ("State::deliver", "an Int argument has no finite list of values"), ("State::drop", "an Int argument has no finite list of values")];
+pub const OMITTED: &[(&str, &str)] = &[("State::read", "an Int argument has no finite list of values"), ("State::assign_group", "an Int argument has no finite list of values"), ("State::adjust_inflight", "an Int argument has no finite list of values"), ("State::set_priority", "an Int argument has no finite list of values"), ("State::deliver", "an Int argument has no finite list of values"), ("State::drop", "an Int argument has no finite list of values")];
 
 /// What a driver did with a step.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -253,6 +268,12 @@ pub trait Driver: Sized {
     fn adjust_inflight(&mut self, n: Node, to: Node, c: i64) -> Result<Applied, DriverError>;
     /// Take a step of `State::free_buffers`.
     fn free_buffers(&mut self, n: Node) -> Result<Applied, DriverError>;
+    /// Take a step of `State::set_check_quorum`.
+    fn set_check_quorum(&mut self, n: Node, b: bool) -> Result<Applied, DriverError>;
+    /// Take a step of `State::set_skip_bcast`.
+    fn set_skip_bcast(&mut self, n: Node, b: bool) -> Result<Applied, DriverError>;
+    /// Take a step of `State::set_priority`.
+    fn set_priority(&mut self, n: Node, p: i64) -> Result<Applied, DriverError>;
     /// Take a step of `State::deliver`.
     fn deliver(&mut self, m: Msg) -> Result<Applied, DriverError>;
     /// Take a step of `State::drop`.
@@ -286,6 +307,9 @@ pub fn dispatch<D: Driver>(driver: &mut D, action: &Action) -> Result<Applied, D
         Action::ClearGroups { n: a0 } => driver.clear_groups(a0),
         Action::AdjustInflight { n: a0, to: a1, c: a2 } => driver.adjust_inflight(a0, a1, a2),
         Action::FreeBuffers { n: a0 } => driver.free_buffers(a0),
+        Action::SetCheckQuorum { n: a0, b: a1 } => driver.set_check_quorum(a0, a1),
+        Action::SetSkipBcast { n: a0, b: a1 } => driver.set_skip_bcast(a0, a1),
+        Action::SetPriority { n: a0, p: a1 } => driver.set_priority(a0, a1),
         Action::Deliver { m: a0 } => driver.deliver(a0),
         Action::Drop { m: a0 } => driver.drop(a0),
     }
@@ -507,6 +531,20 @@ pub struct Raft {
     pub idle: Map<Node, Idle>,
     #[serde(rename = "inflight_bytes")]
     pub inflight_bytes: i64,
+    #[serde(rename = "check_quorum")]
+    pub check_quorum: bool,
+    #[serde(rename = "skip_bcast")]
+    pub skip_bcast: bool,
+    #[serde(rename = "priority")]
+    pub priority: i64,
+    #[serde(rename = "in_lease")]
+    pub in_lease: bool,
+    #[serde(rename = "election_timeout")]
+    pub election_timeout: i64,
+    #[serde(rename = "heartbeat_timeout")]
+    pub heartbeat_timeout: i64,
+    #[serde(rename = "rand_timeout")]
+    pub rand_timeout: i64,
 }
 
 /// `Role`

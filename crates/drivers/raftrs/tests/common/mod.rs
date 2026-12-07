@@ -60,6 +60,16 @@ pub fn probes(model: &str) -> Vec<Input> {
                         | Action::ReportUnreachable { .. }
                 )
         })
+        // The Config setters are in wide_config's next only.
+        .filter(|a| {
+            model == "wide_config"
+                || !matches!(
+                    a,
+                    Action::SetCheckQuorum { .. }
+                        | Action::SetSkipBcast { .. }
+                        | Action::SetPriority { .. }
+                )
+        })
         // The inflight window's inputs are in wide_inflight's next only.
         .filter(|a| {
             model == "wide_inflight"

@@ -248,6 +248,17 @@ struct Raft {
     // input (8 bytes per u64 of every progress's buffer capacity).
     idle: Map<Node, Idle>,
     inflight_bytes: Int,
+    // Config fields the application can change at run time (Raft::set_check_quorum,
+    // Raft::skip_bcast_commit, Raft::set_priority); a restart takes the Config's again.
+    check_quorum: Bool,
+    skip_bcast: Bool,
+    priority: Int,
+    // What the application reads: Raft::in_lease, election_timeout, heartbeat_timeout and
+    // randomized_election_timeout (min 3, max 4: always the election timeout).
+    in_lease: Bool,
+    election_timeout: Int,
+    heartbeat_timeout: Int,
+    rand_timeout: Int,
 }
 
 // A committed index, and whether the group commit algorithm decided it.
@@ -1108,6 +1119,7 @@ fn settle(r0: Raft, me: Node) -> Raft {
         stored_conf: conf_of(r0),
         gc_consistent: consistent(r0, me),
         inflight_bytes: 8 * sum_bufs(r0, members(r0)),
+        in_lease: r0.role == Leader && r0.check_quorum,
     };
     // With no limit, maybe_increase_uncommitted_size takes the fast path and counts nothing.
     if r.role != Leader || MAX_UNCOMMITTED == 0 {
@@ -1224,7 +1236,7 @@ fn persist(r: Raft, me: Node, c0: Int) -> Out {
         let r2 = maybe_commit(r, me);
         if r2.commit > r.commit {
             let rel = release_pending(r2, me);
-            if !SKIP_BCAST || r.pending_conf > c0 { with(bcast_append(rel.r, me, others(rel.r, me)), rel.sent) } else { rel }
+            if !r.skip_bcast || r.pending_conf > c0 { with(bcast_append(rel.r, me, others(rel.r, me)), rel.sent) } else { rel }
         } else {
             same(r)
         }
@@ -1294,7 +1306,7 @@ fn campaign(r: Raft, me: Node, pre: Bool, transfer: Bool) -> Out {
                 commit: r2.commit,
                 commit_term: term_at(r2.log, r2.commit),
                 transfer,
-                priority: PRIO[me],
+                priority: r2.priority,
             }
             for p in all_voters(r2) - {me}
         };
@@ -1363,7 +1375,7 @@ fn maybe_timeout_now(o: Out, me: Node, from: Node) -> Out {
 // Raft::should_bcast_commit (has_pending_conf: the driver applies each Ready in full, so
 // before a step the applied index is the commit index).
 fn should_bcast_commit(r: Raft) -> Bool {
-    !SKIP_BCAST || r.pending_conf > r.commit
+    !r.skip_bcast || r.pending_conf > r.commit
 }
 
 // Raft::handle_append_response
@@ -1589,7 +1601,7 @@ fn handle_heartbeat_response(r: Raft, me: Node, m: Msg) -> Out {
 // The leader's MsgCheckQuorum (when CHECK_QUORUM) and the transfer abort at its election
 // timeout. ProgressTracker::quorum_recently_active clears every follower's recent_active.
 fn check_quorum(r: Raft, me: Node) -> Raft {
-    let r1 = if CHECK_QUORUM {
+    let r1 = if r.check_quorum {
         let active = { p for p in others(r, me) if r.prs[p].recent_active } | {me};
         let prs = { p -> Prog { ..r.prs[p], recent_active: false } for p in others(r, me) };
         if has_quorum(r, active) { Raft { ..r, prs } } else { become_follower(Raft { ..r, prs }, r.term, None) }
@@ -1609,7 +1621,7 @@ fn handle_vote(r: Raft, me: Node, m: Msg) -> Out {
     let can_vote = r.vote == Some(m.from)
         || (r.vote == None && r.leader == None)
         || (m.kind == MsgRequestPreVote && m.term > r.term);
-    let prio_ok = m.transfer || m.index > r.log.len() || PRIO[me] <= m.priority;
+    let prio_ok = m.transfer || m.index > r.log.len() || r.priority <= m.priority;
     if can_vote && up_to_date(r.log, m.index, m.log_term) && prio_ok {
         let resp = blank(response_kind(m.kind), me, m.from, m.term);
         let r1 = if m.kind == MsgRequestVote {
@@ -1720,7 +1732,7 @@ fn step(r: Raft, me: Node, m: Msg) -> Out {
     } else if m.term > r.term
         && (m.kind == MsgRequestVote || m.kind == MsgRequestPreVote)
         && !m.transfer
-        && CHECK_QUORUM
+        && r.check_quorum
         && r.leader != None
         && r.election_elapsed < ELECTION {
         // In the leader's lease: the vote is ignored, the term kept.
@@ -1736,7 +1748,7 @@ fn step(r: Raft, me: Node, m: Msg) -> Out {
         };
         dispatch(r1, me, m)
     } else if m.term < r.term {
-        if (CHECK_QUORUM || PRE_VOTE) && (m.kind == MsgAppend || m.kind == MsgHeartbeat) {
+        if (r.check_quorum || PRE_VOTE) && (m.kind == MsgAppend || m.kind == MsgHeartbeat) {
             Out { r, sent: {blank(MsgAppendResponse, me, m.from, r.term)} }
         } else if m.kind == MsgRequestPreVote {
             Out { r, sent: {Msg { ..blank(MsgRequestPreVoteResponse, me, m.from, r.term), reject: true }} }
@@ -1785,6 +1797,13 @@ impl State {
                     gc_consistent: None,
                     idle: { v -> Idle { cap: MAX_INFLIGHT, buf: 0 } for v: Node },
                     inflight_bytes: 0,
+                    check_quorum: CHECK_QUORUM,
+                    skip_bcast: SKIP_BCAST,
+                    priority: PRIO[n],
+                    in_lease: false,
+                    election_timeout: ELECTION,
+                    heartbeat_timeout: HEARTBEAT,
+                    rand_timeout: ELECTION,
                 }
                 for n: Node
             },
@@ -1888,7 +1907,7 @@ impl State {
     // lost. Messages in flight to and from n stay in the network.
     action restart(self, n: Node) -> State {
         let r = self.node[n];
-        self.apply(n, same(become_follower(Raft { ..r, uncommitted: 0, reads: [], pending_req: 0, group_commit: false, groups: { p -> 0 for p in members(r) }, prs: {}, idle: { p -> new_idle() for p in members(r) } }, r.term, None)))
+        self.apply(n, same(become_follower(Raft { ..r, uncommitted: 0, reads: [], pending_req: 0, group_commit: false, groups: { p -> 0 for p in members(r) }, prs: {}, idle: { p -> new_idle() for p in members(r) }, check_quorum: CHECK_QUORUM, skip_bcast: SKIP_BCAST, priority: PRIO[n] }, r.term, None)))
     }
 
     // RawNode::read_index with context c (0: empty).
@@ -1968,6 +1987,22 @@ impl State {
         let prs = { p -> if r.prs[p].ins.len() == 0 { Prog { ..r.prs[p], ins_start: 0, buf: 0 } } else { r.prs[p] } for p in r.prs.keys() };
         let idle = { p -> Idle { ..r.idle[p], buf: 0 } for p in r.idle.keys() };
         self.apply(n, same(Raft { ..r, prs, idle }))
+    }
+
+    // Raft::set_check_quorum(b)
+    action set_check_quorum(self, n: Node, b: Bool) -> State {
+        self.apply(n, same(Raft { ..self.node[n], check_quorum: b }))
+    }
+
+    // Raft::skip_bcast_commit(b)
+    action set_skip_bcast(self, n: Node, b: Bool) -> State {
+        self.apply(n, same(Raft { ..self.node[n], skip_bcast: b }))
+    }
+
+    // RawNode::set_priority(p), p in 0..=2.
+    action set_priority(self, n: Node, p: Int) -> State {
+        require p >= 0 && p <= 2;
+        self.apply(n, same(Raft { ..self.node[n], priority: p }))
     }
 
     // The network hands m to its receiver (RawNode::step).
@@ -2058,9 +2093,25 @@ impl State {
         }
     }
 
+    // next_restart with the Config setters (model wide_config).
+    action next_config(self) -> State {
+        any {
+            self.next_restart(),
+            any n: Node {
+                any {
+                    self.set_check_quorum(n, true),
+                    self.set_check_quorum(n, false),
+                    self.set_skip_bcast(n, true),
+                    self.set_skip_bcast(n, false),
+                    any p in 0..=2 { self.set_priority(n, p) },
+                }
+            },
+        }
+    }
+
     // Every input the driver takes (model wide_all, which the driver's types come from).
     action next_all(self) -> State {
-        any { self.next_snap(), self.next_group(), self.next_inflight() }
+        any { self.next_snap(), self.next_group(), self.next_inflight(), self.next_config() }
     }
 
     // next without message loss.
@@ -2249,4 +2300,11 @@ model wide_inflight {
     ..wide_restart;
     const MAX_INFLIGHT = 2;
     next = State::next_inflight;
+}
+
+// wide_restart where the application changes check_quorum, skip_bcast_commit and the
+// priority at run time.
+model wide_config {
+    ..wide_restart;
+    next = State::next_config;
 }

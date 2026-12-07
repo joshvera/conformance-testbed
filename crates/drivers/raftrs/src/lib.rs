@@ -90,10 +90,13 @@ pub enum Instance {
     /// `wide_inflight`: `wide`'s Config with two MsgAppends in flight per follower; the
     /// application adjusts windows and frees idle buffers.
     Inflight,
+    /// `wide_config`: `wide`'s Config, which the application changes at run time
+    /// (check_quorum, skip_bcast_commit, priority).
+    Config,
 }
 
 impl Instance {
-    pub const ALL: [Instance; 9] = [
+    pub const ALL: [Instance; 10] = [
         Instance::Wide,
         Instance::Forward,
         Instance::NoPreVote,
@@ -103,6 +106,7 @@ impl Instance {
         Instance::Snap,
         Instance::Group,
         Instance::Inflight,
+        Instance::Config,
     ];
 
     /// The model the instance walks (all of them with `restart`).
@@ -117,6 +121,7 @@ impl Instance {
             Instance::Snap => "wide_snap",
             Instance::Group => "wide_group",
             Instance::Inflight => "wide_inflight",
+            Instance::Config => "wide_config",
         }
     }
 
@@ -862,6 +867,16 @@ impl RaftRs {
                 })
                 .collect::<Result<BTreeMap<_, _>, DriverError>>()?),
             inflight_bytes: r.inflight_buffers_size() as i64,
+            check_quorum: r.check_quorum,
+            skip_bcast: r
+                .audit_fields()
+                .iter()
+                .any(|(k, v)| k == "skip_bcast_commit" && v == "true"),
+            priority: r.priority,
+            in_lease: r.in_lease(),
+            election_timeout: r.election_timeout() as i64,
+            heartbeat_timeout: r.heartbeat_timeout() as i64,
+            rand_timeout: r.randomized_election_timeout() as i64,
             gc_consistent: match self.consistent.get(n).copied().flatten() {
                 None => SpockOption::None,
                 Some(c) => SpockOption::Some(c),
@@ -1178,6 +1193,36 @@ impl generated::Driver for RaftRs {
             .push(generated::Action::FreeBuffers { n: n.clone() });
         self.input(&n, |rn| {
             rn.raft.maybe_free_inflight_buffers();
+            Ok(())
+        })
+    }
+
+    fn set_check_quorum(&mut self, n: Node, b: bool) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::SetCheckQuorum { n: n.clone(), b });
+        self.input(&n, |rn| {
+            rn.raft.set_check_quorum(b);
+            Ok(())
+        })
+    }
+
+    fn set_skip_bcast(&mut self, n: Node, b: bool) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::SetSkipBcast { n: n.clone(), b });
+        self.input(&n, |rn| {
+            rn.raft.skip_bcast_commit(b);
+            Ok(())
+        })
+    }
+
+    fn set_priority(&mut self, n: Node, p: i64) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::SetPriority { n: n.clone(), p });
+        if !(0..=2).contains(&p) {
+            return Ok(Applied::Refused("no such priority".into()));
+        }
+        self.input(&n, |rn| {
+            rn.set_priority(p);
             Ok(())
         })
     }
