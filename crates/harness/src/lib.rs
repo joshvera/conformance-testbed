@@ -8,9 +8,11 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+pub mod audit;
 pub mod eval;
 pub mod pin;
 pub mod shrink;
+pub mod views;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -480,6 +482,9 @@ pub enum Kind {
     /// The implementation took an input the model enables, with an effect the model's step
     /// doesn't have.
     WrongEffect,
+    /// A view (another copy of some model fields the implementation keeps, [`views`])
+    /// disagrees with the observation.
+    ViewDisagrees,
 }
 
 /// A discrepancy, located at the input that showed it (the trigger), and its signature: what
@@ -705,6 +710,52 @@ impl Traced {
 pub trait Target: Clone {
     fn apply(&mut self, input: &Input) -> Result<Applied, DriverError>;
     fn observe(&self) -> Result<Value, DriverError>;
+    /// Other copies of model fields the implementation keeps (persisted state, what the
+    /// application was handed), each of which must agree with `observe` in every state the
+    /// harness checks ([`views`]). None by default.
+    fn views(&self) -> Result<Vec<views::View>, DriverError> {
+        Ok(vec![])
+    }
+}
+
+/// The failure when `target`'s views disagree with `observed` after `at` steps, `trigger`
+/// being the step or probe that led there.
+fn view_failure<T: Target>(
+    target: &T,
+    observed: &Value,
+    at: usize,
+    trigger: &Input,
+    probe: bool,
+) -> Result<Option<Failure>, DriverError> {
+    let differences = views::disagreements(observed, &target.views()?);
+    if differences.is_empty() {
+        return Ok(None);
+    }
+    let fields = differences
+        .iter()
+        .filter_map(|d| d["path"].as_str())
+        .map(|p| p.split(['.', '[']).next().unwrap_or(p).to_string())
+        .collect();
+    let first = &differences[0];
+    let detail = format!(
+        "after {} {} (step {at}), view {} has {} = {} where the observation has {}",
+        trigger.action,
+        trigger.args,
+        first["view"],
+        first["path"],
+        first["in_view"],
+        first["observed"]
+    );
+    Ok(Some(Failure {
+        kind: Kind::ViewDisagrees,
+        at,
+        trigger: trigger.clone(),
+        probe,
+        whys: Default::default(),
+        fields,
+        differences,
+        detail,
+    }))
 }
 
 /// Strict mode reads a trace line that names a refused input and still matches as "the model
@@ -876,7 +927,11 @@ pub fn replay_probing<T: Target>(
                 }
             }
             let last = run.len() + 1;
-            let traced = checker.taken(run, input, &t.observe()?)?;
+            let observed = t.observe()?;
+            if let Some(f) = view_failure(&t, &observed, at, input, true)? {
+                return Ok(Some(Verdict::Fail(f)));
+            }
+            let traced = checker.taken(run, input, &observed)?;
             // The run before the probe already fails: that is the failure, not the probe's.
             if traced.line().is_some_and(|line| line < last) {
                 return Ok(Some(judge(&run.inputs(), traced)));
@@ -958,7 +1013,11 @@ pub fn replay_probing<T: Target>(
                 });
             }
         }
-        run.step(input, &target.observe()?);
+        let observed = target.observe()?;
+        if let Some(f) = view_failure(&target, &observed, i, input, false)? {
+            return Ok(Verdict::Fail(f));
+        }
+        run.step(input, &observed);
         if let Some(fail) = probe(&target, &run, some(i + 1))? {
             return Ok(fail);
         }
