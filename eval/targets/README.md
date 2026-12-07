@@ -167,3 +167,37 @@ require (in sync alone failing) is reached by every walk, so its check's mutants
 headroom. The first version started in sync: then the pending goal was reached by 31% of
 60-step walks and the lease goal by 1.7%, through returns to the initial state. No
 implementation, driver or mutant pool exists yet; gate 2's walk time needs a driver.
+
+### Hinted handoff built (main and control)
+
+The spec moved to `specs/hints/` with `API.md` and `BRIEF.md` (committed first, 0384a52).
+`crates/consensus/src/hints.rs` (main) was written once by a separate agent from the spec
+and the brief; `hints_control.rs` (control) by another from the spec and the API alone.
+`crates/drivers/hints` drives both (`Protocol::Hints`, `Protocol::HintsControl`; the
+control's eval test is `eval_control`). Pools, measures and runs are under
+`eval/targets/{mutants,measure,runs}`; `source_commit` 670d6c3 is the scratch worktree with
+main's peek harness, whose `hints.rs` and `hints_control.rs` are byte-identical to this
+branch's.
+
+Clean measure: one D60 walk 0.29 s (mean; control 0.32 s); extra walks per seed: actions 1,
+guards 2, writes 9, conditions 1.
+
+| pool | viable | default kills (all 10 seeds) | contested (killed on 1 of 10 seeds) | survivors |
+|---|---|---|---|---|
+| main | 31 | 30 (27) | 002 `%`→`+` in the digest, 016 lease check inverted, 029 `in_sync` → false | 031 (removes a range assert: equivalent) |
+| control | 32 | 32 (29) | 003 `%`→`+`, 019 `==`→`!=` in the in-sync test, 020 a `!` deleted in `truncate_hints` | none |
+
+All six contested mutants die on the same walk (seed 0, walk 1) of about 170, and every
+family (actions, guards, writes) kills all of them. They are the infections the design
+predicts: each needs every replica in sync.
+
+**Verdict against the plan's criteria:** short of a built target. The main pool has 3
+contested headroom mutants; the criteria need 4. cargo-mutants has no operator that
+removes an `if` precondition, so the hints-pending and paused checks (`is_empty()`,
+`self.paused`) got no guard mutant at all; only the inverted lease check (016) is a
+guards-shaped headroom mutant. The control has 3 as well, so this is not headroom by
+construction.
+
+For 3c's addendum (reach gate plus rare witness goals for actions and guards): `reach.py`
+passes (strongest arm D300, min 1). Actions: `truncate_hints` is reached by 0 of 100 walks
+on every arm (shortest witness 7 steps). Guards: 0, 1 and 2 of 100.
