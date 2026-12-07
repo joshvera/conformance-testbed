@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Gate 2's statistics (flaky-target DESIGN.md rev 6, section 7) from `gate2`'s output.
 
-    python3 scripts/gate2.py OUT_DIR/gate2.json [--json]
+    python3 -I crates/harness/scripts/lane_gate2.py OUT_DIR/gate2.json [--json]
+
+`OUT_DIR/gate2.json` is what `harness::lane_gate::gate2` writes (or, for the first `bank`
+run, `bank`'s earlier `gate2` binary, whose deletion record names `outcome` instead of
+`failing`).
 
 Independence: lag-1 autocorrelation of each program's 1-worker hit sequence, centered on
 that program's own rate, averaged with weights p(1 - p); pass within +-0.05.
@@ -54,6 +58,12 @@ def ratio_ci(h1, n1, h0, n0):
     return r, r * math.exp(-1.96 * se), r * math.exp(1.96 * se)
 
 
+def failing_line(d):
+    if "outcome" in d:
+        return f"{d['outcome'].get('log')}:{d['outcome'].get('line')}"
+    return ",".join(f"l{x['lane'] + 1}:{x['line']}" for x in d.get("failing", [])) or "barrier"
+
+
 def main():
     data = json.load(open(sys.argv[1]))
     progs = data["programs"]
@@ -100,7 +110,7 @@ def main():
                 ratio_ci=[round(lo, 3), round(hi, 3)],
                 ratio_outside=out,
                 deleted=f"l{del_['lane'] + 1}[{del_['index']}]",
-                failing_line=f"{p['deletion']['outcome'].get('log')}:{p['deletion']['outcome'].get('line')}",
+                failing_line=failing_line(p["deletion"]),
             )
         else:
             row.update(deleted=None, note=p["deletion"].get("note", "no taken input precedes x"))

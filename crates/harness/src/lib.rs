@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 pub mod eval;
+pub mod lane_gate;
+pub mod lane_shrink;
 pub mod lanes;
 pub mod rng;
 pub use rng::Rng;

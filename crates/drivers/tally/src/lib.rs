@@ -199,3 +199,27 @@ pub fn action(run: &LaneRun) -> String {
         .as_ref()
         .map_or("pass".into(), |f| f.signature.action.clone())
 }
+
+/// The signature the eval shrinks toward: a divergence whose blocked heads are all `incr`.
+pub fn target_failure(run: &LaneRun) -> bool {
+    run.failure.as_ref().is_some_and(|f| {
+        f.signature.kind == harness::Kind::Diverged && f.signature.action == "incr"
+    })
+}
+
+/// Step 5a's `race` setup: every bug on, `dropped_write` at `eps`, `bank`'s delays, untuned.
+pub fn race(eps: f64) -> Setup {
+    Setup::Race {
+        bugs: Bugs {
+            lost_incr: true,
+            torn_move: true,
+            eps,
+        },
+        delays: Delays::BANK,
+    }
+}
+
+/// Walks in the eval: 15 inputs per lane, `k = 2`, from a walk seed.
+pub fn eval_walk(seed: u64) -> Program {
+    walk(&mut Rng::new(seed), 2, 15)
+}

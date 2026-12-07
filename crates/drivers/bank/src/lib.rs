@@ -945,3 +945,79 @@ pub fn replay(
     }
     Ok(exit)
 }
+
+/// The bank store as a [`harness::lanes::Rig`]: a correct driver over `bug`, each lane's
+/// delays drawn from `seed` as [`run`] draws them (`seed * 1000 + lane + 1`). Barrier probes
+/// and held schedules stay in [`run`]; walks go through either.
+pub struct LaneRig {
+    rig: Rig,
+    delays: Delays,
+    rngs: Vec<Mutex<Rng>>,
+}
+
+impl LaneRig {
+    pub fn new(bug: Bug, k: usize, seed: u64, delays: Delays) -> LaneRig {
+        LaneRig {
+            rig: Rig::new(bug),
+            delays,
+            rngs: (0..k)
+                .map(|l| Mutex::new(Rng::new(seed * 1000 + l as u64 + 1)))
+                .collect(),
+        }
+    }
+
+    /// Whether the store's seeded bug did something a correct store couldn't.
+    pub fn manifested(&self) -> bool {
+        self.rig.store.manifested()
+    }
+}
+
+impl harness::lanes::Rig for LaneRig {
+    fn step(
+        &self,
+        lane: usize,
+        input: &harness::Input,
+    ) -> Result<harness::lanes::Stepped, harness::DriverError> {
+        let action = Action::from_step(&input.action, &input.args)?;
+        let d = self.delays;
+        let timing = {
+            let mut rng = self.rngs[lane].lock().unwrap();
+            Timing {
+                hold: Duration::from_micros(rng.below(d.hold_us + 1)),
+                post: Duration::from_micros(rng.below(d.post_us + 1)),
+                window: Duration::from_micros(d.window_us),
+            }
+        };
+        TIMING.with(|t| t.set(timing));
+        let stepped = dispatch_lanes(&self.rig, &action).map_err(|e| e.to_string())?;
+        Ok(match stepped {
+            Stepped::Took(shown) => harness::lanes::Stepped::Took(Value::Object(shown.0)),
+            Stepped::Refused(why) => harness::lanes::Stepped::Refused(why),
+            Stepped::Unsupported(why) => harness::lanes::Stepped::Unsupported(why),
+        })
+    }
+
+    fn observe(&self) -> Result<Value, harness::DriverError> {
+        Ok(json!({"bal": Rig::bal(self.rig.store.snapshot())}))
+    }
+
+    fn record(&self) -> Value {
+        json!({"bug_manifested": self.manifested()})
+    }
+}
+
+/// A walk as a lane program: `random_cases`'s inputs, one lane each.
+pub fn program(cases: &[Case]) -> harness::lanes::Program {
+    cases
+        .iter()
+        .map(|c| {
+            c.inputs
+                .iter()
+                .map(|i| harness::Input {
+                    action: i.action.name().into(),
+                    args: i.action.args(),
+                })
+                .collect()
+        })
+        .collect()
+}

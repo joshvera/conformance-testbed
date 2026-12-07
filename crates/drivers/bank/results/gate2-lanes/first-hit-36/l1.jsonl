@@ -1,0 +1,5 @@
+{"state":{}}
+{"action":"State::deposit","args":["B",2],"clock":{"l1":1},"state":{"bal[B]":2}}
+{"action":"State::deposit","args":["B",2],"clock":{"l1":2,"l2":1},"state":{"bal[B]":3}}
+{"action":"State::audit","args":[],"clock":{"l1":3,"l2":2},"state":{"bal":[["A",3],["B",3]]}}
+{"action":"State::transfer","args":["A","B",1],"clock":{"l1":5,"l2":5},"state":{"bal[A]":2,"bal[B]":4}}
