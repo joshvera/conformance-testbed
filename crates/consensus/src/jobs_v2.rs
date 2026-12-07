@@ -24,6 +24,25 @@ pub const BACKOFF: u64 = 10;
 /// How many times a job may fail; after that it finishes.
 pub const MOST_FAILURES: u32 = 2;
 
+/// A deliberate defect a worker can carry, for testing the tests.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Bug {
+    /// S1: wakeups are coalesced per tick: a job enqueued while the worker sleeps does not
+    /// wake it if the worker was already woken at the current tick.
+    LostWakeup,
+    /// S2: the failure that reaches [`MOST_FAILURES`] puts the job in backoff but arms no timer.
+    RetryNotArmed,
+    /// S3: after a job fails, the worker sleeps until a retry timer fires, though jobs are
+    /// still queued.
+    StopsEarly,
+    /// S4: re-enqueueing a job that waits for its retry drops its timer before the request is
+    /// refused.
+    LostTimer,
+    /// L1: a retry starts the job afresh: its failure count is forgotten and the luck is
+    /// reseeded from the job number, so a job whose first draw is unlucky fails forever.
+    NeverGivesUp,
+}
+
 /// What one step of the worker did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Event {
@@ -49,6 +68,9 @@ pub struct Worker {
     failures: BTreeMap<Job, u32>,
     /// Decides whether a run fails: a xorshift state.
     luck: u64,
+    /// The tick at which the worker was last woken.
+    woke_at: Option<u64>,
+    bug: Option<Bug>,
 }
 
 impl Worker {
@@ -64,6 +86,16 @@ impl Worker {
             awake: false,
             failures: BTreeMap::new(),
             luck: seed | 1,
+            woke_at: None,
+            bug: None,
+        }
+    }
+
+    /// A worker like [`Worker::new`] that carries `bug`.
+    pub fn with_bug(seed: u64, bug: Bug) -> Worker {
+        Worker {
+            bug: Some(bug),
+            ..Worker::new(seed)
         }
     }
 
@@ -77,11 +109,19 @@ impl Worker {
 
     /// Takes a client's job, unless the worker knows it already. Wakes the worker.
     pub fn enqueue(&mut self, job: Job) -> bool {
+        if self.bug == Some(Bug::LostTimer) {
+            // A fresh submission supersedes any stale retry timer.
+            self.timers.remove(&job);
+        }
         if self.knows(job) {
             return false;
         }
         self.queue.push_back(job);
-        self.awake = true;
+        if self.bug == Some(Bug::LostWakeup) && self.woke_at == Some(self.clock) {
+            // Already woken this tick: one wakeup is enough.
+            return true;
+        }
+        self.wake();
         true
     }
 
@@ -114,11 +154,19 @@ impl Worker {
     /// than [`MOST_FAILURES`] times, and finishes otherwise.
     fn end(&mut self, job: Job) -> Event {
         let failures = self.failures.get(&job).copied().unwrap_or(0);
-        if failures < MOST_FAILURES && self.unlucky() {
+        let event = if failures < MOST_FAILURES && self.unlucky() {
             self.fail(job)
         } else {
             self.finish(job)
+        };
+        if self.bug == Some(Bug::StopsEarly)
+            && matches!(event, Event::Failed(_))
+            && !self.queue.is_empty()
+        {
+            // Back off: sleep until the retry timer wakes us.
+            self.awake = false;
         }
+        event
     }
 
     fn finish(&mut self, job: Job) -> Event {
@@ -131,6 +179,10 @@ impl Worker {
         *failures += 1;
         let wait = BACKOFF * u64::from(*failures);
         self.backoff.insert(job);
+        if self.bug == Some(Bug::RetryNotArmed) && *failures >= MOST_FAILURES {
+            // Out of retries: the next run is its last, so no timer is needed.
+            return Event::Failed(job);
+        }
         self.timers.insert(job, self.clock + wait);
         Event::Failed(job)
     }
@@ -140,8 +192,18 @@ impl Worker {
         self.timers.remove(&job);
         self.backoff.remove(&job);
         self.queue.push_back(job);
-        self.awake = true;
+        self.wake();
+        if self.bug == Some(Bug::NeverGivesUp) {
+            // A retry is a fresh, reproducible attempt.
+            self.failures.remove(&job);
+            self.luck = u64::from(job);
+        }
         Event::Retried(job)
+    }
+
+    fn wake(&mut self) {
+        self.awake = true;
+        self.woke_at = Some(self.clock);
     }
 
     /// One in three.
@@ -236,6 +298,136 @@ mod tests {
             }
             assert!(w.idle());
             assert_eq!(w.done().len(), 3, "seed {seed}");
+        }
+    }
+
+    /// Steps `w` until it has nothing to do or `limit` steps have run; the events, in order.
+    fn drain(w: &mut Worker, limit: usize) -> Vec<Event> {
+        let mut events = Vec::new();
+        while events.len() < limit {
+            let Some(event) = w.step() else { break };
+            events.push(event);
+        }
+        events
+    }
+
+    /// S1: job 0 runs to the end, then job 1 arrives at the same tick: is it left unrun?
+    fn lost_wakeup(mut w: Worker) -> bool {
+        w.enqueue(0);
+        drain(&mut w, 100);
+        w.enqueue(1);
+        drain(&mut w, 100);
+        w.idle() && !w.done().contains(&1)
+    }
+
+    /// S2: one job, run to the end: does it stay in backoff without a timer?
+    fn retry_not_armed(mut w: Worker) -> bool {
+        w.enqueue(0);
+        drain(&mut w, 100);
+        w.idle() && w.backoff().contains(&0)
+    }
+
+    /// S3: three jobs: does the worker ever let the clock run to a retry while jobs are
+    /// queued and none runs?
+    fn stops_early(mut w: Worker) -> bool {
+        for job in 0..3 {
+            w.enqueue(job);
+        }
+        let mut stopped = false;
+        for _ in 0..100 {
+            let queued = !w.queue().is_empty() && w.running().is_none();
+            match w.step() {
+                Some(Event::Retried(_)) if queued => stopped = true,
+                Some(_) => {}
+                None => break,
+            }
+        }
+        stopped
+    }
+
+    /// S4: after job 0's first failure, the client submits it again: is it left waiting
+    /// for a retry that never comes?
+    fn lost_timer(mut w: Worker) -> bool {
+        w.enqueue(0);
+        assert_eq!(w.step(), Some(Event::Started(0)));
+        if w.step() != Some(Event::Failed(0)) {
+            return false;
+        }
+        assert!(!w.enqueue(0), "a known job is refused");
+        drain(&mut w, 100);
+        w.idle() && w.backoff().contains(&0)
+    }
+
+    /// L1: one job: does it still fail after many runs?
+    fn never_gives_up(mut w: Worker, job: Job) -> bool {
+        w.enqueue(job);
+        let events = drain(&mut w, 1000);
+        let failures = events.iter().filter(|e| **e == Event::Failed(job)).count();
+        failures > 300 && !w.done().contains(&job)
+    }
+
+    #[test]
+    fn s1_a_job_enqueued_at_the_tick_of_the_last_wakeup_is_never_run() {
+        assert!(lost_wakeup(Worker::with_bug(1, Bug::LostWakeup)));
+        // Enqueued before the worker sleeps, jobs are run.
+        let mut w = Worker::with_bug(1, Bug::LostWakeup);
+        w.enqueue(0);
+        w.enqueue(1);
+        drain(&mut w, 100);
+        assert_eq!(w.done().len(), 2);
+    }
+
+    #[test]
+    fn s2_a_job_failing_for_the_last_time_waits_forever() {
+        let seeds: Vec<u64> = (0..50)
+            .filter(|&seed| retry_not_armed(Worker::with_bug(seed, Bug::RetryNotArmed)))
+            .collect();
+        assert!(!seeds.is_empty());
+        assert!(seeds.len() < 50, "some seeds never fail twice");
+    }
+
+    #[test]
+    fn s3_after_a_failure_the_worker_ignores_its_queue_until_a_retry() {
+        let seeds: Vec<u64> = (0..50)
+            .filter(|&seed| stops_early(Worker::with_bug(seed, Bug::StopsEarly)))
+            .collect();
+        assert!(!seeds.is_empty());
+        assert!(seeds.len() < 50, "some seeds never fail with jobs queued");
+    }
+
+    #[test]
+    fn s4_resubmitting_a_job_in_backoff_drops_its_timer() {
+        let seeds: Vec<u64> = (0..50)
+            .filter(|&seed| lost_timer(Worker::with_bug(seed, Bug::LostTimer)))
+            .collect();
+        assert!(!seeds.is_empty());
+        assert!(seeds.len() < 50, "some seeds never fail job 0");
+    }
+
+    #[test]
+    fn l1_a_retried_job_can_fail_forever() {
+        let jobs: Vec<Job> = (0..=Job::MAX)
+            .filter(|&job| {
+                (0..50).any(|seed| never_gives_up(Worker::with_bug(seed, Bug::NeverGivesUp), job))
+            })
+            .collect();
+        assert!(jobs.contains(&0));
+        assert!(jobs.len() < 256, "some jobs succeed on retry");
+    }
+
+    #[test]
+    fn a_worker_without_a_bug_is_unaffected() {
+        for seed in 0..50 {
+            assert!(!lost_wakeup(Worker::new(seed)), "seed {seed}");
+            assert!(!retry_not_armed(Worker::new(seed)), "seed {seed}");
+            assert!(!stops_early(Worker::new(seed)), "seed {seed}");
+            assert!(!lost_timer(Worker::new(seed)), "seed {seed}");
+            for job in 0..=Job::MAX {
+                assert!(
+                    !never_gives_up(Worker::new(seed), job),
+                    "seed {seed} job {job}"
+                );
+            }
         }
     }
 }

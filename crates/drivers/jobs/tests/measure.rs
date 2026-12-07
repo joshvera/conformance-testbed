@@ -8,7 +8,7 @@ use std::collections::HashSet;
 use std::io::Write;
 use std::path::PathBuf;
 
-use consensus::jobs;
+use consensus::{jobs, jobs_v2};
 use harness::{Applied, DriverError, Input, Target, Verdict, Waited, Witness};
 use jobs_driver::{JOBS, Mode, Queue, Rig};
 use serde_json::{Value, json};
@@ -51,6 +51,7 @@ enum Arm {
 enum Subject {
     Clean,
     V1(jobs::Bug),
+    V2(jobs_v2::Bug),
 }
 
 impl Subject {
@@ -58,6 +59,7 @@ impl Subject {
         match self {
             Subject::Clean => "clean".into(),
             Subject::V1(bug) => format!("v1 {bug:?}"),
+            Subject::V2(bug) => format!("v2 {bug:?}"),
         }
     }
 }
@@ -67,6 +69,9 @@ fn replay(arm: Arm, subject: Subject, seed: u64, model: &str, w: &Witness, jobs:
     let verdict = match subject {
         Subject::Clean => replay_with(arm, || jobs::Worker::new(seed), model, w, jobs),
         Subject::V1(bug) => replay_with(arm, || jobs::Worker::with_bug(seed, bug), model, w, jobs),
+        Subject::V2(bug) => {
+            replay_with(arm, || jobs_v2::Worker::with_bug(seed, bug), model, w, jobs)
+        }
     };
     verdict.unwrap_or_else(|e| panic!("{arm:?} {} seed {seed} {}: {e}", subject.name(), w.action))
 }
@@ -146,6 +151,13 @@ fn measure() {
             .into_iter()
             .map(Subject::V1)
             .collect(),
+        "v2" => {
+            use jobs_v2::Bug::*;
+            [LostWakeup, RetryNotArmed, StopsEarly, LostTimer, NeverGivesUp]
+                .into_iter()
+                .map(Subject::V2)
+                .collect()
+        }
         other => panic!("no mutant set {other}"),
     };
     let runs = runs(20, 20);
