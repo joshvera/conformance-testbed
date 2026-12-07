@@ -1,0 +1,104 @@
+{
+  "family": "actions",
+  "model": "one_acceptor_walk",
+  "gen_seconds": 0.069190542,
+  "witnesses": [
+    {
+      "id": "State::phase1a#675434bba9e6",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase1b#6ffdefbbaece",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase2a#0b92a2d368b7",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase2b#258f33d37770",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        },
+        {
+          "action": "State::phase2b",
+          "args": [
+            "a1",
+            {
+              "bal": 0,
+              "val": "v1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

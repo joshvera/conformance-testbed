@@ -1,0 +1,481 @@
+{
+  "family": "conditions",
+  "model": "small",
+  "gen_seconds": 1.100458292,
+  "witnesses": [
+    {
+      "id": "State::handle_commit_notice#b2b6547823e4",
+      "group": "conditions",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_commit_notice",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_commit_notice#96282e512080",
+      "group": "conditions",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Get": "r1"
+                }
+              },
+              "slot": 2,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_commit_notice",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_commit_notice#96282f512080",
+      "group": "conditions",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Get": "r1"
+                }
+              },
+              "slot": 2,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_commit_notice",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::handle_commit_notice",
+        "args": [
+          "s2"
+        ]
+      }
+    },
+    {
+      "id": "State::handle_commit_notice#bb30d771c50a",
+      "group": "conditions",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 2,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s2"
+          ]
+        },
+        {
+          "action": "State::handle_commit_notice",
+          "args": [
+            "s3"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_commit_notice#bb30d871c50a",
+      "group": "conditions",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s3",
+            {
+              "bal": 2,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s2"
+            }
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::handle_commit_notice",
+        "args": [
+          "s3"
+        ]
+      }
+    }
+  ]
+}

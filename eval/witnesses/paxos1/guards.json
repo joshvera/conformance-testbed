@@ -1,0 +1,127 @@
+{
+  "family": "guards",
+  "model": "one_acceptor_walk",
+  "gen_seconds": 0.089353166,
+  "witnesses": [
+    {
+      "id": "State::phase1b#62550b838a68",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::phase1b",
+        "args": [
+          "a1",
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::phase2a#a823eeea1ae3",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::phase2a",
+        "args": [
+          0,
+          "v1"
+        ]
+      }
+    },
+    {
+      "id": "State::phase2a#4a98ddfd2546",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::phase2a",
+        "args": [
+          0,
+          "v1"
+        ]
+      }
+    },
+    {
+      "id": "State::phase2b#b5824c6dabb7",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1a",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            1
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::phase2b",
+        "args": [
+          "a1",
+          {
+            "bal": 0,
+            "val": "v1"
+          }
+        ]
+      }
+    }
+  ]
+}

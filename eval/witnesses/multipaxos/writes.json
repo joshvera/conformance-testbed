@@ -1,0 +1,6919 @@
+{
+  "family": "writes",
+  "model": "small",
+  "gen_seconds": 8.586976416,
+  "witnesses": [
+    {
+      "id": "State::become_leader#9512c038fc92",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::become_leader#8c24ffa0c102",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::become_leader#74e9d573cceb",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::become_leader#65cdca2e6f65",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::become_leader#f16fad9b9219",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::become_leader#8037ebd34f93",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::become_leader#bc74dc9907c1",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::become_leader#bb250adad59a",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::become_leader#d8d13fa5d1eb",
+      "group": "writes:always the first branch",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::become_leader#7261f621601f",
+      "group": "writes:always the else branch",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::become_leader#e22766162ec7",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::become_leader#0ce60287780d",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::become_leader#80f71f8b0be1",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::become_leader#ba8b482ff671",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::become_leader#4765b013cee3",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::become_leader#5c2909d6fa93",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::become_leader#00a1f277f6e0",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::become_leader#c50a28ba44c1",
+      "group": "writes:left side only",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::become_leader#d97b8cfec07a",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::become_leader#5fbf0af71ef7",
+      "group": "writes:left side only",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::become_leader#639bb35f1a9f",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare#e8a07afde10e",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare#e18aff3ab581",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare#460ff02c746a",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare#0a0965244102",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare#25df0ee04872",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare#6792f0770e69",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare#345a9179ea81",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare#b1931b5a3eb5",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare#bc375b4d6e93",
+      "group": "writes:always the first branch",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare#675a5dd3d652",
+      "group": "writes:always the else branch",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare#b24029e0cb81",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare#79cb3e9be714",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare#378a62797dc9",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare#6c38e200ddb5",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare#b2c9a5d1b2f5",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare#f1a10532db46",
+      "group": "writes:left side only",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare#5efaeeb80b88",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#afd596345383",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#da38b64e40a9",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#25e13201a417",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#df49bfccdef7",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#ecafe48a8d34",
+      "group": "writes:always the first branch",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#f31ef6e7485d",
+      "group": "writes:left out",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#4aaf684ce40e",
+      "group": "writes:left out",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#481a29d309e9",
+      "group": "writes:left out",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#2dd6dcb248c6",
+      "group": "writes:left out",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#2c7c89b02409",
+      "group": "writes:left out",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_commit_notice",
+          "args": [
+            "s2"
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#e9f614e946b6",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#693cf08f0005",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#c143c3b2df2a",
+      "group": "writes:always the first branch",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#5cd4651dbbed",
+      "group": "writes:always the else branch",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#66c70b5a3fad",
+      "group": "writes:left out",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#25e13101a417",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#507df1310afe",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#d22900727966",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#8e92ccb501a8",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#614b50706859",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#ff9343cb77fe",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#d8f7283edff3",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#63c0054d2fc1",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#25e13401a417",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#ce21111baef2",
+      "group": "writes:left side only",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#e25719098527",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::take_new_request#49c2283a00f4",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::take_new_request#f784cb95da94",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s2"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s3",
+            {
+              "bal": 2,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s2"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::take_new_request#286d41fb6a5a",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::take_new_request#a5227d9ecd24",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::take_new_request#35a092f4815e",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::take_new_request#7231c8a41919",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::take_new_request#6d45278e2de0",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::take_new_request#a7d1793bf431",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::take_new_request#d039eff99a6f",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::take_new_request#c8b254f10ef1",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::take_new_request#7a2f3b903524",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::take_new_request#83ae79a64c7a",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::take_new_request#092a2c90a9d4",
+      "group": "writes:left side only",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::take_new_request#bbb3c8aee7f8",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::take_new_request#35a091f4815e",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::take_new_request#326c581bbfe5",
+      "group": "writes:left side only",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::take_new_request#a275b0dc1b57",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::take_new_request#35a090f4815e",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::take_new_request#6d7904c9a2c1",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::take_new_request#3ef0f7b28b6f",
+      "group": "writes:always the first branch",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::take_new_request#e0f3644b0d4e",
+      "group": "writes:always the else branch",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept#f72bf3b37220",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Get": "r1"
+                }
+              },
+              "slot": 2,
+              "src": "s1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept#3a52431da1cf",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept#bda4d99b02a4",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept#b40050c4c770",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept#3dd755ccb936",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept#7c3904fa0ee1",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept#f11ac3757dd1",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s2"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s2"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept#e89ac5a135d9",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept#8b09e39c8745",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s2"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s2"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept#1909c383019f",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept#b0194cf1b5b4",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s2"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept#174484bd666b",
+      "group": "writes:left side only",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept#e7acf196dd95",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#b4da0d257bdd",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#12b98d8acb80",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Get": "r1"
+                }
+              },
+              "slot": 2,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#2f1237db2da7",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#0cc91252a432",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#abfbf250d065",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#2a2833d8bea1",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#bdd316e035aa",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#7d97397a3796",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#99a3270fdabc",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Get": "r1"
+                }
+              },
+              "slot": 2,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#9999db57bf58",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#f20e04dd0451",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Get": "r1"
+                }
+              },
+              "slot": 2,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#a4efb4784009",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#1693ac6619b2",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#780cdccac111",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#43dc2a0b26da",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Get": "r1"
+                }
+              },
+              "slot": 2,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#0cb0e4db75ef",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#772d32be4514",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Get": "r1"
+                }
+              },
+              "slot": 2,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#24178422f149",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#772d33be4514",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Get": "r1"
+                }
+              },
+              "slot": 2,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#8f30476a5527",
+      "group": "writes:always the first branch",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#bc02e0e4c9ab",
+      "group": "writes:always the else branch",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s2",
+            2
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s3",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s2"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s1",
+            {
+              "bal": 2,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 2,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s2"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#1c99b43443b5",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Get": "r1"
+                }
+              },
+              "slot": 2,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#2589f5ca0d0e",
+      "group": "writes:left side only",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#a0fcf4448e34",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Get": "r1"
+                }
+              },
+              "slot": 2,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#750a353ea128",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_commit_notice#80345e4d83c0",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_commit_notice",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_commit_notice#509466aaee6d",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Get": "r1"
+                }
+              },
+              "slot": 2,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_commit_notice",
+          "args": [
+            "s2"
+          ]
+        },
+        {
+          "action": "State::handle_commit_notice",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_commit_notice#1786924e4424",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_commit_notice",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_commit_notice#7cfdf3c3a0f3",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_commit_notice",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_commit_notice#d0bffa106274",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_commit_notice",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_commit_notice#3fd06a53b60e",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_commit_notice",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_commit_notice#d8328c70c9af",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_commit_notice",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_commit_notice#7d730ca83803",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_commit_notice",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_commit_notice#bf4428cf5949",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Get": "r1"
+                }
+              },
+              "slot": 2,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_commit_notice",
+          "args": [
+            "s2"
+          ]
+        },
+        {
+          "action": "State::handle_commit_notice",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_commit_notice#7744e73b900d",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_commit_notice",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_commit_notice#b6a4df14abf1",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_commit_notice",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_commit_notice#b6a4de14abf1",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_commit_notice",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_commit_notice#087633f1d6c8",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Get": "r1"
+                }
+              },
+              "slot": 2,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_commit_notice",
+          "args": [
+            "s2"
+          ]
+        },
+        {
+          "action": "State::handle_commit_notice",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
+}
