@@ -337,3 +337,16 @@ model seek_propose_without_quorum {
     refines = [];
     expect = invariant(State::trap_propose_without_quorum);
 }
+
+// one_acceptor without symmetry, so `spock walk` runs on it (eval run 3c: every model).
+model one_acceptor_walk {
+    type Acceptor = {a1};
+    type Value = {v1};
+    const QUORUMS = {{a1}};
+    const MAX_BALLOT = 1;
+    init = State::init;
+    next = State::next;
+    assumptions = [quorum_assumption];
+    invariants = [State::inv2, State::inv3, State::inv4];
+    refines = [voting::main via State::as_voting];
+}

@@ -91,6 +91,26 @@ pub struct Plan {
     /// model, for a spec mutant) instead of reading the clean run's.
     #[serde(default)]
     pub regenerate: bool,
+    /// Walk weights, `(action, weight)`, passed to `spock walk --weight` (unlisted actions
+    /// weigh 1). Empty: uniform walks.
+    #[serde(default)]
+    pub weights: Vec<(String, u32)>,
+    /// Walks per seed in `mutant` mode, overriding `walks` plus the killers' extra walks.
+    #[serde(default)]
+    pub walk_limit: Option<u32>,
+    /// Whether `mutant` mode also runs the plain walks tier (no probes, not strict).
+    #[serde(default = "yes")]
+    pub plain: bool,
+    /// The model the families are generated from, overriding the target's own.
+    #[serde(default)]
+    pub model: Option<String>,
+    /// The model walks run on, overriding the target's own.
+    #[serde(default)]
+    pub walk_model: Option<String>,
+}
+
+fn yes() -> bool {
+    true
 }
 
 impl Plan {
@@ -290,7 +310,11 @@ fn case_witness(id: String, group: String, case: &Value) -> Result<Frozen, Strin
 /// each reached goal of that family as a witness named `ACTION#ID` by its goal's id. Writes
 /// are grouped by their wrong version (`writes:old value kept`, ...), the operator the rule
 /// counts. Other goals (unreachable, or cut off by a budget the hook set) have no case.
-fn generate<T: Target>(s: &Subject<T>, family: Family) -> Result<FrozenFamily, String> {
+fn generate<T: Target>(
+    s: &Subject<T>,
+    model: &str,
+    family: Family,
+) -> Result<FrozenFamily, String> {
     let extra: Vec<&str> = s
         .cover_args
         .iter()
@@ -300,13 +324,13 @@ fn generate<T: Target>(s: &Subject<T>, family: Family) -> Result<FrozenFamily, S
     let dir = std::env::temp_dir().join(format!(
         "spock-eval-{}-{}-{}",
         std::process::id(),
-        s.model,
+        model,
         family.name()
     ));
     let _ = std::fs::remove_dir_all(&dir);
     let started = Instant::now();
     let out = Command::new(crate::spock())
-        .args(["check", "--cover", family.name(), "--model", s.model])
+        .args(["check", "--cover", family.name(), "--model", model])
         .args(&extra)
         .arg("--cases")
         .arg(&dir)
@@ -359,7 +383,7 @@ fn generate<T: Target>(s: &Subject<T>, family: Family) -> Result<FrozenFamily, S
     let _ = std::fs::remove_dir_all(&dir);
     Ok(FrozenFamily {
         family,
-        model: s.model.to_string(),
+        model: model.to_string(),
         gen_seconds,
         witnesses,
     })
@@ -493,7 +517,7 @@ fn walk_seed_run<T: Target>(
     for k in 0..limit {
         let started = Instant::now();
         let walk_seed = walk_seed(seed, k);
-        let outcome = match crate::shrink::walk(&s.spec, s.walk_model, walk_seed, plan.steps) {
+        let outcome = match crate::shrink::walk_weighted(&s.spec, walk_model(s, plan), walk_seed, plan.steps, &plan.weights) {
             Err(message) => Outcome::Error { message },
             Ok(inputs) => {
                 let w = Witness {
@@ -501,7 +525,7 @@ fn walk_seed_run<T: Target>(
                     inputs,
                     probe: None,
                 };
-                replay_one(s, s.walk_model, &w, &mut seen)
+                replay_one(s, walk_model(s, plan), &w, &mut seen)
             }
         };
         eprintln!("seed {seed} walk {k:<3} {outcome:?}");
@@ -530,7 +554,7 @@ fn plain_seed_run<T: Target>(
 ) {
     for k in 0..plan.walks {
         let walk_seed = walk_seed(seed, k);
-        let outcome = match crate::shrink::walk(&s.spec, s.walk_model, walk_seed, plan.steps) {
+        let outcome = match crate::shrink::walk_weighted(&s.spec, walk_model(s, plan), walk_seed, plan.steps, &plan.weights) {
             Err(message) => Outcome::Error { message },
             Ok(inputs) => {
                 let w = Witness {
@@ -538,7 +562,7 @@ fn plain_seed_run<T: Target>(
                     inputs,
                     probe: None,
                 };
-                replay_with(s, s.walk_model, &w, &mut HashSet::new(), false)
+                replay_with(s, walk_model(s, plan), &w, &mut HashSet::new(), false)
             }
         };
         let stop = outcome.kills() || matches!(outcome, Outcome::Error { .. });
@@ -568,7 +592,7 @@ pub fn run<T: Target>(s: &Subject<T>, plan: &Plan) {
                 // A family the clean run couldn't generate has no witnesses to replay; its
                 // `family` record in measure says why.
                 if plan.regenerate {
-                    return match generate(s, family) {
+                    return match generate(s, plan.model.as_deref().unwrap_or(s.model), family) {
                         Ok(f) => {
                             sink.emit(json!({
                                 "kind": "family",
@@ -599,7 +623,7 @@ pub fn run<T: Target>(s: &Subject<T>, plan: &Plan) {
     }
     for &family in plan.families.iter().filter(|_| plan.mode == Mode::Measure) {
         let frozen = match plan.mode {
-            Mode::Measure => match generate(s, family) {
+            Mode::Measure => match generate(s, plan.model.as_deref().unwrap_or(s.model), family) {
                 Ok(f) => {
                     std::fs::write(
                         family_path(&plan.witnesses, family),
@@ -641,7 +665,7 @@ pub fn run<T: Target>(s: &Subject<T>, plan: &Plan) {
         .map(|(_, n)| *n)
         .max()
         .unwrap_or(0);
-    let limit = plan.walks + extra;
+    let limit = plan.walk_limit.unwrap_or(plan.walks + extra);
     // Seeds are independent. `measure` walks them one at a time unless told otherwise, so each
     // walk's time is its own; `mutant` only needs verdicts, so it walks them on every core.
     let threads = match plan.mode {
@@ -659,7 +683,7 @@ pub fn run<T: Target>(s: &Subject<T>, plan: &Plan) {
                         break;
                     };
                     walk_seed_run(s, plan, seed, limit, &sink);
-                    if plan.mode == Mode::Mutant {
+                    if plan.mode == Mode::Mutant && plan.plain {
                         plain_seed_run(s, plan, seed, &sink);
                     }
                 }
@@ -669,4 +693,9 @@ pub fn run<T: Target>(s: &Subject<T>, plan: &Plan) {
     sink.lock()
         .unwrap()
         .emit(json!({"kind": "done", "walk_limit": limit}));
+}
+
+/// The model walks run on: the plan's, or else the target's.
+fn walk_model<'a, T: Target>(s: &'a Subject<'_, T>, plan: &'a Plan) -> &'a str {
+    plan.walk_model.as_deref().unwrap_or(s.walk_model)
 }

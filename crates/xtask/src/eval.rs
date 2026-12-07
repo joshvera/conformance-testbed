@@ -30,6 +30,12 @@ use crate::Mutant as Seeded;
 pub const SEEDS: u64 = 10;
 pub const WALKS: u32 = 10;
 pub const STEPS: u32 = 60;
+/// Run 3c (eval/RULE.md v4): the long uniform arm's steps, the weight rule's sample and cap,
+/// and the most seeds of 10 a default arm may kill a counted kill on.
+pub const LONG_STEPS: u32 = 300;
+pub const WEIGHT_WALKS: u64 = 100;
+pub const WEIGHT_CAP: u32 = 12;
+pub const COUNTED_MAX_SEEDS: usize = 3;
 /// The pool must hold this many compiling mutants over at least `MIN_TARGETS` targets.
 pub const MIN_MUTANTS: usize = 200;
 pub const MIN_TARGETS: usize = 8;
@@ -78,6 +84,15 @@ enum Cmd {
         /// Raft on a machine with 10 idle cores).
         #[arg(long, default_value_t = 1)]
         threads: usize,
+        /// The default arm (run 3c); d60 also generates and times the families.
+        #[arg(long, value_enum, default_value_t = Arm::D60)]
+        arm: Arm,
+    },
+    /// Derive an arm W60's walk weights from the clean spec (eval/RULE.md v4, item 2).
+    Weights {
+        protocol: Protocol,
+        #[command(flatten)]
+        roots: Roots,
     },
     /// Run each mutant of a frozen set in a scratch copy.
     Run {
@@ -95,6 +110,13 @@ enum Cmd {
         /// Skip mutants that already have a finished run.
         #[arg(long)]
         resume: bool,
+        /// The default arm (run 3c). d300 and w60 replay no families: a mutant walks the base
+        /// budget plus the most extra walks, in this arm, of any group that killed it in d60.
+        #[arg(long, value_enum, default_value_t = Arm::D60)]
+        arm: Arm,
+        /// Walk the base budget only, with no families (3c's headroom test).
+        #[arg(long)]
+        base_only: bool,
     },
     /// List and freeze the spec mutants of a protocol (the wrong-model arm), classifying each
     /// by `spock check`: unviable, self-caught, equivalent, or a wrong model.
@@ -130,6 +152,8 @@ fn parse_shard(s: &str) -> Result<(usize, usize), String> {
 #[serde(rename_all = "snake_case")]
 pub enum Protocol {
     Paxos,
+    /// Paxos on its `one_acceptor` model (run 3c: every model the spec declares).
+    Paxos1,
     Multipaxos,
     Raft,
     Ring,
@@ -151,14 +175,15 @@ impl Protocol {
     /// The tier the report groups counted kills by, from the cover model's state count.
     pub fn tier(self) -> &'static str {
         match self {
-            Protocol::Paxos => "medium",
+            Protocol::Paxos | Protocol::Paxos1 => "medium",
             Protocol::Inbox | Protocol::Kvs | Protocol::Multipaxos | Protocol::Raft => "large",
             _ => "small",
         }
     }
 
-    pub const ALL: [Protocol; 11] = [
+    pub const ALL: [Protocol; 12] = [
         Protocol::Paxos,
+        Protocol::Paxos1,
         Protocol::Multipaxos,
         Protocol::Raft,
         Protocol::Ring,
@@ -195,6 +220,7 @@ impl Protocol {
     fn name(self) -> &'static str {
         match self {
             Protocol::Paxos => "paxos",
+            Protocol::Paxos1 => "paxos1",
             Protocol::Multipaxos => "multipaxos",
             Protocol::Raft => "raft",
             Protocol::Ring => "ring",
@@ -221,7 +247,7 @@ impl Protocol {
     /// The implementation file cargo-mutants mutates, and its package.
     fn target(self) -> (&'static str, &'static str) {
         match self {
-            Protocol::Paxos => ("crates/consensus/src/paxos.rs", "consensus"),
+            Protocol::Paxos | Protocol::Paxos1 => ("crates/consensus/src/paxos.rs", "consensus"),
             Protocol::Multipaxos => ("crates/consensus/src/multipaxos.rs", "consensus"),
             Protocol::Raft => ("crates/raft/src/lib.rs", "raft"),
             Protocol::Ring => ("crates/consensus/src/ring.rs", "consensus"),
@@ -240,6 +266,7 @@ impl Protocol {
     fn spec(self) -> (&'static str, &'static str, &'static str) {
         match self {
             Protocol::Paxos => ("specs/paxos/paxos.spock", "three_acceptors", "three_ballots"),
+            Protocol::Paxos1 => ("specs/paxos/paxos.spock", "one_acceptor_walk", "one_acceptor_walk"),
             Protocol::Multipaxos => ("specs/multipaxos/multipaxos.spock", "small", "small"),
             Protocol::Raft => ("specs/raft_vote.spock", "three", "three"),
             Protocol::Ring => ("specs/ring/ring.spock", "small", "small"),
@@ -253,10 +280,18 @@ impl Protocol {
         }
     }
 
+    /// Plan fields that move the target off the models its `tests/eval.rs` names.
+    fn model_overrides(self) -> Value {
+        match self {
+            Protocol::Paxos1 => json!({"model": "one_acceptor_walk", "walk_model": "one_acceptor_walk"}),
+            _ => json!({}),
+        }
+    }
+
     /// The package whose `tests/eval.rs` runs the eval.
     fn driver(self) -> &'static str {
         match self {
-            Protocol::Paxos => "paxos-driver",
+            Protocol::Paxos | Protocol::Paxos1 => "paxos-driver",
             Protocol::Multipaxos => "multipaxos-driver",
             Protocol::Raft => "raft-driver",
             Protocol::Ring => "ring-driver",
@@ -306,12 +341,157 @@ fn eval_dir() -> PathBuf {
     crate::root().join("eval")
 }
 
+/// A default arm of run 3c (eval/RULE.md v4, item 2).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+enum Arm {
+    /// Uniform walks of up to 60 steps: 3b's default, and the arm the families run in.
+    D60,
+    /// Uniform walks of up to 300 steps.
+    D300,
+    /// Walks of up to 60 steps weighted by `eval/weights/T.json`.
+    W60,
+}
+
+impl Arm {
+    fn suffix(self) -> &'static str {
+        match self {
+            Arm::D60 => "",
+            Arm::D300 => "-d300",
+            Arm::W60 => "-w60",
+        }
+    }
+
+    fn steps(self) -> u32 {
+        match self {
+            Arm::D300 => LONG_STEPS,
+            _ => STEPS,
+        }
+    }
+
+    /// The arm's walk weights for `p`, or an error when W60's haven't been derived.
+    fn weights(self, p: Protocol) -> Result<Vec<(String, u32)>, String> {
+        if self != Arm::W60 {
+            return Ok(vec![]);
+        }
+        let path = weights_path(p);
+        if !path.exists() {
+            return Err(format!(
+                "no {}; run `cargo xtask eval weights {}` first",
+                path.display(),
+                p.name()
+            ));
+        }
+        let w: BTreeMap<String, u32> = read_json(&path);
+        Ok(w.into_iter().collect())
+    }
+}
+
+fn weights_path(p: Protocol) -> PathBuf {
+    eval_dir().join("weights").join(format!("{}.json", p.name()))
+}
+
+fn measure_path(p: Protocol, arm: Arm) -> PathBuf {
+    eval_dir()
+        .join("measure")
+        .join(format!("{}{}.jsonl", p.name(), arm.suffix()))
+}
+
+fn runs_dir(p: Protocol, arm: Arm, base_only: bool) -> PathBuf {
+    eval_dir().join("runs").join(format!(
+        "{}{}{}",
+        p.name(),
+        arm.suffix(),
+        if base_only { "-base" } else { "" }
+    ))
+}
+
+/// The groups (families and write operators) whose witnesses failed in a run's records.
+fn killing_groups(records: &[Value]) -> BTreeSet<String> {
+    let mut groups = BTreeSet::new();
+    for r in records.iter().filter(|r| r["kind"] == "witness") {
+        if r["result"]["outcome"] != "pass" {
+            if let Some(g) = r["group"].as_str() {
+                groups.insert(g.to_string());
+            }
+            if let Some(f) = r["family"].as_str() {
+                groups.insert(f.to_string());
+            }
+        }
+    }
+    groups
+}
+
+/// The weight rule (eval/RULE.md v4, item 2): over `WEIGHT_WALKS` uniform walks of `STEPS`
+/// steps on the clean spec's walk model, an action taken in a fraction p of steps weighs
+/// `min(WEIGHT_CAP, ceil(p_max / p))`; one never taken weighs `WEIGHT_CAP`.
+fn weights(p: Protocol, roots: &Roots) -> ExitCode {
+    let root = p.root(roots);
+    let (spec, cover_model, walk_model) = p.spec();
+    let spec = root.join(spec);
+    let actions = {
+        let out = Command::new(spock_bin())
+            .args(["check", "--json", "--cover", "actions", "--model", cover_model])
+            .arg(&spec)
+            .output()
+            .expect("run spock check");
+        let v: Value = serde_json::from_slice(&out.stdout).expect("spock check --json");
+        let mut names: BTreeSet<String> = BTreeSet::new();
+        for key in ["actions", "unreachable", "hidden"] {
+            for a in v["coverage"][key].as_array().into_iter().flatten() {
+                if let Some(n) = a["action"].as_str().or_else(|| a.as_str()) {
+                    names.insert(n.to_string());
+                }
+            }
+        }
+        names
+    };
+    let mut taken: BTreeMap<String, u64> = actions.iter().map(|a| (a.clone(), 0)).collect();
+    let mut steps = 0u64;
+    for seed in 0..WEIGHT_WALKS {
+        let out = Command::new(spock_bin())
+            .args(["walk", "--json", "--model", walk_model, "--seed", &seed.to_string()])
+            .args(["--steps", &STEPS.to_string()])
+            .arg(&spec)
+            .output()
+            .expect("run spock walk");
+        let v: Value = serde_json::from_slice(&out.stdout).expect("spock walk --json");
+        for step in v["trace"].as_array().into_iter().flatten() {
+            if let Some(a) = step["action"].as_str() {
+                *taken.entry(a.to_string()).or_default() += 1;
+                steps += 1;
+            }
+        }
+    }
+    let most = taken.values().copied().max().unwrap_or(0);
+    let weights: BTreeMap<String, u32> = taken
+        .iter()
+        .map(|(a, &n)| {
+            let w = if n == 0 {
+                WEIGHT_CAP
+            } else {
+                (most as f64 / n as f64).ceil().min(f64::from(WEIGHT_CAP)) as u32
+            };
+            (a.clone(), w)
+        })
+        .collect();
+    std::fs::create_dir_all(weights_path(p).parent().unwrap()).unwrap();
+    std::fs::write(weights_path(p), serde_json::to_string_pretty(&weights).unwrap() + "\n")
+        .unwrap();
+    println!("{}: {steps} steps over {WEIGHT_WALKS} walks; weights {weights:?}", p.name());
+    ExitCode::SUCCESS
+}
+
 fn set_path(p: Protocol, set: Set) -> PathBuf {
+    // Paxos on another model runs Paxos's frozen mutants.
+    let name = match p {
+        Protocol::Paxos1 => "paxos",
+        _ => p.name(),
+    };
     eval_dir().join("mutants").join(match set {
-        Set::Machine => format!("{}.json", p.name()),
-        Set::Seeded => format!("{}-seeded.json", p.name()),
-        Set::Spec => format!("{}-spec.json", p.name()),
-        Set::SpecSeeded => format!("{}-spec-seeded.json", p.name()),
+        Set::Machine => format!("{name}.json"),
+        Set::Seeded => format!("{name}-seeded.json"),
+        Set::Spec => format!("{name}-spec.json"),
+        Set::SpecSeeded => format!("{name}-spec-seeded.json"),
     })
 }
 
@@ -338,7 +518,7 @@ fn git_head(root: &Path) -> String {
 
 fn seeded(p: Protocol) -> &'static [Seeded] {
     match p {
-        Protocol::Paxos => crate::PAXOS_MUTANTS,
+        Protocol::Paxos | Protocol::Paxos1 => crate::PAXOS_MUTANTS,
         Protocol::Multipaxos => crate::MULTIPAXOS_MUTANTS,
         Protocol::Ring => crate::RING_MUTANTS,
         Protocol::Inbox => crate::INBOX_MUTANTS,
@@ -757,7 +937,29 @@ fn read_jsonl(path: &Path) -> Vec<Value> {
 
 const FAMILIES: [&str; 4] = ["actions", "guards", "writes", "conditions"];
 
-fn measure(p: Protocol, roots: &Roots, seeds: u64, walks: u32, threads: usize) -> ExitCode {
+/// `base` with `extra`'s fields added.
+fn merged(mut base: Value, extra: Value) -> Value {
+    if let (Some(b), Value::Object(e)) = (base.as_object_mut(), extra) {
+        b.extend(e);
+    }
+    base
+}
+
+fn measure(
+    p: Protocol,
+    roots: &Roots,
+    seeds: u64,
+    walks: u32,
+    threads: usize,
+    arm: Arm,
+) -> ExitCode {
+    let weights = match arm.weights(p) {
+        Ok(w) => w,
+        Err(e) => {
+            eprintln!("{e}");
+            return ExitCode::FAILURE;
+        }
+    };
     let root = p.root(roots);
     let scratch = Scratch::new(p, &root, "measure");
     scratch.apply(None).unwrap();
@@ -765,22 +967,28 @@ fn measure(p: Protocol, roots: &Roots, seeds: u64, walks: u32, threads: usize) -
         eprintln!("the clean implementation doesn't build:\n{log}");
         return ExitCode::FAILURE;
     }
-    let out = eval_dir()
-        .join("measure")
-        .join(format!("{}.jsonl", p.name()));
+    let out = measure_path(p, arm);
     let witnesses = eval_dir().join("witnesses").join(p.name());
     let _ = std::fs::remove_file(&out);
-    let _ = std::fs::remove_dir_all(&witnesses);
-    scratch.write_plan(&json!({
-        "mode": "measure",
-        "out": out,
-        "witnesses": witnesses,
-        "families": FAMILIES,
-        "seeds": (0..seeds).collect::<Vec<_>>(),
-        "walks": walks,
-        "steps": STEPS,
-        "measure_threads": threads,
-    }));
+    // Only d60 generates (and so replaces) the families' witnesses.
+    let families: &[&str] = if arm == Arm::D60 { &FAMILIES } else { &[] };
+    if arm == Arm::D60 {
+        let _ = std::fs::remove_dir_all(&witnesses);
+    }
+    scratch.write_plan(&merged(
+        json!({
+            "mode": "measure",
+            "out": out,
+            "witnesses": witnesses,
+            "families": families,
+            "seeds": (0..seeds).collect::<Vec<_>>(),
+            "walks": walks,
+            "steps": arm.steps(),
+            "weights": weights,
+            "measure_threads": threads,
+        }),
+        p.model_overrides(),
+    ));
     let ok = scratch.run(p.driver(), Duration::from_secs(6 * 3600));
     let records = read_jsonl(&out);
     let alarms: Vec<&Value> = records
@@ -876,26 +1084,48 @@ fn run(
     shard: Option<(usize, usize)>,
     only: &[String],
     resume: bool,
+    arm: Arm,
+    base_only: bool,
 ) -> ExitCode {
+    let weights = match arm.weights(p) {
+        Ok(w) => w,
+        Err(e) => {
+            eprintln!("{e}");
+            return ExitCode::FAILURE;
+        }
+    };
     let root = p.root(roots);
     if matches!(set, Set::Seeded | Set::SpecSeeded) && !set_path(p, set).exists() {
         eprintln!("{} has no hand-seeded mutants of that kind", p.name());
         return ExitCode::SUCCESS;
     }
     let frozen: MutantSet = read_json(&set_path(p, set));
-    let measure_path = eval_dir()
-        .join("measure")
-        .join(format!("{}.jsonl", p.name()));
+    let measure_path = measure_path(p, arm);
     let measured = read_jsonl(&measure_path);
     if measured.is_empty() {
         eprintln!(
-            "no {}; run `cargo xtask eval measure {}` first",
+            "no {}; run `cargo xtask eval measure {} --arm {:?}` first",
             measure_path.display(),
-            p.name()
+            p.name(),
+            arm
         );
         return ExitCode::FAILURE;
     }
-    let budget = Budget::of(&measured);
+    // Each family's cost comes from d60's measure (only d60 generates them), in this arm's
+    // walks.
+    let budget = {
+        let mut b = Budget::of(&measured);
+        if arm != Arm::D60 {
+            let d60 = Budget::of(&read_jsonl(&self::measure_path(p, Arm::D60)));
+            b.extra = d60
+                .family
+                .iter()
+                .chain(d60.operator.iter())
+                .map(|(k, s)| (k.clone(), if b.walk > 0.0 { (s / b.walk).ceil() as u32 } else { 0 }))
+                .collect();
+        }
+        b
+    };
     let seeds: Vec<u64> = measured
         .iter()
         .filter(|r| r["kind"] == "walk")
@@ -921,8 +1151,9 @@ fn run(
     let most_extra = families.iter().map(|(_, n)| *n).max().unwrap_or(0);
     let clean = replay_seconds + seeds.len() as f64 * f64::from(walks + most_extra) * budget.walk;
     let limit = Duration::from_secs_f64(clean * TIMEOUT_FACTOR) + TIMEOUT_SLACK;
-    let runs = eval_dir().join("runs").join(p.name());
+    let runs = runs_dir(p, arm, base_only);
     std::fs::create_dir_all(&runs).unwrap();
+    let d60_runs = runs_dir(p, Arm::D60, false);
     let slot = shard.map_or("all".into(), |(k, n)| format!("{k}of{n}"));
     let scratch = if set.of_spec() {
         Scratch::of(p, &root, &format!("spec-{slot}"), p.spec().0)
@@ -978,17 +1209,42 @@ fn run(
             end("unviable", json!(log));
             continue;
         }
-        scratch.write_plan(&json!({
-            "mode": "mutant",
-            "out": out,
-            "witnesses": eval_dir().join("witnesses").join(p.name()),
-            "families": FAMILIES,
-            "seeds": seeds,
-            "walks": walks,
-            "extra": families,
-            "steps": STEPS,
-            "regenerate": set.of_spec(),
-        }));
+        // d300 and w60 replay no families: they walk the base budget plus the most extra walks
+        // of any group that killed this mutant in d60 (none: the base budget).
+        let walk_limit = if base_only {
+            Some(walks)
+        } else if arm != Arm::D60 {
+            let killers = killing_groups(&read_jsonl(&d60_runs.join(format!("{}.jsonl", m.id))));
+            Some(
+                walks
+                    + killers
+                        .iter()
+                        .filter_map(|g| budget.extra.get(g))
+                        .copied()
+                        .max()
+                        .unwrap_or(0),
+            )
+        } else {
+            None
+        };
+        let replays = arm == Arm::D60 && !base_only;
+        scratch.write_plan(&merged(
+            json!({
+                "mode": "mutant",
+                "out": out,
+                "witnesses": eval_dir().join("witnesses").join(p.name()),
+                "families": if replays { FAMILIES.as_slice() } else { &[] },
+                "seeds": seeds,
+                "walks": walks,
+                "extra": families,
+                "steps": arm.steps(),
+                "weights": weights,
+                "walk_limit": walk_limit,
+                "plain": replays,
+                "regenerate": set.of_spec() && replays,
+            }),
+            p.model_overrides(),
+        ));
         let started = Instant::now();
         let status = match scratch.run(p.driver(), limit) {
             None => "timeout",
@@ -1405,7 +1661,9 @@ pub fn main() -> ExitCode {
             seeds,
             walks,
             threads,
-        } => measure(protocol, &roots, seeds, walks, threads),
+            arm,
+        } => measure(protocol, &roots, seeds, walks, threads, arm),
+        Cmd::Weights { protocol, roots } => weights(protocol, &roots),
         Cmd::Run {
             protocol,
             roots,
@@ -1413,7 +1671,9 @@ pub fn main() -> ExitCode {
             shard,
             mutants,
             resume,
-        } => run(protocol, &roots, set, shard, &mutants, resume),
+            arm,
+            base_only,
+        } => run(protocol, &roots, set, shard, &mutants, resume, arm, base_only),
         Cmd::Report => report(),
     }
 }

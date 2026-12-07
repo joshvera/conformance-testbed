@@ -773,6 +773,18 @@ impl<'a, T: Target> Shrinker<'a, T> {
 
 /// `spock walk --json`: a seeded random walk through `model`, as inputs.
 pub fn walk(spec: &Path, model: &str, seed: u64, steps: u32) -> Result<Vec<Input>, String> {
+    walk_weighted(spec, model, seed, steps, &[])
+}
+
+/// `spock walk --json` with `--weight ACTION=N` for each of `weights` (unlisted actions
+/// weigh 1).
+pub fn walk_weighted(
+    spec: &Path,
+    model: &str,
+    seed: u64,
+    steps: u32,
+    weights: &[(String, u32)],
+) -> Result<Vec<Input>, String> {
     let out = std::process::Command::new(crate::spock())
         .args([
             "walk",
@@ -784,6 +796,7 @@ pub fn walk(spec: &Path, model: &str, seed: u64, steps: u32) -> Result<Vec<Input
             "--steps",
             &steps.to_string(),
         ])
+        .args(weights.iter().flat_map(|(a, n)| ["--weight".to_string(), format!("{a}={n}")]))
         .arg(spec)
         .output()
         .map_err(|e| format!("running spock walk: {e}"))?;
