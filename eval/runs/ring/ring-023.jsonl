@@ -1,44 +1,37 @@
-{"family":"guards","group":"guards","id":"State::put#1","kind":"witness","length":0,"result":{"outcome":"pass"},"seconds":0.11524975}
-{"family":"guards","group":"guards","id":"State::get#1","kind":"witness","length":0,"result":{"outcome":"pass"},"seconds":0.123177875}
-{"family":"actions","group":"actions","id":"State::new","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.234225833}
-{"family":"actions","group":"actions","id":"State::put","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.298828625}
-{"family":"writes","group":"writes:keep-old","id":"State::put!1","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.350725084}
-{"family":"guards","group":"guards","id":"State::put#2","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.382255583}
-{"family":"writes","group":"writes:keep-old","id":"State::get!1","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.389598792}
-{"family":"writes","group":"writes:keep-old-when-set","id":"State::put!4","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":0.3930925}
-{"family":"writes","group":"writes:keep-old-when-set","id":"State::put!2","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.400608292}
-{"family":"writes","group":"writes:keep-old-when-set","id":"State::get!2","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.40941525}
-{"family":"writes","group":"writes:keep-old","id":"State::get!3","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.4128215}
-{"family":"writes","group":"writes:read-init","id":"State::put!5","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.422402958}
-{"family":"writes","group":"writes:keep-old","id":"State::put!3","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":0.423973292}
-{"family":"actions","group":"actions","id":"State::get","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.424489958}
-{"family":"writes","group":"writes:keep-old-when-set","id":"State::get!4","kind":"witness","length":5,"result":{"message":"index out of bounds: the len is 3 but the index is 4","outcome":"panic"},"seconds":0.442405334}
-{"index":0,"kind":"walk","result":{"message":"index out of bounds: the len is 2 but the index is 3","outcome":"panic"},"seconds":0.750193209,"seed":3,"walk_seed":3000000}
+{"family":"guards","group":"guards","id":"State::put#b09036ba10da","kind":"witness","length":0,"result":{"outcome":"pass"},"seconds":0.050031625}
+{"family":"guards","group":"guards","id":"State::get#d2a3cd073962","kind":"witness","length":0,"result":{"outcome":"pass"},"seconds":0.050548792}
+{"family":"actions","group":"actions","id":"State::new#29377cfa4471","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.088154958}
+{"family":"actions","group":"actions","id":"State::put#a2283f429f71","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.115245292}
+{"family":"writes","group":"writes:old value kept","id":"State::put#b7e87d66c32d","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.115990708}
+{"family":"guards","group":"guards","id":"State::put#d293f376ff36","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.121271792}
+{"family":"writes","group":"writes:old value kept","id":"State::get#2bbf1a67d1fe","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.148483333}
+{"family":"actions","group":"actions","id":"State::get#cce9dfb81e98","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.148816875}
+{"family":"writes","group":"writes:its initial value","id":"State::put#bdd04901a8ac","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.148938542}
+{"family":"writes","group":"writes:old value kept once set","id":"State::get#a86210c7f375","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.149128666}
+{"family":"writes","group":"writes:old value kept","id":"State::put#7569554265a3","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":0.149384875}
+{"family":"writes","group":"writes:old value kept","id":"State::get#f1ab3a714872","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.15440175}
+{"family":"writes","group":"writes:old value kept once set","id":"State::put#f59016120c23","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":0.154636083}
+{"family":"writes","group":"writes:old value kept once set","id":"State::put#b262aac310e1","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.154814334}
+{"family":"writes","group":"writes:old value kept once set","id":"State::get#2ef60c789c09","kind":"witness","length":5,"result":{"message":"index out of bounds: the len is 3 but the index is 4","outcome":"panic"},"seconds":0.174021333}
+{"index":0,"kind":"walk","result":{"message":"index out of bounds: the len is 2 but the index is 3","outcome":"panic"},"seconds":0.17111725,"seed":6,"walk_seed":6000000}
+{"index":0,"kind":"plain_walk","result":{"message":"index out of bounds: the len is 2 but the index is 3","outcome":"panic"},"seed":6,"walk_seed":6000000}
+{"index":0,"kind":"walk","result":{"message":"index out of bounds: the len is 2 but the index is 3","outcome":"panic"},"seconds":0.198455958,"seed":3,"walk_seed":3000000}
+{"index":0,"kind":"walk","result":{"message":"index out of bounds: the len is 2 but the index is 3","outcome":"panic"},"seconds":0.198587208,"seed":7,"walk_seed":7000000}
+{"index":0,"kind":"walk","result":{"message":"index out of bounds: the len is 4 but the index is 5","outcome":"panic"},"seconds":0.199721666,"seed":0,"walk_seed":0}
+{"index":0,"kind":"plain_walk","result":{"message":"index out of bounds: the len is 2 but the index is 3","outcome":"panic"},"seed":7,"walk_seed":7000000}
 {"index":0,"kind":"plain_walk","result":{"message":"index out of bounds: the len is 2 but the index is 3","outcome":"panic"},"seed":3,"walk_seed":3000000}
-{"index":0,"kind":"walk","result":{"message":"index out of bounds: the len is 3 but the index is 4","outcome":"panic"},"seconds":0.929415917,"seed":0,"walk_seed":0}
 {"index":0,"kind":"plain_walk","result":{"message":"index out of bounds: the len is 3 but the index is 4","outcome":"panic"},"seed":0,"walk_seed":0}
-{"index":0,"kind":"walk","result":{"message":"index out of bounds: the len is 3 but the index is 4","outcome":"panic"},"seconds":0.996483875,"seed":6,"walk_seed":6000000}
-{"index":0,"kind":"plain_walk","result":{"message":"index out of bounds: the len is 3 but the index is 4","outcome":"panic"},"seed":6,"walk_seed":6000000}
-{"index":0,"kind":"walk","result":{"message":"index out of bounds: the len is 3 but the index is 4","outcome":"panic"},"seconds":1.0924185,"seed":4,"walk_seed":4000000}
-{"index":0,"kind":"plain_walk","result":{"message":"index out of bounds: the len is 3 but the index is 4","outcome":"panic"},"seed":4,"walk_seed":4000000}
-{"index":0,"kind":"walk","result":{"message":"index out of bounds: the len is 4 but the index is 5","outcome":"panic"},"seconds":1.147170084,"seed":2,"walk_seed":2000000}
-{"index":0,"kind":"walk","result":{"message":"index out of bounds: the len is 3 but the index is 4","outcome":"panic"},"seconds":1.2057115409999999,"seed":1,"walk_seed":1000000}
-{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000000}
-{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":1,"walk_seed":1000000}
-{"index":1,"kind":"plain_walk","result":{"message":"index out of bounds: the len is 3 but the index is 4","outcome":"panic"},"seed":2,"walk_seed":2000001}
-{"index":1,"kind":"plain_walk","result":{"message":"index out of bounds: the len is 2 but the index is 3","outcome":"panic"},"seed":1,"walk_seed":1000001}
-{"index":0,"kind":"walk","result":{"message":"index out of bounds: the len is 3 but the index is 4","outcome":"panic"},"seconds":1.5164538749999998,"seed":9,"walk_seed":9000000}
-{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000000}
-{"index":0,"kind":"walk","result":{"message":"index out of bounds: the len is 4 but the index is 5","outcome":"panic"},"seconds":1.5789481250000001,"seed":7,"walk_seed":7000000}
-{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000000}
-{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000001}
-{"index":1,"kind":"plain_walk","result":{"message":"index out of bounds: the len is 4 but the index is 5","outcome":"panic"},"seed":7,"walk_seed":7000001}
-{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000002}
-{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000003}
-{"index":4,"kind":"plain_walk","result":{"message":"index out of bounds: the len is 2 but the index is 3","outcome":"panic"},"seed":9,"walk_seed":9000004}
-{"index":0,"kind":"walk","result":{"message":"index out of bounds: the len is 4 but the index is 5","outcome":"panic"},"seconds":1.8045093749999999,"seed":5,"walk_seed":5000000}
-{"index":0,"kind":"plain_walk","result":{"message":"index out of bounds: the len is 4 but the index is 5","outcome":"panic"},"seed":5,"walk_seed":5000000}
-{"index":0,"kind":"walk","result":{"message":"index out of bounds: the len is 3 but the index is 4","outcome":"panic"},"seconds":1.841419459,"seed":8,"walk_seed":8000000}
+{"index":0,"kind":"walk","result":{"message":"index out of bounds: the len is 2 but the index is 3","outcome":"panic"},"seconds":0.305961583,"seed":9,"walk_seed":9000000}
+{"index":0,"kind":"plain_walk","result":{"message":"index out of bounds: the len is 2 but the index is 3","outcome":"panic"},"seed":9,"walk_seed":9000000}
+{"index":0,"kind":"walk","result":{"message":"index out of bounds: the len is 3 but the index is 4","outcome":"panic"},"seconds":0.368618583,"seed":8,"walk_seed":8000000}
+{"index":0,"kind":"walk","result":{"message":"index out of bounds: the len is 2 but the index is 3","outcome":"panic"},"seconds":0.374260458,"seed":2,"walk_seed":2000000}
 {"index":0,"kind":"plain_walk","result":{"message":"index out of bounds: the len is 3 but the index is 4","outcome":"panic"},"seed":8,"walk_seed":8000000}
+{"index":0,"kind":"plain_walk","result":{"message":"index out of bounds: the len is 2 but the index is 3","outcome":"panic"},"seed":2,"walk_seed":2000000}
+{"index":0,"kind":"walk","result":{"message":"index out of bounds: the len is 3 but the index is 4","outcome":"panic"},"seconds":0.43297525,"seed":1,"walk_seed":1000000}
+{"index":0,"kind":"plain_walk","result":{"message":"index out of bounds: the len is 3 but the index is 4","outcome":"panic"},"seed":1,"walk_seed":1000000}
+{"index":0,"kind":"walk","result":{"message":"index out of bounds: the len is 3 but the index is 4","outcome":"panic"},"seconds":0.463819583,"seed":5,"walk_seed":5000000}
+{"index":0,"kind":"plain_walk","result":{"message":"index out of bounds: the len is 3 but the index is 4","outcome":"panic"},"seed":5,"walk_seed":5000000}
+{"index":0,"kind":"walk","result":{"message":"index out of bounds: the len is 4 but the index is 5","outcome":"panic"},"seconds":0.500363417,"seed":4,"walk_seed":4000000}
+{"index":0,"kind":"plain_walk","result":{"message":"index out of bounds: the len is 4 but the index is 5","outcome":"panic"},"seed":4,"walk_seed":4000000}
 {"kind":"done","walk_limit":14}
-{"detail":{"seconds":2.527473792},"id":"ring-023","kind":"end","status":"finished"}
+{"detail":{"seconds":1.006393333},"id":"ring-023","kind":"end","status":"finished"}

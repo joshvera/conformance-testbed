@@ -1,11 +1,11 @@
 {
   "family": "writes",
   "model": "three_acceptors",
-  "gen_seconds": 0.27039775,
+  "gen_seconds": 0.273738792,
   "witnesses": [
     {
-      "id": "State::phase1a!1",
-      "group": "writes:keep-old",
+      "id": "State::phase1a#e26528dc8934",
+      "group": "writes:old value kept",
       "inputs": [
         {
           "action": "State::phase1a",
@@ -17,40 +17,8 @@
       "probe": null
     },
     {
-      "id": "State::phase1a!2",
-      "group": "writes:keep-old-when-set",
-      "inputs": [
-        {
-          "action": "State::phase1a",
-          "args": [
-            0
-          ]
-        },
-        {
-          "action": "State::phase1a",
-          "args": [
-            1
-          ]
-        }
-      ],
-      "probe": null
-    },
-    {
-      "id": "State::phase1a!3",
-      "group": "writes:drop-set-op",
-      "inputs": [
-        {
-          "action": "State::phase1a",
-          "args": [
-            0
-          ]
-        }
-      ],
-      "probe": null
-    },
-    {
-      "id": "State::phase1a!4",
-      "group": "writes:read-init",
+      "id": "State::phase1a#b3e750d4e5a9",
+      "group": "writes:old value kept once set",
       "inputs": [
         {
           "action": "State::phase1a",
@@ -68,8 +36,21 @@
       "probe": null
     },
     {
-      "id": "State::phase1b!1",
-      "group": "writes:read-init",
+      "id": "State::phase1a#fbd3155dbf1d",
+      "group": "writes:left side only",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase1a#47d0cec0c3ce",
+      "group": "writes:its initial value",
       "inputs": [
         {
           "action": "State::phase1a",
@@ -82,51 +63,13 @@
           "args": [
             1
           ]
-        },
-        {
-          "action": "State::phase1b",
-          "args": [
-            "a1",
-            0
-          ]
-        },
-        {
-          "action": "State::phase1b",
-          "args": [
-            "a2",
-            0
-          ]
-        },
-        {
-          "action": "State::phase2a",
-          "args": [
-            0,
-            "v1"
-          ]
-        },
-        {
-          "action": "State::phase2b",
-          "args": [
-            "a1",
-            {
-              "bal": 0,
-              "val": "v1"
-            }
-          ]
-        },
-        {
-          "action": "State::phase1b",
-          "args": [
-            "a1",
-            1
-          ]
         }
       ],
       "probe": null
     },
     {
-      "id": "State::phase1b!2",
-      "group": "writes:read-init",
+      "id": "State::phase1b#3a928384d41b",
+      "group": "writes:its initial value",
       "inputs": [
         {
           "action": "State::phase1a",
@@ -182,8 +125,65 @@
       "probe": null
     },
     {
-      "id": "State::phase1b!3",
-      "group": "writes:keep-old",
+      "id": "State::phase1b#32bf9d1c2d5a",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1a",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a2",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        },
+        {
+          "action": "State::phase2b",
+          "args": [
+            "a1",
+            {
+              "bal": 0,
+              "val": "v1"
+            }
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase1b#246128df773e",
+      "group": "writes:old value kept",
       "inputs": [
         {
           "action": "State::phase1a",
@@ -202,8 +202,8 @@
       "probe": null
     },
     {
-      "id": "State::phase1b!4",
-      "group": "writes:keep-old-when-set",
+      "id": "State::phase1b#3d58ebcceb4d",
+      "group": "writes:old value kept once set",
       "inputs": [
         {
           "action": "State::phase1a",
@@ -235,8 +235,8 @@
       "probe": null
     },
     {
-      "id": "State::phase1b!5",
-      "group": "writes:keep-old",
+      "id": "State::phase1b#484100c1a162",
+      "group": "writes:old value kept",
       "inputs": [
         {
           "action": "State::phase1a",
@@ -255,55 +255,8 @@
       "probe": null
     },
     {
-      "id": "State::phase1b!6",
-      "group": "writes:keep-old-when-set",
-      "inputs": [
-        {
-          "action": "State::phase1a",
-          "args": [
-            0
-          ]
-        },
-        {
-          "action": "State::phase1b",
-          "args": [
-            "a1",
-            0
-          ]
-        },
-        {
-          "action": "State::phase1b",
-          "args": [
-            "a2",
-            0
-          ]
-        }
-      ],
-      "probe": null
-    },
-    {
-      "id": "State::phase1b!7",
-      "group": "writes:drop-set-op",
-      "inputs": [
-        {
-          "action": "State::phase1a",
-          "args": [
-            0
-          ]
-        },
-        {
-          "action": "State::phase1b",
-          "args": [
-            "a1",
-            0
-          ]
-        }
-      ],
-      "probe": null
-    },
-    {
-      "id": "State::phase1b!8",
-      "group": "writes:read-init",
+      "id": "State::phase1b#34b00cb1aef7",
+      "group": "writes:old value kept once set",
       "inputs": [
         {
           "action": "State::phase1a",
@@ -329,8 +282,55 @@
       "probe": null
     },
     {
-      "id": "State::phase2a!1",
-      "group": "writes:keep-old",
+      "id": "State::phase1b#e28a35ae5f08",
+      "group": "writes:left side only",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase1b#445a3e19c1d6",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a2",
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase2a#f66b64285c63",
+      "group": "writes:old value kept",
       "inputs": [
         {
           "action": "State::phase1a",
@@ -363,8 +363,8 @@
       "probe": null
     },
     {
-      "id": "State::phase2a!2",
-      "group": "writes:keep-old-when-set",
+      "id": "State::phase2a#4e59cf8f0edf",
+      "group": "writes:old value kept once set",
       "inputs": [
         {
           "action": "State::phase1a",
@@ -424,8 +424,8 @@
       "probe": null
     },
     {
-      "id": "State::phase2a!3",
-      "group": "writes:drop-set-op",
+      "id": "State::phase2a#c62e84ff686e",
+      "group": "writes:left side only",
       "inputs": [
         {
           "action": "State::phase1a",
@@ -458,8 +458,8 @@
       "probe": null
     },
     {
-      "id": "State::phase2a!4",
-      "group": "writes:read-init",
+      "id": "State::phase2a#730d8d260a3f",
+      "group": "writes:its initial value",
       "inputs": [
         {
           "action": "State::phase1a",
@@ -519,8 +519,8 @@
       "probe": null
     },
     {
-      "id": "State::phase2b!1",
-      "group": "writes:keep-old",
+      "id": "State::phase2b#67241cc7629d",
+      "group": "writes:old value kept",
       "inputs": [
         {
           "action": "State::phase1a",
@@ -563,8 +563,8 @@
       "probe": null
     },
     {
-      "id": "State::phase2b!2",
-      "group": "writes:keep-old-when-set",
+      "id": "State::phase2b#5aa93896d8b1",
+      "group": "writes:old value kept once set",
       "inputs": [
         {
           "action": "State::phase1a",
@@ -620,8 +620,8 @@
       "probe": null
     },
     {
-      "id": "State::phase2b!3",
-      "group": "writes:keep-old",
+      "id": "State::phase2b#67241dc7629d",
+      "group": "writes:old value kept",
       "inputs": [
         {
           "action": "State::phase1a",
@@ -664,8 +664,8 @@
       "probe": null
     },
     {
-      "id": "State::phase2b!4",
-      "group": "writes:keep-old-when-set",
+      "id": "State::phase2b#5aa93796d8b1",
+      "group": "writes:old value kept once set",
       "inputs": [
         {
           "action": "State::phase1a",
@@ -745,8 +745,8 @@
       "probe": null
     },
     {
-      "id": "State::phase2b!5",
-      "group": "writes:keep-old",
+      "id": "State::phase2b#1e66e74ae76f",
+      "group": "writes:old value kept",
       "inputs": [
         {
           "action": "State::phase1a",
@@ -789,8 +789,8 @@
       "probe": null
     },
     {
-      "id": "State::phase2b!6",
-      "group": "writes:keep-old-when-set",
+      "id": "State::phase2b#1e92439fca61",
+      "group": "writes:old value kept once set",
       "inputs": [
         {
           "action": "State::phase1a",
@@ -870,8 +870,8 @@
       "probe": null
     },
     {
-      "id": "State::phase2b!7",
-      "group": "writes:keep-old",
+      "id": "State::phase2b#37832b6b20f8",
+      "group": "writes:old value kept",
       "inputs": [
         {
           "action": "State::phase1a",
@@ -914,8 +914,8 @@
       "probe": null
     },
     {
-      "id": "State::phase2b!8",
-      "group": "writes:keep-old-when-set",
+      "id": "State::phase2b#839695e012cb",
+      "group": "writes:old value kept once set",
       "inputs": [
         {
           "action": "State::phase1a",
@@ -968,8 +968,8 @@
       "probe": null
     },
     {
-      "id": "State::phase2b!9",
-      "group": "writes:drop-set-op",
+      "id": "State::phase2b#f5e1b610d214",
+      "group": "writes:left side only",
       "inputs": [
         {
           "action": "State::phase1a",
@@ -1012,8 +1012,8 @@
       "probe": null
     },
     {
-      "id": "State::phase2b!10",
-      "group": "writes:read-init",
+      "id": "State::phase2b#70c58a793232",
+      "group": "writes:its initial value",
       "inputs": [
         {
           "action": "State::phase1a",

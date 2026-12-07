@@ -1,11 +1,11 @@
 {
   "family": "writes",
   "model": "small",
-  "gen_seconds": 17.119007625,
+  "gen_seconds": 11.059737334,
   "witnesses": [
     {
-      "id": "State::admit!1",
-      "group": "writes:keep-old",
+      "id": "State::admit#23c6c990f446",
+      "group": "writes:old value kept",
       "inputs": [
         {
           "action": "State::admit",
@@ -17,27 +17,8 @@
       "probe": null
     },
     {
-      "id": "State::admit!2",
-      "group": "writes:keep-old-when-set",
-      "inputs": [
-        {
-          "action": "State::admit",
-          "args": [
-            "t1"
-          ]
-        },
-        {
-          "action": "State::admit",
-          "args": [
-            "t1"
-          ]
-        }
-      ],
-      "probe": null
-    },
-    {
-      "id": "State::admit!3",
-      "group": "writes:read-init",
+      "id": "State::admit#2080422bc502",
+      "group": "writes:old value kept once set",
       "inputs": [
         {
           "action": "State::admit",
@@ -55,8 +36,8 @@
       "probe": null
     },
     {
-      "id": "State::poll_ok!1",
-      "group": "writes:read-init",
+      "id": "State::admit#ec04326348cf",
+      "group": "writes:its initial value",
       "inputs": [
         {
           "action": "State::admit",
@@ -69,67 +50,13 @@
           "args": [
             "t1"
           ]
-        },
-        {
-          "action": "State::admit",
-          "args": [
-            "t1"
-          ]
-        },
-        {
-          "action": "State::admit",
-          "args": [
-            "t1"
-          ]
-        },
-        {
-          "action": "State::poll_ok",
-          "args": []
-        },
-        {
-          "action": "State::poll_ok",
-          "args": []
         }
       ],
       "probe": null
     },
     {
-      "id": "State::poll_ok!2",
-      "group": "writes:read-init",
-      "inputs": [
-        {
-          "action": "State::admit",
-          "args": [
-            "t1"
-          ]
-        },
-        {
-          "action": "State::poll_ok",
-          "args": []
-        }
-      ],
-      "probe": null
-    },
-    {
-      "id": "State::poll_ok!3",
-      "group": "writes:branch",
-      "inputs": [
-        {
-          "action": "State::admit",
-          "args": [
-            "t1"
-          ]
-        },
-        {
-          "action": "State::poll_ok",
-          "args": []
-        }
-      ],
-      "probe": null
-    },
-    {
-      "id": "State::poll_ok!4",
-      "group": "writes:branch",
+      "id": "State::poll_ok#091e063417a5",
+      "group": "writes:its initial value",
       "inputs": [
         {
           "action": "State::admit",
@@ -158,13 +85,17 @@
         {
           "action": "State::poll_ok",
           "args": []
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
         }
       ],
       "probe": null
     },
     {
-      "id": "State::poll_ok!6",
-      "group": "writes:flip",
+      "id": "State::poll_ok#430c5a6f28ab",
+      "group": "writes:its initial value",
       "inputs": [
         {
           "action": "State::admit",
@@ -180,8 +111,8 @@
       "probe": null
     },
     {
-      "id": "State::poll_ok!7",
-      "group": "writes:keep-old",
+      "id": "State::poll_ok#6f3308fdda07",
+      "group": "writes:always the first branch",
       "inputs": [
         {
           "action": "State::admit",
@@ -197,8 +128,8 @@
       "probe": null
     },
     {
-      "id": "State::poll_ok!8",
-      "group": "writes:keep-old",
+      "id": "State::poll_ok#73b22b194eb8",
+      "group": "writes:always the else branch",
       "inputs": [
         {
           "action": "State::admit",
@@ -207,84 +138,11 @@
           ]
         },
         {
-          "action": "State::poll_ok",
-          "args": []
-        }
-      ],
-      "probe": null
-    },
-    {
-      "id": "State::poll_ok!9",
-      "group": "writes:branch",
-      "inputs": [
-        {
           "action": "State::admit",
           "args": [
             "t1"
           ]
         },
-        {
-          "action": "State::poll_ok",
-          "args": []
-        }
-      ],
-      "probe": null
-    },
-    {
-      "id": "State::poll_ok!10",
-      "group": "writes:branch",
-      "inputs": [
-        {
-          "action": "State::admit",
-          "args": [
-            "t1"
-          ]
-        },
-        {
-          "action": "State::poll_ok",
-          "args": []
-        }
-      ],
-      "probe": null
-    },
-    {
-      "id": "State::poll_ok!11",
-      "group": "writes:drop-condition",
-      "inputs": [
-        {
-          "action": "State::admit",
-          "args": [
-            "t1"
-          ]
-        },
-        {
-          "action": "State::poll_ok",
-          "args": []
-        }
-      ],
-      "probe": null
-    },
-    {
-      "id": "State::poll_ok!13",
-      "group": "writes:boundary",
-      "inputs": [
-        {
-          "action": "State::admit",
-          "args": [
-            "t1"
-          ]
-        },
-        {
-          "action": "State::poll_ok",
-          "args": []
-        }
-      ],
-      "probe": null
-    },
-    {
-      "id": "State::poll_ok!14",
-      "group": "writes:flip",
-      "inputs": [
         {
           "action": "State::admit",
           "args": [
@@ -305,8 +163,8 @@
       "probe": null
     },
     {
-      "id": "State::poll_ok!15",
-      "group": "writes:boundary",
+      "id": "State::poll_ok#cf28ef42fa56",
+      "group": "writes:>",
       "inputs": [
         {
           "action": "State::admit",
@@ -322,8 +180,8 @@
       "probe": null
     },
     {
-      "id": "State::poll_ok!16",
-      "group": "writes:flip",
+      "id": "State::poll_ok#f9a8703f34af",
+      "group": "writes:old value kept",
       "inputs": [
         {
           "action": "State::admit",
@@ -339,8 +197,150 @@
       "probe": null
     },
     {
-      "id": "State::poll_fails!1",
-      "group": "writes:keep-old",
+      "id": "State::poll_ok#8742e9699422",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_ok#d19bb3dfa612",
+      "group": "writes:always the first branch",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_ok#9fa869527e69",
+      "group": "writes:always the else branch",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_ok#ef42498c738d",
+      "group": "writes:left out",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_ok#787090a9d9b9",
+      "group": "writes:>",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_ok#9ba9cc979c6f",
+      "group": "writes:<=",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_ok#9da2deabf5eb",
+      "group": "writes:<=",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_ok#45d83e83ad92",
+      "group": "writes:>",
+      "inputs": [
+        {
+          "action": "State::admit",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::poll_ok",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::poll_fails#4c015b8ef7f4",
+      "group": "writes:old value kept",
       "inputs": [
         {
           "action": "State::admit",
@@ -358,8 +358,8 @@
       "probe": null
     },
     {
-      "id": "State::poll_fails!2",
-      "group": "writes:read-init",
+      "id": "State::poll_fails#3c68a267fdc0",
+      "group": "writes:its initial value",
       "inputs": [
         {
           "action": "State::admit",
@@ -387,8 +387,8 @@
       "probe": null
     },
     {
-      "id": "State::poll_fails!3",
-      "group": "writes:keep-old",
+      "id": "State::poll_fails#a9c0e4b68632",
+      "group": "writes:old value kept",
       "inputs": [
         {
           "action": "State::admit",
@@ -406,8 +406,8 @@
       "probe": null
     },
     {
-      "id": "State::poll_fails!4",
-      "group": "writes:branch",
+      "id": "State::poll_fails#08cefd8a911f",
+      "group": "writes:always the first branch",
       "inputs": [
         {
           "action": "State::admit",
@@ -425,8 +425,8 @@
       "probe": null
     },
     {
-      "id": "State::poll_fails!5",
-      "group": "writes:branch",
+      "id": "State::poll_fails#6bf22e94c873",
+      "group": "writes:always the else branch",
       "inputs": [
         {
           "action": "State::admit",
@@ -444,8 +444,8 @@
       "probe": null
     },
     {
-      "id": "State::poll_fails!6",
-      "group": "writes:drop-condition",
+      "id": "State::poll_fails#09cd510ae17f",
+      "group": "writes:left out",
       "inputs": [
         {
           "action": "State::admit",
@@ -463,8 +463,8 @@
       "probe": null
     },
     {
-      "id": "State::poll_fails!8",
-      "group": "writes:boundary",
+      "id": "State::poll_fails#69fe03e80a7f",
+      "group": "writes:>",
       "inputs": [
         {
           "action": "State::admit",
@@ -482,8 +482,8 @@
       "probe": null
     },
     {
-      "id": "State::poll_fails!9",
-      "group": "writes:flip",
+      "id": "State::poll_fails#922299a3e0a0",
+      "group": "writes:<=",
       "inputs": [
         {
           "action": "State::admit",
@@ -507,8 +507,8 @@
       "probe": null
     },
     {
-      "id": "State::poll_fails!10",
-      "group": "writes:boundary",
+      "id": "State::poll_fails#e4ea7be3619f",
+      "group": "writes:<=",
       "inputs": [
         {
           "action": "State::admit",
@@ -526,8 +526,8 @@
       "probe": null
     },
     {
-      "id": "State::poll_fails!11",
-      "group": "writes:flip",
+      "id": "State::poll_fails#340172819139",
+      "group": "writes:>",
       "inputs": [
         {
           "action": "State::admit",
@@ -545,8 +545,8 @@
       "probe": null
     },
     {
-      "id": "State::poll_fails!12",
-      "group": "writes:read-init",
+      "id": "State::poll_fails#d9f318e9bb0e",
+      "group": "writes:its initial value",
       "inputs": [
         {
           "action": "State::admit",

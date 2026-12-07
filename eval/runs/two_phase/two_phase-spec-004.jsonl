@@ -1,0 +1,148 @@
+{"family":"actions","gen_seconds":0.043994792,"kind":"family","model":"three_rms","witnesses":5}
+{"family":"guards","gen_seconds":0.094845833,"kind":"family","model":"three_rms","witnesses":9}
+{"family":"writes","gen_seconds":0.132609625,"kind":"family","model":"three_rms","witnesses":13}
+{"family":"conditions","gen_seconds":0.040020083,"kind":"family","model":"three_rms","witnesses":0}
+{"family":"guards","group":"guards","id":"State::tm_commit#ee06c8cb9961","kind":"witness","length":0,"result":{"outcome":"pass"},"seconds":0.1886315}
+{"family":"guards","group":"guards","id":"State::tm_rcv_prepared#bafbbb6d1283","kind":"witness","length":0,"result":{"outcome":"pass"},"seconds":0.190844833}
+{"family":"guards","group":"guards","id":"State::rm_choose_to_abort#aba9eca09e2e","kind":"witness","length":1,"result":{"at":1,"outcome":"fail","signature":"Diverged State::tm_rcv_prepared whys={\"differs\"} fields={\"tm_prepared\"}"},"seconds":0.192609042}
+{"family":"guards","group":"guards","id":"State::rm_prepare#654a7fa71de2","kind":"witness","length":1,"result":{"at":1,"outcome":"fail","signature":"Diverged State::tm_rcv_prepared whys={\"differs\"} fields={\"tm_prepared\"}"},"seconds":0.194141708}
+{"family":"guards","group":"guards","id":"State::rm_rcv_abort#0998109d9ab7","kind":"witness","length":0,"result":{"outcome":"pass"},"seconds":0.194505083}
+{"family":"guards","group":"guards","id":"State::rm_rcv_commit#7a7c679e39b4","kind":"witness","length":0,"result":{"outcome":"pass"},"seconds":0.194855958}
+{"family":"actions","group":"actions","id":"State::tm_rcv_prepared#1ef50a8bae9f","kind":"witness","length":2,"result":{"at":1,"outcome":"fail","signature":"Diverged State::tm_rcv_prepared whys={\"differs\"} fields={\"tm_prepared\"}"},"seconds":0.195462208}
+{"family":"actions","group":"actions","id":"State::rm_prepare#055983e9c285","kind":"witness","length":1,"result":{"at":1,"outcome":"fail","signature":"Diverged State::tm_rcv_prepared whys={\"differs\"} fields={\"tm_prepared\"}"},"seconds":0.21143275}
+{"family":"writes","group":"writes:old value kept","id":"State::rm_prepare#4b8060cb8c7e","kind":"witness","length":1,"result":{"at":1,"outcome":"fail","signature":"Diverged State::tm_rcv_prepared whys={\"differs\"} fields={\"tm_prepared\"}"},"seconds":0.195344}
+{"family":"writes","group":"writes:old value kept","id":"State::tm_abort#a84fb92d2156","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.390553542}
+{"family":"writes","group":"writes:old value kept","id":"State::tm_abort#183506122e49","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.391585041}
+{"family":"writes","group":"writes:old value kept","id":"State::rm_prepare#c68da361f61e","kind":"witness","length":1,"result":{"at":1,"outcome":"fail","signature":"Diverged State::tm_rcv_prepared whys={\"differs\"} fields={\"tm_prepared\"}"},"seconds":0.198935833}
+{"family":"writes","group":"writes:its initial value","id":"State::tm_abort#cdf37db54da2","kind":"witness","length":2,"result":{"at":1,"outcome":"fail","signature":"Diverged State::tm_rcv_prepared whys={\"differs\"} fields={\"tm_prepared\"}"},"seconds":0.201077541}
+{"family":"actions","group":"actions","id":"State::rm_choose_to_abort#3108aaae2b27","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.39678075}
+{"family":"actions","group":"actions","id":"State::tm_abort#28fbdab2aacf","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.400567542}
+{"family":"writes","group":"writes:old value kept once set","id":"State::tm_abort#fb4bd8628c1e","kind":"witness","length":2,"result":{"at":1,"outcome":"fail","signature":"Diverged State::tm_rcv_prepared whys={\"differs\"} fields={\"tm_prepared\"}"},"seconds":0.212964833}
+{"family":"guards","group":"guards","id":"State::tm_commit#bac0a2be5f9a","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.4049335}
+{"family":"guards","group":"guards","id":"State::tm_abort#107d3e9204a4","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.405076375}
+{"family":"writes","group":"writes:left side only","id":"State::rm_prepare#763d5fca057a","kind":"witness","length":1,"result":{"at":1,"outcome":"fail","signature":"Diverged State::tm_rcv_prepared whys={\"differs\"} fields={\"tm_prepared\"}"},"seconds":0.212525667}
+{"family":"actions","group":"actions","id":"State::rm_rcv_abort#6d0ecdc2a286","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.586586375}
+{"family":"guards","group":"guards","id":"State::tm_rcv_prepared#fe34bc9f93e0","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.599652}
+{"family":"writes","group":"writes:left side only","id":"State::tm_abort#016a25c1ad7b","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.4089185}
+{"family":"writes","group":"writes:old value kept once set","id":"State::rm_prepare#da61396cfcf2","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.647290416}
+{"family":"writes","group":"writes:its initial value","id":"State::rm_prepare#83b211c97fb2","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.655176459}
+{"family":"writes","group":"writes:old value kept once set","id":"State::rm_rcv_abort#4dc810c3dfdb","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.852053917}
+{"index":0,"kind":"walk","result":{"at":1,"outcome":"fail","signature":"Diverged State::tm_rcv_prepared whys={\"differs\"} fields={\"tm_prepared\"}"},"seconds":0.211668417,"seed":6,"walk_seed":6000000}
+{"index":0,"kind":"walk","result":{"at":1,"outcome":"fail","signature":"Diverged State::tm_rcv_prepared whys={\"differs\"} fields={\"tm_prepared\"}"},"seconds":0.223925292,"seed":3,"walk_seed":3000000}
+{"index":0,"kind":"walk","result":{"at":1,"outcome":"fail","signature":"Diverged State::tm_rcv_prepared whys={\"differs\"} fields={\"tm_prepared\"}"},"seconds":0.235726667,"seed":9,"walk_seed":9000000}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":6,"walk_seed":6000000}
+{"index":0,"kind":"walk","result":{"at":1,"outcome":"fail","signature":"Diverged State::tm_rcv_prepared whys={\"differs\"} fields={\"tm_prepared\"}"},"seconds":0.236475541,"seed":5,"walk_seed":5000000}
+{"index":0,"kind":"walk","result":{"at":1,"outcome":"fail","signature":"Diverged State::tm_rcv_prepared whys={\"differs\"} fields={\"tm_prepared\"}"},"seconds":0.238906417,"seed":4,"walk_seed":4000000}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":3,"walk_seed":3000000}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000000}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":6,"walk_seed":6000001}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000000}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":4,"walk_seed":4000000}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":3,"walk_seed":3000001}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000001}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":6,"walk_seed":6000002}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000001}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":4,"walk_seed":4000001}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":3,"walk_seed":3000002}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000002}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000002}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":6,"walk_seed":6000003}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":4,"walk_seed":4000002}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":3,"walk_seed":3000003}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000003}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":4,"walk_seed":4000003}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":6,"walk_seed":6000004}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000003}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":3,"walk_seed":3000004}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000004}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":4,"walk_seed":4000004}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":6,"walk_seed":6000005}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000004}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":3,"walk_seed":3000005}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000005}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":4,"walk_seed":4000005}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":6,"walk_seed":6000006}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000005}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":3,"walk_seed":3000006}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000006}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":4,"walk_seed":4000006}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":6,"walk_seed":6000007}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000006}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":3,"walk_seed":3000007}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000007}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":6,"walk_seed":6000008}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":4,"walk_seed":4000007}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000007}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":3,"walk_seed":3000008}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000008}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":6,"walk_seed":6000009}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":4,"walk_seed":4000008}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000008}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":3,"walk_seed":3000009}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000009}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000009}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":4,"walk_seed":4000009}
+{"index":0,"kind":"walk","result":{"at":3,"outcome":"fail","signature":"Diverged State::tm_rcv_prepared whys={\"differs\"} fields={\"tm_prepared\"}"},"seconds":0.640416292,"seed":2,"walk_seed":2000000}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000000}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000001}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000002}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000003}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000004}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000005}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000006}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000007}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000008}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000009}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":1.103930125,"seed":8,"walk_seed":8000000}
+{"index":1,"kind":"walk","result":{"at":1,"outcome":"fail","signature":"Diverged State::tm_rcv_prepared whys={\"differs\"} fields={\"tm_prepared\"}"},"seconds":0.052673084,"seed":8,"walk_seed":8000001}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":8,"walk_seed":8000000}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":8,"walk_seed":8000001}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":8,"walk_seed":8000002}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":8,"walk_seed":8000003}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":8,"walk_seed":8000004}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":8,"walk_seed":8000005}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":1.308485416,"seed":1,"walk_seed":1000000}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":1.308697833,"seed":0,"walk_seed":0}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":8,"walk_seed":8000006}
+{"index":1,"kind":"walk","result":{"at":1,"outcome":"fail","signature":"Diverged State::tm_rcv_prepared whys={\"differs\"} fields={\"tm_prepared\"}"},"seconds":0.022521666,"seed":0,"walk_seed":1}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":8,"walk_seed":8000007}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":0,"walk_seed":0}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":8,"walk_seed":8000008}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":0,"walk_seed":1}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":8,"walk_seed":8000009}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":0,"walk_seed":2}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":0,"walk_seed":3}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":0,"walk_seed":4}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":0,"walk_seed":5}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":0,"walk_seed":6}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":1.4933707090000001,"seed":7,"walk_seed":7000000}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":0,"walk_seed":7}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":0,"walk_seed":8}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":0,"walk_seed":9}
+{"index":1,"kind":"walk","result":{"at":2,"outcome":"fail","signature":"Diverged State::tm_rcv_prepared whys={\"differs\"} fields={\"tm_prepared\"}"},"seconds":0.20716325,"seed":7,"walk_seed":7000001}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000000}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000001}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000002}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000003}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000004}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000005}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000006}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.528372667,"seed":1,"walk_seed":1000001}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000007}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000008}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000009}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.443129542,"seed":1,"walk_seed":1000002}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.520697541,"seed":1,"walk_seed":1000003}
+{"index":4,"kind":"walk","result":{"at":3,"outcome":"fail","signature":"Diverged State::tm_rcv_prepared whys={\"differs\"} fields={\"tm_prepared\"}"},"seconds":0.243401375,"seed":1,"walk_seed":1000004}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":1,"walk_seed":1000000}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":1,"walk_seed":1000001}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":1,"walk_seed":1000002}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":1,"walk_seed":1000003}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":1,"walk_seed":1000004}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":1,"walk_seed":1000005}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":1,"walk_seed":1000006}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":1,"walk_seed":1000007}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":1,"walk_seed":1000008}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":1,"walk_seed":1000009}
+{"kind":"done","walk_limit":14}
+{"detail":{"seconds":5.046093792},"id":"two_phase-spec-004","kind":"end","status":"finished"}

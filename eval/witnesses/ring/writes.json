@@ -1,11 +1,11 @@
 {
   "family": "writes",
   "model": "small",
-  "gen_seconds": 0.03619525,
+  "gen_seconds": 0.081652709,
   "witnesses": [
     {
-      "id": "State::put!1",
-      "group": "writes:keep-old",
+      "id": "State::put#b7e87d66c32d",
+      "group": "writes:old value kept",
       "inputs": [
         {
           "action": "State::new",
@@ -23,8 +23,8 @@
       "probe": null
     },
     {
-      "id": "State::put!2",
-      "group": "writes:keep-old-when-set",
+      "id": "State::put#b262aac310e1",
+      "group": "writes:old value kept once set",
       "inputs": [
         {
           "action": "State::new",
@@ -48,8 +48,8 @@
       "probe": null
     },
     {
-      "id": "State::put!3",
-      "group": "writes:keep-old",
+      "id": "State::put#7569554265a3",
+      "group": "writes:old value kept",
       "inputs": [
         {
           "action": "State::new",
@@ -77,8 +77,8 @@
       "probe": null
     },
     {
-      "id": "State::put!4",
-      "group": "writes:keep-old-when-set",
+      "id": "State::put#f59016120c23",
+      "group": "writes:old value kept once set",
       "inputs": [
         {
           "action": "State::new",
@@ -106,8 +106,8 @@
       "probe": null
     },
     {
-      "id": "State::put!5",
-      "group": "writes:read-init",
+      "id": "State::put#bdd04901a8ac",
+      "group": "writes:its initial value",
       "inputs": [
         {
           "action": "State::new",
@@ -131,8 +131,8 @@
       "probe": null
     },
     {
-      "id": "State::get!1",
-      "group": "writes:keep-old",
+      "id": "State::get#2bbf1a67d1fe",
+      "group": "writes:old value kept",
       "inputs": [
         {
           "action": "State::new",
@@ -154,8 +154,8 @@
       "probe": null
     },
     {
-      "id": "State::get!2",
-      "group": "writes:keep-old-when-set",
+      "id": "State::get#a86210c7f375",
+      "group": "writes:old value kept once set",
       "inputs": [
         {
           "action": "State::new",
@@ -177,8 +177,8 @@
       "probe": null
     },
     {
-      "id": "State::get!3",
-      "group": "writes:keep-old",
+      "id": "State::get#f1ab3a714872",
+      "group": "writes:old value kept",
       "inputs": [
         {
           "action": "State::new",
@@ -200,8 +200,8 @@
       "probe": null
     },
     {
-      "id": "State::get!4",
-      "group": "writes:keep-old-when-set",
+      "id": "State::get#2ef60c789c09",
+      "group": "writes:old value kept once set",
       "inputs": [
         {
           "action": "State::new",

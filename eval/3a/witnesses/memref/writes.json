@@ -1,0 +1,380 @@
+{
+  "family": "writes",
+  "model": "small",
+  "gen_seconds": 0.044523125,
+  "witnesses": [
+    {
+      "id": "State::create!1",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::write!1",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::write",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::write!2",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::write",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::write",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_start!1",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_start!2",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_start!3",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_start!4",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_start!5",
+      "group": "writes:drop-set-op",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_start!6",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_start!7",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_end!1",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_end",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_end!2",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_end",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_end!3",
+      "group": "writes:keep-old",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_end",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_end!4",
+      "group": "writes:keep-old-when-set",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::write",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_end",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_end!5",
+      "group": "writes:drop-set-op",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_end",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_end!6",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p2"
+          ]
+        },
+        {
+          "action": "State::incr_end",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::incr_end!7",
+      "group": "writes:read-init",
+      "inputs": [
+        {
+          "action": "State::create",
+          "args": []
+        },
+        {
+          "action": "State::write",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::incr_start",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "action": "State::incr_end",
+          "args": [
+            "p1"
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

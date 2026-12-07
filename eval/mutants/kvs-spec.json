@@ -1,0 +1,348 @@
+{
+  "protocol": "kvs",
+  "tool": "cargo xtask eval spec-freeze (spock 0.13.0)",
+  "source_commit": "152e01b1874516424d7850d71f5f531a9fa98074",
+  "file": "specs/kvs/kvs.spock",
+  "mutants": [
+    {
+      "id": "kvs-spec-000",
+      "name": "line 44: require negated in open_tx",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -41,7 +41,7 @@\n     }\n \n     action open_tx(self, t: TxId) -> State {\n-        require !(t in self.tx);\n+        require !(!(t in self.tx));\n         Self {\n             ..self,\n             tx: self.tx | {t},\n"
+      }
+    },
+    {
+      "id": "kvs-spec-001",
+      "name": "line 44: require deleted in open_tx",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -41,7 +41,6 @@\n     }\n \n     action open_tx(self, t: TxId) -> State {\n-        require !(t in self.tx);\n         Self {\n             ..self,\n             tx: self.tx | {t},\n"
+      }
+    },
+    {
+      "id": "kvs-spec-002",
+      "name": "line 47: `tx` keeps its old value in open_tx",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -44,7 +44,6 @@\n         require !(t in self.tx);\n         Self {\n             ..self,\n-            tx: self.tx | {t},\n             snapshot_store: self.snapshot_store.update(t, self.store),\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "kvs-spec-003",
+      "name": "line 48: `snapshot_store` keeps its old value in open_tx",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -45,7 +45,6 @@\n         Self {\n             ..self,\n             tx: self.tx | {t},\n-            snapshot_store: self.snapshot_store.update(t, self.store),\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "kvs-spec-004",
+      "name": "line 55: require negated in add",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -52,7 +52,7 @@\n     // Each write is its own step (not a call of a shared `write` action), so a test names\n     // the operation it drives.\n     action add(self, t: TxId, k: Key, v: Val) -> State {\n-        require self.snapshot_store[t][k] == None;\n+        require !(self.snapshot_store[t][k] == None);\n         Self {\n             ..self,\n             snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, Some(v))),\n"
+      }
+    },
+    {
+      "id": "kvs-spec-005",
+      "name": "line 55: require deleted in add",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -52,7 +52,6 @@\n     // Each write is its own step (not a call of a shared `write` action), so a test names\n     // the operation it drives.\n     action add(self, t: TxId, k: Key, v: Val) -> State {\n-        require self.snapshot_store[t][k] == None;\n         Self {\n             ..self,\n             snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, Some(v))),\n"
+      }
+    },
+    {
+      "id": "kvs-spec-006",
+      "name": "line 55: `==` to `!=` in add",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -52,7 +52,7 @@\n     // Each write is its own step (not a call of a shared `write` action), so a test names\n     // the operation it drives.\n     action add(self, t: TxId, k: Key, v: Val) -> State {\n-        require self.snapshot_store[t][k] == None;\n+        require self.snapshot_store[t][k] != None;\n         Self {\n             ..self,\n             snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, Some(v))),\n"
+      }
+    },
+    {
+      "id": "kvs-spec-007",
+      "name": "line 58: `snapshot_store` keeps its old value in add",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -55,7 +55,6 @@\n         require self.snapshot_store[t][k] == None;\n         Self {\n             ..self,\n-            snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, Some(v))),\n             written: self.written.update(t, self.written[t] | {k}),\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "kvs-spec-008",
+      "name": "line 59: `written` keeps its old value in add",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -56,7 +56,6 @@\n         Self {\n             ..self,\n             snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, Some(v))),\n-            written: self.written.update(t, self.written[t] | {k}),\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "kvs-spec-009",
+      "name": "line 64: require negated in update",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -61,7 +61,7 @@\n     }\n \n     action update(self, t: TxId, k: Key, v: Val) -> State {\n-        require self.snapshot_store[t][k] != None && self.snapshot_store[t][k] != Some(v);\n+        require !(self.snapshot_store[t][k] != None && self.snapshot_store[t][k] != Some(v));\n         Self {\n             ..self,\n             snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, Some(v))),\n"
+      }
+    },
+    {
+      "id": "kvs-spec-010",
+      "name": "line 64: require deleted in update",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -61,7 +61,6 @@\n     }\n \n     action update(self, t: TxId, k: Key, v: Val) -> State {\n-        require self.snapshot_store[t][k] != None && self.snapshot_store[t][k] != Some(v);\n         Self {\n             ..self,\n             snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, Some(v))),\n"
+      }
+    },
+    {
+      "id": "kvs-spec-011",
+      "name": "line 64: `!=` to `==` in update",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -61,7 +61,7 @@\n     }\n \n     action update(self, t: TxId, k: Key, v: Val) -> State {\n-        require self.snapshot_store[t][k] != None && self.snapshot_store[t][k] != Some(v);\n+        require self.snapshot_store[t][k] == None && self.snapshot_store[t][k] != Some(v);\n         Self {\n             ..self,\n             snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, Some(v))),\n"
+      }
+    },
+    {
+      "id": "kvs-spec-012",
+      "name": "line 64: `&&` to `||` in update",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -61,7 +61,7 @@\n     }\n \n     action update(self, t: TxId, k: Key, v: Val) -> State {\n-        require self.snapshot_store[t][k] != None && self.snapshot_store[t][k] != Some(v);\n+        require self.snapshot_store[t][k] != None || self.snapshot_store[t][k] != Some(v);\n         Self {\n             ..self,\n             snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, Some(v))),\n"
+      }
+    },
+    {
+      "id": "kvs-spec-013",
+      "name": "line 64: `!=` to `==` in update",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -61,7 +61,7 @@\n     }\n \n     action update(self, t: TxId, k: Key, v: Val) -> State {\n-        require self.snapshot_store[t][k] != None && self.snapshot_store[t][k] != Some(v);\n+        require self.snapshot_store[t][k] != None && self.snapshot_store[t][k] == Some(v);\n         Self {\n             ..self,\n             snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, Some(v))),\n"
+      }
+    },
+    {
+      "id": "kvs-spec-014",
+      "name": "line 67: `snapshot_store` keeps its old value in update",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -64,7 +64,6 @@\n         require self.snapshot_store[t][k] != None && self.snapshot_store[t][k] != Some(v);\n         Self {\n             ..self,\n-            snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, Some(v))),\n             written: self.written.update(t, self.written[t] | {k}),\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "kvs-spec-015",
+      "name": "line 68: `written` keeps its old value in update",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -65,7 +65,6 @@\n         Self {\n             ..self,\n             snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, Some(v))),\n-            written: self.written.update(t, self.written[t] | {k}),\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "kvs-spec-016",
+      "name": "line 73: require negated in remove",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -70,7 +70,7 @@\n     }\n \n     action remove(self, t: TxId, k: Key) -> State {\n-        require self.snapshot_store[t][k] != None;\n+        require !(self.snapshot_store[t][k] != None);\n         Self {\n             ..self,\n             snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, None)),\n"
+      }
+    },
+    {
+      "id": "kvs-spec-017",
+      "name": "line 73: require deleted in remove",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -70,7 +70,6 @@\n     }\n \n     action remove(self, t: TxId, k: Key) -> State {\n-        require self.snapshot_store[t][k] != None;\n         Self {\n             ..self,\n             snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, None)),\n"
+      }
+    },
+    {
+      "id": "kvs-spec-018",
+      "name": "line 73: `!=` to `==` in remove",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -70,7 +70,7 @@\n     }\n \n     action remove(self, t: TxId, k: Key) -> State {\n-        require self.snapshot_store[t][k] != None;\n+        require self.snapshot_store[t][k] == None;\n         Self {\n             ..self,\n             snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, None)),\n"
+      }
+    },
+    {
+      "id": "kvs-spec-019",
+      "name": "line 76: `snapshot_store` keeps its old value in remove",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -73,7 +73,6 @@\n         require self.snapshot_store[t][k] != None;\n         Self {\n             ..self,\n-            snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, None)),\n             written: self.written.update(t, self.written[t] | {k}),\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "kvs-spec-020",
+      "name": "line 77: `written` keeps its old value in remove",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -74,7 +74,6 @@\n         Self {\n             ..self,\n             snapshot_store: self.snapshot_store.update(t, self.snapshot_store[t].update(k, None)),\n-            written: self.written.update(t, self.written[t] | {k}),\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "kvs-spec-021",
+      "name": "line 85: `tx` keeps its old value in rollback_tx",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -82,7 +82,6 @@\n     action rollback_tx(self, t: TxId) -> State {\n         Self {\n             ..self,\n-            tx: self.tx - {t},\n             snapshot_store: self.snapshot_store.update(t, empty_store()),\n             written: self.written.update(t, {}),\n             missed: self.missed.update(t, {}),\n"
+      }
+    },
+    {
+      "id": "kvs-spec-022",
+      "name": "line 86: `snapshot_store` keeps its old value in rollback_tx",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -83,7 +83,6 @@\n         Self {\n             ..self,\n             tx: self.tx - {t},\n-            snapshot_store: self.snapshot_store.update(t, empty_store()),\n             written: self.written.update(t, {}),\n             missed: self.missed.update(t, {}),\n         }\n"
+      }
+    },
+    {
+      "id": "kvs-spec-023",
+      "name": "line 87: `written` keeps its old value in rollback_tx",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -84,7 +84,6 @@\n             ..self,\n             tx: self.tx - {t},\n             snapshot_store: self.snapshot_store.update(t, empty_store()),\n-            written: self.written.update(t, {}),\n             missed: self.missed.update(t, {}),\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "kvs-spec-024",
+      "name": "line 88: `missed` keeps its old value in rollback_tx",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -85,7 +85,6 @@\n             tx: self.tx - {t},\n             snapshot_store: self.snapshot_store.update(t, empty_store()),\n             written: self.written.update(t, {}),\n-            missed: self.missed.update(t, {}),\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "kvs-spec-025",
+      "name": "line 85: `-` to `+` in rollback_tx",
+      "genre": "unviable",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -82,7 +82,7 @@\n     action rollback_tx(self, t: TxId) -> State {\n         Self {\n             ..self,\n-            tx: self.tx - {t},\n+            tx: self.tx + {t},\n             snapshot_store: self.snapshot_store.update(t, empty_store()),\n             written: self.written.update(t, {}),\n             missed: self.missed.update(t, {}),\n"
+      }
+    },
+    {
+      "id": "kvs-spec-026",
+      "name": "line 94: require negated in close_tx",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -91,7 +91,7 @@\n \n     // Close a transaction and merge its writes, unless one conflicts with a write it missed.\n     action close_tx(self, t: TxId) -> State {\n-        require (self.missed[t] & self.written[t]).is_empty();\n+        require !((self.missed[t] & self.written[t]).is_empty());\n         let open = self.tx - {t};\n         Self {\n             ..self,\n"
+      }
+    },
+    {
+      "id": "kvs-spec-027",
+      "name": "line 94: require deleted in close_tx",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -91,7 +91,6 @@\n \n     // Close a transaction and merge its writes, unless one conflicts with a write it missed.\n     action close_tx(self, t: TxId) -> State {\n-        require (self.missed[t] & self.written[t]).is_empty();\n         let open = self.tx - {t};\n         Self {\n             ..self,\n"
+      }
+    },
+    {
+      "id": "kvs-spec-028",
+      "name": "line 95: `-` to `+` in close_tx",
+      "genre": "unviable",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -92,7 +92,7 @@\n     // Close a transaction and merge its writes, unless one conflicts with a write it missed.\n     action close_tx(self, t: TxId) -> State {\n         require (self.missed[t] & self.written[t]).is_empty();\n-        let open = self.tx - {t};\n+        let open = self.tx + {t};\n         Self {\n             ..self,\n             store: {\n"
+      }
+    },
+    {
+      "id": "kvs-spec-029",
+      "name": "line 98: `store` keeps its old value in close_tx",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -95,10 +95,6 @@\n         let open = self.tx - {t};\n         Self {\n             ..self,\n-            store: {\n-                k -> if k in self.written[t] { self.snapshot_store[t][k] } else { self.store[k] }\n-                for k: Key\n-            },\n             tx: open,\n             missed: {\n                 u -> if u in open { self.missed[u] | self.written[t] } else { {} } for u: TxId\n"
+      }
+    },
+    {
+      "id": "kvs-spec-030",
+      "name": "line 102: `tx` keeps its old value in close_tx",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -99,7 +99,6 @@\n                 k -> if k in self.written[t] { self.snapshot_store[t][k] } else { self.store[k] }\n                 for k: Key\n             },\n-            tx: open,\n             missed: {\n                 u -> if u in open { self.missed[u] | self.written[t] } else { {} } for u: TxId\n             },\n"
+      }
+    },
+    {
+      "id": "kvs-spec-031",
+      "name": "line 103: `missed` keeps its old value in close_tx",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -100,9 +100,6 @@\n                 for k: Key\n             },\n             tx: open,\n-            missed: {\n-                u -> if u in open { self.missed[u] | self.written[t] } else { {} } for u: TxId\n-            },\n             snapshot_store: self.snapshot_store.update(t, empty_store()),\n             written: self.written.update(t, {}),\n         }\n"
+      }
+    },
+    {
+      "id": "kvs-spec-032",
+      "name": "line 106: `snapshot_store` keeps its old value in close_tx",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -103,7 +103,6 @@\n             missed: {\n                 u -> if u in open { self.missed[u] | self.written[t] } else { {} } for u: TxId\n             },\n-            snapshot_store: self.snapshot_store.update(t, empty_store()),\n             written: self.written.update(t, {}),\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "kvs-spec-033",
+      "name": "line 107: `written` keeps its old value in close_tx",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/kvs/kvs.spock\n+++ b/specs/kvs/kvs.spock\n@@ -104,7 +104,6 @@\n                 u -> if u in open { self.missed[u] | self.written[t] } else { {} } for u: TxId\n             },\n             snapshot_store: self.snapshot_store.update(t, empty_store()),\n-            written: self.written.update(t, {}),\n         }\n     }\n \n"
+      }
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "family": "actions",
+  "model": "small",
+  "gen_seconds": 2.263808125,
+  "witnesses": [
+    {
+      "id": "State::open_tx",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::add",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::update",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::update",
+          "args": [
+            "t1",
+            "k1",
+            "v2"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::remove",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::add",
+          "args": [
+            "t1",
+            "k1",
+            "v1"
+          ]
+        },
+        {
+          "action": "State::remove",
+          "args": [
+            "t1",
+            "k1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rollback_tx",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::rollback_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::close_tx",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::open_tx",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "action": "State::close_tx",
+          "args": [
+            "t1"
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

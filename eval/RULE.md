@@ -1,4 +1,93 @@
-# Evidence program, run 3a: the pre-registered rule
+# Evidence program: the pre-registered rule (3a, amended for 3b)
+
+**Run 3b amendment (v3), committed before any 3b run.** Run 3a ended with an empty shortlist
+(eval/3a/report.md). 3b reruns the rule below, unchanged except for these points, on the
+Phase 2 engine:
+
+1. **Engine.** spock at joshvera/spock `test-generation`
+   `f1a3448749788875b7e7c477cd58e43aaafb2b36`. Family witnesses come from `spock check
+   --cover FAMILY --cases DIR`: each reached goal of that family is one witness (its case's
+   inputs expected taken, and a last input expected refused as its probe), named
+   `ACTION#GOAL_ID`. Writes are grouped by the wrong version each goal names
+   (`describes.with` in the manifest, such as `writes:old value kept`); that is the
+   operator. Witnesses and clean timings are frozen anew in `eval/witnesses/` and
+   `eval/measure/`; 3a's are kept under `eval/3a/`.
+2. **Targets.** The deciding pool is 3a's nine targets, unchanged (Josh, Dec 6: Multi-Paxos is
+   not a deciding target). Multi-Paxos and Raft stay confirmation only, as in v2. raft-rs
+   (the thread "Test generation against validation on raft-rs", which freezes its own mutant
+   set of `src/raft.rs` before running) joins the pool as one more large target if its full
+   run, through this harness, is in `eval/runs/` when the report is generated. The report
+   says whether it was included. The pool threshold (at least 200 compiling mutants over at
+   least 8 targets) is unchanged. *Amended 21:20 UTC, before any 3b mutant ran: an earlier
+   v3 had pooled Multi-Paxos and Raft. No 3b mutant had run then.*
+3. **What 3b decides.** The same thresholds decide. A family or write operator that is
+   shortlisted stays on trunk. One that is not is proposed for a cut (moved to `exp/`), and
+   Josh rules on it. Nothing moves before he does.
+4. **Budget made visible.** The report gives each family's `T_f` per target (generation and
+   replay seconds) and the extra default walks per seed that it buys.
+
+5. **Wrong-model arm (added Dec 6 22:20 UTC, on Josh's card, before any spec mutant
+   existed).** Implementation mutants ask whether a family catches wrong code. This arm asks
+   whether it catches a wrong *model*: an agent's Raft model that kept `votedFor` where the
+   code resets it was caught only by `--cover writes` (Spockular PR 5). Here the spec is
+   mutated and the implementation is not.
+   - **Targets:** the nine pooled targets plus Raft vote (raft-vote-testbed,
+     `specs/raft_vote.spock`, model `three`, measured clean like the others, with
+     `--threads 10`). Each target mutates one spec file: its cover model's file
+     (Paxos: `specs/paxos/paxos.spock`, not the specs it refines).
+   - **Spec mutants:** made by `cargo xtask eval spec-freeze TARGET`, inside the body of every
+     `action` except `init`, comments skipped. The operators are:
+     - `==` and `!=` swapped.
+     - `<` to `<=`, `<=` to `<`, `>` to `>=`, and `>=` to `>`.
+     - `&&` and `||` swapped.
+     - Binary `+` and `-` swapped.
+     - `true` and `false` swapped.
+     - `require E` to `require !(E)`, and a require deleted.
+     - One field of a `Self { ..self, ... }` update deleted, so the step keeps its old value.
+
+     Each mutant is a diff of the spec, frozen with an id `TARGET-spec-NNN` in
+     `eval/mutants/TARGET-spec.json` before any of them runs.
+   - **Which mutants count:** a spec mutant that doesn't load is `unviable`. One whose
+     `spock check` fails on the cover or walk model is `self-caught`: its own invariants or
+     refinement catch it, and no family can be generated from it. One whose cover and walk
+     models both reach the same number of distinct states with the same number of generated
+     transitions as the clean spec is `same-counts`. One whose state space passes ten times the clean model's
+     distinct states (at least 10,000) is `unbounded`: no family can be generated from it.
+     *(Added before any spec mutant ran: deleting a ring buffer's capacity check grows the
+     model without bound.)* *(Amended before any spec mutant ran: an earlier
+     version dropped these as equivalent. A spot check found 20 such mutants, and several
+     plainly change the transitions, such as `abp-spec-008`, whose sender skips a push that
+     its resend makes anyway. Equal counts don't prove an equal graph. So `same-counts`
+     mutants run like wrong models. A truly equivalent one can't be killed, and with no
+     denominators in the rule it changes no count. The report lists them apart.)* Unviable, self-caught and unbounded mutants are reported and never count. The rest are
+     non-equivalent wrong models.
+   - **Runs:** for each spec mutant, every family is generated from the wrong model (`spock
+     check --cover F --cases`, as in measure) and replayed strictly against the unmodified
+     implementation, judged by the wrong model. The default walks the wrong model with the
+     same seeds and probes every input in every state, judged by the wrong model. A failing
+     replay or a panic kills. Budget charging, base budget, timeouts and triage are as for
+     implementation mutants, and use the clean measures (the wrong model's generation time is
+     not charged again).
+   - **Decision:** the same thresholds, applied to this arm on its own. The arm is sufficient
+     with at least 100 spec mutants run over at least 5 targets. A family or write
+     operator stays if it is shortlisted on either arm. Otherwise a cut is proposed.
+   - **Seeded wrong models:** the Spockular Raft model that keeps the vote (its closest
+     one-line form in `raft_vote.spock`, `vote` left out of `replicate`'s update) turned out
+     to be the same change as `raft-spec-072`, which the mutator made by itself. It counts as
+     that machine spec mutant, and the report names it; there is no separate seeded set.
+   - **Frozen sets:** 149 wrong models plus 20 same-counts mutants over 10 targets; the wrong models are (ring 7, circbuf 3, unrelated 9,
+     memref 17, abp 20, two-phase commit 9, Paxos 11, inbox 15, KV store 16, Raft vote 42),
+     in `eval/mutants/*-spec.json`. Before they were committed, one spec mutant
+     (`ring-spec-006`) was run once as a harness smoke test, and its output was deleted.
+
+Disclosure for v3: this amendment was written after all of 3a's results were known. The
+case-file engine and raft-rs were chosen by the plan owner, not from kill data. Before this file was committed, the
+harness was smoke-measured on the clean Paxos and Multi-Paxos implementations with spock
+f1a3448 (no mutants).
+
+---
+
+# Run 3a rule (v2), as committed before 3a
 
 This file is committed with the frozen mutant sets (`eval/mutants/`) and before any run of
 the full eval. Nothing in it changes after a run's results are seen. Run 3a may only

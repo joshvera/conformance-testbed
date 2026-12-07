@@ -1,6 +1,664 @@
 {
   "family": "writes",
   "model": "small",
-  "gen_seconds": 0.0,
-  "witnesses": []
+  "gen_seconds": 0.255938333,
+  "witnesses": [
+    {
+      "id": "State::snd_new_value#39cf8dc49e5b",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::rcv_msg",
+          "args": []
+        },
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::rcv_ack",
+          "args": []
+        },
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::snd_new_value#4eaffe7be31f",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::snd_new_value#981709e7df9b",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::rcv_msg",
+          "args": []
+        },
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::rcv_ack",
+          "args": []
+        },
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::snd_new_value#5ccfc44d87a1",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::snd_new_value#fe8cedb376ae",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::rcv_msg",
+          "args": []
+        },
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::rcv_ack",
+          "args": []
+        },
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::snd_new_value#cd7757c4c236",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::snd_new_value#082f633e7d4f",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::re_snd_msg",
+          "args": []
+        },
+        {
+          "action": "State::rcv_msg",
+          "args": []
+        },
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::rcv_ack",
+          "args": []
+        },
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::snd_new_value#c6cc9791a52c",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::re_snd_msg",
+          "args": []
+        },
+        {
+          "action": "State::rcv_msg",
+          "args": []
+        },
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::rcv_ack",
+          "args": []
+        },
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::re_snd_msg#4593761ebed0",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::re_snd_msg",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::re_snd_msg#26d06b9caa37",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::re_snd_msg",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::re_snd_msg#9f12a5d9d39f",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::re_snd_msg",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::re_snd_msg#0b338fbcaccf",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::re_snd_msg",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::re_snd_msg#662e629449ba",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::re_snd_msg",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rcv_msg#c6f59775ca15",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::rcv_msg",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rcv_msg#41dcd2989112",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::rcv_msg",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rcv_msg#64a03a863e34",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::rcv_msg",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rcv_msg#9a0815dc191e",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::rcv_msg",
+          "args": []
+        },
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::rcv_ack",
+          "args": []
+        },
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::rcv_msg",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rcv_msg#099ab5b414ff",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::rcv_msg",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rcv_msg#e4bca6c84e24",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::rcv_msg",
+          "args": []
+        },
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::rcv_ack",
+          "args": []
+        },
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::rcv_msg",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::snd_ack#ecdb9dba47e2",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::snd_ack",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::snd_ack#b5f52e8f6fe6",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::snd_ack",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::snd_ack#74853ecd4203",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::snd_ack",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::snd_ack#f608cf775626",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::rcv_msg",
+          "args": []
+        },
+        {
+          "action": "State::snd_ack",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rcv_ack#20be120cbf12",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::rcv_ack",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rcv_ack#dd4c9199c2d8",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::rcv_ack",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rcv_ack#baaf90af96e0",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::rcv_msg",
+          "args": []
+        },
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::rcv_ack",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rcv_ack#e217a7d9f2c9",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::rcv_msg",
+          "args": []
+        },
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::rcv_ack",
+          "args": []
+        },
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::rcv_msg",
+          "args": []
+        },
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::rcv_ack",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::lose_msg#bf3d7d9c3e1a",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::lose_msg",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::lose_msg#0f1d6aef379d",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::snd_new_value",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::lose_msg",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::lose_ack#26d60770661c",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::lose_ack",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::lose_ack#767cb90ef279",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::snd_ack",
+          "args": []
+        },
+        {
+          "action": "State::lose_ack",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
 }

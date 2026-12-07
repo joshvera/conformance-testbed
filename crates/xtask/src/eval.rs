@@ -33,6 +33,9 @@ pub const STEPS: u32 = 60;
 /// The pool must hold this many compiling mutants over at least `MIN_TARGETS` targets.
 pub const MIN_MUTANTS: usize = 200;
 pub const MIN_TARGETS: usize = 8;
+/// The wrong-model arm must hold this many wrong models over at least `MIN_SPEC_TARGETS`.
+pub const MIN_SPEC_MUTANTS: usize = 100;
+pub const MIN_SPEC_TARGETS: usize = 5;
 /// A family: this many counted kills in the pool, from at least `FAMILY_TARGETS` targets,
 /// none supplying more than half.
 pub const FAMILY_KILLS: usize = 4;
@@ -71,6 +74,10 @@ enum Cmd {
         /// Base walks per seed (pre-registered).
         #[arg(long, default_value_t = WALKS)]
         walks: u32,
+        /// Seeds walked at once, one thread each (pre-registered: 1, or 10 for Multi-Paxos and
+        /// Raft on a machine with 10 idle cores).
+        #[arg(long, default_value_t = 1)]
+        threads: usize,
     },
     /// Run each mutant of a frozen set in a scratch copy.
     Run {
@@ -88,6 +95,13 @@ enum Cmd {
         /// Skip mutants that already have a finished run.
         #[arg(long)]
         resume: bool,
+    },
+    /// List and freeze the spec mutants of a protocol (the wrong-model arm), classifying each
+    /// by `spock check`: unviable, self-caught, equivalent, or a wrong model.
+    SpecFreeze {
+        protocol: Protocol,
+        #[command(flatten)]
+        roots: Roots,
     },
     /// Fold every run into eval/report.md and apply the rule.
     Report,
@@ -164,6 +178,17 @@ enum Set {
     Machine,
     /// The hand-seeded mutants of `cargo xtask mutants`: reported, never counted.
     Seeded,
+    /// Spec mutants (`spec-freeze`), the wrong-model arm: the implementation stays clean and
+    /// every family is generated from the mutated spec.
+    Spec,
+    /// Hand-made wrong models: reported, never counted.
+    SpecSeeded,
+}
+
+impl Set {
+    fn of_spec(self) -> bool {
+        matches!(self, Set::Spec | Set::SpecSeeded)
+    }
 }
 
 impl Protocol {
@@ -207,6 +232,24 @@ impl Protocol {
             Protocol::Abp => ("crates/consensus/src/abp.rs", "consensus"),
             Protocol::TwoPhase => ("crates/consensus/src/two_phase.rs", "consensus"),
             Protocol::Kvs => ("crates/consensus/src/kvs.rs", "consensus"),
+        }
+    }
+
+    /// The spec file the wrong-model arm mutates, its cover model and its walk model (as the
+    /// target's `tests/eval.rs` names them).
+    fn spec(self) -> (&'static str, &'static str, &'static str) {
+        match self {
+            Protocol::Paxos => ("specs/paxos/paxos.spock", "three_acceptors", "three_ballots"),
+            Protocol::Multipaxos => ("specs/multipaxos/multipaxos.spock", "small", "small"),
+            Protocol::Raft => ("specs/raft_vote.spock", "three", "three"),
+            Protocol::Ring => ("specs/ring/ring.spock", "small", "small"),
+            Protocol::Circbuf => ("specs/circbuf/circbuf.spock", "small", "small"),
+            Protocol::Inbox => ("specs/inbox/inbox.spock", "small", "small"),
+            Protocol::Memref => ("specs/memref/memref.spock", "small", "small"),
+            Protocol::Unrelated => ("specs/unrelated/unrelated.spock", "small", "small"),
+            Protocol::Abp => ("specs/abp/abp.spock", "small", "small"),
+            Protocol::TwoPhase => ("specs/two_phase/two_phase.spock", "three_rms", "three_rms"),
+            Protocol::Kvs => ("specs/kvs/kvs.spock", "small", "small"),
         }
     }
 
@@ -267,6 +310,8 @@ fn set_path(p: Protocol, set: Set) -> PathBuf {
     eval_dir().join("mutants").join(match set {
         Set::Machine => format!("{}.json", p.name()),
         Set::Seeded => format!("{}-seeded.json", p.name()),
+        Set::Spec => format!("{}-spec.json", p.name()),
+        Set::SpecSeeded => format!("{}-spec-seeded.json", p.name()),
     })
 }
 
@@ -417,6 +462,146 @@ fn freeze(p: Protocol, roots: &Roots) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// The `spock` binary the eval runs: `$SPOCK_BIN` (as the harness reads it), or `spock`.
+fn spock_bin() -> PathBuf {
+    std::env::var_os("SPOCK_BIN").map_or_else(|| "spock".into(), PathBuf::from)
+}
+
+/// What `spock check --json` says of one model of a spec: `Ok((distinct, generated))` when it
+/// passes, or `Err(kind)`: `"unbounded"` when it passed `max_distinct` states (its state space
+/// grew past what a test could be generated from), `"unviable"` when no state was checked (it
+/// doesn't load), else `"self-caught"` (an invariant, refinement or evaluation error caught it).
+fn check_counts(spec: &Path, model: &str, max_distinct: Option<u64>) -> Result<(u64, u64), &'static str> {
+    let mut cmd = Command::new(spock_bin());
+    cmd.args(["check", "--json", "--no-cache", "--model", model]);
+    if let Some(n) = max_distinct {
+        cmd.args(["--max-distinct", &n.to_string()]);
+    }
+    let out = cmd
+        .arg(spec)
+        .output()
+        .expect("run spock check");
+    let Ok(report) = serde_json::from_slice::<Value>(&out.stdout) else {
+        return Err("unviable");
+    };
+    let counts = (
+        report["distinct"].as_u64().unwrap_or(0),
+        report["generated"].as_u64().unwrap_or(0),
+    );
+    match report["outcome"]["kind"].as_str() {
+        Some("ok") => Ok(counts),
+        _ if report["outcome"]["cause"] == "budget" => Err("unbounded"),
+        _ if counts == (0, 0) => Err("unviable"),
+        _ => Err("self-caught"),
+    }
+}
+
+fn spec_freeze(p: Protocol, roots: &Roots) -> ExitCode {
+    let root = p.root(roots);
+    let (file, cover, walk) = p.spec();
+    let path = root.join(file);
+    let text = std::fs::read_to_string(&path).unwrap();
+    let models: Vec<&str> = if cover == walk { vec![cover] } else { vec![cover, walk] };
+    let clean: Vec<(u64, u64)> = models
+        .iter()
+        .map(|m| check_counts(&path, m, None).unwrap_or_else(|e| panic!("clean {file} {m}: {e}")))
+        .collect();
+    let candidates = crate::specmut::mutants(&text);
+    let dir = std::env::temp_dir().join(format!("eval-spec-{}", p.name()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let kinds = std::sync::Mutex::new(vec![String::new(); candidates.len()]);
+    std::thread::scope(|scope| {
+        for _ in 0..threads {
+            scope.spawn(|| {
+                loop {
+                    let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let Some(m) = candidates.get(i) else { break };
+                    // Same file name as the spec, so its imports and messages read the same.
+                    let sub = dir.join(format!("{i:03}"));
+                    let at = sub.join(file);
+                    std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+                    // A spec may import siblings (Paxos refines voting.spock): copy them.
+                    for sib in std::fs::read_dir(path.parent().unwrap()).unwrap().flatten() {
+                        let _ = std::fs::copy(sib.path(), at.parent().unwrap().join(sib.file_name()));
+                    }
+                    std::fs::write(&at, &m.text).unwrap();
+                    // Same counts on every model is not proof of the same graph (a sender
+                    // that skips a push its resend makes anyway keeps both), so these run too.
+                    let mut kind = "same-counts";
+                    for (model, clean) in models.iter().zip(&clean) {
+                        // Ten times the clean model's states, at least 10,000.
+                        let cap = (clean.0 * 10).max(10_000);
+                        match check_counts(&at, model, Some(cap)) {
+                            Err(k) => {
+                                kind = k;
+                                break;
+                            }
+                            Ok(c) if c != *clean => kind = "wrong",
+                            Ok(_) => {}
+                        }
+                    }
+                    let _ = std::fs::remove_dir_all(&sub);
+                    kinds.lock().unwrap()[i] = kind.to_string();
+                }
+            });
+        }
+    });
+    let kinds = kinds.into_inner().unwrap();
+    let mutants: Vec<FrozenMutant> = candidates
+        .iter()
+        .zip(&kinds)
+        .enumerate()
+        .map(|(i, (m, kind))| FrozenMutant {
+            id: format!("{}-spec-{i:03}", p.name()),
+            name: m.name.clone(),
+            genre: Some(kind.clone()),
+            viable: kind == "wrong" || kind == "same-counts",
+            change: Change::Diff {
+                diff: unified_diff(file, &text, &m.text),
+            },
+        })
+        .collect();
+    let mut tally: BTreeMap<&str, usize> = BTreeMap::new();
+    for k in &kinds {
+        *tally.entry(k.as_str()).or_default() += 1;
+    }
+    let spock = Command::new(spock_bin())
+        .arg("--version")
+        .output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default();
+    write_json(
+        &set_path(p, Set::Spec),
+        &MutantSet {
+            protocol: p,
+            tool: format!("cargo xtask eval spec-freeze ({spock})"),
+            source_commit: git_head(&root),
+            file: file.to_string(),
+            mutants,
+        },
+    );
+    println!("{}: {} spec mutants: {tally:?}", p.name(), candidates.len());
+    ExitCode::SUCCESS
+}
+
+/// A unified diff from `before` to `after`, both the text of `file`, by `diff -u`.
+fn unified_diff(file: &str, before: &str, after: &str) -> String {
+    let dir = std::env::temp_dir().join(format!("eval-diff-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (a, b) = (dir.join("a"), dir.join("b"));
+    std::fs::write(&a, before).unwrap();
+    std::fs::write(&b, after).unwrap();
+    let out = Command::new("diff")
+        .args(["-u", "--label", &format!("a/{file}"), "--label", &format!("b/{file}")])
+        .arg(&a)
+        .arg(&b)
+        .output()
+        .expect("run diff");
+    String::from_utf8_lossy(&out.stdout).into_owned()
+}
+
 /// A copy of a repository's tracked files, where mutants are applied: the real tree is never
 /// written, so a killed run can't leave it mutated.
 struct Scratch {
@@ -428,6 +613,11 @@ struct Scratch {
 
 impl Scratch {
     fn new(p: Protocol, root: &Path, slot: &str) -> Scratch {
+        Scratch::of(p, root, slot, p.target().0)
+    }
+
+    /// A scratch copy whose mutants change `file` (a path relative to `root`).
+    fn of(p: Protocol, root: &Path, slot: &str, file: &str) -> Scratch {
         let base = crate::root().join("target/eval");
         let dir = base.join(format!("scratch-{}-{slot}", p.name()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -449,7 +639,7 @@ impl Scratch {
             std::fs::copy(root.join(rel), &to)
                 .unwrap_or_else(|e| panic!("copy {}: {e}", rel.display()));
         }
-        let file = dir.join(p.target().0);
+        let file = dir.join(file);
         let original = std::fs::read_to_string(&file).unwrap();
         Scratch {
             dir,
@@ -567,7 +757,7 @@ fn read_jsonl(path: &Path) -> Vec<Value> {
 
 const FAMILIES: [&str; 4] = ["actions", "guards", "writes", "conditions"];
 
-fn measure(p: Protocol, roots: &Roots, seeds: u64, walks: u32) -> ExitCode {
+fn measure(p: Protocol, roots: &Roots, seeds: u64, walks: u32, threads: usize) -> ExitCode {
     let root = p.root(roots);
     let scratch = Scratch::new(p, &root, "measure");
     scratch.apply(None).unwrap();
@@ -589,6 +779,7 @@ fn measure(p: Protocol, roots: &Roots, seeds: u64, walks: u32) -> ExitCode {
         "seeds": (0..seeds).collect::<Vec<_>>(),
         "walks": walks,
         "steps": STEPS,
+        "measure_threads": threads,
     }));
     let ok = scratch.run(p.driver(), Duration::from_secs(6 * 3600));
     let records = read_jsonl(&out);
@@ -687,8 +878,8 @@ fn run(
     resume: bool,
 ) -> ExitCode {
     let root = p.root(roots);
-    if set == Set::Seeded && !set_path(p, set).exists() {
-        eprintln!("{} has no hand-seeded mutants", p.name());
+    if matches!(set, Set::Seeded | Set::SpecSeeded) && !set_path(p, set).exists() {
+        eprintln!("{} has no hand-seeded mutants of that kind", p.name());
         return ExitCode::SUCCESS;
     }
     let frozen: MutantSet = read_json(&set_path(p, set));
@@ -732,11 +923,12 @@ fn run(
     let limit = Duration::from_secs_f64(clean * TIMEOUT_FACTOR) + TIMEOUT_SLACK;
     let runs = eval_dir().join("runs").join(p.name());
     std::fs::create_dir_all(&runs).unwrap();
-    let scratch = Scratch::new(
-        p,
-        &root,
-        &shard.map_or("all".into(), |(k, n)| format!("{k}of{n}")),
-    );
+    let slot = shard.map_or("all".into(), |(k, n)| format!("{k}of{n}"));
+    let scratch = if set.of_spec() {
+        Scratch::of(p, &root, &format!("spec-{slot}"), p.spec().0)
+    } else {
+        Scratch::new(p, &root, &slot)
+    };
     let mine: Vec<&FrozenMutant> = frozen
         .mutants
         .iter()
@@ -772,7 +964,10 @@ fn run(
             .unwrap();
         };
         if !m.viable {
-            end("unviable", json!("cargo-mutants --check"));
+            end(
+                "unviable",
+                json!(if set.of_spec() { "spec-freeze" } else { "cargo-mutants --check" }),
+            );
             continue;
         }
         if let Err(e) = scratch.apply(Some(&m.change)) {
@@ -792,6 +987,7 @@ fn run(
             "walks": walks,
             "extra": families,
             "steps": STEPS,
+            "regenerate": set.of_spec(),
         }));
         let started = Instant::now();
         let status = match scratch.run(p.driver(), limit) {
@@ -897,29 +1093,18 @@ struct Triage {
     note: String,
 }
 
-fn report() -> ExitCode {
-    let triage: BTreeMap<String, Triage> = {
-        let path = eval_dir().join("triage.json");
-        if path.exists() {
-            read_json(&path)
-        } else {
-            BTreeMap::new()
-        }
-    };
-    let mut md = String::new();
-    writeln!(md, "# Evidence program, run 3a\n").unwrap();
-    writeln!(
-        md,
-        "Generated by `cargo xtask eval report` from `eval/`; the rule is `eval/RULE.md`.\n"
-    )
-    .unwrap();
+/// One arm of the eval (implementation mutants, or spec mutants: wrong models): a section per
+/// target, then the arm's shortlist. Returns whether each group is shortlisted on this arm.
+fn arm(set: Set, triage: &BTreeMap<String, Triage>, md: &mut String) -> BTreeMap<String, bool> {
+    let spec = set.of_spec();
+    let arm_name = if spec { "wrong-model arm" } else { "implementation arm" };
     // counted[group][protocol] = triaged real kills the default misses at the group's budget.
     let mut counted: BTreeMap<String, BTreeMap<Protocol, Vec<String>>> = BTreeMap::new();
     let mut pending: Vec<String> = vec![];
     let mut sufficient: BTreeMap<Protocol, bool> = BTreeMap::new();
     let (mut pool_mutants, mut pool_targets) = (0, 0);
     for p in Protocol::ALL {
-        let path = set_path(p, Set::Machine);
+        let path = set_path(p, set);
         if !path.exists() {
             continue;
         }
@@ -929,6 +1114,10 @@ fn report() -> ExitCode {
                 .join("measure")
                 .join(format!("{}.jsonl", p.name())),
         );
+        if measured.is_empty() {
+            // Not measured (a confirmation target nothing called for): no section.
+            continue;
+        }
         let budget = Budget::of(&measured);
         let seeds: Vec<u64> = measured
             .iter()
@@ -944,8 +1133,9 @@ fn report() -> ExitCode {
             .max()
             .map_or(0, |m| m as u32 + 1);
         let viable = set.mutants.iter().filter(|m| m.viable).count();
-        sufficient.insert(p, p.pooled());
-        if p.pooled() {
+        let pooled = spec || p.pooled();
+        sufficient.insert(p, pooled);
+        if pooled {
             pool_mutants += viable;
             pool_targets += 1;
         }
@@ -953,15 +1143,16 @@ fn report() -> ExitCode {
             writeln!(md, "**{}: measured with {} seeds x {base} walks, not the pre-registered {SEEDS} x {WALKS}; nothing below counts.**\n", p.name(), seeds.len()).unwrap();
             sufficient.insert(p, false);
         }
-        writeln!(md, "## {}\n", p.name()).unwrap();
+        writeln!(md, "## {} ({arm_name})\n", p.name()).unwrap();
         writeln!(
             md,
-            "{} mutants from {} at {}, {viable} compile; {} tier, {}. Default: {} seeds x {base} walks of up to {STEPS} steps, strict, every input probed in every state; one walk {:.1}s.\n",
+            "{} mutants from {} at {}, {viable} {}; {} tier, {}. Default: {} seeds x {base} walks of up to {STEPS} steps, strict, every input probed in every state; one walk {:.1}s.\n",
             set.mutants.len(),
             set.tool,
             &set.source_commit[..set.source_commit.len().min(7)],
+            if spec { "run (wrong models, and same-count mutants that may be equivalent; the rest unviable, self-caught or unbounded)" } else { "compile" },
             p.tier(),
-            if p.pooled() { "pooled" } else { "confirmation only" },
+            if pooled { "pooled" } else { "confirmation only" },
             seeds.len(),
             budget.walk
         )
@@ -1045,50 +1236,15 @@ fn report() -> ExitCode {
         }
         writeln!(md).unwrap();
     }
-    for p in Protocol::ALL {
-        let path = set_path(p, Set::Seeded);
-        if !path.exists() {
-            continue;
-        }
-        let set: MutantSet = read_json(&path);
-        writeln!(
-            md,
-            "## {} hand-seeded mutants (reported, never counted)\n",
-            p.name()
-        )
-        .unwrap();
-        writeln!(md, "| id | run | default seeds killing | walks tier | families killing |\n|---|---|---|---|---|").unwrap();
-        for m in &set.mutants {
-            let f = fold(&read_jsonl(
-                &eval_dir()
-                    .join("runs")
-                    .join(p.name())
-                    .join(format!("{}.jsonl", m.id)),
-            ));
-            let killing = f.first_kill.values().filter(|k| k.is_some()).count();
-            writeln!(
-                md,
-                "| {} | {} | {killing} | {} | {} |",
-                m.id,
-                if f.status.is_empty() {
-                    "not run"
-                } else {
-                    &f.status
-                },
-                f.plain_kills.len(),
-                f.killed_by.iter().cloned().collect::<Vec<_>>().join(", ")
-            )
-            .unwrap();
-        }
-        writeln!(md).unwrap();
-    }
     pending.sort();
     pending.dedup();
-    writeln!(md, "## Shortlist (the rule)\n").unwrap();
-    let pool_ok = pool_mutants >= MIN_MUTANTS && pool_targets >= MIN_TARGETS;
+    writeln!(md, "## Shortlist, {arm_name}\n").unwrap();
+    let (min_mutants, min_targets) = if spec { (MIN_SPEC_MUTANTS, MIN_SPEC_TARGETS) } else { (MIN_MUTANTS, MIN_TARGETS) };
+    let pool_ok = pool_mutants >= min_mutants && pool_targets >= min_targets;
     writeln!(
         md,
-        "Pool: {pool_mutants} compiling mutants over {pool_targets} targets ({}).\n",
+        "Pool: {pool_mutants} {} over {pool_targets} targets ({}).\n",
+        if spec { "spec mutants run" } else { "compiling mutants" },
         if pool_ok { "sufficient" } else { "**insufficient: nothing is shortlisted**" }
     )
     .unwrap();
@@ -1097,6 +1253,7 @@ fn report() -> ExitCode {
         "| family or operator | counted kills per target | small / medium / large | confirmation (Multi-Paxos, Raft) | verdict |\n|---|---|---|---|---|"
     )
     .unwrap();
+    let mut verdicts = BTreeMap::new();
     let mut groups: BTreeSet<String> = FAMILIES.iter().map(|s| s.to_string()).collect();
     groups.extend(counted.keys().cloned());
     for g in groups {
@@ -1140,12 +1297,95 @@ fn report() -> ExitCode {
             if shortlisted { "shortlisted" } else { "not shortlisted" }
         )
         .unwrap();
+        verdicts.insert(g, shortlisted);
     }
     if !pending.is_empty() {
         writeln!(
             md,
             "\nAwaiting triage (not counted): {}.",
             pending.join(", ")
+        )
+        .unwrap();
+    }
+    verdicts
+}
+
+fn report() -> ExitCode {
+    let triage: BTreeMap<String, Triage> = {
+        let path = eval_dir().join("triage.json");
+        if path.exists() {
+            read_json(&path)
+        } else {
+            BTreeMap::new()
+        }
+    };
+    let mut md = String::new();
+    writeln!(md, "# Evidence program, run 3b\n").unwrap();
+    writeln!(
+        md,
+        "Generated by `cargo xtask eval report` from `eval/`; the rule is `eval/RULE.md`.\n"
+    )
+    .unwrap();
+    let implementation = arm(Set::Machine, &triage, &mut md);
+    for p in Protocol::ALL {
+        let path = set_path(p, Set::Seeded);
+        if !path.exists() {
+            continue;
+        }
+        let set: MutantSet = read_json(&path);
+        writeln!(
+            md,
+            "## {} hand-seeded mutants (reported, never counted)\n",
+            p.name()
+        )
+        .unwrap();
+        writeln!(md, "| id | run | default seeds killing | walks tier | families killing |\n|---|---|---|---|---|").unwrap();
+        for m in &set.mutants {
+            let f = fold(&read_jsonl(
+                &eval_dir()
+                    .join("runs")
+                    .join(p.name())
+                    .join(format!("{}.jsonl", m.id)),
+            ));
+            let killing = f.first_kill.values().filter(|k| k.is_some()).count();
+            writeln!(
+                md,
+                "| {} | {} | {killing} | {} | {} |",
+                m.id,
+                if f.status.is_empty() {
+                    "not run"
+                } else {
+                    &f.status
+                },
+                f.plain_kills.len(),
+                f.killed_by.iter().cloned().collect::<Vec<_>>().join(", ")
+            )
+            .unwrap();
+        }
+        writeln!(md).unwrap();
+    }
+    let wrong_model = if Protocol::ALL.iter().any(|p| set_path(*p, Set::Spec).exists()) {
+        arm(Set::Spec, &triage, &mut md)
+    } else {
+        BTreeMap::new()
+    };
+    writeln!(md, "\n## Decision (a group stays if shortlisted on either arm)\n").unwrap();
+    writeln!(md, "| family or operator | implementation arm | wrong-model arm | verdict |\n|---|---|---|---|").unwrap();
+    let groups: BTreeSet<&String> = implementation.keys().chain(wrong_model.keys()).collect();
+    let mark = |v: Option<&bool>| match v {
+        Some(true) => "shortlisted",
+        Some(false) => "not shortlisted",
+        None => "no kills",
+    };
+    for g in groups {
+        let (a, b) = (implementation.get(g), wrong_model.get(g));
+        let stays = a == Some(&true) || b == Some(&true);
+        writeln!(
+            md,
+            "| {g} | {} | {} | {} |",
+            mark(a),
+            mark(b),
+            if stays { "stays" } else { "cut proposed (Josh rules)" }
         )
         .unwrap();
     }
@@ -1158,12 +1398,14 @@ pub fn main() -> ExitCode {
     let cli = Cli::parse_from(std::env::args().skip(1));
     match cli.cmd {
         Cmd::Freeze { protocol, roots } => freeze(protocol, &roots),
+        Cmd::SpecFreeze { protocol, roots } => spec_freeze(protocol, &roots),
         Cmd::Measure {
             protocol,
             roots,
             seeds,
             walks,
-        } => measure(protocol, &roots, seeds, walks),
+            threads,
+        } => measure(protocol, &roots, seeds, walks, threads),
         Cmd::Run {
             protocol,
             roots,

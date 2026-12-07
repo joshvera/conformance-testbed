@@ -1,37 +1,37 @@
-{"family":"guards","group":"guards","id":"State::get#1","kind":"witness","length":0,"result":{"outcome":"pass"},"seconds":0.047868875}
-{"family":"guards","group":"guards","id":"State::put#1","kind":"witness","length":0,"result":{"outcome":"pass"},"seconds":0.04913925}
-{"family":"actions","group":"actions","id":"State::new","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.08110575}
-{"family":"writes","group":"writes:keep-old-when-set","id":"State::get!4","kind":"witness","length":5,"result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.092559209}
-{"family":"writes","group":"writes:keep-old-when-set","id":"State::put!2","kind":"witness","length":3,"result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.093172333}
-{"family":"writes","group":"writes:read-init","id":"State::put!5","kind":"witness","length":3,"result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.095882584}
-{"family":"writes","group":"writes:keep-old","id":"State::put!1","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.115474125}
-{"family":"actions","group":"actions","id":"State::put","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.116847417}
-{"family":"guards","group":"guards","id":"State::put#2","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.117040375}
-{"family":"writes","group":"writes:keep-old-when-set","id":"State::get!2","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.1407875}
-{"family":"writes","group":"writes:keep-old","id":"State::get!3","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.140988541}
-{"family":"writes","group":"writes:keep-old","id":"State::get!1","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.141195834}
-{"family":"writes","group":"writes:keep-old","id":"State::put!3","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":0.141440667}
-{"family":"actions","group":"actions","id":"State::get","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.143342625}
-{"family":"writes","group":"writes:keep-old-when-set","id":"State::put!4","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":0.145616959}
-{"index":0,"kind":"walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.090171667,"seed":2,"walk_seed":2000000}
-{"index":0,"kind":"walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.090412458,"seed":4,"walk_seed":4000000}
+{"family":"guards","group":"guards","id":"State::put#b09036ba10da","kind":"witness","length":0,"result":{"outcome":"pass"},"seconds":0.051926625}
+{"family":"guards","group":"guards","id":"State::get#d2a3cd073962","kind":"witness","length":0,"result":{"outcome":"pass"},"seconds":0.0528345}
+{"family":"actions","group":"actions","id":"State::new#29377cfa4471","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.083963959}
+{"family":"writes","group":"writes:old value kept once set","id":"State::get#2ef60c789c09","kind":"witness","length":5,"result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.094984292}
+{"family":"writes","group":"writes:its initial value","id":"State::put#bdd04901a8ac","kind":"witness","length":3,"result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.096613333}
+{"family":"writes","group":"writes:old value kept once set","id":"State::put#b262aac310e1","kind":"witness","length":3,"result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.100302084}
+{"family":"writes","group":"writes:old value kept","id":"State::put#b7e87d66c32d","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.116002417}
+{"family":"actions","group":"actions","id":"State::put#a2283f429f71","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.116324209}
+{"family":"guards","group":"guards","id":"State::put#d293f376ff36","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.1213685}
+{"family":"writes","group":"writes:old value kept once set","id":"State::get#a86210c7f375","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.149598209}
+{"family":"writes","group":"writes:old value kept","id":"State::get#2bbf1a67d1fe","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.149948167}
+{"family":"writes","group":"writes:old value kept","id":"State::get#f1ab3a714872","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.155422875}
+{"family":"actions","group":"actions","id":"State::get#cce9dfb81e98","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.155888084}
+{"family":"writes","group":"writes:old value kept","id":"State::put#7569554265a3","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":0.155997}
+{"family":"writes","group":"writes:old value kept once set","id":"State::put#f59016120c23","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":0.156179542}
+{"index":0,"kind":"walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.094203791,"seed":1,"walk_seed":1000000}
+{"index":0,"kind":"walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.094396958,"seed":8,"walk_seed":8000000}
+{"index":0,"kind":"walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.09462625,"seed":4,"walk_seed":4000000}
+{"index":0,"kind":"walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.094834708,"seed":2,"walk_seed":2000000}
 {"index":0,"kind":"plain_walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seed":4,"walk_seed":4000000}
-{"index":0,"kind":"plain_walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seed":2,"walk_seed":2000000}
-{"index":0,"kind":"walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.12346275,"seed":5,"walk_seed":5000000}
-{"index":0,"kind":"walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.124614875,"seed":6,"walk_seed":6000000}
-{"index":0,"kind":"plain_walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seed":5,"walk_seed":5000000}
-{"index":0,"kind":"plain_walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seed":6,"walk_seed":6000000}
-{"index":0,"kind":"walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.161118,"seed":9,"walk_seed":9000000}
-{"index":0,"kind":"plain_walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seed":9,"walk_seed":9000000}
-{"index":0,"kind":"walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.190901375,"seed":8,"walk_seed":8000000}
-{"index":0,"kind":"walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.191130041,"seed":0,"walk_seed":0}
-{"index":0,"kind":"plain_walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seed":8,"walk_seed":8000000}
-{"index":0,"kind":"plain_walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seed":0,"walk_seed":0}
-{"index":0,"kind":"walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.223783667,"seed":1,"walk_seed":1000000}
-{"index":0,"kind":"walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.223881,"seed":7,"walk_seed":7000000}
 {"index":0,"kind":"plain_walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seed":1,"walk_seed":1000000}
+{"index":0,"kind":"plain_walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seed":2,"walk_seed":2000000}
+{"index":0,"kind":"plain_walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seed":8,"walk_seed":8000000}
+{"index":0,"kind":"walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.127698833,"seed":5,"walk_seed":5000000}
+{"index":0,"kind":"walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.127862167,"seed":9,"walk_seed":9000000}
+{"index":0,"kind":"walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.128131291,"seed":0,"walk_seed":0}
+{"index":0,"kind":"plain_walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seed":5,"walk_seed":5000000}
+{"index":0,"kind":"plain_walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seed":9,"walk_seed":9000000}
+{"index":0,"kind":"plain_walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seed":0,"walk_seed":0}
+{"index":0,"kind":"walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.222560334,"seed":3,"walk_seed":3000000}
+{"index":0,"kind":"walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.222699125,"seed":6,"walk_seed":6000000}
+{"index":0,"kind":"walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.222803625,"seed":7,"walk_seed":7000000}
 {"index":0,"kind":"plain_walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seed":7,"walk_seed":7000000}
-{"index":0,"kind":"walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seconds":0.255964625,"seed":3,"walk_seed":3000000}
+{"index":0,"kind":"plain_walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seed":6,"walk_seed":6000000}
 {"index":0,"kind":"plain_walk","result":{"message":"attempt to subtract with overflow","outcome":"panic"},"seed":3,"walk_seed":3000000}
 {"kind":"done","walk_limit":14}
-{"detail":{"seconds":1.010848},"id":"ring-032","kind":"end","status":"finished"}
+{"detail":{"seconds":1.011449917},"id":"ring-032","kind":"end","status":"finished"}

@@ -1,0 +1,224 @@
+{
+  "family": "actions",
+  "model": "three",
+  "gen_seconds": 0.199172208,
+  "witnesses": [
+    {
+      "id": "State::campaign#9a31b1e3da67",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::campaign",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::observe_term#d383fc94b6c0",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::campaign",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::observe_term",
+          "args": [
+            "s2",
+            {
+              "from": "s1",
+              "last_index": 0,
+              "last_term": 0,
+              "term": 1
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::grant_vote#47ae4cad7d08",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::campaign",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::observe_term",
+          "args": [
+            "s2",
+            {
+              "from": "s1",
+              "last_index": 0,
+              "last_term": 0,
+              "term": 1
+            }
+          ]
+        },
+        {
+          "action": "State::grant_vote",
+          "args": [
+            "s2",
+            {
+              "from": "s1",
+              "last_index": 0,
+              "last_term": 0,
+              "term": 1
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::become_leader#7ee89c67e17b",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::campaign",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::observe_term",
+          "args": [
+            "s2",
+            {
+              "from": "s1",
+              "last_index": 0,
+              "last_term": 0,
+              "term": 1
+            }
+          ]
+        },
+        {
+          "action": "State::grant_vote",
+          "args": [
+            "s2",
+            {
+              "from": "s1",
+              "last_index": 0,
+              "last_term": 0,
+              "term": 1
+            }
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::client_request#d8e4b751e92a",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::campaign",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::observe_term",
+          "args": [
+            "s2",
+            {
+              "from": "s1",
+              "last_index": 0,
+              "last_term": 0,
+              "term": 1
+            }
+          ]
+        },
+        {
+          "action": "State::grant_vote",
+          "args": [
+            "s2",
+            {
+              "from": "s1",
+              "last_index": 0,
+              "last_term": 0,
+              "term": 1
+            }
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::client_request",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::replicate#11b10825a1ad",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::campaign",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::observe_term",
+          "args": [
+            "s2",
+            {
+              "from": "s1",
+              "last_index": 0,
+              "last_term": 0,
+              "term": 1
+            }
+          ]
+        },
+        {
+          "action": "State::grant_vote",
+          "args": [
+            "s2",
+            {
+              "from": "s1",
+              "last_index": 0,
+              "last_term": 0,
+              "term": 1
+            }
+          ]
+        },
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::replicate",
+          "args": [
+            "s1",
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

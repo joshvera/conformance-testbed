@@ -1,0 +1,6 @@
+{
+  "two_phase-spec-029": {
+    "verdict": "real",
+    "note": "The wrong model makes rm_rcv_commit a no-op (rm_state kept), while the implementation commits the RM, which observe() shows. A replay of the default's 140 two_phase walks on the clean spec takes neither tm_commit nor rm_rcv_commit, so the default never reaches the step (a reachability miss). Generated cases drive to it, and the probe fails as WrongEffect."
+  }
+}
