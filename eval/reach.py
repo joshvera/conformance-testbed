@@ -45,8 +45,16 @@ def check(spec, model, args):
     return json.loads(out.stdout)
 
 
-def walk_goals(spec, model, seed, steps, weights):
-    """The goal ids (and action names) one walk reaches."""
+def short_circuit(spec, model):
+    """The ids of the guard goals whose search on `model` reaches only the short-circuit form
+    (the unique-cause one is unreachable): there the family's goal is the short-circuit one."""
+    cov = check(spec, model, ["--cover", "guards"])["coverage"]
+    return {g["id"] for g in cov.get("guards") or [] if g.get("form") == "short_circuit"}
+
+
+def walk_goals(spec, model, seed, steps, weights, sc):
+    """The goal ids (and action names) one walk reaches. A guard's two forms share the
+    require's id; a walk's short-circuit hit counts only where it is the family's goal (`sc`)."""
     args = ["--cover", FAMILIES, "--walk-seed", str(seed), "--walk-steps", str(steps)]
     for a, n in sorted(weights.items()):
         args += ["--walk-weight", f"{a}={n}"]
@@ -57,6 +65,8 @@ def walk_goals(spec, model, seed, steps, weights):
             # A conditions entry is one require; its rows are the goals.
             for row in g.get("rows") or [g]:
                 if row.get("status") == "reached":
+                    if row.get("form") == "short_circuit" and row["id"] not in sc:
+                        continue
                     reached.add(row["id"])
     return reached
 
@@ -125,12 +135,13 @@ def main():
         spec, cm, wm = TARGETS[t]
         spec = str(raft_root / spec[5:]) if spec.startswith("RAFT/") else str(ROOT / spec)
         sch, rare = schemes(spec, cm, wm)
+        sc = short_circuit(spec, wm)
         counts = {}
         for name, (steps, weights) in sch.items():
             c = {}
             with ThreadPoolExecutor(os.cpu_count()) as pool:
                 for reached in pool.map(
-                    lambda s: walk_goals(spec, wm, s, steps, weights), SEEDS
+                    lambda s: walk_goals(spec, wm, s, steps, weights, sc), SEEDS
                 ):
                     for g in reached:
                         c[g] = c.get(g, 0) + 1

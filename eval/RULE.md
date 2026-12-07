@@ -31,7 +31,7 @@ only the default walk. The reframing was written after 3b's results and the v4 r
 were known.
 
 1. **Engine.** spock test-generation f1a3448 plus `spock walk --weight` (joshvera/spock PR
-   75) and `spock check --cover F --walk-seed S --walk-steps N --walk-weight A=N` (PR 77: the
+   75) and `spock check --cover F --walk-seed S --walk-steps N --walk-weight A=N` (PR 77, including a843444, which credits a walk's short-circuit guard hits: the
    goals one walk reaches), at the commit named in the freeze. The harness passes walk options as typed `Plan`
    fields. Generation fixes that land before the freeze are allowed, such as findings row 48
    (the tail-call blind spot). None land after.
@@ -49,7 +49,7 @@ were known.
    the sum). The **strongest arm** is the one of D60, D300 and W60 with the largest score
    (minimum first, then sum, then the order D60, D300, W60). A target passes the gate when
    the strongest arm's minimum is under 30. Goals no calibration walk reaches are outside the
-   universe; item 12 counts them. In the reach tables committed at 12aaa5e, four targets
+   universe; item 12 counts them. In the reach tables committed with this text, four targets
    pass: Paxos, two_phase, Raft vote and Multi-Paxos; these are the **deciding targets**.
    The freeze commit's tables decide: if they differ from the lists and counts in items 2,
    12, 13 and 17, those are rewritten before the freeze.
@@ -228,7 +228,7 @@ were known.
       freeze's reach commit (`eval/reach/witness_reach.txt`): rare (zero-reach)
       goals per target, Paxos's two model pairs together:
       - actions: two_phase 1 (0); none elsewhere.
-      - guards: Multi-Paxos 11 (7); none elsewhere.
+      - guards: Multi-Paxos 5 (1); none elsewhere.
       - writes: Paxos 6 (0), Raft vote 7 (0), Multi-Paxos 41 (1); two_phase none.
       - conditions: Paxos 2 (0), Raft vote 5 (2), Multi-Paxos 2 (0); two_phase has no
         conditions goals.
@@ -267,7 +267,10 @@ were known.
     is charged at N = 20).
     - **Family goals** on a target are the family's witness goals there (item 12), matched
       to walk goals by description. A target where the family yields no witnesses is left
-      out of its statistic; a target where it did not generate has delta 0.
+      out of its statistic; a target where it did not generate has delta 0. A target with no
+      real contested mutants is left out of every family's statistic, its control choice, the
+      noise floor and the bootstrap (it draws nothing), and cannot be one of the 2 targets
+      showing delta > 0.
     - **Configurations**, each with per-run time T (item 4); every fill is
       max(0, floor((T − replay time − cost/20) / t_walk(W\*))) walks of W\*, and a fill
       floored at 0 is reported as an overrun:
@@ -299,7 +302,7 @@ were known.
       p_F; W\*: p_walks.
     - **Detection delay** d_c(m) = sum over k = 0 to N − 1 of (1 − p_c(m))^k (N terms).
     - **Statistic.** For each target, the control is whichever of D60, D300, W60 (each alone)
-      and W\*+R has the lowest mean delay over the target's real contested mutants. delta_F(m) = d_control(m) −
+      and W\*+R has the lowest mean delay (ties: the order D60, D300, W60, W\*+R) over the target's real contested mutants. delta_F(m) = d_control(m) −
       d_{W\*+F}(m), except that a mutant with p_F(m) = 0 contributes min(0, delta_F(m)):
       witnesses that never kill can't win B through the time they leave to walks.
       delta_F = the mean over targets of the per-target mean, both mutant arms pooled. A
@@ -377,6 +380,9 @@ were known.
       only, conditions on Raft vote only, actions none). The rare-goal test (under 30 of
       100) was chosen after seeing this, and it makes writes and conditions assessable.
     - Every calibration walk on the gated targets stops with no moves within 25 steps.
+    - Until a843444, walks never credited short-circuit guard goals, which made 6 of
+      Multi-Paxos's guards goals look never walked (item 12 had 11 rare, 7 zero-reach; now
+      5 and 1). The deep eval targets thread found it. Gate and W60 choices did not change.
     - two_phase's gate minimum, 25, is a goal W60's own goal-path weights made rare:
       `rm_choose_to_abort` (uniform walks take it in 86 of 100, W60 in 25). It is item 12's
       one rare actions goal. B's control includes D60 alone, so this doesn't weaken B.
