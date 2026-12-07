@@ -706,6 +706,54 @@ were known.
         kills it on 27 of 40 seeds, over the bar of 12, so it is not a counted kill either
         way).
 
+19. **Amendment to item 16's consequence: a staged lint (written Dec 7, after C's result).**
+    Josh approved this in the project chat (Dec 7, 16:36 UTC). C's answer stands:
+    unreachable goals become a lint. Item 16's text above stays as frozen; only its last
+    bullet's consequence ("a default-on warning of `spock check`") is replaced by two stages.
+    The bars below are set before the census runs.
+    - **Stage 1, now.** `spock lint` reports a goal `spock check --cover
+      actions,guards,writes,conditions` finds unreachable after a complete search as a
+      `note` (F0008's levels): it never gates, and `spock check` does not print it by default.
+    - **Stage 2, a default-on `warning`,** only when a census passes all three bars below.
+      Otherwise the lint stays a note, and the census may be rerun on a later corpus under the
+      same bars.
+    - **Corpus.** Every model of every `.spock` file in joshvera/spock at a named
+      `test-generation` commit, run with `--cover actions,guards,writes,conditions`, a
+      budget of 2,000,000 distinct states and a 180 s limit per model. A model whose check
+      fails, stops at the budget or the limit reports no finding. The decision counts only
+      `specs/` and `examples/`; `redteam/` and test fixtures (regression inputs, odd on
+      purpose) are reported apart and never decide. A goal counts once per spec file and
+      description, as in item 16 (unreachable on every complete model of the file that lists
+      it); `unreachable_within_constraints` and `undefined` goals are reported apart and never
+      decide.
+    - **Soundness bar: zero wrong findings.** Wrong means some reachable state of the model
+      meets the goal. Each finding's model is rerun with `SPOCK_VM=1 --workers 1`; a goal the
+      two runs disagree on is wrong. On models that declare a `symmetry`, each finding is
+      also checked on a copy of the model with the symmetry removed (when that copy
+      completes within the budget). Any wrong finding fails stage 2 outright.
+    - **Precision bar: at least half useful, once intended goals are marked.** Each finding
+      gets one label, from the rubric of `eval/lint-rubric.md` plus one more:
+      **generator artifact**, a write goal whose wrong version is infeasible by construction
+      (the kept-old value is pinned by a guard or an invariant, or the variant is equivalent
+      to the written expression). Useful = dead code (on a guard, condition or action goal)
+      or too narrow. Not useful = dead code on a write goal and generator artifact.
+      Intended goals leave the denominator. Useful must be more than half of the rest (a
+      tie is not, as in item 16). Raters as in item 16: three fresh claude-fable-5-2 agents,
+      majority label, no majority = intended. Over 300 findings, a sample of 300 by ascending
+      goal id decides, stated with the full count.
+    - **Marking intended.** A finding is marked intended by F0008's intent form (a model
+      that leaves the action, or the property, out), or by a row `intended` in the census
+      triage file, joined by goal id; the census fails if a row names a goal that no longer
+      fires. Any syntax for marks in a spec is F0008's decision, not this item's.
+    - **Floor.** At least 100 complete models, and at least 10 findings over at least 3 spec
+      files in `specs/` and `examples/`; fewer is "insufficient", and the lint stays a note.
+    - **Disclosure.** Written after C's result (45 goals over 11 targets; the three raters
+      unanimous: 32 dead code, 7 too narrow, 6 intended) and after the witness-uses review
+      (rev 5) found that all 20 dead-code write goals without `undefined` look infeasible by
+      construction. The precision bar's split of dead code by family, and the generator
+      artifact label, were chosen knowing that this likely moves most of C's write goals out
+      of "useful". The census had not run when this item was committed.
+
 ---
 
 # Evidence program: the pre-registered rule (3a, amended for 3b)
