@@ -279,8 +279,9 @@ were known.
         of the slice that reaches it; stop when the next walk would push R's replay time
         past T/2. Cost: 20 × t_walk(W\*). On the wrong-model arm, R is rebuilt from each
         wrong model's own calibration walks. There, the family goals are the witness goals of
-        the family generated from that wrong model (v3), and R's walks are that model's 100
-        calibration walks under W\*'s scheme (item 4). A wrong model's R is not measured: its replay time
+        the family generated from that wrong model (v3), and R's walks are 100 walks of that wrong
+        model on walk seeds 1000 to 1099, with W\*'s step limit and the clean spec's frozen
+        weights (`eval/weights/T.json`, not re-derived), sliced as above. A wrong model's R is not measured: its replay time
         is its number of walks × t_walk(W\*), and its F uses the clean F's measured replay
         time (v3). No wrong-model replay runs before the freeze.
       - **W\*+F:** the family's witnesses replayed, then the fill. Cost: generation time.
@@ -313,7 +314,8 @@ were known.
     - **Sufficiency (per family):** B is assessable for a family when it has rare witness
       goals (item 12) on at least 2 deciding targets and at least 8 real contested mutants
       on deciding targets where it yields witnesses. Otherwise B is **insufficient**. Sufficiency is
-      tested first: an insufficient B is neither pass nor fail, whatever p_F is.
+      tested first: an insufficient B is neither pass nor fail, whatever p_F is. A target where
+      the family did not generate does not count toward sufficiency.
     - **Intervals** (items 13 and 14) are two-level percentile bootstraps, 2,000 replicates:
       per replicate, resample mutants within each target, then seeds within each mutant,
       the same seed indexes for every configuration (paired). Each comparison has its own SplitMix64
@@ -366,8 +368,8 @@ were known.
       families.
 
 17. **Disclosure for items 12 to 16.** They were written after 3b's results, the reach
-    tables and item 12's counts were known, and after six Fable reviews of this text (this is
-    the seventh round's text; the freeze commit states the final count). Round 4 reversed the rater prompt's tie order to favour
+    tables and item 12's counts were known, and after several Fable reviews of this text; the
+    freeze commit states their number and scores. Round 4 reversed the rater prompt's tie order to favour
     "intended", after the unreachable counts below were known.
     - Section 5 of the steering report required zero-reach goals (no calibration walk
       reaches them) on 2 targets for B to be assessable. Under that test B would be
