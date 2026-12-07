@@ -438,70 +438,97 @@ were known.
     Josh chose this scope on a card (Dec 7, 14:19 UTC). 3c's B was insufficient for actions
     and guards because each had rare witness goals on one deciding target only (item 12).
     This item lets new targets supply that evidence and reopens nothing else. On a second
-    card (14:41 UTC) Josh chose that no single new target may decide it (below).
+    card (14:41 UTC) Josh chose that no single new target may decide it (Sufficiency).
     - **What stays final.** Every other 3c result stands: writes and conditions move, the
-      write operators stay unproven, A (W60) and C (lint) stand. The kill question is not
-      reopened: counted kills on a new target are reported, never decide. Writes is not
-      re-judged here; a writes target needs its own addendum and Josh's ruling.
-    - **Candidates.** Every target measured for this addendum is named in
-      `eval/targets/candidates.md`, with the date and commit, before any kill run on it
-      under this item. The report lists every candidate, admitted or not, and why.
-    - **Admission.** A target is admitted only when all of these hold before any of its runs
-      under this item: it is not one of item 2's candidates; its reach table (`eval/reach.py`,
-      item 4's schemes and calibration seeds, at spock 19890ce) passes item 2's gate; it has
-      at least one rare witness goal (item 12) of actions or of guards; its implementation
-      was written by an agent that saw only the spec and its API description (no brief or
-      advice from the spec's author), and no reach, mutant or kill result of that
-      implementation was seen before admission; and its mutant sets are frozen as in item 3
-      (cargo-mutants, `del-freeze`, `spec-freeze`) on that implementation at admission. A
-      target with more than 60 viable mutants in a set is sampled as item 2 samples
-      Multi-Paxos. Admitted targets are deciding targets for items 12 and 14.
+      write operators stay unproven, A (W60) and C (lint) stand. Item 15's row for actions
+      and guards stays row 3 (kills unassessed) whatever new targets show: the kill
+      question is not reopened, and counted kills on new targets are reported, never decide.
+      Writes is not re-judged here; a writes target needs its own addendum and Josh's ruling.
+    - **Candidates.** `eval/targets/candidates.md` lists every spec either the eval thread
+      or the targets thread has measured (reach, generation or kills) for deep targets, with
+      date and commit, and every implementation attempt for each; a new spec is listed
+      before it is measured. The report lists every candidate, admitted or not, and why.
+      Listed before this item: lsm, locks (small and deep), admit, ebr, buddy, hints, sweep.
+    - **Target.** One spec is one target (item 2: all of its models are one target), with
+      exactly one implementation under this item. The 2 new targets a family needs are two
+      different specs.
+    - **Admission.** A target is admitted only when all of these hold: it is not one of item
+      2's candidates; its reach table (`eval/reach.py`, item 4's schemes and calibration
+      seeds, spock 19890ce) passes item 2's gate; it has at least one rare witness goal (item
+      12) of actions or of guards; and its implementation meets Implementation below. No
+      implementation of a candidate spec may run against mutants before admission. Hinted
+      handoff is the one disclosed exception (its earlier implementations ran, see
+      Disclosure): at most one of a family's 2 deciding targets may be such a spec, and the
+      report also gives that family's delta without it.
+    - **Implementation.** The agent prompt and an API description (signatures and the state
+      mapping only, no advice) are committed before the agent runs. The agent sees only the
+      spec, the API description and that prompt. The first attempt that passes the clean
+      measure (no false alarm) is used; repairs are by the same agent, given only the failing
+      trace. Every attempt is listed in `candidates.md`.
+    - **Freeze.** An addendum freeze is one commit that holds `candidates.md`, the admitted
+      targets' reach tables, implementations, drivers and frozen mutant sets (item 3:
+      cargo-mutants, `del-freeze`, `spec-freeze`, made at that commit), the patched code and
+      its reproduction check (Code), listing the targets in admission order (their order in
+      `candidates.md`). A target's sets are sampled as item 2 samples Multi-Paxos when a
+      pool has more than 30 ids (pools: cargo-mutants plus deletions, and spec mutants; 30
+      per pool, "3c:" prefix, `eval/mutants/T-3c.json`). Every target admitted in any freeze
+      stays in every later statistic and counts toward the 2.
     - **Code.** spock 19890ce and the 3c freeze's harnesses. The only changes allowed are:
-      the target list and file paths in `eval/report3c.py` and `eval/run3c.sh` (files named
-      `eval/{reach,weights,measure,corpus,mutants,runs}/T*` as in 3c), the stream seed below,
-      the drivers the new targets need, and output restricted to B for actions and guards.
-      Before any addendum run, the patched report must reproduce `eval/report3c.json`'s B
-      entries for writes and conditions from 3c's runs, and that check is committed.
-    - **Runs.** On each admitted target only, everything 3c ran, in the same stages
-      (`eval/run3c.sh`): measures, corpora R and replay times, stage 1 on every viable
-      mutant (or sample) in every arm, hand triage by this thread of contested mutants killed
-      on no seed (before any family replay, without reference to any earlier triage), and
-      stage 3 on seeds 0 to 49. 3c's own runs are reused unchanged, including its 4 crashed
-      spec mutants, which item 5 already leaves out.
-    - **Sufficiency.** Item 14's test, plus: a target counts as having rare witness goals of
-      a family only if it has at least 4 real contested mutants where the family yields
-      witnesses; and the first addendum freeze that judges a family must admit at least 2
-      new targets that each meet that test for the family. Until such a freeze exists, the
-      family stays marked unproven.
+      the target list, file paths and sampling (`eval/report3c.py`, `eval/run3c.sh`; files
+      `eval/{reach,weights,measure,corpus,mutants,runs}/T*` as in 3c); the stream seed; the
+      Sufficiency test below; fixing actions' and guards' kill row at row 3; output limited to
+      B for actions and guards, in `eval/report18.{md,json}`; and the drivers the new targets
+      need. Before any addendum run, the patched code, run with 3c's four targets and the
+      "3c:B:" prefix, must reproduce `eval/report3c.json` byte for byte; that check is
+      committed in the freeze.
+    - **Runs.** On each admitted target only: measures, corpora R and replay times, stage 1
+      on every viable mutant in its sets in every arm, and triage of contested mutants killed
+      on no seed. Triage is by three fresh claude-fable-5-2 agents under item 5's definitions,
+      each given the mutant, the spec and the implementation, majority label (no majority:
+      real), committed to `eval/triage18.json` before stage 3. Then Sufficiency is tested on
+      these counts. Stage 3 (families, corpora, seeds 0 to 49) runs only if it is met; if not,
+      no family or corpus is replayed on that freeze's targets, and they carry into the next
+      freeze. Once stage 3 starts, every run and the report are completed and published.
+      3c's runs are reused unchanged. A run that crashes is not counted (the 3a rule's Kill
+      section), on new targets as in 3c (3c's 4 crashed spec mutants).
+    - **Sufficiency.** For a family, a target counts only if it has a rare witness goal of
+      that family and at least 4 real contested mutants that some arm kills on some seed of
+      0 to 9 where the family yields witnesses. B is assessable when at least 2 new admitted
+      targets count, plus item 14's test (rare goals on at least 2 deciding targets, at least
+      8 real contested mutants where it yields witnesses). Until then the family stays marked
+      unproven. Admitted targets are deciding targets for items 12 and 14, and every admitted
+      target enters both families' statistics.
     - **Statistic.** Item 14 unchanged, over 3c's four deciding targets plus the admitted
-      targets (control choice, delta, noise floor over every target in the statistic, bar,
-      and the 2-target spread test). Targets draw in item 14's order, then admitted targets
-      in admission order. Each family's stream is seeded with the FNV-1a hash of "3c+18:B:"
-      plus its name, so no draw repeats 3c's.
-    - **Verdict.** Item 15's row 3 (kills unassessed) with the new B: pass, stays; fail,
-      moves; insufficient, stays marked unproven. The first freeze that meets the
-      sufficiency test for a family decides it; later targets cannot revisit it.
-    - **Disclosure.** Written after 3c's results. With 3c's runs, actions' witnesses kill
-      none of the 15 real contested mutants, so every 3c target contributes at most 0 to its
-      delta (Paxos -0.215, Raft vote -0.024, Multi-Paxos -0.057; Fable's computation with
-      `report3c.py`'s B functions and the sufficiency test bypassed). Guards' per-target
-      deltas are Paxos +0.337, Raft vote -0.064 and Multi-Paxos 0. With one new target at
-      x, guards would need x >= 3.73 to meet the 1-run bar but x <= 1.01 for the 75% spread
-      test: one target alone fixes a fail for both families. That is why at least 2 new
-      targets must decide. The first candidate, hinted handoff (`specs/hints`, on the
-      targets thread's branch), was designed as a guards target with headroom, and its
-      start state was changed after measuring reach. It was measured outside this rule:
-      gate passes (D300, minimum 1); one rare actions goal (`truncate_hints`, 0 of 100
-      walks in every arm), rare guards goals reached by 0, 1 and 2 walks, four rare writes
-      goals. Both of its implementations' kill results were seen: `hints.rs` (written from
-      the spec author's brief, which told the implementer to check preconditions in the
-      spec's order) had 3 contested of 31 viable, each killed on 1 of 10 seeds at walk 1
-      of seed 0, and the actions, guards and writes witnesses killed all three;
-      `hints_control.rs` (written from the spec alone) had 3 contested of 32. Neither may
-      decide under the admission test: hinted handoff needs a new implementation. The
-      targets thread's README judged it "short of a built target" (3 contested where its
-      criteria need 4). In 3c, guards' witnesses killed 7 of the 15 real contested mutants
-      (paxos-036 and six on Multi-Paxos).
+      targets: control choice, delta, noise floor over every target in the statistic, bar,
+      and the 2-target spread test. Targets draw in item 14's order, then admitted targets in
+      admission order. Each family's stream is seeded with the FNV-1a hash of "3c+18:B:" plus
+      its name.
+    - **Verdict.** Row 3 with the new B: pass, stays; fail, moves; insufficient, stays marked
+      unproven. The first freeze at which a family's B is assessable decides it; later targets
+      cannot revisit it.
+    - **Disclosure.** Written after 3c's results, by the author of 3c's code.
+      - With 3c's runs, actions' witnesses kill none of the 15 real contested mutants, so its
+        3c targets contribute at most 0 (Paxos -0.215, Raft vote -0.024, Multi-Paxos -0.057).
+        Guards' witnesses kill 7 of 15 (paxos-036 and six on Multi-Paxos); its deltas are
+        Paxos +0.337, Raft vote -0.064, Multi-Paxos 0 (Fable's computation with
+        `report3c.py`'s B functions, sufficiency bypassed). With one new target at x, guards
+        would need x >= 3.73 for the 1-run bar but x <= 1.01 for the spread test: one target
+        fixes a fail. With two new targets at x and y, guards needs x + y >= 4.73 and actions
+        x + y >= 5.30, each at most 75% of the positive sum.
+      - Hinted handoff (`specs/hints`, targets thread's branch) was designed as a guards
+        target with headroom; its start state was changed after measuring reach. Measured
+        outside this rule: gate passes (D300, minimum 1); one rare actions goal
+        (`truncate_hints`, 0 of 100 walks in every arm); rare guards goals at 0, 1 and 2
+        walks; four rare writes goals. Both implementations' kills were seen: `hints.rs`
+        (written from the spec author's brief, which said to check preconditions in the
+        spec's order) had 3 contested of 31 viable, each killed on 1 of 10 seeds (walk 1 of
+        seed 0), and the actions, guards and writes witnesses killed all three;
+        `hints_control.rs` (spec only) had 3 contested of 32, and the witnesses killed all
+        three. Neither implementation may be used; a third is needed. The targets thread
+        judged hints "short of a built target" (3 contested where its criteria need 4).
+      - The targets thread also measured reach on lsm, locks, admit, ebr and buddy, and ran
+        kills on lsm and locks (the default killed every viable mutant on every seed). Those
+        specs may be admitted only with implementations that never ran against mutants.
 
 ---
 
