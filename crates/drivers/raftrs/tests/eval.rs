@@ -57,8 +57,8 @@ fn eval() {
         .collect();
     let subject = Subject {
         spec,
-        model: "bounded",
-        walk_model: "small",
+        model: "wide_bounded",
+        walk_model: "wide",
         probes,
         make: &make,
         cover_args: &[

@@ -1,5 +1,5 @@
 //! A driver for three tikv/raft-rs `RawNode`s (`vendor/raft-rs`) against
-//! `specs/raftrs/raftrs.spock`'s `small`.
+//! `specs/raftrs/raftrs.spock`'s `wide` (small with check_quorum and an uncommitted-size limit).
 //!
 //! `generated.rs` is `spock types specs/raftrs/raftrs.spock --model small --lang rust` (a test
 //! checks it is current).
@@ -8,7 +8,7 @@
 //! lost, keyed by what the model sees of it, and delivers the very message the node sent.
 //! After each input it handles the node's `Ready`s until there are none: entries and hard
 //! state persisted to `MemStorage`, messages into the network, committed entries applied.
-//! It never ticks a node; an election timeout is `campaign`, a heartbeat timeout `beat`.
+//! `tick` is RawNode::tick; the randomized election timeout is fixed (min 3, max 4 ticks).
 
 #[rustfmt::skip]
 pub mod generated;
@@ -58,12 +58,17 @@ fn opt(id: u64) -> Result<SpockOption<Node>, DriverError> {
 fn config(n: &Node) -> Config {
     Config {
         id: id(n),
-        election_tick: 10,
-        heartbeat_tick: 3,
+        election_tick: 3,
+        heartbeat_tick: 2,
+        min_election_tick: 3,
+        max_election_tick: 4,
         pre_vote: true,
-        check_quorum: false,
+        check_quorum: true,
+        // Two one-byte proposals (the model's MAX_UNCOMMITTED).
+        max_uncommitted_size: 2,
         priority: priority(n),
-        max_size_per_msg: raft::NO_LIMIT,
+        // One entry per MsgAppend (raft-rs wants it at most max_uncommitted_size).
+        max_size_per_msg: 1,
         max_inflight_msgs: 256,
         disable_proposal_forwarding: true,
         ..Default::default()
@@ -82,6 +87,7 @@ fn kind(t: MessageType) -> Result<Kind, DriverError> {
         MessageType::MsgTransferLeader => Kind::MsgTransferLeader,
         MessageType::MsgHeartbeat => Kind::MsgHeartbeat,
         MessageType::MsgHeartbeatResponse => Kind::MsgHeartbeatResponse,
+        MessageType::MsgPropose => Kind::MsgPropose,
         other => return Err(DriverError(format!("a node sent {other:?}, which the model has no kind for"))),
     })
 }
@@ -110,7 +116,7 @@ pub struct RaftRs {
     /// The network: each message the model sees, and the message a node sent.
     net: BTreeMap<Msg, Message>,
     /// The inputs so far. A `RawNode` can't be copied, so a copy replays them on fresh nodes
-    /// (the driver never ticks, so a run is deterministic).
+    /// (the randomized election timeout has one value, so a run is deterministic).
     history: Vec<generated::Action>,
 }
 
@@ -229,6 +235,7 @@ impl RaftRs {
                         next_idx: pr.next_idx as i64,
                         state,
                         paused: pr.paused,
+                        recent_active: pr.recent_active,
                     },
                 );
             }
@@ -246,6 +253,9 @@ impl RaftRs {
             commit: r.raft_log.committed as i64,
             votes,
             prs,
+            election_elapsed: r.election_elapsed as i64,
+            heartbeat_elapsed: r.heartbeat_elapsed() as i64,
+            uncommitted: r.uncommitted_size() as i64,
         })
     }
 }
@@ -264,6 +274,14 @@ impl generated::Driver for RaftRs {
         self.history.push(generated::Action::Beat { n: n.clone() });
         self.input(&n, |rn| {
             rn.ping();
+            Ok(())
+        })
+    }
+
+    fn tick(&mut self, n: Node) -> Result<Applied, DriverError> {
+        self.history.push(generated::Action::Tick { n: n.clone() });
+        self.input(&n, |rn| {
+            rn.tick();
             Ok(())
         })
     }
