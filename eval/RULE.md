@@ -470,10 +470,12 @@ were known.
       given exactly `specs/PROMPT.md` as committed at ba0dac1 (paths substituted), the spec,
       and an API description holding signatures, the state mapping and the refusal order
       (the driver observes which `require` refused, in the spec's order); all are committed
-      before the agent runs. The driver is written and committed before the agent runs by
-      the targets thread; a driver fix after a clean-measure false alarm is logged in
-      `candidates.md` and uses no repair; no driver changes after the freeze. Repairs: at most 3, by the same agent, each given only the failing
-      clean-measure trace. A spec with no implementation passing the clean measure (no false
+      before the agent runs. The targets thread writes the driver from the spec and API, using
+      only the API's signatures; for specs whose agent has not yet started, it is committed
+      before the agent runs (the hints_v3, sweep, defrag and ckpt drivers came after their
+      implementations, Disclosure). A driver fix after a clean-measure false alarm is logged
+      in `candidates.md` and uses no repair; no driver changes after the freeze. Repairs: at
+      most 3, by the same agent, each given only the failing clean-measure trace. A spec with no implementation passing the clean measure (no false
       alarm) after that is listed as failed and is not retried.
     - **Admission.** A listed spec is admitted, and enters the next freeze, when: it is not one
       of item 2's candidates; its reach table (`eval/reach.py`, item 4's schemes and seeds,
@@ -559,7 +561,11 @@ were known.
         designed after 3c's results for rare writes, actions and guards goals; defrag and
         ckpt were screened before being logged, and ckpt and sweep had uncommitted first
         versions (a 2.1M-state ckpt; a sweep whose branch reached 5.2% of D60 walks). Hinted
-        handoff's first start state (in sync) was also uncommitted. Hints' third API
+        handoff's first start state (in sync) was also uncommitted.
+      - The hints_v3, sweep, defrag and ckpt implementations (06f3410, first attempts, no
+        repairs; the hints_v3 agent edited one of its own unit tests) came before their
+        drivers (8112b9c), so their driver author could see the code. Josh asked (Dec 7,
+        14:58 UTC) for these targets to be proposed to this item. Hints' third API
         (`API_v3.md`) and ckpt's API keep the refusal-order sentence the first brief had.
       - 3c's report lists six problems: four crashed spec mutants (not counted) and two
         "paxos-036 extra walks incomplete" lines, which do not touch B (the other Paxos pair
