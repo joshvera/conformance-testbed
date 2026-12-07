@@ -1,0 +1,115 @@
+{
+  "bug": "lost_update",
+  "driver_bug": "none",
+  "inputs": [
+    {
+      "case": "random0",
+      "index": 0,
+      "lane": "l1",
+      "returned": "refused",
+      "unjudged": true
+    },
+    {
+      "case": "random0",
+      "index": 1,
+      "lane": "l1",
+      "returned": "refused",
+      "unjudged": true
+    },
+    {
+      "case": "random0",
+      "index": 2,
+      "lane": "l1",
+      "returned": "refused",
+      "unjudged": true
+    },
+    {
+      "case": "random0",
+      "index": 3,
+      "lane": "l1",
+      "line": 2,
+      "returned": "took"
+    },
+    {
+      "case": "random0",
+      "index": 4,
+      "lane": "l1",
+      "line": 3,
+      "returned": "took"
+    },
+    {
+      "case": "random0",
+      "index": 5,
+      "lane": "l1",
+      "line": 4,
+      "returned": "took"
+    },
+    {
+      "case": "random1",
+      "index": 0,
+      "lane": "l2",
+      "returned": "refused",
+      "unjudged": true
+    },
+    {
+      "case": "random1",
+      "index": 1,
+      "lane": "l2",
+      "line": 2,
+      "returned": "took"
+    },
+    {
+      "case": "random1",
+      "index": 2,
+      "lane": "l2",
+      "line": 3,
+      "returned": "took"
+    },
+    {
+      "case": "random1",
+      "index": 3,
+      "lane": "l2",
+      "returned": "refused",
+      "unjudged": true
+    },
+    {
+      "case": "random1",
+      "index": 4,
+      "lane": "l2",
+      "returned": "refused",
+      "unjudged": true
+    },
+    {
+      "case": "random1",
+      "index": 5,
+      "lane": "l2",
+      "line": 4,
+      "returned": "took"
+    }
+  ],
+  "k": 2,
+  "lanes": {
+    "l1": [
+      "random0"
+    ],
+    "l2": [
+      "random1"
+    ]
+  },
+  "last": [],
+  "model": "two_accounts",
+  "outcomes": {},
+  "seed": 1200000,
+  "spec": "bank.spock",
+  "trace": {
+    "exit": 14,
+    "report": "trace.json"
+  },
+  "truth": {
+    "bug_manifested": true,
+    "edges": 6,
+    "holds_unmet": 0,
+    "wrong_edges": 0
+  },
+  "version": 1
+}
