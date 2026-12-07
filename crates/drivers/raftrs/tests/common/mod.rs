@@ -1,11 +1,10 @@
-//! What the eval and coverage tests share: raft-rs as a [`Target`], and the walk model's
-//! initial state.
+//! What the eval and coverage tests share: raft-rs as a [`Target`].
 
 use std::path::{Path, PathBuf};
 
 use harness::{Input, Target};
 use raftrs_driver::RaftRs;
-use raftrs_driver::generated::{Action, Applied, Driver, State, dispatch};
+use raftrs_driver::generated::{Action, Applied, Driver, dispatch};
 use serde_json::Value;
 
 #[derive(Clone)]
@@ -44,18 +43,19 @@ impl Target for Impl {
     }
 }
 
-pub fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
+/// The inputs a test chooses (`Action::all()`); deliver and drop are the network's, enabled
+/// exactly when it holds the message, in the model and in the driver. `wide` has no restart.
+pub fn probes(model: &str) -> Vec<Input> {
+    Action::all()
+        .iter()
+        .filter(|a| model != "wide" || !matches!(a, Action::Restart { .. }))
+        .map(|a| Input {
+            action: a.name().to_string(),
+            args: a.args(),
+        })
+        .collect()
 }
 
-pub fn initial(spec: &Path, model: &str) -> State {
-    let out = std::process::Command::new(harness::spock())
-        .args([
-            "walk", "--json", "--steps", "0", "--seed", "0", "--model", model,
-        ])
-        .arg(spec)
-        .output()
-        .expect("spock walk");
-    let v: Value = serde_json::from_slice(&out.stdout).expect("walk JSON");
-    serde_json::from_value(v["trace"][0]["state"].clone()).expect("an initial state")
+pub fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
 }

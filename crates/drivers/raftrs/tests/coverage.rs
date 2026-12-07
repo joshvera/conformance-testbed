@@ -19,12 +19,11 @@ use std::hash::{Hash, Hasher};
 use std::io::{BufRead, BufReader, BufWriter, Write};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use common::{Impl, initial, root};
+use common::{Impl, probes, root};
 use harness::eval::{Plan, walk_seed};
 use harness::shrink::walk;
 use harness::{Applied, Input, Target};
-use raftrs_driver::RaftRs;
-use raftrs_driver::generated::{Action, Driver, State};
+use raftrs_driver::{Instance, RaftRs};
 use serde_json::{Value, json};
 
 #[test]
@@ -50,21 +49,16 @@ const STOP: &str = "stop";
 /// `state` is `None` where driving stopped (the event names why).
 fn drive(on: &mut dyn FnMut(Event, Option<&Impl>)) {
     let spec = root().join("specs/raftrs/raftrs.spock");
-    let init: State = initial(&spec, &walk_model());
-    let probes: Vec<Input> = Action::all()
-        .iter()
-        .map(|a| Input {
-            action: a.name().to_string(),
-            args: a.args(),
-        })
-        .collect();
+    let instance = Instance::of_model(&walk_model()).expect("an instance the driver runs");
+    let probes = probes(&walk_model());
     let plan = Plan::read(&root());
     for &seed in &plan.seeds {
         let mut seen = HashSet::new();
         for k in 0..plan.walks {
-            let (inputs, _) = walk(&spec, &walk_model(), walk_seed(seed, k), plan.steps).expect("spock walk");
+            let (inputs, _) =
+                walk(&spec, &walk_model(), walk_seed(seed, k), plan.steps).expect("spock walk");
             let run = catch_unwind(AssertUnwindSafe(|| -> Result<(), String> {
-                let mut target = Impl(RaftRs::init(&init).map_err(|e| e.0)?);
+                let mut target = Impl(RaftRs::start(instance).map_err(|e| e.0)?);
                 probe(&target, &probes, &mut seen, &format!("{seed}/{k}/0"), on)?;
                 on(format!("{seed}/{k}/0"), Some(&target));
                 for (i, input) in inputs.iter().enumerate() {
@@ -155,14 +149,14 @@ fn dump(e: &str, t: &Impl) {
 #[ignore = "eval/raftrs/infection.py runs it"]
 fn infection() {
     let reference = std::env::var("INFECTION_REF").expect("INFECTION_REF");
-    let spec = root().join("specs/raftrs/raftrs.spock");
-    let names: Vec<String> = RaftRs::init(&initial(&spec, &walk_model()))
+    let names: Vec<String> = RaftRs::start(Instance::Wide)
         .expect("start raft-rs")
         .internal()
         .into_keys()
         .collect();
     let Ok(out) = std::env::var("INFECTION_OUT") else {
-        let mut w = BufWriter::new(std::fs::File::create(&reference).expect("create the reference"));
+        let mut w =
+            BufWriter::new(std::fs::File::create(&reference).expect("create the reference"));
         drive(&mut |e, t| {
             let t = t.unwrap_or_else(|| panic!("the clean run stopped: {e}"));
             dump(&e, t);
@@ -173,17 +167,18 @@ fn infection() {
         return;
     };
     let hex = |s: &str| u32::from_str_radix(s, 16).expect("a hex hash");
-    let clean: HashMap<Event, Record> = BufReader::new(std::fs::File::open(&reference).expect("the reference"))
-        .lines()
-        .map(|l| {
-            let l = l.unwrap();
-            let mut parts = l.split('\t');
-            let e = parts.next().unwrap().to_string();
-            let o = hex(parts.next().unwrap());
-            let f = parts.next().unwrap().split(',').map(hex).collect();
-            (e, Record { o, f })
-        })
-        .collect();
+    let clean: HashMap<Event, Record> =
+        BufReader::new(std::fs::File::open(&reference).expect("the reference"))
+            .lines()
+            .map(|l| {
+                let l = l.unwrap();
+                let mut parts = l.split('\t');
+                let e = parts.next().unwrap().to_string();
+                let o = hex(parts.next().unwrap());
+                let f = parts.next().unwrap().split(',').map(hex).collect();
+                (e, Record { o, f })
+            })
+            .collect();
     let (mut compared, mut unmatched) = (0u64, 0u64);
     let mut first_internal: Option<(Event, Vec<String>)> = None;
     let mut first_observed: Option<Event> = None;
@@ -223,5 +218,6 @@ fn infection() {
         "fields": fields,
         "stops": stops,
     });
-    std::fs::write(out, serde_json::to_string_pretty(&summary).unwrap()).expect("write the summary");
+    std::fs::write(out, serde_json::to_string_pretty(&summary).unwrap())
+        .expect("write the summary");
 }

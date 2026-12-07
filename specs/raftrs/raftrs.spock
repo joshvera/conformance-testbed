@@ -33,6 +33,10 @@ const PRE_VOTE: Bool;
 // !Config::disable_proposal_forwarding: a follower that knows a leader forwards a proposal.
 const FORWARD: Bool;
 
+// Config::skip_bcast_commit: a leader whose commit index advances on an append response does
+// not broadcast appends for it (Raft::should_bcast_commit, with no conf change pending).
+const SKIP_BCAST: Bool;
+
 // Config::check_quorum, election_tick (and the fixed randomized timeout), heartbeat_tick,
 // and max_uncommitted_size in one-byte proposals (0: NO_LIMIT).
 const CHECK_QUORUM: Bool;
@@ -479,6 +483,13 @@ fn maybe_timeout_now(o: Out, me: Node, from: Node) -> Out {
     }
 }
 
+// Raft::should_bcast_commit for a leader that applied everything it committed (the driver
+// applies each Ready in full). become_leader sets pending_conf_index to the last index before
+// its empty entry, so a conf change counts as pending until that index is applied.
+fn should_bcast_commit(r: Raft) -> Bool {
+    !SKIP_BCAST || first_of_term(r.log, r.term, r.log.len()) - 1 > r.commit
+}
+
 // Raft::handle_append_response
 fn handle_append_response(r: Raft, me: Node, m: Msg) -> Out {
     let next_probe = if m.reject && m.log_term > 0 {
@@ -509,7 +520,7 @@ fn handle_append_response(r: Raft, me: Node, m: Msg) -> Out {
             let r1 = Raft { ..r, prs: r.prs.update(m.from, pr2) };
             let r2 = maybe_commit(r1, me);
             let o1 = if r2.commit > r1.commit {
-                bcast_append(r2, me, peers(me))
+                if should_bcast_commit(r1) { bcast_append(r2, me, peers(me)) } else { same(r2) }
             } else if old_paused {
                 send_append(r2, me, m.from, true)
             } else {
@@ -524,7 +535,11 @@ fn handle_append_response(r: Raft, me: Node, m: Msg) -> Out {
 // The MsgPropose arm of Raft::step_leader: a leader with no transfer in progress appends the
 // entries in its term and sends them; with a transfer in progress it drops them.
 fn leader_propose(r: Raft, me: Node, entries: Int) -> Out {
-    if r.lead_transferee != None {
+    // Raft::append_entry refuses entries past the uncommitted-size limit
+    // (UncommittedState::maybe_increase_uncommitted_size, one byte per entry); a forwarded
+    // proposal (FORWARD) reaches here without the propose input's check.
+    let over = MAX_UNCOMMITTED > 0 && r.uncommitted > 0 && r.uncommitted + entries > MAX_UNCOMMITTED;
+    if r.lead_transferee != None || over {
         same(r)
     } else {
         let log = if entries == 1 { r.log.push(r.term) } else { r.log.push(r.term).push(r.term) };
@@ -828,6 +843,15 @@ impl State {
         }
     }
 
+    // n restarts from what it persisted (RawNode::new on its MemStorage): Raft::new loads the
+    // hard state (term, vote, commit) and the log, and becomes a follower of no leader in its
+    // term; leader, transferee, votes, progress, elapsed ticks and the uncommitted size are
+    // lost. Messages in flight to and from n stay in the network.
+    action restart(self, n: Node) -> State {
+        let r = self.node[n];
+        self.apply(n, same(become_follower(Raft { ..r, uncommitted: 0 }, r.term, None)))
+    }
+
     // The network hands m to its receiver (RawNode::step).
     action deliver(self, m: Msg) -> State {
         require m in self.net;
@@ -855,6 +879,14 @@ impl State {
             any m in self.net {
                 any { self.deliver(m), self.drop(m) }
             },
+        }
+    }
+
+    // next, and a node may restart (model wide_restart and the config matrix).
+    action next_restart(self) -> State {
+        any {
+            self.next(),
+            any n: Node { self.restart(n) },
         }
     }
 
@@ -907,6 +939,7 @@ model small {
     const PRIO = {n1 -> 2, n2 -> 2, n3 -> 1};
     const PRE_VOTE = true;
     const FORWARD = false;
+    const SKIP_BCAST = false;
     const CHECK_QUORUM = false;
     const ELECTION = 3;
     const HEARTBEAT = 2;
@@ -970,4 +1003,29 @@ model wide {
 model wide_bounded {
     ..wide;
     constraints = [State::bounded];
+}
+
+// The config matrix (eval/raftrs/WIDTH.md, Dec 7): wide with restarts, and one Config field
+// changed per instance. The driver builds each node's Config from the instance it walks.
+model wide_restart {
+    ..wide;
+    next = State::next_restart;
+}
+
+// Proposal forwarding on (Config::disable_proposal_forwarding = false).
+model wide_forward {
+    ..wide_restart;
+    const FORWARD = true;
+}
+
+// check_quorum without pre-vote.
+model wide_no_pre_vote {
+    ..wide_restart;
+    const PRE_VOTE = false;
+}
+
+// Config::skip_bcast_commit.
+model wide_skip_bcast {
+    ..wide_restart;
+    const SKIP_BCAST = true;
 }

@@ -59,23 +59,67 @@ fn opt(id: u64) -> Result<SpockOption<Node>, DriverError> {
     })
 }
 
-fn config(n: &Node) -> Config {
-    Config {
-        id: id(n),
-        election_tick: 3,
-        heartbeat_tick: 2,
-        min_election_tick: 3,
-        max_election_tick: 4,
-        pre_vote: true,
-        check_quorum: true,
-        // Two one-byte proposals (the model's MAX_UNCOMMITTED).
-        max_uncommitted_size: 2,
-        priority: priority(n),
-        // One entry per MsgAppend (raft-rs wants it at most max_uncommitted_size).
-        max_size_per_msg: 1,
-        max_inflight_msgs: 256,
-        disable_proposal_forwarding: true,
-        ..Default::default()
+/// A model instance the driver runs, and the `Config` fields it sets from that instance's
+/// constants (`specs/raftrs/raftrs.spock`). Every instance has `wide`'s ticks, check_quorum,
+/// uncommitted limit and one entry per MsgAppend; the config matrix (eval/raftrs/WIDTH.md)
+/// changes one field each.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Instance {
+    /// `wide` and `wide_restart`: pre-vote, no forwarding, commit broadcast.
+    Wide,
+    /// `wide_forward`: FORWARD (proposal forwarding on).
+    Forward,
+    /// `wide_no_pre_vote`: PRE_VOTE false, so check_quorum without pre-vote.
+    NoPreVote,
+    /// `wide_skip_bcast`: SKIP_BCAST (Config::skip_bcast_commit).
+    SkipBcast,
+}
+
+impl Instance {
+    pub const ALL: [Instance; 4] = [
+        Instance::Wide,
+        Instance::Forward,
+        Instance::NoPreVote,
+        Instance::SkipBcast,
+    ];
+
+    /// The model the instance walks (all of them with `restart`).
+    pub fn model(self) -> &'static str {
+        match self {
+            Instance::Wide => "wide_restart",
+            Instance::Forward => "wide_forward",
+            Instance::NoPreVote => "wide_no_pre_vote",
+            Instance::SkipBcast => "wide_skip_bcast",
+        }
+    }
+
+    /// The instance whose model is `model`; `wide` (no restart) runs as `Wide`.
+    pub fn of_model(model: &str) -> Option<Instance> {
+        if model == "wide" {
+            return Some(Instance::Wide);
+        }
+        Instance::ALL.into_iter().find(|i| i.model() == model)
+    }
+
+    fn config(self, n: &Node) -> Config {
+        Config {
+            id: id(n),
+            election_tick: 3,
+            heartbeat_tick: 2,
+            min_election_tick: 3,
+            max_election_tick: 4,
+            pre_vote: self != Instance::NoPreVote,
+            check_quorum: true,
+            // Two one-byte proposals (the model's MAX_UNCOMMITTED).
+            max_uncommitted_size: 2,
+            priority: priority(n),
+            // One entry per MsgAppend (raft-rs wants it at most max_uncommitted_size).
+            max_size_per_msg: 1,
+            max_inflight_msgs: 256,
+            disable_proposal_forwarding: self != Instance::Forward,
+            skip_bcast_commit: self == Instance::SkipBcast,
+            ..Default::default()
+        }
     }
 }
 
@@ -141,11 +185,13 @@ pub struct RaftRs {
     /// What each node handed the application to apply, as (index, term), in order. Not part of
     /// the model's state; `internals` (the infection audit) reads it.
     applied: BTreeMap<Node, Vec<(u64, u64)>>,
+    /// The instance whose `Config` every node runs.
+    instance: Instance,
 }
 
 impl Clone for RaftRs {
     fn clone(&self) -> Self {
-        let mut copy = RaftRs::fresh().expect("start the copy");
+        let mut copy = RaftRs::start(self.instance).expect("start the copy");
         for a in &self.history {
             generated::dispatch(&mut copy, a).expect("replay an input that ran before");
         }
@@ -164,21 +210,29 @@ fn applied(r: Result<(), Error>) -> Result<Applied, DriverError> {
 }
 
 impl RaftRs {
-    fn fresh() -> Result<Self, DriverError> {
-        let logger = slog::Logger::root(slog::Discard, slog::o!());
+    /// Three fresh nodes running `instance`'s `Config`.
+    pub fn start(instance: Instance) -> Result<Self, DriverError> {
         let mut nodes = BTreeMap::new();
         for n in NODES {
             let store = MemStorage::new_with_conf_state(ConfState::from((vec![1, 2, 3], vec![])));
-            let rn = RawNode::new(&config(&n), store, &logger)
-                .map_err(|e| DriverError(e.to_string()))?;
-            nodes.insert(n, rn);
+            nodes.insert(n.clone(), Self::node_on(instance, &n, store)?);
         }
         Ok(RaftRs {
             nodes,
             net: BTreeMap::new(),
             history: vec![],
             applied: BTreeMap::new(),
+            instance,
         })
+    }
+
+    fn node_on(
+        instance: Instance,
+        n: &Node,
+        store: MemStorage,
+    ) -> Result<RawNode<MemStorage>, DriverError> {
+        let logger = slog::Logger::root(slog::Discard, slog::o!());
+        RawNode::new(&instance.config(n), store, &logger).map_err(|e| DriverError(e.to_string()))
     }
 
     fn raw(&mut self, n: &Node) -> &mut RawNode<MemStorage> {
@@ -356,12 +410,18 @@ impl RaftRs {
             if r.state != StateRole::Leader {
                 continue;
             }
-            let name = json(n).as_str().map(str::to_string).unwrap_or_else(|| format!("{n:?}"));
+            let name = json(n)
+                .as_str()
+                .map(str::to_string)
+                .unwrap_or_else(|| format!("{n:?}"));
             let own = r
                 .prs()
                 .get(id(n))
                 .ok_or_else(|| DriverError(format!("no own progress for {n:?}")))?;
-            progress.push((format!("node.{name}.log.len"), serde_json::json!(own.matched)));
+            progress.push((
+                format!("node.{name}.log.len"),
+                serde_json::json!(own.matched),
+            ));
         }
         // The wire: what `seen` drops of each message must be what its model fields imply.
         // A vote request's `deprecated_priority` repeats a positive priority; `context` is
@@ -372,7 +432,11 @@ impl RaftRs {
                 m.get_msg_type(),
                 MessageType::MsgRequestVote | MessageType::MsgRequestPreVote
             );
-            let priority = if vote && m.priority > 0 { m.deprecated_priority as i64 } else { m.priority };
+            let priority = if vote && m.priority > 0 {
+                m.deprecated_priority as i64
+            } else {
+                m.priority
+            };
             wire.push((format!("net[{i}].priority"), serde_json::json!(priority)));
             let transfer = match m.context.as_ref() {
                 b"" => serde_json::json!(false),
@@ -488,10 +552,16 @@ impl RaftRs {
                 ("leader_id", r.leader_id.to_string()),
                 ("lead_transferee", format!("{:?}", r.lead_transferee)),
                 ("pending_conf_index", r.pending_conf_index.to_string()),
-                ("pending_request_snapshot", r.pending_request_snapshot.to_string()),
+                (
+                    "pending_request_snapshot",
+                    r.pending_request_snapshot.to_string(),
+                ),
                 ("read_states", format!("{:?}", r.read_states)),
                 ("read_only", format!("{:?}", r.read_only)),
-                ("pending_read_index_messages", format!("{:?}", r.pending_read_index_messages)),
+                (
+                    "pending_read_index_messages",
+                    format!("{:?}", r.pending_read_index_messages),
+                ),
                 ("election_elapsed", r.election_elapsed.to_string()),
                 ("max_inflight", r.max_inflight.to_string()),
                 ("max_msg_size", r.max_msg_size.to_string()),
@@ -509,7 +579,10 @@ impl RaftRs {
                 ("log.persisted", l.persisted.to_string()),
                 ("log.unstable", format!("{:?}", l.unstable())),
                 ("prs.conf", format!("{:?}", r.prs().conf())),
-                ("prs.votes", format!("{:?}", r.prs().votes().iter().collect::<BTreeMap<_, _>>())),
+                (
+                    "prs.votes",
+                    format!("{:?}", r.prs().votes().iter().collect::<BTreeMap<_, _>>()),
+                ),
                 (
                     "prs.progress",
                     format!("{:?}", r.prs().iter().collect::<BTreeMap<_, _>>()),
@@ -520,7 +593,10 @@ impl RaftRs {
                     if last < first {
                         "[]".to_string()
                     } else {
-                        format!("{:?}", store.entries(first, last + 1, None, GetEntriesContext::empty(false)))
+                        format!(
+                            "{:?}",
+                            store.entries(first, last + 1, None, GetEntriesContext::empty(false))
+                        )
                     },
                 ),
             ];
@@ -528,14 +604,31 @@ impl RaftRs {
                 out.insert(format!("{n:?}.{k}"), v);
             }
         }
-        out.insert("net".into(), format!("{:?}", self.net.values().collect::<Vec<_>>()));
+        out.insert(
+            "net".into(),
+            format!("{:?}", self.net.values().collect::<Vec<_>>()),
+        );
         out
     }
 }
 
 impl generated::Driver for RaftRs {
     fn init(_: &State) -> Result<Self, DriverError> {
-        RaftRs::fresh()
+        RaftRs::start(Instance::Wide)
+    }
+
+    /// A new RawNode on n's MemStorage (as a process restart reads it back); the application
+    /// restarts too, so what it was handed starts over (`Config::applied` is 0, and raft-rs
+    /// hands the committed entries again).
+    fn restart(&mut self, n: Node) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::Restart { n: n.clone() });
+        let store = self.nodes[&n].store().clone();
+        let rn = Self::node_on(self.instance, &n, store)?;
+        self.nodes.insert(n.clone(), rn);
+        self.applied.remove(&n);
+        self.pump(&n)?;
+        Ok(Applied::Took)
     }
 
     fn campaign(&mut self, n: Node) -> Result<Applied, DriverError> {
@@ -584,7 +677,13 @@ impl generated::Driver for RaftRs {
             return Ok(Applied::Refused("the network holds no such message".into()));
         };
         let to = m.to.clone();
-        self.input(&to, |rn| rn.step(raw))
+        // A forwarded proposal the receiver can't take (no leader, a candidate, a transfer
+        // in progress, the uncommitted limit) is dropped: the network delivered it, and the
+        // model's step drops it too, so the delivery took.
+        self.input(&to, |rn| match rn.step(raw) {
+            Err(Error::ProposalDropped) => Ok(()),
+            r => r,
+        })
     }
 
     fn drop(&mut self, m: Msg) -> Result<Applied, DriverError> {

@@ -8,11 +8,9 @@
 
 mod common;
 
-use common::{Impl, initial, root};
-use harness::Input;
+use common::{Impl, probes, root};
 use harness::eval::{Family, Plan, Subject};
-use raftrs_driver::RaftRs;
-use raftrs_driver::generated::{Action, Driver, State};
+use raftrs_driver::{Instance, RaftRs};
 
 /// `bounded` has more than 10^7 states: each family's search stops at 10^6.
 const BUDGET: &[&str] = &["--max-distinct", "1000000"];
@@ -23,32 +21,46 @@ fn eval() {
     // SAFETY: set before any thread of this test starts.
     unsafe { std::env::set_var("SPOCK_VM", "1") };
     let spec = root().join("specs/raftrs/raftrs.spock");
-    let init: State = initial(&spec, "wide");
-    let make = || Impl(RaftRs::init(&init).expect("start raft-rs"));
-    // The inputs a test chooses; deliver and drop are the network's, enabled exactly when it
-    // holds the message, in the model and in the driver (Action::all() leaves them out).
-    let probes = Action::all()
-        .iter()
-        .map(|a| Input {
-            action: a.name().to_string(),
-            args: a.args(),
-        })
-        .collect();
-    let subject = Subject {
-        spec,
-        model: "wide_bounded",
-        walk_model: "wide",
-        probes,
-        make: &make,
-        cover_args: &[
-            (Family::Actions, BUDGET),
-            (Family::Guards, BUDGET),
-            (Family::Conditions, BUDGET),
-        ],
-    };
     let mut plan = Plan::read(&root());
     // `--cover writes` ran over 30 minutes on 3 cores at 3 GB without passing depth 2 of the
     // clean model (eval/raftrs/RULE.md): raft-rs runs without it.
     plan.families.retain(|f| *f != Family::Writes);
-    harness::eval::run(&subject, &plan);
+    // `RAFTRS_MODELS=a,b,...`: the config matrix (eval/raftrs/WIDTH.md). The default tier's
+    // seeds go to the instances in turn (seed i to instance i mod k), so the matrix walks as
+    // many walks as one instance would; families, frozen from `wide_bounded`, don't run.
+    let models: Vec<String> = std::env::var("RAFTRS_MODELS")
+        .map(|m| m.split(',').map(str::to_string).collect())
+        .unwrap_or_else(|_| vec!["wide".into()]);
+    if models.len() > 1 || models[0] != "wide" {
+        plan.families.clear();
+    }
+    let k = models.len();
+    for (i, model) in models.iter().enumerate() {
+        let instance = Instance::of_model(model).unwrap_or_else(|| panic!("no instance {model}"));
+        let make = || Impl(RaftRs::start(instance).expect("start raft-rs"));
+        let probes = probes(model);
+        let subject = Subject {
+            spec: spec.clone(),
+            model: "wide_bounded",
+            walk_model: model,
+            probes,
+            make: &make,
+            cover_args: &[
+                (Family::Actions, BUDGET),
+                (Family::Guards, BUDGET),
+                (Family::Conditions, BUDGET),
+            ],
+        };
+        let mine = Plan {
+            seeds: plan
+                .seeds
+                .iter()
+                .enumerate()
+                .filter(|(j, _)| j % k == i)
+                .map(|(_, s)| *s)
+                .collect(),
+            ..plan.clone()
+        };
+        harness::eval::run(&subject, &mine);
+    }
 }
