@@ -62,6 +62,114 @@ Runs: {"finished": 32, "unviable": 8}. The default kills 29 at its base budget; 
 | paxos-038 | crates/consensus/src/paxos.rs:156:63: replace == with != in Proposer<A>::propose | finished | 10/10 | conditions, guards |  |  |
 | paxos-039 | crates/consensus/src/paxos.rs:159:12: delete ! in Proposer<A>::propose | finished | 10/10 | actions, conditions, guards, writes |  |  |
 
+## raft (implementation arm)
+
+84 mutants from cargo-mutants 27.1.0 at 44cd7d2, 68 compile; large tier, confirmation only. Default: 10 seeds x 10 walks of up to 60 steps, strict, every input probed in every state; one walk 20.5s.
+
+| group | seconds | extra walks per seed |
+|---|---|---|
+| actions | 2.2 | 1 |
+| conditions | 22.9 | 2 |
+| guards | 4.7 | 1 |
+| writes | 57.4 | 3 |
+| writes:< | 14.0 | 1 |
+| writes:>= | 12.4 | 1 |
+| writes:always the else branch | 14.1 | 1 |
+| writes:always the first branch | 13.7 | 1 |
+| writes:its initial value | 19.1 | 1 |
+| writes:left side only | 11.9 | 1 |
+| writes:old value kept | 20.9 | 2 |
+| writes:old value kept once set | 24.8 | 2 |
+
+Runs: {"not run": 84}. The default kills 0 at its base budget; the walks tier (no probes, not strict) kills 0.
+
+| id | mutant | run | seeds killing (base) | families killing | killed beyond the default's budget | triage |
+|---|---|---|---|---|---|---|
+| raft-000 | crates/raft/src/lib.rs:83:9: replace Node<S>::term -> Term with Default::default() | not run | 0/10 |  |  |  |
+| raft-001 | crates/raft/src/lib.rs:87:9: replace Node<S>::vote -> Option<&S> with None | not run | 0/10 |  |  |  |
+| raft-002 | crates/raft/src/lib.rs:87:9: replace Node<S>::vote -> Option<&S> with Some(Box::leak(Box::new(Default::default()))) | not run | 0/10 |  |  |  |
+| raft-003 | crates/raft/src/lib.rs:91:9: replace Node<S>::lead -> Option<&S> with None | not run | 0/10 |  |  |  |
+| raft-004 | crates/raft/src/lib.rs:91:9: replace Node<S>::lead -> Option<&S> with Some(Box::leak(Box::new(Default::default()))) | not run | 0/10 |  |  |  |
+| raft-005 | crates/raft/src/lib.rs:95:9: replace Node<S>::role -> Role with Default::default() | not run | 0/10 |  |  |  |
+| raft-006 | crates/raft/src/lib.rs:99:9: replace Node<S>::log -> &[Term] with Vec::leak(Vec::new()) | not run | 0/10 |  |  |  |
+| raft-007 | crates/raft/src/lib.rs:99:9: replace Node<S>::log -> &[Term] with Vec::leak(vec![Default::default()]) | not run | 0/10 |  |  |  |
+| raft-008 | crates/raft/src/lib.rs:103:9: replace Node<S>::last_term -> Term with Default::default() | not run | 0/10 |  |  |  |
+| raft-009 | crates/raft/src/lib.rs:107:9: replace Node<S>::last_index -> i64 with 0 | not run | 0/10 |  |  |  |
+| raft-010 | crates/raft/src/lib.rs:107:9: replace Node<S>::last_index -> i64 with 1 | not run | 0/10 |  |  |  |
+| raft-011 | crates/raft/src/lib.rs:107:9: replace Node<S>::last_index -> i64 with -1 | not run | 0/10 |  |  |  |
+| raft-012 | crates/raft/src/lib.rs:112:9: replace Node<S>::is_up_to_date -> bool with true | not run | 0/10 |  |  |  |
+| raft-013 | crates/raft/src/lib.rs:112:9: replace Node<S>::is_up_to_date -> bool with false | not run | 0/10 |  |  |  |
+| raft-014 | crates/raft/src/lib.rs:113:13: replace \|\| with && in Node<S>::is_up_to_date | not run | 0/10 |  |  |  |
+| raft-015 | crates/raft/src/lib.rs:112:19: replace > with == in Node<S>::is_up_to_date | not run | 0/10 |  |  |  |
+| raft-016 | crates/raft/src/lib.rs:112:19: replace > with < in Node<S>::is_up_to_date | not run | 0/10 |  |  |  |
+| raft-017 | crates/raft/src/lib.rs:112:19: replace > with >= in Node<S>::is_up_to_date | not run | 0/10 |  |  |  |
+| raft-018 | crates/raft/src/lib.rs:113:47: replace && with \|\| in Node<S>::is_up_to_date | not run | 0/10 |  |  |  |
+| raft-019 | crates/raft/src/lib.rs:113:27: replace == with != in Node<S>::is_up_to_date | not run | 0/10 |  |  |  |
+| raft-020 | crates/raft/src/lib.rs:113:61: replace >= with < in Node<S>::is_up_to_date | not run | 0/10 |  |  |  |
+| raft-021 | crates/raft/src/lib.rs:118:9: replace Node<S>::campaign -> Result<VoteRequest<S>, Reject> with Ok(VoteRequest::new()) | not run | 0/10 |  |  |  |
+| raft-022 | crates/raft/src/lib.rs:118:9: replace Node<S>::campaign -> Result<VoteRequest<S>, Reject> with Ok(VoteRequest::from_iter([Default::default()])) | not run | 0/10 |  |  |  |
+| raft-023 | crates/raft/src/lib.rs:118:9: replace Node<S>::campaign -> Result<VoteRequest<S>, Reject> with Ok(VoteRequest::new(Default::default())) | not run | 0/10 |  |  |  |
+| raft-024 | crates/raft/src/lib.rs:118:9: replace Node<S>::campaign -> Result<VoteRequest<S>, Reject> with Ok(VoteRequest::from(Default::default())) | not run | 0/10 |  |  |  |
+| raft-025 | crates/raft/src/lib.rs:118:22: replace == with != in Node<S>::campaign | not run | 0/10 |  |  |  |
+| raft-026 | crates/raft/src/lib.rs:121:19: replace += with -= in Node<S>::campaign | not run | 0/10 |  |  |  |
+| raft-027 | crates/raft/src/lib.rs:121:19: replace += with *= in Node<S>::campaign | not run | 0/10 |  |  |  |
+| raft-028 | crates/raft/src/lib.rs:135:9: replace Node<S>::observe_term -> Result<(), Reject> with Ok(()) | not run | 0/10 |  |  |  |
+| raft-029 | crates/raft/src/lib.rs:135:17: replace <= with > in Node<S>::observe_term | not run | 0/10 |  |  |  |
+| raft-030 | crates/raft/src/lib.rs:147:9: replace Node<S>::handle_vote_request -> Result<Vote<S>, Reject> with Ok(Vote::new()) | not run | 0/10 |  |  |  |
+| raft-031 | crates/raft/src/lib.rs:147:9: replace Node<S>::handle_vote_request -> Result<Vote<S>, Reject> with Ok(Vote::from_iter([Default::default()])) | not run | 0/10 |  |  |  |
+| raft-032 | crates/raft/src/lib.rs:147:9: replace Node<S>::handle_vote_request -> Result<Vote<S>, Reject> with Ok(Vote::new(Default::default())) | not run | 0/10 |  |  |  |
+| raft-033 | crates/raft/src/lib.rs:147:9: replace Node<S>::handle_vote_request -> Result<Vote<S>, Reject> with Ok(Vote::from(Default::default())) | not run | 0/10 |  |  |  |
+| raft-034 | crates/raft/src/lib.rs:147:19: replace == with != in Node<S>::handle_vote_request | not run | 0/10 |  |  |  |
+| raft-035 | crates/raft/src/lib.rs:150:19: replace < with == in Node<S>::handle_vote_request | not run | 0/10 |  |  |  |
+| raft-036 | crates/raft/src/lib.rs:150:19: replace < with > in Node<S>::handle_vote_request | not run | 0/10 |  |  |  |
+| raft-037 | crates/raft/src/lib.rs:150:19: replace < with <= in Node<S>::handle_vote_request | not run | 0/10 |  |  |  |
+| raft-038 | crates/raft/src/lib.rs:153:19: replace > with == in Node<S>::handle_vote_request | not run | 0/10 |  |  |  |
+| raft-039 | crates/raft/src/lib.rs:153:19: replace > with < in Node<S>::handle_vote_request | not run | 0/10 |  |  |  |
+| raft-040 | crates/raft/src/lib.rs:153:19: replace > with >= in Node<S>::handle_vote_request | not run | 0/10 |  |  |  |
+| raft-041 | crates/raft/src/lib.rs:157:49: replace \|\| with && in Node<S>::handle_vote_request | not run | 0/10 |  |  |  |
+| raft-042 | crates/raft/src/lib.rs:157:32: replace == with != in Node<S>::handle_vote_request | not run | 0/10 |  |  |  |
+| raft-043 | crates/raft/src/lib.rs:157:73: replace && with \|\| in Node<S>::handle_vote_request | not run | 0/10 |  |  |  |
+| raft-044 | crates/raft/src/lib.rs:158:12: delete ! in Node<S>::handle_vote_request | not run | 0/10 |  |  |  |
+| raft-045 | crates/raft/src/lib.rs:161:12: delete ! in Node<S>::handle_vote_request | not run | 0/10 |  |  |  |
+| raft-046 | crates/raft/src/lib.rs:178:9: replace Node<S>::tally -> Result<(), Reject> with Ok(()) | not run | 0/10 |  |  |  |
+| raft-047 | crates/raft/src/lib.rs:178:22: replace != with == in Node<S>::tally | not run | 0/10 |  |  |  |
+| raft-048 | crates/raft/src/lib.rs:183:17: replace \|\| with && in Node<S>::tally | not run | 0/10 |  |  |  |
+| raft-049 | crates/raft/src/lib.rs:182:16: replace == with != in Node<S>::tally | not run | 0/10 |  |  |  |
+| raft-050 | crates/raft/src/lib.rs:185:62: replace && with \|\| in Node<S>::tally | not run | 0/10 |  |  |  |
+| raft-051 | crates/raft/src/lib.rs:185:43: replace && with \|\| in Node<S>::tally | not run | 0/10 |  |  |  |
+| raft-052 | crates/raft/src/lib.rs:185:37: replace == with != in Node<S>::tally | not run | 0/10 |  |  |  |
+| raft-053 | crates/raft/src/lib.rs:185:51: replace == with != in Node<S>::tally | not run | 0/10 |  |  |  |
+| raft-054 | crates/raft/src/lib.rs:185:72: replace == with != in Node<S>::tally | not run | 0/10 |  |  |  |
+| raft-055 | crates/raft/src/lib.rs:187:12: delete ! in Node<S>::tally | not run | 0/10 |  |  |  |
+| raft-056 | crates/raft/src/lib.rs:197:9: replace Node<S>::propose -> Result<(), Reject> with Ok(()) | not run | 0/10 |  |  |  |
+| raft-057 | crates/raft/src/lib.rs:197:22: replace != with == in Node<S>::propose | not run | 0/10 |  |  |  |
+| raft-058 | crates/raft/src/lib.rs:206:9: replace Node<S>::append -> Result<Append<S>, Reject> with Ok(Append::new()) | not run | 0/10 |  |  |  |
+| raft-059 | crates/raft/src/lib.rs:206:9: replace Node<S>::append -> Result<Append<S>, Reject> with Ok(Append::from_iter([Default::default()])) | not run | 0/10 |  |  |  |
+| raft-060 | crates/raft/src/lib.rs:206:9: replace Node<S>::append -> Result<Append<S>, Reject> with Ok(Append::new(Default::default())) | not run | 0/10 |  |  |  |
+| raft-061 | crates/raft/src/lib.rs:206:9: replace Node<S>::append -> Result<Append<S>, Reject> with Ok(Append::from(Default::default())) | not run | 0/10 |  |  |  |
+| raft-062 | crates/raft/src/lib.rs:206:22: replace != with == in Node<S>::append | not run | 0/10 |  |  |  |
+| raft-063 | crates/raft/src/lib.rs:218:9: replace Node<S>::handle_append -> Result<(), Reject> with Ok(()) | not run | 0/10 |  |  |  |
+| raft-064 | crates/raft/src/lib.rs:218:19: replace == with != in Node<S>::handle_append | not run | 0/10 |  |  |  |
+| raft-065 | crates/raft/src/lib.rs:221:19: replace < with == in Node<S>::handle_append | not run | 0/10 |  |  |  |
+| raft-066 | crates/raft/src/lib.rs:221:19: replace < with > in Node<S>::handle_append | not run | 0/10 |  |  |  |
+| raft-067 | crates/raft/src/lib.rs:221:19: replace < with <= in Node<S>::handle_append | not run | 0/10 |  |  |  |
+| raft-068 | crates/raft/src/lib.rs:224:19: replace > with == in Node<S>::handle_append | not run | 0/10 |  |  |  |
+| raft-069 | crates/raft/src/lib.rs:224:19: replace > with < in Node<S>::handle_append | not run | 0/10 |  |  |  |
+| raft-070 | crates/raft/src/lib.rs:224:19: replace > with >= in Node<S>::handle_append | not run | 0/10 |  |  |  |
+| raft-071 | crates/raft/src/lib.rs:237:5: replace majorities -> Vec<BTreeSet<S>> with vec![] | not run | 0/10 |  |  |  |
+| raft-072 | crates/raft/src/lib.rs:237:5: replace majorities -> Vec<BTreeSet<S>> with vec![BTreeSet::new()] | not run | 0/10 |  |  |  |
+| raft-073 | crates/raft/src/lib.rs:237:5: replace majorities -> Vec<BTreeSet<S>> with vec![BTreeSet::from_iter([Default::default()])] | not run | 0/10 |  |  |  |
+| raft-074 | crates/raft/src/lib.rs:238:14: replace << with >> in majorities | not run | 0/10 |  |  |  |
+| raft-075 | crates/raft/src/lib.rs:239:55: replace > with == in majorities | not run | 0/10 |  |  |  |
+| raft-076 | crates/raft/src/lib.rs:239:55: replace > with < in majorities | not run | 0/10 |  |  |  |
+| raft-077 | crates/raft/src/lib.rs:239:55: replace > with >= in majorities | not run | 0/10 |  |  |  |
+| raft-078 | crates/raft/src/lib.rs:239:51: replace * with + in majorities | not run | 0/10 |  |  |  |
+| raft-079 | crates/raft/src/lib.rs:239:51: replace * with / in majorities | not run | 0/10 |  |  |  |
+| raft-080 | crates/raft/src/lib.rs:242:43: replace == with != in majorities | not run | 0/10 |  |  |  |
+| raft-081 | crates/raft/src/lib.rs:242:39: replace & with \| in majorities | not run | 0/10 |  |  |  |
+| raft-082 | crates/raft/src/lib.rs:242:39: replace & with ^ in majorities | not run | 0/10 |  |  |  |
+| raft-083 | crates/raft/src/lib.rs:242:34: replace >> with << in majorities | not run | 0/10 |  |  |  |
+
 ## ring (implementation arm)
 
 34 mutants from cargo-mutants 27.1.0 at aff9326, 34 compile; small tier, pooled. Default: 10 seeds x 10 walks of up to 60 steps, strict, every input probed in every state; one walk 0.1s.
@@ -559,43 +667,143 @@ Pool: 232 compiling mutants over 9 targets (sufficient).
 | writes:old value kept | 3.3 | 1 |
 | writes:old value kept once set | 8.6 | 2 |
 
-Runs: {"not run": 33}. The default kills 0 at its base budget; the walks tier (no probes, not strict) kills 0.
+Runs: {"finished": 14, "unviable": 19}. The default kills 11 at its base budget; the walks tier (no probes, not strict) kills 1.
 
 | id | mutant | run | seeds killing (base) | families killing | killed beyond the default's budget | triage |
 |---|---|---|---|---|---|---|
-| paxos-spec-000 | line 77: `phase1a` keeps its old value in phase1a | not run | 0/10 |  |  |  |
-| paxos-spec-001 | line 81: require negated in phase1b | not run | 0/10 |  |  |  |
-| paxos-spec-002 | line 81: require deleted in phase1b | not run | 0/10 |  |  |  |
-| paxos-spec-003 | line 82: require negated in phase1b | not run | 0/10 |  |  |  |
-| paxos-spec-004 | line 82: require deleted in phase1b | not run | 0/10 |  |  |  |
-| paxos-spec-005 | line 82: `>` to `>=` in phase1b | not run | 0/10 |  |  |  |
-| paxos-spec-006 | line 84: `max_bal` keeps its old value in phase1b | not run | 0/10 |  |  |  |
-| paxos-spec-007 | line 84: `phase1b` keeps its old value in phase1b | not run | 0/10 |  |  |  |
-| paxos-spec-008 | line 90: require negated in phase2a | not run | 0/10 |  |  |  |
-| paxos-spec-009 | line 90: require deleted in phase2a | not run | 0/10 |  |  |  |
-| paxos-spec-010 | line 90: `==` to `!=` in phase2a | not run | 0/10 |  |  |  |
-| paxos-spec-011 | line 92: `&&` to `\|\|` in phase2a | not run | 0/10 |  |  |  |
-| paxos-spec-012 | line 92: `==` to `!=` in phase2a | not run | 0/10 |  |  |  |
-| paxos-spec-013 | line 93: `>=` to `>` in phase2a | not run | 0/10 |  |  |  |
-| paxos-spec-014 | line 94: require negated in phase2a | not run | 0/10 |  |  |  |
-| paxos-spec-015 | line 94: require deleted in phase2a | not run | 0/10 |  |  |  |
-| paxos-spec-016 | line 94: `==` to `!=` in phase2a | not run | 0/10 |  |  |  |
-| paxos-spec-017 | line 95: require negated in phase2a | not run | 0/10 |  |  |  |
-| paxos-spec-018 | line 95: require deleted in phase2a | not run | 0/10 |  |  |  |
-| paxos-spec-019 | line 96: `\|\|` to `&&` in phase2a | not run | 0/10 |  |  |  |
-| paxos-spec-020 | line 96: `==` to `!=` in phase2a | not run | 0/10 |  |  |  |
-| paxos-spec-021 | line 96: `&&` to `\|\|` in phase2a | not run | 0/10 |  |  |  |
-| paxos-spec-022 | line 96: `>=` to `>` in phase2a | not run | 0/10 |  |  |  |
-| paxos-spec-023 | line 97: `phase2a` keeps its old value in phase2a | not run | 0/10 |  |  |  |
-| paxos-spec-024 | line 102: require negated in phase2b | not run | 0/10 |  |  |  |
-| paxos-spec-025 | line 102: require deleted in phase2b | not run | 0/10 |  |  |  |
-| paxos-spec-026 | line 104: require negated in phase2b | not run | 0/10 |  |  |  |
-| paxos-spec-027 | line 104: require deleted in phase2b | not run | 0/10 |  |  |  |
-| paxos-spec-028 | line 104: `>=` to `>` in phase2b | not run | 0/10 |  |  |  |
-| paxos-spec-029 | line 107: `max_bal` keeps its old value in phase2b | not run | 0/10 |  |  |  |
-| paxos-spec-030 | line 108: `max_vbal` keeps its old value in phase2b | not run | 0/10 |  |  |  |
-| paxos-spec-031 | line 109: `max_val` keeps its old value in phase2b | not run | 0/10 |  |  |  |
-| paxos-spec-032 | line 110: `phase2b` keeps its old value in phase2b | not run | 0/10 |  |  |  |
+| paxos-spec-000 | line 77: `phase1a` keeps its old value in phase1a | finished | 10/10 | actions, guards |  |  |
+| paxos-spec-001 | line 81: require negated in phase1b | finished | 10/10 | actions, guards, writes |  |  |
+| paxos-spec-002 | line 81: require deleted in phase1b | finished | 0/10 |  |  |  |
+| paxos-spec-003 | line 82: require negated in phase1b | finished | 10/10 | actions, guards, writes |  |  |
+| paxos-spec-004 | line 82: require deleted in phase1b | unviable | 0/10 |  |  |  |
+| paxos-spec-005 | line 82: `>` to `>=` in phase1b | unviable | 0/10 |  |  |  |
+| paxos-spec-006 | line 84: `max_bal` keeps its old value in phase1b | unviable | 0/10 |  |  |  |
+| paxos-spec-007 | line 84: `phase1b` keeps its old value in phase1b | finished | 10/10 | actions, guards, writes |  |  |
+| paxos-spec-008 | line 90: require negated in phase2a | finished | 10/10 | guards, writes |  |  |
+| paxos-spec-009 | line 90: require deleted in phase2a | unviable | 0/10 |  |  |  |
+| paxos-spec-010 | line 90: `==` to `!=` in phase2a | unviable | 0/10 |  |  |  |
+| paxos-spec-011 | line 92: `&&` to `\|\|` in phase2a | unviable | 0/10 |  |  |  |
+| paxos-spec-012 | line 92: `==` to `!=` in phase2a | unviable | 0/10 |  |  |  |
+| paxos-spec-013 | line 93: `>=` to `>` in phase2a | unviable | 0/10 |  |  |  |
+| paxos-spec-014 | line 94: require negated in phase2a | unviable | 0/10 |  |  |  |
+| paxos-spec-015 | line 94: require deleted in phase2a | unviable | 0/10 |  |  |  |
+| paxos-spec-016 | line 94: `==` to `!=` in phase2a | finished | 0/10 |  |  |  |
+| paxos-spec-017 | line 95: require negated in phase2a | finished | 10/10 | conditions, guards, writes |  |  |
+| paxos-spec-018 | line 95: require deleted in phase2a | unviable | 0/10 |  |  |  |
+| paxos-spec-019 | line 96: `\|\|` to `&&` in phase2a | finished | 10/10 | guards, writes |  |  |
+| paxos-spec-020 | line 96: `==` to `!=` in phase2a | unviable | 0/10 |  |  |  |
+| paxos-spec-021 | line 96: `&&` to `\|\|` in phase2a | unviable | 0/10 |  |  |  |
+| paxos-spec-022 | line 96: `>=` to `>` in phase2a | finished | 5/10 | conditions, guards |  |  |
+| paxos-spec-023 | line 97: `phase2a` keeps its old value in phase2a | finished | 10/10 | actions, conditions, writes |  |  |
+| paxos-spec-024 | line 102: require negated in phase2b | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| paxos-spec-025 | line 102: require deleted in phase2b | finished | 0/10 |  |  |  |
+| paxos-spec-026 | line 104: require negated in phase2b | unviable | 0/10 |  |  |  |
+| paxos-spec-027 | line 104: require deleted in phase2b | unviable | 0/10 |  |  |  |
+| paxos-spec-028 | line 104: `>=` to `>` in phase2b | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| paxos-spec-029 | line 107: `max_bal` keeps its old value in phase2b | unviable | 0/10 |  |  |  |
+| paxos-spec-030 | line 108: `max_vbal` keeps its old value in phase2b | unviable | 0/10 |  |  |  |
+| paxos-spec-031 | line 109: `max_val` keeps its old value in phase2b | unviable | 0/10 |  |  |  |
+| paxos-spec-032 | line 110: `phase2b` keeps its old value in phase2b | unviable | 0/10 |  |  |  |
+
+## raft (wrong-model arm)
+
+76 mutants from cargo xtask eval spec-freeze (spock 0.13.0) at 22a5ffa, 45 run (wrong models, and same-count mutants that may be equivalent; the rest unviable, self-caught or unbounded); large tier, pooled. Default: 10 seeds x 10 walks of up to 60 steps, strict, every input probed in every state; one walk 20.5s.
+
+| group | seconds | extra walks per seed |
+|---|---|---|
+| actions | 2.2 | 1 |
+| conditions | 22.9 | 2 |
+| guards | 4.7 | 1 |
+| writes | 57.4 | 3 |
+| writes:< | 14.0 | 1 |
+| writes:>= | 12.4 | 1 |
+| writes:always the else branch | 14.1 | 1 |
+| writes:always the first branch | 13.7 | 1 |
+| writes:its initial value | 19.1 | 1 |
+| writes:left side only | 11.9 | 1 |
+| writes:old value kept | 20.9 | 2 |
+| writes:old value kept once set | 24.8 | 2 |
+
+Runs: {"crashed": 3, "finished": 42, "unviable": 31}. The default kills 40 at its base budget; the walks tier (no probes, not strict) kills 25.
+
+| id | mutant | run | seeds killing (base) | families killing | killed beyond the default's budget | triage |
+|---|---|---|---|---|---|---|
+| raft-spec-000 | line 69: require negated in campaign | crashed | 0/10 |  |  |  |
+| raft-spec-001 | line 69: require deleted in campaign | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-002 | line 69: `!=` to `==` in campaign | crashed | 0/10 |  |  |  |
+| raft-spec-003 | line 70: require negated in campaign | crashed | 0/10 |  |  |  |
+| raft-spec-004 | line 70: require deleted in campaign | unviable | 0/10 |  |  |  |
+| raft-spec-005 | line 70: `<` to `<=` in campaign | unviable | 0/10 |  |  |  |
+| raft-spec-006 | line 71: `+` to `-` in campaign | unviable | 0/10 |  |  |  |
+| raft-spec-007 | line 80: `term` keeps its old value in campaign | unviable | 0/10 |  |  |  |
+| raft-spec-008 | line 81: `role` keeps its old value in campaign | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-009 | line 82: `vote` keeps its old value in campaign | unviable | 0/10 |  |  |  |
+| raft-spec-010 | line 83: `lead` keeps its old value in campaign | finished | 9/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-011 | line 84: `requests` keeps its old value in campaign | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-012 | line 90: require negated in observe_term | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-013 | line 90: require deleted in observe_term | finished | 0/10 |  |  |  |
+| raft-spec-014 | line 91: require negated in observe_term | unviable | 0/10 |  |  |  |
+| raft-spec-015 | line 91: require deleted in observe_term | unviable | 0/10 |  |  |  |
+| raft-spec-016 | line 91: `>` to `>=` in observe_term | unviable | 0/10 |  |  |  |
+| raft-spec-017 | line 94: `term` keeps its old value in observe_term | unviable | 0/10 |  |  |  |
+| raft-spec-018 | line 95: `role` keeps its old value in observe_term | unviable | 0/10 |  |  |  |
+| raft-spec-019 | line 96: `vote` keeps its old value in observe_term | finished | 10/10 | conditions, guards, writes |  |  |
+| raft-spec-020 | line 97: `lead` keeps its old value in observe_term | finished | 10/10 | conditions, guards, writes |  |  |
+| raft-spec-021 | line 103: require negated in grant_vote | finished | 10/10 | actions, guards, writes |  |  |
+| raft-spec-022 | line 103: require deleted in grant_vote | finished | 0/10 |  |  |  |
+| raft-spec-023 | line 104: require negated in grant_vote | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-024 | line 104: require deleted in grant_vote | unviable | 0/10 |  |  |  |
+| raft-spec-025 | line 104: `!=` to `==` in grant_vote | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-026 | line 105: require negated in grant_vote | unviable | 0/10 |  |  |  |
+| raft-spec-027 | line 105: require deleted in grant_vote | unviable | 0/10 |  |  |  |
+| raft-spec-028 | line 105: `==` to `!=` in grant_vote | unviable | 0/10 |  |  |  |
+| raft-spec-029 | line 106: require negated in grant_vote | unviable | 0/10 |  |  |  |
+| raft-spec-030 | line 106: require deleted in grant_vote | unviable | 0/10 |  |  |  |
+| raft-spec-031 | line 106: `==` to `!=` in grant_vote | unviable | 0/10 |  |  |  |
+| raft-spec-032 | line 106: `\|\|` to `&&` in grant_vote | finished | 10/10 | actions, guards, writes |  |  |
+| raft-spec-033 | line 106: `==` to `!=` in grant_vote | unviable | 0/10 |  |  |  |
+| raft-spec-034 | line 106: `&&` to `\|\|` in grant_vote | unviable | 0/10 |  |  |  |
+| raft-spec-035 | line 106: `==` to `!=` in grant_vote | finished | 10/10 | actions, conditions, writes |  |  |
+| raft-spec-036 | line 107: require negated in grant_vote | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-037 | line 107: require deleted in grant_vote | finished | 10/10 | writes |  |  |
+| raft-spec-038 | line 107: `>` to `>=` in grant_vote | finished | 2/10 | conditions |  |  |
+| raft-spec-039 | line 108: `\|\|` to `&&` in grant_vote | finished | 10/10 | actions, guards, writes |  |  |
+| raft-spec-040 | line 108: `==` to `!=` in grant_vote | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-041 | line 108: `&&` to `\|\|` in grant_vote | finished | 2/10 | conditions |  |  |
+| raft-spec-042 | line 108: `>=` to `>` in grant_vote | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-043 | line 111: `vote` keeps its old value in grant_vote | unviable | 0/10 |  |  |  |
+| raft-spec-044 | line 112: `granted` keeps its old value in grant_vote | finished | 10/10 | actions, conditions, writes |  |  |
+| raft-spec-045 | line 118: require negated in become_leader | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-046 | line 118: require deleted in become_leader | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-047 | line 118: `==` to `!=` in become_leader | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-048 | line 119: require negated in become_leader | unviable | 0/10 |  |  |  |
+| raft-spec-049 | line 119: require deleted in become_leader | unviable | 0/10 |  |  |  |
+| raft-spec-050 | line 120: `==` to `!=` in become_leader | unviable | 0/10 |  |  |  |
+| raft-spec-051 | line 120: `\|\|` to `&&` in become_leader | finished | 10/10 | actions, conditions, writes |  |  |
+| raft-spec-052 | line 122: `role` keeps its old value in become_leader | finished | 10/10 | actions, conditions, writes |  |  |
+| raft-spec-053 | line 122: `lead` keeps its old value in become_leader | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-054 | line 127: require negated in client_request | unviable | 0/10 |  |  |  |
+| raft-spec-055 | line 127: require deleted in client_request | unviable | 0/10 |  |  |  |
+| raft-spec-056 | line 127: `==` to `!=` in client_request | unviable | 0/10 |  |  |  |
+| raft-spec-057 | line 128: require negated in client_request | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-058 | line 128: require deleted in client_request | unviable | 0/10 |  |  |  |
+| raft-spec-059 | line 128: `<` to `<=` in client_request | finished | 10/10 | conditions, guards, writes |  |  |
+| raft-spec-060 | line 129: `log` keeps its old value in client_request | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-061 | line 135: require negated in replicate | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-062 | line 135: require deleted in replicate | unviable | 0/10 |  |  |  |
+| raft-spec-063 | line 135: `==` to `!=` in replicate | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-064 | line 136: require negated in replicate | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-065 | line 136: require deleted in replicate | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-066 | line 136: `!=` to `==` in replicate | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-067 | line 137: require negated in replicate | unviable | 0/10 |  |  |  |
+| raft-spec-068 | line 137: require deleted in replicate | unviable | 0/10 |  |  |  |
+| raft-spec-069 | line 137: `>=` to `>` in replicate | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-070 | line 140: `term` keeps its old value in replicate | finished | 9/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-071 | line 141: `role` keeps its old value in replicate | unviable | 0/10 |  |  |  |
+| raft-spec-072 | line 142: `vote` keeps its old value in replicate | finished | 7/10 | conditions, writes |  |  |
+| raft-spec-073 | line 143: `lead` keeps its old value in replicate | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-074 | line 144: `log` keeps its old value in replicate | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| raft-spec-075 | line 142: `>` to `>=` in replicate | finished | 10/10 | actions, conditions, guards, writes |  |  |
 
 ## ring (wrong-model arm)
 
@@ -611,23 +819,23 @@ Runs: {"not run": 33}. The default kills 0 at its base budget; the walks tier (n
 | writes:old value kept | 0.2 | 2 |
 | writes:old value kept once set | 0.3 | 3 |
 
-Runs: {"not run": 13}. The default kills 0 at its base budget; the walks tier (no probes, not strict) kills 0.
+Runs: {"finished": 9, "unviable": 4}. The default kills 7 at its base budget; the walks tier (no probes, not strict) kills 4.
 
 | id | mutant | run | seeds killing (base) | families killing | killed beyond the default's budget | triage |
 |---|---|---|---|---|---|---|
-| ring-spec-000 | line 34: require negated in put | not run | 0/10 |  |  |  |
-| ring-spec-001 | line 34: require deleted in put | not run | 0/10 |  |  |  |
-| ring-spec-002 | line 34: `>` to `>=` in put | not run | 0/10 |  |  |  |
-| ring-spec-003 | line 35: require negated in put | not run | 0/10 |  |  |  |
-| ring-spec-004 | line 35: require deleted in put | not run | 0/10 |  |  |  |
-| ring-spec-005 | line 35: `<` to `<=` in put | not run | 0/10 |  |  |  |
-| ring-spec-006 | line 36: `items` keeps its old value in put | not run | 0/10 |  |  |  |
-| ring-spec-007 | line 36: `out` keeps its old value in put | not run | 0/10 |  |  |  |
-| ring-spec-008 | line 40: require negated in get | not run | 0/10 |  |  |  |
-| ring-spec-009 | line 40: require deleted in get | not run | 0/10 |  |  |  |
-| ring-spec-010 | line 40: `>` to `>=` in get | not run | 0/10 |  |  |  |
-| ring-spec-011 | line 41: `items` keeps its old value in get | not run | 0/10 |  |  |  |
-| ring-spec-012 | line 41: `out` keeps its old value in get | not run | 0/10 |  |  |  |
+| ring-spec-000 | line 34: require negated in put | finished | 10/10 | actions, guards |  |  |
+| ring-spec-001 | line 34: require deleted in put | finished | 0/10 |  |  |  |
+| ring-spec-002 | line 34: `>` to `>=` in put | finished | 0/10 |  |  |  |
+| ring-spec-003 | line 35: require negated in put | finished | 10/10 | actions, guards |  |  |
+| ring-spec-004 | line 35: require deleted in put | unviable | 0/10 |  |  |  |
+| ring-spec-005 | line 35: `<` to `<=` in put | finished | 10/10 | actions, guards, writes |  |  |
+| ring-spec-006 | line 36: `items` keeps its old value in put | finished | 10/10 | actions |  |  |
+| ring-spec-007 | line 36: `out` keeps its old value in put | finished | 10/10 | actions, writes |  |  |
+| ring-spec-008 | line 40: require negated in get | unviable | 0/10 |  |  |  |
+| ring-spec-009 | line 40: require deleted in get | unviable | 0/10 |  |  |  |
+| ring-spec-010 | line 40: `>` to `>=` in get | unviable | 0/10 |  |  |  |
+| ring-spec-011 | line 41: `items` keeps its old value in get | finished | 10/10 | actions, guards, writes |  |  |
+| ring-spec-012 | line 41: `out` keeps its old value in get | finished | 10/10 | actions, guards, writes |  |  |
 
 ## circbuf (wrong-model arm)
 
@@ -643,29 +851,29 @@ Runs: {"not run": 13}. The default kills 0 at its base budget; the walks tier (n
 | writes:old value kept | 0.2 | 3 |
 | writes:old value kept once set | 0.2 | 3 |
 
-Runs: {"not run": 19}. The default kills 0 at its base budget; the walks tier (no probes, not strict) kills 0.
+Runs: {"finished": 5, "unviable": 14}. The default kills 3 at its base budget; the walks tier (no probes, not strict) kills 2.
 
 | id | mutant | run | seeds killing (base) | families killing | killed beyond the default's budget | triage |
 |---|---|---|---|---|---|---|
-| circbuf-spec-000 | line 32: require negated in new | not run | 0/10 |  |  |  |
-| circbuf-spec-001 | line 32: require deleted in new | not run | 0/10 |  |  |  |
-| circbuf-spec-002 | line 32: `==` to `!=` in new | not run | 0/10 |  |  |  |
-| circbuf-spec-003 | line 33: `cap` keeps its old value in new | not run | 0/10 |  |  |  |
-| circbuf-spec-004 | line 37: require negated in put | not run | 0/10 |  |  |  |
-| circbuf-spec-005 | line 37: require deleted in put | not run | 0/10 |  |  |  |
-| circbuf-spec-006 | line 37: `>` to `>=` in put | not run | 0/10 |  |  |  |
-| circbuf-spec-007 | line 38: require negated in put | not run | 0/10 |  |  |  |
-| circbuf-spec-008 | line 38: require deleted in put | not run | 0/10 |  |  |  |
-| circbuf-spec-009 | line 38: `<` to `<=` in put | not run | 0/10 |  |  |  |
-| circbuf-spec-010 | line 39: `contents` keeps its old value in put | not run | 0/10 |  |  |  |
-| circbuf-spec-011 | line 39: `len` keeps its old value in put | not run | 0/10 |  |  |  |
-| circbuf-spec-012 | line 39: `+` to `-` in put | not run | 0/10 |  |  |  |
-| circbuf-spec-013 | line 43: require negated in get | not run | 0/10 |  |  |  |
-| circbuf-spec-014 | line 43: require deleted in get | not run | 0/10 |  |  |  |
-| circbuf-spec-015 | line 43: `>` to `>=` in get | not run | 0/10 |  |  |  |
-| circbuf-spec-016 | line 44: `contents` keeps its old value in get | not run | 0/10 |  |  |  |
-| circbuf-spec-017 | line 44: `len` keeps its old value in get | not run | 0/10 |  |  |  |
-| circbuf-spec-018 | line 44: `-` to `+` in get | not run | 0/10 |  |  |  |
+| circbuf-spec-000 | line 32: require negated in new | unviable | 0/10 |  |  |  |
+| circbuf-spec-001 | line 32: require deleted in new | finished | 10/10 | actions, guards, writes |  |  |
+| circbuf-spec-002 | line 32: `==` to `!=` in new | unviable | 0/10 |  |  |  |
+| circbuf-spec-003 | line 33: `cap` keeps its old value in new | finished | 10/10 | actions, guards |  |  |
+| circbuf-spec-004 | line 37: require negated in put | unviable | 0/10 |  |  |  |
+| circbuf-spec-005 | line 37: require deleted in put | finished | 0/10 |  |  |  |
+| circbuf-spec-006 | line 37: `>` to `>=` in put | finished | 0/10 |  |  |  |
+| circbuf-spec-007 | line 38: require negated in put | unviable | 0/10 |  |  |  |
+| circbuf-spec-008 | line 38: require deleted in put | unviable | 0/10 |  |  |  |
+| circbuf-spec-009 | line 38: `<` to `<=` in put | finished | 10/10 | actions, guards, writes |  |  |
+| circbuf-spec-010 | line 39: `contents` keeps its old value in put | unviable | 0/10 |  |  |  |
+| circbuf-spec-011 | line 39: `len` keeps its old value in put | unviable | 0/10 |  |  |  |
+| circbuf-spec-012 | line 39: `+` to `-` in put | unviable | 0/10 |  |  |  |
+| circbuf-spec-013 | line 43: require negated in get | unviable | 0/10 |  |  |  |
+| circbuf-spec-014 | line 43: require deleted in get | unviable | 0/10 |  |  |  |
+| circbuf-spec-015 | line 43: `>` to `>=` in get | unviable | 0/10 |  |  |  |
+| circbuf-spec-016 | line 44: `contents` keeps its old value in get | unviable | 0/10 |  |  |  |
+| circbuf-spec-017 | line 44: `len` keeps its old value in get | unviable | 0/10 |  |  |  |
+| circbuf-spec-018 | line 44: `-` to `+` in get | unviable | 0/10 |  |  |  |
 
 ## inbox (wrong-model arm)
 
@@ -686,29 +894,29 @@ Runs: {"not run": 19}. The default kills 0 at its base budget; the walks tier (n
 | writes:old value kept | 11.3 | 10 |
 | writes:old value kept once set | 11.1 | 10 |
 
-Runs: {"not run": 19}. The default kills 0 at its base budget; the walks tier (no probes, not strict) kills 0.
+Runs: {"crashed": 1, "finished": 14, "unviable": 4}. The default kills 14 at its base budget; the walks tier (no probes, not strict) kills 7.
 
 | id | mutant | run | seeds killing (base) | families killing | killed beyond the default's budget | triage |
 |---|---|---|---|---|---|---|
-| inbox-spec-000 | line 43: require negated in admit | not run | 0/10 |  |  |  |
-| inbox-spec-001 | line 43: require deleted in admit | not run | 0/10 |  |  |  |
-| inbox-spec-002 | line 43: `<=` to `<` in admit | not run | 0/10 |  |  |  |
-| inbox-spec-003 | line 44: `inbox` keeps its old value in admit | not run | 0/10 |  |  |  |
-| inbox-spec-004 | line 49: require negated in poll_ok | not run | 0/10 |  |  |  |
-| inbox-spec-005 | line 49: require deleted in poll_ok | not run | 0/10 |  |  |  |
-| inbox-spec-006 | line 49: `<` to `<=` in poll_ok | not run | 0/10 |  |  |  |
-| inbox-spec-007 | line 50: `+` to `-` in poll_ok | not run | 0/10 |  |  |  |
-| inbox-spec-008 | line 51: `cursor` keeps its old value in poll_ok | not run | 0/10 |  |  |  |
-| inbox-spec-009 | line 56: require negated in poll_fails | not run | 0/10 |  |  |  |
-| inbox-spec-010 | line 56: require deleted in poll_fails | not run | 0/10 |  |  |  |
-| inbox-spec-011 | line 56: `+` to `-` in poll_fails | not run | 0/10 |  |  |  |
-| inbox-spec-012 | line 56: `<=` to `<` in poll_fails | not run | 0/10 |  |  |  |
-| inbox-spec-013 | line 57: require negated in poll_fails | not run | 0/10 |  |  |  |
-| inbox-spec-014 | line 57: require deleted in poll_fails | not run | 0/10 |  |  |  |
-| inbox-spec-015 | line 57: `<` to `<=` in poll_fails | not run | 0/10 |  |  |  |
-| inbox-spec-016 | line 58: `failures` keeps its old value in poll_fails | not run | 0/10 |  |  |  |
-| inbox-spec-017 | line 58: `+` to `-` in poll_fails | not run | 0/10 |  |  |  |
-| inbox-spec-018 | line 58: `+` to `-` in poll_fails | not run | 0/10 |  |  |  |
+| inbox-spec-000 | line 43: require negated in admit | crashed | 0/10 |  |  |  |
+| inbox-spec-001 | line 43: require deleted in admit | unviable | 0/10 |  |  |  |
+| inbox-spec-002 | line 43: `<=` to `<` in admit | finished | 10/10 | guards |  |  |
+| inbox-spec-003 | line 44: `inbox` keeps its old value in admit | finished | 10/10 | actions, guards |  |  |
+| inbox-spec-004 | line 49: require negated in poll_ok | finished | 10/10 | actions, guards, writes |  |  |
+| inbox-spec-005 | line 49: require deleted in poll_ok | finished | 10/10 | actions, guards, writes |  |  |
+| inbox-spec-006 | line 49: `<` to `<=` in poll_ok | finished | 10/10 | actions, guards, writes |  |  |
+| inbox-spec-007 | line 50: `+` to `-` in poll_ok | unviable | 0/10 |  |  |  |
+| inbox-spec-008 | line 51: `cursor` keeps its old value in poll_ok | finished | 10/10 | actions, guards, writes |  |  |
+| inbox-spec-009 | line 56: require negated in poll_fails | finished | 10/10 | actions, guards, writes |  |  |
+| inbox-spec-010 | line 56: require deleted in poll_fails | finished | 10/10 | actions, guards, writes |  |  |
+| inbox-spec-011 | line 56: `+` to `-` in poll_fails | finished | 10/10 | actions, guards, writes |  |  |
+| inbox-spec-012 | line 56: `<=` to `<` in poll_fails | finished | 10/10 | actions, guards, writes |  |  |
+| inbox-spec-013 | line 57: require negated in poll_fails | finished | 10/10 | actions, guards, writes |  |  |
+| inbox-spec-014 | line 57: require deleted in poll_fails | unviable | 0/10 |  |  |  |
+| inbox-spec-015 | line 57: `<` to `<=` in poll_fails | finished | 10/10 | guards |  |  |
+| inbox-spec-016 | line 58: `failures` keeps its old value in poll_fails | finished | 10/10 | actions, guards, writes |  |  |
+| inbox-spec-017 | line 58: `+` to `-` in poll_fails | finished | 10/10 | actions, guards, writes |  |  |
+| inbox-spec-018 | line 58: `+` to `-` in poll_fails | unviable | 0/10 |  |  |  |
 
 ## memref (wrong-model arm)
 
@@ -725,35 +933,35 @@ Runs: {"not run": 19}. The default kills 0 at its base budget; the walks tier (n
 | writes:old value kept | 0.5 | 1 |
 | writes:old value kept once set | 0.4 | 1 |
 
-Runs: {"not run": 25}. The default kills 0 at its base budget; the walks tier (no probes, not strict) kills 0.
+Runs: {"crashed": 1, "finished": 17, "unviable": 7}. The default kills 17 at its base budget; the walks tier (no probes, not strict) kills 11.
 
 | id | mutant | run | seeds killing (base) | families killing | killed beyond the default's budget | triage |
 |---|---|---|---|---|---|---|
-| memref-spec-000 | line 37: require negated in create | not run | 0/10 |  |  |  |
-| memref-spec-001 | line 37: require deleted in create | not run | 0/10 |  |  |  |
-| memref-spec-002 | line 38: `made` keeps its old value in create | not run | 0/10 |  |  |  |
-| memref-spec-003 | line 38: `true` to `false` in create | not run | 0/10 |  |  |  |
-| memref-spec-004 | line 42: require negated in write | not run | 0/10 |  |  |  |
-| memref-spec-005 | line 42: require deleted in write | not run | 0/10 |  |  |  |
-| memref-spec-006 | line 43: require negated in write | not run | 0/10 |  |  |  |
-| memref-spec-007 | line 43: require deleted in write | not run | 0/10 |  |  |  |
-| memref-spec-008 | line 44: `value` keeps its old value in write | not run | 0/10 |  |  |  |
-| memref-spec-009 | line 48: require negated in incr_start | not run | 0/10 |  |  |  |
-| memref-spec-010 | line 48: require deleted in incr_start | not run | 0/10 |  |  |  |
-| memref-spec-011 | line 49: require negated in incr_start | not run | 0/10 |  |  |  |
-| memref-spec-012 | line 49: require deleted in incr_start | not run | 0/10 |  |  |  |
-| memref-spec-013 | line 50: require negated in incr_start | not run | 0/10 |  |  |  |
-| memref-spec-014 | line 50: require deleted in incr_start | not run | 0/10 |  |  |  |
-| memref-spec-015 | line 50: `<` to `<=` in incr_start | not run | 0/10 |  |  |  |
-| memref-spec-016 | line 51: `busy` keeps its old value in incr_start | not run | 0/10 |  |  |  |
-| memref-spec-017 | line 51: `incrs` keeps its old value in incr_start | not run | 0/10 |  |  |  |
-| memref-spec-018 | line 51: `+` to `-` in incr_start | not run | 0/10 |  |  |  |
-| memref-spec-019 | line 55: require negated in incr_end | not run | 0/10 |  |  |  |
-| memref-spec-020 | line 55: require deleted in incr_end | not run | 0/10 |  |  |  |
-| memref-spec-021 | line 56: `busy` keeps its old value in incr_end | not run | 0/10 |  |  |  |
-| memref-spec-022 | line 56: `value` keeps its old value in incr_end | not run | 0/10 |  |  |  |
-| memref-spec-023 | line 56: `-` to `+` in incr_end | not run | 0/10 |  |  |  |
-| memref-spec-024 | line 56: `+` to `-` in incr_end | not run | 0/10 |  |  |  |
+| memref-spec-000 | line 37: require negated in create | crashed | 0/10 |  |  |  |
+| memref-spec-001 | line 37: require deleted in create | finished | 10/10 | actions, guards, writes |  |  |
+| memref-spec-002 | line 38: `made` keeps its old value in create | finished | 10/10 | actions, guards |  |  |
+| memref-spec-003 | line 38: `true` to `false` in create | finished | 10/10 | actions, guards |  |  |
+| memref-spec-004 | line 42: require negated in write | finished | 10/10 | actions, guards, writes |  |  |
+| memref-spec-005 | line 42: require deleted in write | finished | 10/10 | actions, guards, writes |  |  |
+| memref-spec-006 | line 43: require negated in write | finished | 10/10 | actions, guards, writes |  |  |
+| memref-spec-007 | line 43: require deleted in write | finished | 10/10 | actions, guards, writes |  |  |
+| memref-spec-008 | line 44: `value` keeps its old value in write | finished | 10/10 | actions, guards, writes |  |  |
+| memref-spec-009 | line 48: require negated in incr_start | finished | 10/10 | actions, guards, writes |  |  |
+| memref-spec-010 | line 48: require deleted in incr_start | finished | 10/10 | actions, guards, writes |  |  |
+| memref-spec-011 | line 49: require negated in incr_start | finished | 10/10 | actions, guards, writes |  |  |
+| memref-spec-012 | line 49: require deleted in incr_start | finished | 10/10 | actions, guards, writes |  |  |
+| memref-spec-013 | line 50: require negated in incr_start | finished | 10/10 | actions, guards, writes |  |  |
+| memref-spec-014 | line 50: require deleted in incr_start | unviable | 0/10 |  |  |  |
+| memref-spec-015 | line 50: `<` to `<=` in incr_start | finished | 10/10 | guards |  |  |
+| memref-spec-016 | line 51: `busy` keeps its old value in incr_start | finished | 10/10 | actions, guards, writes |  |  |
+| memref-spec-017 | line 51: `incrs` keeps its old value in incr_start | unviable | 0/10 |  |  |  |
+| memref-spec-018 | line 51: `+` to `-` in incr_start | unviable | 0/10 |  |  |  |
+| memref-spec-019 | line 55: require negated in incr_end | unviable | 0/10 |  |  |  |
+| memref-spec-020 | line 55: require deleted in incr_end | unviable | 0/10 |  |  |  |
+| memref-spec-021 | line 56: `busy` keeps its old value in incr_end | unviable | 0/10 |  |  |  |
+| memref-spec-022 | line 56: `value` keeps its old value in incr_end | finished | 10/10 | actions, guards, writes |  |  |
+| memref-spec-023 | line 56: `-` to `+` in incr_end | unviable | 0/10 |  |  |  |
+| memref-spec-024 | line 56: `+` to `-` in incr_end | finished | 10/10 | actions, guards, writes |  |  |
 
 ## unrelated (wrong-model arm)
 
@@ -770,19 +978,19 @@ Runs: {"not run": 25}. The default kills 0 at its base budget; the walks tier (n
 | writes:old value kept | 0.3 | 3 |
 | writes:old value kept once set | 0.1 | 2 |
 
-Runs: {"not run": 9}. The default kills 0 at its base budget; the walks tier (no probes, not strict) kills 0.
+Runs: {"finished": 9}. The default kills 9 at its base budget; the walks tier (no probes, not strict) kills 4.
 
 | id | mutant | run | seeds killing (base) | families killing | killed beyond the default's budget | triage |
 |---|---|---|---|---|---|---|
-| unrelated-spec-000 | line 33: `added` keeps its old value in add_a | not run | 0/10 |  |  |  |
-| unrelated-spec-001 | line 37: require negated in f | not run | 0/10 |  |  |  |
-| unrelated-spec-002 | line 37: require deleted in f | not run | 0/10 |  |  |  |
-| unrelated-spec-003 | line 38: `called_f` keeps its old value in f | not run | 0/10 |  |  |  |
-| unrelated-spec-004 | line 38: `true` to `false` in f | not run | 0/10 |  |  |  |
-| unrelated-spec-005 | line 42: require negated in unrelated | not run | 0/10 |  |  |  |
-| unrelated-spec-006 | line 42: require deleted in unrelated | not run | 0/10 |  |  |  |
-| unrelated-spec-007 | line 43: `called_unrelated` keeps its old value in unrelated | not run | 0/10 |  |  |  |
-| unrelated-spec-008 | line 43: `true` to `false` in unrelated | not run | 0/10 |  |  |  |
+| unrelated-spec-000 | line 33: `added` keeps its old value in add_a | finished | 10/10 | actions, guards |  |  |
+| unrelated-spec-001 | line 37: require negated in f | finished | 10/10 | actions, guards, writes |  |  |
+| unrelated-spec-002 | line 37: require deleted in f | finished | 10/10 | actions, guards, writes |  |  |
+| unrelated-spec-003 | line 38: `called_f` keeps its old value in f | finished | 10/10 | actions, writes |  |  |
+| unrelated-spec-004 | line 38: `true` to `false` in f | finished | 10/10 | actions, writes |  |  |
+| unrelated-spec-005 | line 42: require negated in unrelated | finished | 10/10 | actions, guards, writes |  |  |
+| unrelated-spec-006 | line 42: require deleted in unrelated | finished | 10/10 | actions, guards, writes |  |  |
+| unrelated-spec-007 | line 43: `called_unrelated` keeps its old value in unrelated | finished | 10/10 | actions, writes |  |  |
+| unrelated-spec-008 | line 43: `true` to `false` in unrelated | finished | 10/10 | actions, writes |  |  |
 
 ## abp (wrong-model arm)
 
@@ -798,51 +1006,51 @@ Runs: {"not run": 9}. The default kills 0 at its base budget; the walks tier (no
 | writes:old value kept | 0.5 | 1 |
 | writes:old value kept once set | 1.1 | 2 |
 
-Runs: {"not run": 41}. The default kills 0 at its base budget; the walks tier (no probes, not strict) kills 0.
+Runs: {"finished": 24, "unviable": 17}. The default kills 24 at its base budget; the walks tier (no probes, not strict) kills 15.
 
 | id | mutant | run | seeds killing (base) | families killing | killed beyond the default's budget | triage |
 |---|---|---|---|---|---|---|
-| abp-spec-000 | line 38: require negated in snd_new_value | not run | 0/10 |  |  |  |
-| abp-spec-001 | line 38: require deleted in snd_new_value | not run | 0/10 |  |  |  |
-| abp-spec-002 | line 38: `==` to `!=` in snd_new_value | not run | 0/10 |  |  |  |
-| abp-spec-003 | line 39: require negated in snd_new_value | not run | 0/10 |  |  |  |
-| abp-spec-004 | line 39: require deleted in snd_new_value | not run | 0/10 |  |  |  |
-| abp-spec-005 | line 39: `<` to `<=` in snd_new_value | not run | 0/10 |  |  |  |
-| abp-spec-006 | line 40: `-` to `+` in snd_new_value | not run | 0/10 |  |  |  |
-| abp-spec-007 | line 41: `sent` keeps its old value in snd_new_value | not run | 0/10 |  |  |  |
-| abp-spec-008 | line 41: `msg_q` keeps its old value in snd_new_value | not run | 0/10 |  |  |  |
-| abp-spec-009 | line 45: require negated in re_snd_msg | not run | 0/10 |  |  |  |
-| abp-spec-010 | line 45: require deleted in re_snd_msg | not run | 0/10 |  |  |  |
-| abp-spec-011 | line 45: `!=` to `==` in re_snd_msg | not run | 0/10 |  |  |  |
-| abp-spec-012 | line 46: require negated in re_snd_msg | not run | 0/10 |  |  |  |
-| abp-spec-013 | line 46: require deleted in re_snd_msg | not run | 0/10 |  |  |  |
-| abp-spec-014 | line 46: `<` to `<=` in re_snd_msg | not run | 0/10 |  |  |  |
-| abp-spec-015 | line 47: `msg_q` keeps its old value in re_snd_msg | not run | 0/10 |  |  |  |
-| abp-spec-016 | line 51: require negated in rcv_msg | not run | 0/10 |  |  |  |
-| abp-spec-017 | line 51: require deleted in rcv_msg | not run | 0/10 |  |  |  |
-| abp-spec-018 | line 53: `msg_q` keeps its old value in rcv_msg | not run | 0/10 |  |  |  |
-| abp-spec-019 | line 53: `r_bit` keeps its old value in rcv_msg | not run | 0/10 |  |  |  |
-| abp-spec-020 | line 53: `rcvd` keeps its old value in rcv_msg | not run | 0/10 |  |  |  |
-| abp-spec-021 | line 57: require negated in snd_ack | not run | 0/10 |  |  |  |
-| abp-spec-022 | line 57: require deleted in snd_ack | not run | 0/10 |  |  |  |
-| abp-spec-023 | line 57: `<` to `<=` in snd_ack | not run | 0/10 |  |  |  |
-| abp-spec-024 | line 58: `ack_q` keeps its old value in snd_ack | not run | 0/10 |  |  |  |
-| abp-spec-025 | line 62: require negated in rcv_ack | not run | 0/10 |  |  |  |
-| abp-spec-026 | line 62: require deleted in rcv_ack | not run | 0/10 |  |  |  |
-| abp-spec-027 | line 63: `ack_q` keeps its old value in rcv_ack | not run | 0/10 |  |  |  |
-| abp-spec-028 | line 63: `s_ack` keeps its old value in rcv_ack | not run | 0/10 |  |  |  |
-| abp-spec-029 | line 67: require negated in lose_msg | not run | 0/10 |  |  |  |
-| abp-spec-030 | line 67: require deleted in lose_msg | not run | 0/10 |  |  |  |
-| abp-spec-031 | line 67: `<` to `<=` in lose_msg | not run | 0/10 |  |  |  |
-| abp-spec-032 | line 69: `msg_q` keeps its old value in lose_msg | not run | 0/10 |  |  |  |
-| abp-spec-033 | line 69: `+` to `-` in lose_msg | not run | 0/10 |  |  |  |
-| abp-spec-034 | line 69: `+` to `-` in lose_msg | not run | 0/10 |  |  |  |
-| abp-spec-035 | line 73: require negated in lose_ack | not run | 0/10 |  |  |  |
-| abp-spec-036 | line 73: require deleted in lose_ack | not run | 0/10 |  |  |  |
-| abp-spec-037 | line 73: `<` to `<=` in lose_ack | not run | 0/10 |  |  |  |
-| abp-spec-038 | line 75: `ack_q` keeps its old value in lose_ack | not run | 0/10 |  |  |  |
-| abp-spec-039 | line 75: `+` to `-` in lose_ack | not run | 0/10 |  |  |  |
-| abp-spec-040 | line 75: `+` to `-` in lose_ack | not run | 0/10 |  |  |  |
+| abp-spec-000 | line 38: require negated in snd_new_value | finished | 10/10 | actions, guards, writes |  |  |
+| abp-spec-001 | line 38: require deleted in snd_new_value | finished | 10/10 | actions, guards, writes |  |  |
+| abp-spec-002 | line 38: `==` to `!=` in snd_new_value | finished | 10/10 | actions, guards, writes |  |  |
+| abp-spec-003 | line 39: require negated in snd_new_value | finished | 10/10 | actions, guards, writes |  |  |
+| abp-spec-004 | line 39: require deleted in snd_new_value | finished | 10/10 |  |  |  |
+| abp-spec-005 | line 39: `<` to `<=` in snd_new_value | finished | 10/10 |  |  |  |
+| abp-spec-006 | line 40: `-` to `+` in snd_new_value | unviable | 0/10 |  |  |  |
+| abp-spec-007 | line 41: `sent` keeps its old value in snd_new_value | finished | 10/10 | actions, guards, writes |  |  |
+| abp-spec-008 | line 41: `msg_q` keeps its old value in snd_new_value | finished | 10/10 | actions, guards, writes |  |  |
+| abp-spec-009 | line 45: require negated in re_snd_msg | finished | 10/10 | actions, guards, writes |  |  |
+| abp-spec-010 | line 45: require deleted in re_snd_msg | finished | 10/10 | actions, guards, writes |  |  |
+| abp-spec-011 | line 45: `!=` to `==` in re_snd_msg | finished | 10/10 | actions, guards, writes |  |  |
+| abp-spec-012 | line 46: require negated in re_snd_msg | finished | 10/10 | actions, guards, writes |  |  |
+| abp-spec-013 | line 46: require deleted in re_snd_msg | unviable | 0/10 |  |  |  |
+| abp-spec-014 | line 46: `<` to `<=` in re_snd_msg | finished | 10/10 | actions, guards, writes |  |  |
+| abp-spec-015 | line 47: `msg_q` keeps its old value in re_snd_msg | finished | 10/10 | actions, guards, writes |  |  |
+| abp-spec-016 | line 51: require negated in rcv_msg | unviable | 0/10 |  |  |  |
+| abp-spec-017 | line 51: require deleted in rcv_msg | unviable | 0/10 |  |  |  |
+| abp-spec-018 | line 53: `msg_q` keeps its old value in rcv_msg | finished | 10/10 | actions, guards, writes |  |  |
+| abp-spec-019 | line 53: `r_bit` keeps its old value in rcv_msg | finished | 10/10 | actions, guards, writes |  |  |
+| abp-spec-020 | line 53: `rcvd` keeps its old value in rcv_msg | finished | 10/10 | writes |  |  |
+| abp-spec-021 | line 57: require negated in snd_ack | finished | 10/10 | actions, guards, writes |  |  |
+| abp-spec-022 | line 57: require deleted in snd_ack | unviable | 0/10 |  |  |  |
+| abp-spec-023 | line 57: `<` to `<=` in snd_ack | finished | 10/10 | guards, writes |  |  |
+| abp-spec-024 | line 58: `ack_q` keeps its old value in snd_ack | finished | 10/10 | actions, guards, writes |  |  |
+| abp-spec-025 | line 62: require negated in rcv_ack | unviable | 0/10 |  |  |  |
+| abp-spec-026 | line 62: require deleted in rcv_ack | unviable | 0/10 |  |  |  |
+| abp-spec-027 | line 63: `ack_q` keeps its old value in rcv_ack | finished | 10/10 | actions, guards, writes |  |  |
+| abp-spec-028 | line 63: `s_ack` keeps its old value in rcv_ack | finished | 10/10 | writes |  |  |
+| abp-spec-029 | line 67: require negated in lose_msg | unviable | 0/10 |  |  |  |
+| abp-spec-030 | line 67: require deleted in lose_msg | unviable | 0/10 |  |  |  |
+| abp-spec-031 | line 67: `<` to `<=` in lose_msg | unviable | 0/10 |  |  |  |
+| abp-spec-032 | line 69: `msg_q` keeps its old value in lose_msg | finished | 10/10 | actions, guards, writes |  |  |
+| abp-spec-033 | line 69: `+` to `-` in lose_msg | unviable | 0/10 |  |  |  |
+| abp-spec-034 | line 69: `+` to `-` in lose_msg | unviable | 0/10 |  |  |  |
+| abp-spec-035 | line 73: require negated in lose_ack | unviable | 0/10 |  |  |  |
+| abp-spec-036 | line 73: require deleted in lose_ack | unviable | 0/10 |  |  |  |
+| abp-spec-037 | line 73: `<` to `<=` in lose_ack | unviable | 0/10 |  |  |  |
+| abp-spec-038 | line 75: `ack_q` keeps its old value in lose_ack | finished | 10/10 | actions, guards, writes |  |  |
+| abp-spec-039 | line 75: `+` to `-` in lose_ack | unviable | 0/10 |  |  |  |
+| abp-spec-040 | line 75: `+` to `-` in lose_ack | unviable | 0/10 |  |  |  |
 
 ## two_phase (wrong-model arm)
 
@@ -859,43 +1067,43 @@ Runs: {"not run": 41}. The default kills 0 at its base budget; the walks tier (n
 | writes:old value kept | 1.4 | 3 |
 | writes:old value kept once set | 0.7 | 2 |
 
-Runs: {"not run": 33}. The default kills 0 at its base budget; the walks tier (no probes, not strict) kills 0.
+Runs: {"finished": 11, "unviable": 22}. The default kills 10 at its base budget; the walks tier (no probes, not strict) kills 6.
 
 | id | mutant | run | seeds killing (base) | families killing | killed beyond the default's budget | triage |
 |---|---|---|---|---|---|---|
-| two_phase-spec-000 | line 34: require negated in tm_rcv_prepared | not run | 0/10 |  |  |  |
-| two_phase-spec-001 | line 34: require deleted in tm_rcv_prepared | not run | 0/10 |  |  |  |
-| two_phase-spec-002 | line 34: `==` to `!=` in tm_rcv_prepared | not run | 0/10 |  |  |  |
-| two_phase-spec-003 | line 34: `&&` to `\|\|` in tm_rcv_prepared | not run | 0/10 |  |  |  |
-| two_phase-spec-004 | line 35: `tm_prepared` keeps its old value in tm_rcv_prepared | not run | 0/10 |  |  |  |
-| two_phase-spec-005 | line 39: require negated in tm_commit | not run | 0/10 |  |  |  |
-| two_phase-spec-006 | line 39: require deleted in tm_commit | not run | 0/10 |  |  |  |
-| two_phase-spec-007 | line 39: `==` to `!=` in tm_commit | not run | 0/10 |  |  |  |
-| two_phase-spec-008 | line 39: `&&` to `\|\|` in tm_commit | not run | 0/10 |  |  |  |
-| two_phase-spec-009 | line 40: `tm_state` keeps its old value in tm_commit | not run | 0/10 |  |  |  |
-| two_phase-spec-010 | line 40: `msgs` keeps its old value in tm_commit | not run | 0/10 |  |  |  |
-| two_phase-spec-011 | line 40: `true` to `false` in tm_commit | not run | 0/10 |  |  |  |
-| two_phase-spec-012 | line 44: require negated in tm_abort | not run | 0/10 |  |  |  |
-| two_phase-spec-013 | line 44: require deleted in tm_abort | not run | 0/10 |  |  |  |
-| two_phase-spec-014 | line 44: `==` to `!=` in tm_abort | not run | 0/10 |  |  |  |
-| two_phase-spec-015 | line 45: `tm_state` keeps its old value in tm_abort | not run | 0/10 |  |  |  |
-| two_phase-spec-016 | line 45: `msgs` keeps its old value in tm_abort | not run | 0/10 |  |  |  |
-| two_phase-spec-017 | line 45: `false` to `true` in tm_abort | not run | 0/10 |  |  |  |
-| two_phase-spec-018 | line 49: require negated in rm_prepare | not run | 0/10 |  |  |  |
-| two_phase-spec-019 | line 49: require deleted in rm_prepare | not run | 0/10 |  |  |  |
-| two_phase-spec-020 | line 49: `==` to `!=` in rm_prepare | not run | 0/10 |  |  |  |
-| two_phase-spec-021 | line 52: `rm_state` keeps its old value in rm_prepare | not run | 0/10 |  |  |  |
-| two_phase-spec-022 | line 53: `msgs` keeps its old value in rm_prepare | not run | 0/10 |  |  |  |
-| two_phase-spec-023 | line 58: require negated in rm_choose_to_abort | not run | 0/10 |  |  |  |
-| two_phase-spec-024 | line 58: require deleted in rm_choose_to_abort | not run | 0/10 |  |  |  |
-| two_phase-spec-025 | line 58: `==` to `!=` in rm_choose_to_abort | not run | 0/10 |  |  |  |
-| two_phase-spec-026 | line 59: `rm_state` keeps its old value in rm_choose_to_abort | not run | 0/10 |  |  |  |
-| two_phase-spec-027 | line 63: require negated in rm_rcv_commit | not run | 0/10 |  |  |  |
-| two_phase-spec-028 | line 63: require deleted in rm_rcv_commit | not run | 0/10 |  |  |  |
-| two_phase-spec-029 | line 64: `rm_state` keeps its old value in rm_rcv_commit | not run | 0/10 |  |  |  |
-| two_phase-spec-030 | line 68: require negated in rm_rcv_abort | not run | 0/10 |  |  |  |
-| two_phase-spec-031 | line 68: require deleted in rm_rcv_abort | not run | 0/10 |  |  |  |
-| two_phase-spec-032 | line 69: `rm_state` keeps its old value in rm_rcv_abort | not run | 0/10 |  |  |  |
+| two_phase-spec-000 | line 34: require negated in tm_rcv_prepared | unviable | 0/10 |  |  |  |
+| two_phase-spec-001 | line 34: require deleted in tm_rcv_prepared | unviable | 0/10 |  |  |  |
+| two_phase-spec-002 | line 34: `==` to `!=` in tm_rcv_prepared | finished | 10/10 | actions, guards, writes |  |  |
+| two_phase-spec-003 | line 34: `&&` to `\|\|` in tm_rcv_prepared | unviable | 0/10 |  |  |  |
+| two_phase-spec-004 | line 35: `tm_prepared` keeps its old value in tm_rcv_prepared | finished | 10/10 | actions, guards, writes |  |  |
+| two_phase-spec-005 | line 39: require negated in tm_commit | unviable | 0/10 |  |  |  |
+| two_phase-spec-006 | line 39: require deleted in tm_commit | unviable | 0/10 |  |  |  |
+| two_phase-spec-007 | line 39: `==` to `!=` in tm_commit | unviable | 0/10 |  |  |  |
+| two_phase-spec-008 | line 39: `&&` to `\|\|` in tm_commit | unviable | 0/10 |  |  |  |
+| two_phase-spec-009 | line 40: `tm_state` keeps its old value in tm_commit | unviable | 0/10 |  |  |  |
+| two_phase-spec-010 | line 40: `msgs` keeps its old value in tm_commit | unviable | 0/10 |  |  |  |
+| two_phase-spec-011 | line 40: `true` to `false` in tm_commit | finished | 1/10 | actions, guards, writes |  |  |
+| two_phase-spec-012 | line 44: require negated in tm_abort | unviable | 0/10 |  |  |  |
+| two_phase-spec-013 | line 44: require deleted in tm_abort | unviable | 0/10 |  |  |  |
+| two_phase-spec-014 | line 44: `==` to `!=` in tm_abort | unviable | 0/10 |  |  |  |
+| two_phase-spec-015 | line 45: `tm_state` keeps its old value in tm_abort | unviable | 0/10 |  |  |  |
+| two_phase-spec-016 | line 45: `msgs` keeps its old value in tm_abort | unviable | 0/10 |  |  |  |
+| two_phase-spec-017 | line 45: `false` to `true` in tm_abort | finished | 10/10 | actions, guards, writes |  |  |
+| two_phase-spec-018 | line 49: require negated in rm_prepare | finished | 10/10 | actions, guards, writes |  |  |
+| two_phase-spec-019 | line 49: require deleted in rm_prepare | finished | 10/10 | actions, guards, writes |  |  |
+| two_phase-spec-020 | line 49: `==` to `!=` in rm_prepare | finished | 10/10 | actions, guards, writes |  |  |
+| two_phase-spec-021 | line 52: `rm_state` keeps its old value in rm_prepare | unviable | 0/10 |  |  |  |
+| two_phase-spec-022 | line 53: `msgs` keeps its old value in rm_prepare | finished | 10/10 | actions, guards, writes |  |  |
+| two_phase-spec-023 | line 58: require negated in rm_choose_to_abort | unviable | 0/10 |  |  |  |
+| two_phase-spec-024 | line 58: require deleted in rm_choose_to_abort | unviable | 0/10 |  |  |  |
+| two_phase-spec-025 | line 58: `==` to `!=` in rm_choose_to_abort | unviable | 0/10 |  |  |  |
+| two_phase-spec-026 | line 59: `rm_state` keeps its old value in rm_choose_to_abort | finished | 10/10 | actions, guards, writes |  |  |
+| two_phase-spec-027 | line 63: require negated in rm_rcv_commit | unviable | 0/10 |  |  |  |
+| two_phase-spec-028 | line 63: require deleted in rm_rcv_commit | unviable | 0/10 |  |  |  |
+| two_phase-spec-029 | line 64: `rm_state` keeps its old value in rm_rcv_commit | finished | 0/10 | actions, guards, writes | actions, guards, writes, writes:its initial value, writes:left side only, writes:old value kept, writes:old value kept once set |  |
+| two_phase-spec-030 | line 68: require negated in rm_rcv_abort | unviable | 0/10 |  |  |  |
+| two_phase-spec-031 | line 68: require deleted in rm_rcv_abort | unviable | 0/10 |  |  |  |
+| two_phase-spec-032 | line 69: `rm_state` keeps its old value in rm_rcv_abort | finished | 10/10 | actions, guards, writes |  |  |
 
 ## kvs (wrong-model arm)
 
@@ -914,48 +1122,48 @@ Runs: {"not run": 33}. The default kills 0 at its base budget; the walks tier (n
 | writes:old value kept | 141.3 | 12 |
 | writes:old value kept once set | 139.3 | 12 |
 
-Runs: {"not run": 34}. The default kills 0 at its base budget; the walks tier (no probes, not strict) kills 0.
+Runs: {"finished": 19, "unviable": 15}. The default kills 19 at its base budget; the walks tier (no probes, not strict) kills 15.
 
 | id | mutant | run | seeds killing (base) | families killing | killed beyond the default's budget | triage |
 |---|---|---|---|---|---|---|
-| kvs-spec-000 | line 44: require negated in open_tx | not run | 0/10 |  |  |  |
-| kvs-spec-001 | line 44: require deleted in open_tx | not run | 0/10 |  |  |  |
-| kvs-spec-002 | line 47: `tx` keeps its old value in open_tx | not run | 0/10 |  |  |  |
-| kvs-spec-003 | line 48: `snapshot_store` keeps its old value in open_tx | not run | 0/10 |  |  |  |
-| kvs-spec-004 | line 55: require negated in add | not run | 0/10 |  |  |  |
-| kvs-spec-005 | line 55: require deleted in add | not run | 0/10 |  |  |  |
-| kvs-spec-006 | line 55: `==` to `!=` in add | not run | 0/10 |  |  |  |
-| kvs-spec-007 | line 58: `snapshot_store` keeps its old value in add | not run | 0/10 |  |  |  |
-| kvs-spec-008 | line 59: `written` keeps its old value in add | not run | 0/10 |  |  |  |
-| kvs-spec-009 | line 64: require negated in update | not run | 0/10 |  |  |  |
-| kvs-spec-010 | line 64: require deleted in update | not run | 0/10 |  |  |  |
-| kvs-spec-011 | line 64: `!=` to `==` in update | not run | 0/10 |  |  |  |
-| kvs-spec-012 | line 64: `&&` to `\|\|` in update | not run | 0/10 |  |  |  |
-| kvs-spec-013 | line 64: `!=` to `==` in update | not run | 0/10 |  |  |  |
-| kvs-spec-014 | line 67: `snapshot_store` keeps its old value in update | not run | 0/10 |  |  |  |
-| kvs-spec-015 | line 68: `written` keeps its old value in update | not run | 0/10 |  |  |  |
-| kvs-spec-016 | line 73: require negated in remove | not run | 0/10 |  |  |  |
-| kvs-spec-017 | line 73: require deleted in remove | not run | 0/10 |  |  |  |
-| kvs-spec-018 | line 73: `!=` to `==` in remove | not run | 0/10 |  |  |  |
-| kvs-spec-019 | line 76: `snapshot_store` keeps its old value in remove | not run | 0/10 |  |  |  |
-| kvs-spec-020 | line 77: `written` keeps its old value in remove | not run | 0/10 |  |  |  |
-| kvs-spec-021 | line 85: `tx` keeps its old value in rollback_tx | not run | 0/10 |  |  |  |
-| kvs-spec-022 | line 86: `snapshot_store` keeps its old value in rollback_tx | not run | 0/10 |  |  |  |
-| kvs-spec-023 | line 87: `written` keeps its old value in rollback_tx | not run | 0/10 |  |  |  |
-| kvs-spec-024 | line 88: `missed` keeps its old value in rollback_tx | not run | 0/10 |  |  |  |
-| kvs-spec-025 | line 85: `-` to `+` in rollback_tx | not run | 0/10 |  |  |  |
-| kvs-spec-026 | line 94: require negated in close_tx | not run | 0/10 |  |  |  |
-| kvs-spec-027 | line 94: require deleted in close_tx | not run | 0/10 |  |  |  |
-| kvs-spec-028 | line 95: `-` to `+` in close_tx | not run | 0/10 |  |  |  |
-| kvs-spec-029 | line 98: `store` keeps its old value in close_tx | not run | 0/10 |  |  |  |
-| kvs-spec-030 | line 102: `tx` keeps its old value in close_tx | not run | 0/10 |  |  |  |
-| kvs-spec-031 | line 103: `missed` keeps its old value in close_tx | not run | 0/10 |  |  |  |
-| kvs-spec-032 | line 106: `snapshot_store` keeps its old value in close_tx | not run | 0/10 |  |  |  |
-| kvs-spec-033 | line 107: `written` keeps its old value in close_tx | not run | 0/10 |  |  |  |
+| kvs-spec-000 | line 44: require negated in open_tx | unviable | 0/10 |  |  |  |
+| kvs-spec-001 | line 44: require deleted in open_tx | finished | 10/10 | actions, guards, writes |  |  |
+| kvs-spec-002 | line 47: `tx` keeps its old value in open_tx | finished | 10/10 | actions |  |  |
+| kvs-spec-003 | line 48: `snapshot_store` keeps its old value in open_tx | unviable | 0/10 |  |  |  |
+| kvs-spec-004 | line 55: require negated in add | finished | 10/10 | actions, guards, writes |  |  |
+| kvs-spec-005 | line 55: require deleted in add | finished | 10/10 | actions, guards, writes |  |  |
+| kvs-spec-006 | line 55: `==` to `!=` in add | finished | 10/10 | actions, guards, writes |  |  |
+| kvs-spec-007 | line 58: `snapshot_store` keeps its old value in add | finished | 10/10 | actions, guards, writes |  |  |
+| kvs-spec-008 | line 59: `written` keeps its old value in add | unviable | 0/10 |  |  |  |
+| kvs-spec-009 | line 64: require negated in update | finished | 10/10 | actions, guards, writes |  |  |
+| kvs-spec-010 | line 64: require deleted in update | finished | 10/10 | actions, guards, writes |  |  |
+| kvs-spec-011 | line 64: `!=` to `==` in update | finished | 10/10 | actions, guards, writes |  |  |
+| kvs-spec-012 | line 64: `&&` to `\|\|` in update | finished | 10/10 | actions, conditions, guards, writes |  |  |
+| kvs-spec-013 | line 64: `!=` to `==` in update | finished | 10/10 | actions, guards, writes |  |  |
+| kvs-spec-014 | line 67: `snapshot_store` keeps its old value in update | finished | 10/10 | actions, guards, writes |  |  |
+| kvs-spec-015 | line 68: `written` keeps its old value in update | unviable | 0/10 |  |  |  |
+| kvs-spec-016 | line 73: require negated in remove | finished | 10/10 | actions, guards, writes |  |  |
+| kvs-spec-017 | line 73: require deleted in remove | finished | 10/10 | actions, guards, writes |  |  |
+| kvs-spec-018 | line 73: `!=` to `==` in remove | finished | 10/10 | actions, guards, writes |  |  |
+| kvs-spec-019 | line 76: `snapshot_store` keeps its old value in remove | finished | 10/10 | actions, guards, writes |  |  |
+| kvs-spec-020 | line 77: `written` keeps its old value in remove | unviable | 0/10 |  |  |  |
+| kvs-spec-021 | line 85: `tx` keeps its old value in rollback_tx | unviable | 0/10 |  |  |  |
+| kvs-spec-022 | line 86: `snapshot_store` keeps its old value in rollback_tx | unviable | 0/10 |  |  |  |
+| kvs-spec-023 | line 87: `written` keeps its old value in rollback_tx | unviable | 0/10 |  |  |  |
+| kvs-spec-024 | line 88: `missed` keeps its old value in rollback_tx | unviable | 0/10 |  |  |  |
+| kvs-spec-025 | line 85: `-` to `+` in rollback_tx | unviable | 0/10 |  |  |  |
+| kvs-spec-026 | line 94: require negated in close_tx | finished | 10/10 | actions, guards, writes |  |  |
+| kvs-spec-027 | line 94: require deleted in close_tx | finished | 10/10 | writes |  |  |
+| kvs-spec-028 | line 95: `-` to `+` in close_tx | unviable | 0/10 |  |  |  |
+| kvs-spec-029 | line 98: `store` keeps its old value in close_tx | finished | 10/10 | actions, guards, writes |  |  |
+| kvs-spec-030 | line 102: `tx` keeps its old value in close_tx | unviable | 0/10 |  |  |  |
+| kvs-spec-031 | line 103: `missed` keeps its old value in close_tx | unviable | 0/10 |  |  |  |
+| kvs-spec-032 | line 106: `snapshot_store` keeps its old value in close_tx | unviable | 0/10 |  |  |  |
+| kvs-spec-033 | line 107: `written` keeps its old value in close_tx | unviable | 0/10 |  |  |  |
 
 ## Shortlist, wrong-model arm
 
-Pool: 124 spec mutants run over 9 targets (sufficient).
+Pool: 169 spec mutants run over 10 targets (sufficient).
 
 | family or operator | counted kills per target | small / medium / large | confirmation (Multi-Paxos, Raft) | verdict |
 |---|---|---|---|---|
@@ -963,6 +1171,8 @@ Pool: 124 spec mutants run over 9 targets (sufficient).
 | conditions |  | 0 / 0 / 0 |  | not shortlisted |
 | guards |  | 0 / 0 / 0 |  | not shortlisted |
 | writes |  | 0 / 0 / 0 |  | not shortlisted |
+
+Awaiting triage (not counted): two_phase-spec-029.
 ## Decision (a group stays if shortlisted on either arm)
 
 | family or operator | implementation arm | wrong-model arm | verdict |
