@@ -1,0 +1,544 @@
+{
+ "A": {
+  "challengers": {
+   "d300": {
+    "identical to D60": true
+   },
+   "s60": {
+    "non_inferior": false,
+    "pooled_gain": 2.1864139850991444,
+    "qualifies": false,
+    "upper_95": {
+     "multipaxos": 0.2147231443933608,
+     "raft": 1.588733538244927,
+     "two_phase": -5.790602183670724
+    }
+   },
+   "w60": {
+    "non_inferior": true,
+    "pooled_gain": 2.7975369209119227,
+    "qualifies": true,
+    "upper_95": {
+     "multipaxos": 0.0,
+     "raft": -0.2217679589285796,
+     "two_phase": -6.284279688337985
+    }
+   }
+  },
+  "deciding": [
+   "two_phase",
+   "raft",
+   "multipaxos"
+  ],
+  "mean_delay": {
+   "multipaxos": {
+    "d300": 1.2740678676157704,
+    "d60": 1.2740678676157704,
+    "s60": 1.3185536631144459,
+    "w60": 1.2740678676157704
+   },
+   "paxos": {
+    "d300": 9.758741806316353,
+    "d60": 9.758741806316353,
+    "s60": 9.875495160471745,
+    "w60": 9.973286575080103
+   },
+   "raft": {
+    "d300": 4.544369473115514,
+    "d60": 4.544369473115514,
+    "s60": 5.272220729632408,
+    "w60": 4.063718929670315
+   },
+   "two_phase": {
+    "d300": 8.924305898302915,
+    "d60": 8.924305898302915,
+    "s60": 1.5927268909899133,
+    "w60": 1.0123456790123457
+   }
+  },
+  "pooled": {
+   "d300": 4.914247746344733,
+   "d60": 4.914247746344733,
+   "s60": 2.7278337612455887,
+   "w60": 2.1167108254328104
+  },
+  "result": "w60 replaces D60",
+  "targets": {
+   "multipaxos": 7,
+   "paxos": 2,
+   "raft": 17,
+   "two_phase": 5
+  }
+ },
+ "B": {
+  "actions": {
+   "rare_targets": [
+    "two_phase"
+   ],
+   "real_contested_with_witnesses": 15,
+   "result": "insufficient"
+  },
+  "conditions": {
+   "bar": 1.0,
+   "delta": 0.14437262339790616,
+   "delta_N100": 0.14437262686110613,
+   "delta_N5": 0.14134021261059648,
+   "interval_90": [
+    0.025616998251093523,
+    0.312200515715212
+   ],
+   "noise_floor": 0.14644685639182814,
+   "overruns": [],
+   "per_target": {
+    "multipaxos": 0.09638318670554487,
+    "paxos": 0.3367346834881736,
+    "raft": 0.0
+   },
+   "rare_targets": [
+    "paxos",
+    "raft",
+    "multipaxos"
+   ],
+   "real_contested_with_witnesses": 15,
+   "result": "fail"
+  },
+  "guards": {
+   "rare_targets": [
+    "multipaxos"
+   ],
+   "real_contested_with_witnesses": 15,
+   "result": "insufficient"
+  },
+  "writes": {
+   "bar": 1.0,
+   "delta": -1.4065678191677868,
+   "delta_N100": -1.4870324648715236,
+   "delta_N5": -0.684570059180518,
+   "interval_90": [
+    -2.5233389824035277,
+    -0.6759107612453049
+   ],
+   "noise_floor": 0.17407789077772007,
+   "overruns": [
+    "multipaxos"
+   ],
+   "per_target": {
+    "multipaxos": 0.0,
+    "paxos": -0.9434089992101645,
+    "raft": -3.276294458293196
+   },
+   "rare_targets": [
+    "paxos",
+    "raft",
+    "multipaxos"
+   ],
+   "real_contested_with_witnesses": 15,
+   "result": "fail",
+   "why": "no witness kills any mutant (p_F = 0 throughout)"
+  }
+ },
+ "C": {
+  "dead_or_narrow": 39,
+  "goals": 45,
+  "result": "lint",
+  "targets": {
+   "abp": 6,
+   "circbuf": 2,
+   "inbox": 3,
+   "kvs": 2,
+   "memref": 1,
+   "multipaxos": 15,
+   "paxos": 2,
+   "raft": 6,
+   "ring": 2,
+   "two_phase": 4,
+   "unrelated": 2
+  }
+ },
+ "a_contested": [
+  "multipaxos-041",
+  "multipaxos-043",
+  "multipaxos-044",
+  "multipaxos-del-000",
+  "multipaxos-del-006",
+  "multipaxos-del-007",
+  "multipaxos-spec-029",
+  "paxos-019",
+  "paxos-036",
+  "raft-008",
+  "raft-009",
+  "raft-015",
+  "raft-017",
+  "raft-018",
+  "raft-052",
+  "raft-069",
+  "raft-077",
+  "raft-078",
+  "raft-del-003",
+  "raft-del-012",
+  "raft-del-013",
+  "raft-spec-010",
+  "raft-spec-038",
+  "raft-spec-041",
+  "raft-spec-070",
+  "raft-spec-072",
+  "two_phase-014",
+  "two_phase-019",
+  "two_phase-del-004",
+  "two_phase-spec-011",
+  "two_phase-spec-029"
+ ],
+ "contested": 21,
+ "eligible": [
+  "paxos-019",
+  "raft-052",
+  "raft-077",
+  "raft-078"
+ ],
+ "kill_sufficient": false,
+ "kills": {
+  "actions": {
+   "assessable": false,
+   "assessed_on": [
+    "paxos",
+    "two_phase",
+    "raft",
+    "multipaxos"
+   ],
+   "by_target": {},
+   "counted": [],
+   "labels": {},
+   "luck_removed": 0.0,
+   "per_arm": {
+    "d300": [],
+    "d60": [],
+    "w60": []
+   },
+   "shortlisted": false,
+   "shortlisted_without_deletions": false
+  },
+  "conditions": {
+   "assessable": false,
+   "assessed_on": [
+    "paxos",
+    "raft",
+    "multipaxos"
+   ],
+   "by_target": {},
+   "counted": [],
+   "labels": {},
+   "luck_removed": 0.0,
+   "per_arm": {
+    "d300": [],
+    "d60": [],
+    "w60": []
+   },
+   "shortlisted": false,
+   "shortlisted_without_deletions": false
+  },
+  "guards": {
+   "assessable": false,
+   "assessed_on": [
+    "paxos",
+    "two_phase",
+    "raft",
+    "multipaxos"
+   ],
+   "by_target": {},
+   "counted": [],
+   "labels": {},
+   "luck_removed": 0.0,
+   "per_arm": {
+    "d300": [],
+    "d60": [],
+    "w60": []
+   },
+   "shortlisted": false,
+   "shortlisted_without_deletions": false
+  },
+  "writes": {
+   "assessable": false,
+   "assessed_on": [
+    "paxos",
+    "two_phase",
+    "raft",
+    "multipaxos"
+   ],
+   "by_target": {},
+   "counted": [],
+   "labels": {},
+   "luck_removed": 0.0,
+   "per_arm": {
+    "d300": [],
+    "d60": [],
+    "w60": []
+   },
+   "shortlisted": false,
+   "shortlisted_without_deletions": false
+  },
+  "writes:<": {
+   "assessable": false,
+   "assessed_on": [
+    "raft"
+   ],
+   "by_target": {},
+   "counted": [],
+   "labels": {},
+   "luck_removed": 0.0,
+   "per_arm": {
+    "d300": [],
+    "d60": [],
+    "w60": []
+   },
+   "shortlisted": false,
+   "shortlisted_without_deletions": false
+  },
+  "writes:>=": {
+   "assessable": false,
+   "assessed_on": [
+    "raft"
+   ],
+   "by_target": {},
+   "counted": [],
+   "labels": {},
+   "luck_removed": 0.0,
+   "per_arm": {
+    "d300": [],
+    "d60": [],
+    "w60": []
+   },
+   "shortlisted": false,
+   "shortlisted_without_deletions": false
+  },
+  "writes:always the else branch": {
+   "assessable": false,
+   "assessed_on": [
+    "raft",
+    "multipaxos"
+   ],
+   "by_target": {},
+   "counted": [],
+   "labels": {},
+   "luck_removed": 0.0,
+   "per_arm": {
+    "d300": [],
+    "d60": [],
+    "w60": []
+   },
+   "shortlisted": false,
+   "shortlisted_without_deletions": false
+  },
+  "writes:always the first branch": {
+   "assessable": false,
+   "assessed_on": [
+    "raft",
+    "multipaxos"
+   ],
+   "by_target": {},
+   "counted": [],
+   "labels": {},
+   "luck_removed": 0.0,
+   "per_arm": {
+    "d300": [],
+    "d60": [],
+    "w60": []
+   },
+   "shortlisted": false,
+   "shortlisted_without_deletions": false
+  },
+  "writes:its initial value": {
+   "assessable": true,
+   "assessed_on": [
+    "paxos",
+    "two_phase",
+    "raft",
+    "multipaxos"
+   ],
+   "by_target": {},
+   "counted": [],
+   "labels": {},
+   "luck_removed": 0.0,
+   "per_arm": {
+    "d300": [],
+    "d60": [],
+    "w60": []
+   },
+   "shortlisted": false,
+   "shortlisted_without_deletions": false
+  },
+  "writes:left out": {
+   "assessable": false,
+   "assessed_on": [
+    "multipaxos"
+   ],
+   "by_target": {},
+   "counted": [],
+   "labels": {},
+   "luck_removed": 0.0,
+   "per_arm": {
+    "d300": [],
+    "d60": [],
+    "w60": []
+   },
+   "shortlisted": false,
+   "shortlisted_without_deletions": false
+  },
+  "writes:left side only": {
+   "assessable": true,
+   "assessed_on": [
+    "paxos",
+    "two_phase",
+    "raft",
+    "multipaxos"
+   ],
+   "by_target": {},
+   "counted": [],
+   "labels": {},
+   "luck_removed": 0.0,
+   "per_arm": {
+    "d300": [],
+    "d60": [],
+    "w60": []
+   },
+   "shortlisted": false,
+   "shortlisted_without_deletions": false
+  },
+  "writes:old value kept": {
+   "assessable": true,
+   "assessed_on": [
+    "paxos",
+    "two_phase",
+    "raft",
+    "multipaxos"
+   ],
+   "by_target": {},
+   "counted": [],
+   "labels": {},
+   "luck_removed": 0.0,
+   "per_arm": {
+    "d300": [],
+    "d60": [],
+    "w60": []
+   },
+   "shortlisted": false,
+   "shortlisted_without_deletions": false
+  },
+  "writes:old value kept once set": {
+   "assessable": true,
+   "assessed_on": [
+    "paxos",
+    "two_phase",
+    "raft",
+    "multipaxos"
+   ],
+   "by_target": {},
+   "counted": [],
+   "labels": {},
+   "luck_removed": 0.0,
+   "per_arm": {
+    "d300": [],
+    "d60": [],
+    "w60": []
+   },
+   "shortlisted": false,
+   "shortlisted_without_deletions": false
+  }
+ },
+ "problems": [
+  "raft-spec-000: stage 1 incomplete",
+  "raft-spec-002: stage 1 incomplete",
+  "raft-spec-003: stage 1 incomplete",
+  "multipaxos-spec-003: stage 1 incomplete",
+  "paxos-036: conditions's extra walks incomplete",
+  "paxos-036: guards's extra walks incomplete"
+ ],
+ "real": [
+  "multipaxos-041",
+  "multipaxos-043",
+  "multipaxos-044",
+  "multipaxos-del-006",
+  "multipaxos-del-007",
+  "multipaxos-spec-029",
+  "paxos-019",
+  "paxos-036",
+  "raft-017",
+  "raft-018",
+  "raft-052",
+  "raft-077",
+  "raft-078",
+  "raft-spec-038",
+  "raft-spec-041"
+ ],
+ "targets": {
+  "multipaxos": {
+   "mutants": 60
+  },
+  "paxos": {
+   "mutants": 51
+  },
+  "raft": {
+   "mutants": 130
+  },
+  "two_phase": {
+   "mutants": 33
+  }
+ },
+ "verdict": {
+  "actions": {
+   "B": "insufficient",
+   "kills": "unassessed/insufficient",
+   "verdict": "stays, marked unproven"
+  },
+  "conditions": {
+   "B": "fail",
+   "kills": "unassessed/insufficient",
+   "verdict": "moves"
+  },
+  "guards": {
+   "B": "insufficient",
+   "kills": "unassessed/insufficient",
+   "verdict": "stays, marked unproven"
+  },
+  "writes": {
+   "B": "fail",
+   "kills": "unassessed/insufficient",
+   "verdict": "moves"
+  },
+  "writes:<": {
+   "kills": "not shortlisted",
+   "verdict": "stays, marked unproven"
+  },
+  "writes:>=": {
+   "kills": "not shortlisted",
+   "verdict": "stays, marked unproven"
+  },
+  "writes:always the else branch": {
+   "kills": "not shortlisted",
+   "verdict": "stays, marked unproven"
+  },
+  "writes:always the first branch": {
+   "kills": "not shortlisted",
+   "verdict": "stays, marked unproven"
+  },
+  "writes:its initial value": {
+   "kills": "not shortlisted",
+   "verdict": "stays, marked unproven"
+  },
+  "writes:left out": {
+   "kills": "not shortlisted",
+   "verdict": "stays, marked unproven"
+  },
+  "writes:left side only": {
+   "kills": "not shortlisted",
+   "verdict": "stays, marked unproven"
+  },
+  "writes:old value kept": {
+   "kills": "not shortlisted",
+   "verdict": "stays, marked unproven"
+  },
+  "writes:old value kept once set": {
+   "kills": "not shortlisted",
+   "verdict": "stays, marked unproven"
+  }
+ }
+}
