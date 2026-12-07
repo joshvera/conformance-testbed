@@ -117,6 +117,13 @@ enum Cmd {
         #[arg(long, value_parser = parse_seeds)]
         seeds: Option<(u64, u64)>,
     },
+    /// List and freeze a protocol's assignment deletions (eval/RULE.md v4, item 3), each
+    /// checked to compile.
+    DelFreeze {
+        protocol: Protocol,
+        #[command(flatten)]
+        roots: Roots,
+    },
     /// List and freeze the spec mutants of a protocol (the wrong-model arm), classifying each
     /// by `spock check`: unviable, self-caught, equivalent, or a wrong model.
     SpecFreeze {
@@ -207,6 +214,9 @@ enum Set {
     Spec,
     /// Hand-made wrong models: reported, never counted.
     SpecSeeded,
+    /// Assignment deletions (`del-freeze`, run 3c): implementation mutants, reported with and
+    /// without them.
+    Del,
 }
 
 impl Set {
@@ -313,6 +323,8 @@ enum Change {
     Diff { diff: String },
     /// A text replacement (the seeded mutants).
     Replace { from: String, to: String },
+    /// The bytes `start..end` deleted, which must read `text` (assignment deletion, run 3c).
+    Delete { start: usize, end: usize, text: String },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -480,6 +492,7 @@ fn set_path(p: Protocol, set: Set) -> PathBuf {
         Set::Seeded => format!("{name}-seeded.json"),
         Set::Spec => format!("{name}-spec.json"),
         Set::SpecSeeded => format!("{name}-spec-seeded.json"),
+        Set::Del => format!("{name}-del.json"),
     })
 }
 
@@ -664,6 +677,51 @@ fn check_counts(spec: &Path, model: &str, max_distinct: Option<u64>) -> Result<(
     }
 }
 
+/// `del-freeze`: every assignment deletion of the protocol's implementation file, frozen with
+/// whether it compiles (in a scratch copy, as `run` builds it).
+fn del_freeze(p: Protocol, roots: &Roots) -> ExitCode {
+    if p == Protocol::Paxos1 {
+        eprintln!("paxos1 runs paxos's deletions: freeze paxos");
+        return ExitCode::FAILURE;
+    }
+    let root = p.root(roots);
+    let (file, _) = p.target();
+    let text = std::fs::read_to_string(root.join(file)).unwrap();
+    let scratch = Scratch::new(p, &root, "del-freeze");
+    let mut mutants = Vec::new();
+    for (i, d) in crate::delmut::deletions(&text).into_iter().enumerate() {
+        let change = Change::Delete {
+            start: d.start,
+            end: d.end,
+            text: d.text,
+        };
+        let viable = scratch.apply(Some(&change)).is_ok() && scratch.build(p.driver()).is_ok();
+        eprintln!("{}-del-{i:03} {} {}", p.name(), if viable { "compiles" } else { "unviable" }, d.name);
+        mutants.push(FrozenMutant {
+            id: format!("{}-del-{i:03}", p.name()),
+            name: d.name,
+            genre: Some("assignment deletion".into()),
+            viable,
+            change,
+        });
+    }
+    scratch.apply(None).unwrap();
+    let viable = mutants.iter().filter(|m| m.viable).count();
+    let n = mutants.len();
+    write_json(
+        &set_path(p, Set::Del),
+        &MutantSet {
+            protocol: p,
+            tool: "cargo xtask eval del-freeze (crates/xtask/src/delmut.rs)".into(),
+            source_commit: git_head(&root),
+            file: file.to_string(),
+            mutants,
+        },
+    );
+    println!("{}: {n} deletions, {viable} compile", p.name());
+    ExitCode::SUCCESS
+}
+
 fn spec_freeze(p: Protocol, roots: &Roots) -> ExitCode {
     let root = p.root(roots);
     let (file, cover, walk) = p.spec();
@@ -827,6 +885,15 @@ impl Scratch {
                     return Err(format!("`{from}` must occur once"));
                 }
                 std::fs::write(&self.file, self.original.replace(from.as_str(), to)).unwrap();
+                Ok(())
+            }
+            Some(Change::Delete { start, end, text }) => {
+                if self.original.get(*start..*end) != Some(text.as_str()) {
+                    return Err(format!("bytes {start}..{end} don't read `{text}`"));
+                }
+                let mut changed = self.original.clone();
+                changed.replace_range(*start..*end, "");
+                std::fs::write(&self.file, changed).unwrap();
                 Ok(())
             }
             Some(Change::Diff { diff }) => {
@@ -1695,6 +1762,7 @@ pub fn main() -> ExitCode {
     match cli.cmd {
         Cmd::Freeze { protocol, roots } => freeze(protocol, &roots),
         Cmd::SpecFreeze { protocol, roots } => spec_freeze(protocol, &roots),
+        Cmd::DelFreeze { protocol, roots } => del_freeze(protocol, &roots),
         Cmd::Measure {
             protocol,
             roots,

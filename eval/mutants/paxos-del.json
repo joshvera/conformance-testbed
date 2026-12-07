@@ -1,0 +1,68 @@
+{
+  "protocol": "paxos",
+  "tool": "cargo xtask eval del-freeze (crates/xtask/src/delmut.rs)",
+  "source_commit": "701b8d0c82b4637e2d1ee3c1afa3b50405e8fb96",
+  "file": "crates/consensus/src/paxos.rs",
+  "mutants": [
+    {
+      "id": "paxos-del-000",
+      "name": "line 77: delete assignment `self.max_bal = bal` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 1986,
+        "end": 2005,
+        "text": "self.max_bal = bal;"
+      }
+    },
+    {
+      "id": "paxos-del-001",
+      "name": "line 91: delete assignment `self.max_bal = accept.bal` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2420,
+        "end": 2446,
+        "text": "self.max_bal = accept.bal;"
+      }
+    },
+    {
+      "id": "paxos-del-002",
+      "name": "line 92: delete assignment `self.max_vbal = accept.bal` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2455,
+        "end": 2482,
+        "text": "self.max_vbal = accept.bal;"
+      }
+    },
+    {
+      "id": "paxos-del-003",
+      "name": "line 93: delete assignment `self.max_val = Some(accept.val.clone())` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2491,
+        "end": 2531,
+        "text": "self.max_val = Some(accept.val.clone());"
+      }
+    },
+    {
+      "id": "paxos-del-004",
+      "name": "line 162: delete call `self.proposed.insert(bal)` (.insert)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 4726,
+        "end": 4752,
+        "text": "self.proposed.insert(bal);"
+      }
+    }
+  ]
+}

@@ -12,6 +12,7 @@
 //! `--fold` it only folds the records already in `target/refusals`.
 
 mod eval;
+mod delmut;
 mod specmut;
 mod refusals;
 mod shrink;

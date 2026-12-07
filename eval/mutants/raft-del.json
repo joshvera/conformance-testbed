@@ -1,0 +1,212 @@
+{
+  "protocol": "raft",
+  "tool": "cargo xtask eval del-freeze (crates/xtask/src/delmut.rs)",
+  "source_commit": "ac819bad94e5467d2a61bf48f803d290f3371841",
+  "file": "crates/raft/src/lib.rs",
+  "mutants": [
+    {
+      "id": "raft-del-000",
+      "name": "line 121: delete assignment `self.term += 1` (+=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2939,
+        "end": 2954,
+        "text": "self.term += 1;"
+      }
+    },
+    {
+      "id": "raft-del-001",
+      "name": "line 122: delete assignment `self.role = Role::Candidate` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2963,
+        "end": 2991,
+        "text": "self.role = Role::Candidate;"
+      }
+    },
+    {
+      "id": "raft-del-002",
+      "name": "line 123: delete assignment `self.vote = Some(self.id.clone())` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 3000,
+        "end": 3034,
+        "text": "self.vote = Some(self.id.clone());"
+      }
+    },
+    {
+      "id": "raft-del-003",
+      "name": "line 124: delete assignment `self.lead = None` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 3043,
+        "end": 3060,
+        "text": "self.lead = None;"
+      }
+    },
+    {
+      "id": "raft-del-004",
+      "name": "line 138: delete assignment `self.term = term` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 3505,
+        "end": 3522,
+        "text": "self.term = term;"
+      }
+    },
+    {
+      "id": "raft-del-005",
+      "name": "line 139: delete assignment `self.role = Role::Follower` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 3531,
+        "end": 3558,
+        "text": "self.role = Role::Follower;"
+      }
+    },
+    {
+      "id": "raft-del-006",
+      "name": "line 140: delete assignment `self.vote = None` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 3567,
+        "end": 3584,
+        "text": "self.vote = None;"
+      }
+    },
+    {
+      "id": "raft-del-007",
+      "name": "line 141: delete assignment `self.lead = None` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 3593,
+        "end": 3610,
+        "text": "self.lead = None;"
+      }
+    },
+    {
+      "id": "raft-del-008",
+      "name": "line 164: delete assignment `self.vote = Some(m.from.clone())` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 4382,
+        "end": 4415,
+        "text": "self.vote = Some(m.from.clone());"
+      }
+    },
+    {
+      "id": "raft-del-009",
+      "name": "line 190: delete assignment `self.role = Role::Leader` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 5187,
+        "end": 5212,
+        "text": "self.role = Role::Leader;"
+      }
+    },
+    {
+      "id": "raft-del-010",
+      "name": "line 191: delete assignment `self.lead = Some(self.id.clone())` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 5221,
+        "end": 5255,
+        "text": "self.lead = Some(self.id.clone());"
+      }
+    },
+    {
+      "id": "raft-del-011",
+      "name": "line 200: delete call `self.log.push(self.term)` (.push)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 5499,
+        "end": 5524,
+        "text": "self.log.push(self.term);"
+      }
+    },
+    {
+      "id": "raft-del-012",
+      "name": "line 225: delete assignment `self.term = m.term` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 6233,
+        "end": 6252,
+        "text": "self.term = m.term;"
+      }
+    },
+    {
+      "id": "raft-del-013",
+      "name": "line 226: delete assignment `self.vote = None` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 6265,
+        "end": 6282,
+        "text": "self.vote = None;"
+      }
+    },
+    {
+      "id": "raft-del-014",
+      "name": "line 228: delete assignment `self.role = Role::Follower` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 6301,
+        "end": 6328,
+        "text": "self.role = Role::Follower;"
+      }
+    },
+    {
+      "id": "raft-del-015",
+      "name": "line 229: delete assignment `self.lead = Some(m.from.clone())` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 6337,
+        "end": 6370,
+        "text": "self.lead = Some(m.from.clone());"
+      }
+    },
+    {
+      "id": "raft-del-016",
+      "name": "line 230: delete assignment `self.log = m.entries.clone()` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 6379,
+        "end": 6408,
+        "text": "self.log = m.entries.clone();"
+      }
+    }
+  ]
+}
