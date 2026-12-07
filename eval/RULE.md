@@ -488,7 +488,9 @@ were known.
       only the API's signatures; for specs whose agent has not yet started, it is committed
       before the agent runs (the hints_v3, sweep, defrag and ckpt drivers came after their
       implementations, Disclosure). At most 2 driver fixes
-      per spec, each after a clean-measure false alarm and logged in `candidates.md` with
+      per spec after its agent ends (driver commits before the agent don't count), each
+      after a clean-measure false alarm (here, the targets thread's D60 100-walk measure
+      logged in `candidates.md`, which also triggers repairs) and logged in `candidates.md` with
       the trace and diff; they use no repair, and are made only when the trace shows the driver contradicting
       the spec or API, with that reason logged; any other false alarm uses a repair. No
       driver changes after the freeze. Repairs:
@@ -505,12 +507,21 @@ were known.
       string passed to the agent tool, copied from the session's tool-call record, with the
       tool's reported duration; the spec and API it read from disk are those at its start
       commit, which `check18.py` checks are unchanged in git from that commit to the
-      implementation commit. `check18.py` applies to ba0dac1's prompt blob the substitution
-      table (NAME, MODULE, API_FILE, and one working-directory line) the log pins per spec,
-      and compares bytes; `check18.py` checks this,
-      and the log's times are marked reconstructed. Otherwise it is not admitted.
+      implementation commit. `check18.py` transforms ba0dac1's prompt blob (b56865f8) exactly so,
+      and compares bytes: drop the heading line and the blank line after it; join the body
+      lines with single spaces; prefix `Working directory: /home/claude/conformance-testbed. `;
+      end with one newline; substitute NAME, MODULE and API_FILE by this table (NAME, MODULE,
+      API_FILE): hints, hints_v3, specs/hints/API_v3.md; sweep, sweep, specs/sweep/API.md;
+      defrag, defrag, specs/defrag/API.md; ckpt, ckpt, specs/ckpt/API.md; admit, admit,
+      specs/admit/API.md; placement, placement, specs/placement/API.md. Agents did not get
+      the heading; `check18.py` checks this,
+      and the log's times (bounded by commit times, plus the tool's reported durations)
+      count as reconstructed. Otherwise it is not admitted. Their agent model is the log's
+      statement that they ran on the session's default model, claude-opus-5-5, corroborated
+      only by the commit trailers. Their cover and walk models are the "small" in
+      ba0dac1's spec rows.
     - **Clean measure.** On the clean implementation, at the freeze's parent commit, with
-      `run3c.sh --addendum clean`: every arm and S60 on seeds 0 to 49 and the three families'
+      `run3c.sh --addendum clean` (the admission test): every arm and S60 on seeds 0 to 49 and the three families'
       witnesses, all passing (no false alarm); output committed in the freeze and checked by
       `check18.py`. After the freeze, only the Runs clause's own clean steps (measures and the
       replay-time replays) can find a clean false alarm, and no other clean run is made; a
@@ -537,7 +548,8 @@ were known.
       `spec-freeze`, made at the freeze's parent commit; a pool of more than 30 ids sampled as item 2 does,
       30 per pool, "3c:" prefix, `eval/mutants/T-3c.json`), the triage prompt, and the
       patched code with its reproduction check. The freeze is void unless (a) every listed
-      model of every listed spec has committed `eval/reach.py` and `eval/witness_reach.py`
+      model of every listed spec, at the revision its agent started from (or its last
+      revision if it has no agent), has committed `eval/reach.py` and `eval/witness_reach.py`
       output at spock 19890ce;
       (b) every spec they make eligible (Implementation) has a logged agent run (spec commit,
       spec and API blob hashes, model, start and end times) or a logged failure; (c) admit
@@ -553,7 +565,11 @@ were known.
       later `run3c.sh --addendum` stage, and the copy in the freeze is byte-identical to the
       one `--pre` ran. The freeze also holds one negative fixture per check above (including
       a transitive share and a prompt differing outside the substitution table) that
-      `check18.py` must reject, run as part of its check. A void
+      `check18.py` must reject, run as part of its check, and a positive fixture: synthetic
+      runs with a hand-computed `report18.json` that `report3c.py --addendum` must reproduce,
+      covering Sufficiency, both target sets, the noise floor's run set and the stream
+      seed. No code changes after the freeze; a code defect found later, or a `check18.py`
+      failure at a later stage, voids the addendum, and the 3c verdicts stand. A void
       freeze may be replaced only before any freeze run and by Dec 21; otherwise the 3c
       verdicts stand.
     - **Code.** spock 19890ce and the 3c freeze's harnesses. Allowed changes: target entries
@@ -604,7 +620,7 @@ were known.
       verdict (One freeze). This is a second look at B for three
       families after 3c's first, and the report says so beside item 15's multiplicity note.
     - **Disclosure.** Written after 3c's results, by the author of 3c's code. Fable reviewed
-      this item in rounds graded 2, 3, 3, 3, 3, 3, 3, 4 and 4 before this revision. Its Implementation
+      this item in rounds graded 2, 3, 3, 3, 3, 3, 3, 4, 4 and 4 before this revision. Its Implementation
       clause (14:51 UTC) was written a minute before the implementations were committed
       (06f3410, 14:52), and ba0dac1 (prompt, specs, APIs) 2.5 minutes before them; their
       agents' times are reconstructed (Implementation). Specs are designed and tuned against
@@ -618,6 +634,8 @@ were known.
       the Jan 11 stage-3 date fails a family, which moves it; the second can be chosen after
       stage 1. Placement's first revision (K 7) failed the reach gate and was cut to K 6
       before its agent; spec text is tuned against reach, not against mutants.
+      Byte-identical trivial action bodies could bar a spec by accident; none do among the
+      listed specs.
       - In 3c's runs (Fable's computation with `report3c.py`'s B functions, sufficiency
         bypassed, two_phase out for lack of real contested mutants): actions kills none of
         the 15 real contested mutants (deltas Paxos -0.215, Raft vote -0.024, Multi-Paxos
