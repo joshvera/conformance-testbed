@@ -11,8 +11,8 @@ fields' clean and mutant text under `explain`.
 Follows eval/raftrs/coverage.py. For every counted mutant the default tier (D) misses whose
 code some walk executes (coverage.json `reached` or `walk_shape`, killed by raft-rs's tests or
 not), builds raft-rs with the mutant and runs the raftrs driver's `infection` test over D's
-walks (10 seeds x 10 walks of 60 steps, every probe, the seen set) with the first config whose
-walks reach it: `uniform` (D's own) or `weighted` (`--weight` as WEIGHTS below, patched
+walks (`--seeds` seeds x 10 walks of 60 steps of `--model`, every probe, the seen set) with
+the first config whose walks reach it (with `--only`, the first config): `uniform` (D's own) or `weighted` (`--weight` as WEIGHTS below, patched
 spock). The test compares, after every step and probe, the observation the model checks and
 `RaftRs::internal` (every field the driver can read, plus the network's full messages) with a
 recorded clean run, and the mutant lands in one class:
@@ -34,9 +34,12 @@ import threading
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 RAFT = "vendor/raft-rs/src/raft.rs"
+# The weighted walks of model `wide` (eval/raftrs/dispatch.json walk_args); `small` has no
+# tick, and `--weight` ignores an action a model lacks.
 WEIGHTS = ("--weight campaign=1 --weight drop=1 --weight deliver=12 --weight beat=3 "
-           "--weight propose=4 --weight transfer=1")
+           "--weight propose=4 --weight transfer=1 --weight tick=4")
 SCRATCH = pathlib.Path(os.environ.get("INFECTION_SCRATCH", "/tmp/infection"))
+SEEDS, MODEL = 10, "wide"
 
 
 def build(tree):
@@ -60,9 +63,9 @@ def run(exe, tree, cfg, ref, out=None, dump=None):
     plan = tree / "plan.json"
     plan.write_text(json.dumps({
         "mode": "mutant", "out": "/dev/null", "witnesses": str(tree / "w"), "families": [],
-        "seeds": list(range(10)), "walks": 10, "steps": 60}))
+        "seeds": list(range(SEEDS)), "walks": 10, "steps": 60}))
     env = dict(os.environ, EVAL_PLAN=str(plan), SPOCK_VM="1", SPOCK_BIN=cfg["spock"],
-               SPOCK_WALK_ARGS=cfg["walk_args"], INFECTION_REF=str(ref))
+               SPOCK_WALK_ARGS=cfg["walk_args"], INFECTION_REF=str(ref), WALK_MODEL=MODEL)
     if out:
         env["INFECTION_OUT"] = str(out)
     if dump:
@@ -103,7 +106,11 @@ def main():
     ap.add_argument("--json", default=str(ROOT / "eval/raftrs/infection.json"))
     ap.add_argument("--only", nargs="*")
     ap.add_argument("--explain", action="store_true")
+    ap.add_argument("--seeds", type=int, default=10, help="seeds of 10 walks each")
+    ap.add_argument("--model", default="wide", help="the model walked (small: the Dec 7 run)")
     a = ap.parse_args()
+    global SEEDS, MODEL
+    SEEDS, MODEL = a.seeds, a.model
     cfgs = {}
     for c in a.config:
         name, _, spock = c.partition("=")
@@ -111,9 +118,15 @@ def main():
     cov = json.load(open(ROOT / "eval/raftrs/coverage.json"))
     todo = []
     for m in cov["mutants"]:
-        if m.get("class") not in ("reached", "walk_shape") or (a.only and m["id"] not in a.only):
+        if a.only:
+            # Named mutants run on the first config, reached or not.
+            if m["id"] not in a.only:
+                continue
+            cfg = next(iter(cfgs))
+        elif m.get("class") not in ("reached", "walk_shape"):
             continue
-        cfg = next((c for c in cfgs if m["reached"].get(f"{c}60")), None)
+        else:
+            cfg = next((c for c in cfgs if m["reached"].get(f"{c}60")), None)
         if cfg:
             todo.append((m, cfg))
     mutants = {m["id"]: m for m in json.load(open(ROOT / "eval/mutants/raftrs.json"))["mutants"]}
@@ -172,8 +185,8 @@ def main():
             results[mid] = r
             print(mid, r.get("config"), r.get("class") or r.get("error", "")[:200], flush=True)
     for m, _ in todo:
-        results[m["id"]].update({k: m[k] for k in ("mutation", "function", "A", "class")
-                                 if k != "class"}, coverage_class=m["class"])
+        results[m["id"]].update({k: m[k] for k in ("mutation", "function", "A")},
+                                coverage_class=m.get("class"))
     json.dump(results, open(a.json, "w"), indent=1)
     shutil.rmtree(SCRATCH / "w0" / "w", ignore_errors=True)
 

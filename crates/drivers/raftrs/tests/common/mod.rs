@@ -33,10 +33,10 @@ pub fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
 }
 
-pub fn initial(spec: &Path) -> State {
+pub fn initial(spec: &Path, model: &str) -> State {
     let out = std::process::Command::new(harness::spock())
         .args([
-            "walk", "--json", "--steps", "0", "--seed", "0", "--model", "small",
+            "walk", "--json", "--steps", "0", "--seed", "0", "--model", model,
         ])
         .arg(spec)
         .output()

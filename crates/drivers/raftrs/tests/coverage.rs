@@ -33,6 +33,12 @@ fn coverage() {
     drive(&mut |_, _| {});
 }
 
+/// The model walked: `$WALK_MODEL`, else `wide` (the one the driver runs). Coverage and
+/// infection data from before Dec 7 04:00 UTC walked `small` on the small driver.
+fn walk_model() -> String {
+    std::env::var("WALK_MODEL").unwrap_or_else(|_| "wide".into())
+}
+
 /// Where a state was reached: `seed/walk/step` after the walk's `step`th input (0 is the
 /// initial state), with `/action args` for a probe tried there.
 type Event = String;
@@ -44,7 +50,7 @@ const STOP: &str = "stop";
 /// `state` is `None` where driving stopped (the event names why).
 fn drive(on: &mut dyn FnMut(Event, Option<&Impl>)) {
     let spec = root().join("specs/raftrs/raftrs.spock");
-    let init: State = initial(&spec);
+    let init: State = initial(&spec, &walk_model());
     let probes: Vec<Input> = Action::all()
         .iter()
         .map(|a| Input {
@@ -56,7 +62,7 @@ fn drive(on: &mut dyn FnMut(Event, Option<&Impl>)) {
     for &seed in &plan.seeds {
         let mut seen = HashSet::new();
         for k in 0..plan.walks {
-            let inputs = walk(&spec, "small", walk_seed(seed, k), plan.steps).expect("spock walk");
+            let (inputs, _) = walk(&spec, &walk_model(), walk_seed(seed, k), plan.steps).expect("spock walk");
             let run = catch_unwind(AssertUnwindSafe(|| -> Result<(), String> {
                 let mut target = Impl(RaftRs::init(&init).map_err(|e| e.0)?);
                 probe(&target, &probes, &mut seen, &format!("{seed}/{k}/0"), on)?;
@@ -150,7 +156,7 @@ fn dump(e: &str, t: &Impl) {
 fn infection() {
     let reference = std::env::var("INFECTION_REF").expect("INFECTION_REF");
     let spec = root().join("specs/raftrs/raftrs.spock");
-    let names: Vec<String> = RaftRs::init(&initial(&spec))
+    let names: Vec<String> = RaftRs::init(&initial(&spec, &walk_model()))
         .expect("start raft-rs")
         .internal()
         .into_keys()

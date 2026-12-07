@@ -23,7 +23,7 @@ fn eval() {
     // SAFETY: set before any thread of this test starts.
     unsafe { std::env::set_var("SPOCK_VM", "1") };
     let spec = root().join("specs/raftrs/raftrs.spock");
-    let init: State = initial(&spec);
+    let init: State = initial(&spec, "wide");
     let make = || Impl(RaftRs::init(&init).expect("start raft-rs"));
     // The inputs a test chooses; deliver and drop are the network's, enabled exactly when it
     // holds the message, in the model and in the driver (Action::all() leaves them out).
