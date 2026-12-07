@@ -26,6 +26,21 @@ pub(crate) enum Refused {
     Before(Traced),
 }
 
+/// In how many of the states the run could be in something holds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Holds {
+    All,
+    Some,
+    None,
+}
+
+/// What `owes` said: whether the system owes a step if it stays put, and which fairnesses
+/// of its own actions some state owes, by their actions.
+pub(crate) struct Owes {
+    pub holds: Holds,
+    pub obligations: Vec<String>,
+}
+
 /// Asks `spock` about one replay's run.
 pub(crate) struct Checker<'a> {
     spec: &'a Path,
@@ -107,6 +122,64 @@ impl<'a> Checker<'a> {
             return Ok(failed);
         }
         self.ask(json!({"finish": true}))
+    }
+
+    /// Starts a branch off `run`, lines of the system's own steps tried on a copy of it and
+    /// thrown away after ([`Checker::rewind`], F0009): the run's own failure, if it has one.
+    /// Needs a session.
+    pub(crate) fn branch(&mut self, run: &Run) -> Result<Option<Traced>, String> {
+        if self.session.is_none() {
+            return Err("waiting for a system's own steps needs `spock trace --session`".into());
+        }
+        if let Some(failed) = self.sync(run)? {
+            return Ok(Some(failed));
+        }
+        let answer = self.session().ask(&json!({"mark": true}))?;
+        match answer["outcome"]["kind"].as_str() {
+            Some("mark") => Ok(None),
+            _ => Err(format!("spock trace --session: {answer}")),
+        }
+    }
+
+    /// Pushes a line of the branch: a failure if no behavior takes it.
+    pub(crate) fn branch_line(&mut self, line: &Value) -> Result<Option<Traced>, String> {
+        TRACE_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let answer = self.session().ask(&json!({ "push": line }))?;
+        match answer["outcome"]["kind"].as_str() {
+            Some("took") => Ok(None),
+            _ => traced(&answer).map(Some),
+        }
+    }
+
+    /// What the system owes if it stays put where the branch is (`owes`).
+    pub(crate) fn owes(&mut self) -> Result<Owes, String> {
+        let answer = self.session().ask(&json!({"owes": true}))?;
+        let outcome = &answer["outcome"];
+        if outcome["kind"] != "owes" {
+            return Err(format!("spock trace --session: {answer}"));
+        }
+        let holds = match outcome["holds"].as_str() {
+            Some("all") => Holds::All,
+            Some("some") => Holds::Some,
+            Some("none") => Holds::None,
+            _ => return Err(format!("spock trace --session: {answer}")),
+        };
+        let obligations = outcome["obligations"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|o| o["action"].as_str().map(str::to_string))
+            .collect();
+        Ok(Owes { holds, obligations })
+    }
+
+    /// Ends the branch: the session is back at the run's lines.
+    pub(crate) fn rewind(&mut self) -> Result<(), String> {
+        let answer = self.session().ask(&json!({"rewind": true}))?;
+        match answer["outcome"]["kind"].as_str() {
+            Some("rewind") => Ok(()),
+            _ => Err(format!("spock trace --session: {answer}")),
+        }
     }
 
     /// Pushes the lines of `run` the session hasn't taken: a failure if one is refused.

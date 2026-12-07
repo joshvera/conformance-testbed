@@ -5,6 +5,7 @@
 pub mod abp;
 pub mod circbuf;
 pub mod inbox;
+pub mod jobs;
 pub mod kvs;
 pub mod lossy;
 pub mod memref;

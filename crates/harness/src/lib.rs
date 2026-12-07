@@ -12,6 +12,7 @@ use std::process::{Command, Stdio};
 pub mod audit;
 pub mod eval;
 pub mod pin;
+pub mod quiet;
 pub mod shrink;
 pub mod views;
 
@@ -489,6 +490,9 @@ pub enum Kind {
     /// The implementation produced an output the model's types exclude
     /// ([`DriverError::Unmodelled`]).
     Unmodelled,
+    /// The system certified it is idle where the model's fairness says it owes a step of its
+    /// own in every state it could be in ([`quiet`], F0009).
+    Quiescent,
 }
 
 /// A discrepancy, located at the input that showed it (the trigger), and its signature: what
@@ -595,6 +599,21 @@ pub enum Applied {
     /// The driver can't give this input to the system. A witness step that is unsupported
     /// skips the witness; an unsupported probe is skipped. Both are counted, never judged.
     Unsupported(String),
+}
+
+/// What a rig saw when it gave the system no input ([`Target::wait`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Waited {
+    /// The system took one step of its own, with that action and arguments; its effects show
+    /// in `observe` now.
+    Stepped(Input),
+    /// No step of the system's is enabled at any future time without an input: no runnable
+    /// task, no armed timer at any deadline, no pending callback.
+    Idle,
+    /// Nothing came within the rig's budget, and the rig can't say more.
+    Elapsed,
+    /// The rig can't wait for this system.
+    Unsupported,
 }
 
 /// Why a driver stopped a run. Neither is a refusal by the system, which is
@@ -746,6 +765,25 @@ impl Traced {
 pub trait Target: Clone {
     fn apply(&mut self, input: &Input) -> Result<Applied, DriverError>;
     fn observe(&self) -> Result<Value, DriverError>;
+    /// The model's actions the system takes by itself (F0009): the actions the model's
+    /// `driven` leaves out, but hidden ones. A run never gives one: where a witness has one,
+    /// it waits for the system's own step instead. None by default, as every action of a
+    /// rig that drives every step is an input.
+    fn own(&self) -> &'static [&'static str] {
+        &[]
+    }
+    /// Gives no input and lets the system take one step of its own, if it has one to take
+    /// ([`Waited`]). Only for a rig whose [`Target::own`] isn't empty.
+    ///
+    /// Lifecycle: a rig holds the system's own steps between inputs (it pauses its
+    /// scheduler and doesn't advance its clock) and releases exactly one per call, so each
+    /// line of a run is one step. `Idle` is a certificate: no step of the system's is enabled
+    /// at any future time with no input, so the harness may fail the run on it; `Elapsed`
+    /// says only that nothing came within the rig's budget, and never fails a run. The
+    /// harness waits on clones, so a clone carries the held steps, timers and clock.
+    fn wait(&mut self) -> Result<Waited, DriverError> {
+        Ok(Waited::Unsupported)
+    }
     /// Other copies of model fields the implementation keeps (persisted state, what the
     /// application was handed), each of which must agree with `observe` in every state the
     /// harness checks ([`views`]). None by default.
@@ -940,6 +978,14 @@ fn probing_run<T: Target>(
      -> Result<Option<Verdict>, RunError> {
         let at = run.lines.len() - 1;
         let before = target.observe()?;
+        // Wait for the system's own steps on a copy, once per observed state (F0009).
+        let waited = format!("{before}|wait");
+        if !target.own().is_empty() && !seen.contains(&waited) {
+            if let Some(verdict) = quiet::settle(target, run, &mut checker)? {
+                return Ok(Some(verdict));
+            }
+            seen.insert(waited);
+        }
         // A probe is tried on a copy and not kept: once tried, later outputs are the run's.
         let outer = blame.replace(None);
         for input in probes {
@@ -1076,6 +1122,8 @@ fn probing_run<T: Target>(
         Ok(None)
     };
     let some = |k: usize| if probe_at(k) { probes } else { &[][..] };
+    // Whether the system took another own step than the witness's, or none (F0009).
+    let mut lost = false;
     if let Some(fail) = probe(&target, &run, some(0))? {
         return Ok(fail);
     }
@@ -1085,8 +1133,33 @@ fn probing_run<T: Target>(
             input: input.clone(),
             probe: false,
         }));
+        // A step the system takes by itself isn't given: the run waits for it (F0009). If the
+        // system takes another, or none, the witness's aim is lost: the run goes on with the
+        // witness's inputs alone, and an input refused after that isn't judged, since the
+        // model may not enable it on the path the system took. The waits at each state judge
+        // whether the system may stop there.
+        if quiet::own(&target, &input.action) {
+            if lost {
+                continue;
+            }
+            let Waited::Stepped(taken) = target.wait()? else {
+                lost = true;
+                continue;
+            };
+            let observed = target.observe()?;
+            if let Some(f) = view_failure(&target, &observed, i, &taken, false)? {
+                return Ok(Verdict::Fail(f));
+            }
+            run.step(&taken, &observed);
+            if let Some(fail) = probe(&target, &run, some(i + 1))? {
+                return Ok(fail);
+            }
+            lost |= taken != *input;
+            continue;
+        }
         match target.apply(input)? {
             Applied::Took => {}
+            Applied::Refused(_) if lost => continue,
             Applied::Refused(why) => {
                 let detail = format!("refused {} {}: {why}", input.action, input.args);
                 return fail(
@@ -1122,7 +1195,8 @@ fn probing_run<T: Target>(
     if let Some(fail) = probe(&target, &run, witness.probe.as_slice())? {
         return Ok(fail);
     }
-    Ok(judge(&witness.inputs, checker.whole(&run)?))
+    // The run's own inputs, which a lost aim may have cut short or changed.
+    Ok(judge(&run.inputs(), checker.whole(&run)?))
 }
 
 /// The verdict on a run of `inputs` that `spock trace` judged `traced`: a failure's trigger is
