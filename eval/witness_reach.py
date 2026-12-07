@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SPOCK = os.environ.get("SPOCK_BIN", "spock")
 sys.path.insert(0, str(ROOT / "eval"))
-from reach import TARGETS  # noqa: E402
+from reach import GATE, TARGETS  # noqa: E402
 
 FAMILIES = ("guards", "writes", "conditions")
 SKIP = {"id", "status", "unreachable", "trace", "witness", "taken", "refused", "input", "inputs", "probe",
@@ -49,30 +49,38 @@ def main():
         spec = str(raft_root / spec[5:]) if spec.startswith("RAFT/") else str(ROOT / spec)
         reach = json.loads((ROOT / "eval" / "reach" / f"{t}.json").read_text())
         w60 = reach["w60"]
+        arm = reach["strongest_arm"]
+        counts = reach["counts"][{"d60": "uniform", "d300": "d300", "w60": w60}[arm]]
         searched = goals(spec, cm, [])
         # The walk model's ids for the same goals: one walk lists every goal, reached or not.
         walk_ids = goals(spec, wm, ["--walk-seed", "1000"])
-        print(f"== {t} (cover {cm}, walk {wm}, W60 = {w60})")
-        for fam in FAMILIES:
-            witnesses = [k for k, (_, st) in searched.items() if k[0] == fam and st == "reached"]
-            missing, never_w60, never_any = 0, [], []
-            for k in witnesses:
-                if cm == wm:
-                    # Same model, same ids: a walk lists only the conditions rows it planned
-                    # from what it saw, so match by id against every seed's counts.
-                    gid = searched[k][0]
-                elif k not in walk_ids:
-                    missing += 1
-                    continue
-                else:
-                    gid = walk_ids[k][0]
-                if reach["counts"][w60].get(gid, 0) == 0:
-                    never_w60.append(gid)
-                if all(c.get(gid, 0) == 0 for c in reach["counts"].values()):
-                    never_any.append(gid)
+        out = subprocess.run(
+            [SPOCK, "check", "--json", "--model", cm, "--cover", "actions", spec],
+            capture_output=True,
+        )
+        actions = json.loads(out.stdout)["coverage"]["actions"]
+        print(f"== {t} (cover {cm}, walk {wm}, W60 = {w60}, strongest arm = {arm})")
+        for fam in ("actions",) + FAMILIES:
+            if fam == "actions":
+                gids = ["action:" + a["action"] for a in actions]
+                missing = 0
+            else:
+                witnesses = [k for k, (_, st) in searched.items() if k[0] == fam and st == "reached"]
+                gids, missing = [], 0
+                for k in witnesses:
+                    if cm == wm:
+                        # Same model, same ids: a walk lists only the conditions rows it
+                        # planned from what it saw, so match by id against the counts.
+                        gids.append(searched[k][0])
+                    elif k in walk_ids:
+                        gids.append(walk_ids[k][0])
+                    else:
+                        missing += 1
+            zero = sum(1 for g in gids if counts.get(g, 0) == 0)
+            rare = sum(1 for g in gids if counts.get(g, 0) < GATE)
             print(
-                f"  {fam}: {len(witnesses)} witness goals; never reached by W60's 100 walks: "
-                f"{len(never_w60)}; by any scheme: {len(never_any)}; not a goal of the walk "
+                f"  {fam}: {len(gids) + missing} witness goals; reached by none of the strongest "
+                f"arm's 100 walks: {zero}; by fewer than {GATE}: {rare}; no match on the walk "
                 f"model: {missing}"
             )
 

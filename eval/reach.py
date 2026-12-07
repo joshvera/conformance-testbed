@@ -159,6 +159,10 @@ def main():
             },
             "counts": counts,
         }
+        # W60's weights, read by `cargo xtask eval run --arm w60` (empty: uniform).
+        wdir = ROOT / "eval" / "weights"
+        wdir.mkdir(parents=True, exist_ok=True)
+        (wdir / f"{t}.json").write_text(json.dumps(sch[w60][1], indent=2, sort_keys=True) + "\n")
         (out_dir / f"{t}.json").write_text(json.dumps(res, indent=1, sort_keys=True) + "\n")
         print(
             f"{t}: {len(universe)} goals; w60={w60}; strongest={strongest} "
