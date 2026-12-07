@@ -705,10 +705,10 @@ impl RaftRs {
                 .as_str()
                 .map(str::to_string)
                 .unwrap_or_else(|| format!("{n:?}"));
-            let own = r
-                .prs()
-                .get(id(n))
-                .ok_or_else(|| DriverError(format!("no own progress for {n:?}")))?;
+            // A leader that removed itself keeps no progress of its own.
+            let Some(own) = r.prs().get(id(n)) else {
+                continue;
+            };
             progress.push((
                 format!("node.{name}.log.len"),
                 serde_json::json!(own.matched),
@@ -729,7 +729,13 @@ impl RaftRs {
                 m.priority
             };
             wire.push((format!("net[{i}].priority"), serde_json::json!(priority)));
+            // A heartbeat's context is a read's (`ctx`), never CampaignTransfer.
+            let beat = matches!(
+                m.get_msg_type(),
+                MessageType::MsgHeartbeat | MessageType::MsgHeartbeatResponse
+            );
             let transfer = match m.context.as_ref() {
+                _ if beat => serde_json::json!(false),
                 b"" => serde_json::json!(false),
                 b"CampaignTransfer" => serde_json::json!(true),
                 other => serde_json::json!(format!("context {}", String::from_utf8_lossy(other))),
