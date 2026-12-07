@@ -59,6 +59,10 @@ const MAX_CTX: Int;
 // Config::max_inflight_msgs: each progress's Inflights capacity.
 const MAX_INFLIGHT: Int;
 
+// The application applies committed entries only when it chooses (the `apply` input), so
+// the applied index lags the commit index; else it applies each Ready in full.
+const ASYNC: Bool;
+
 const MAX_TERM: Int;
 const MAX_LOG: Int;
 
@@ -259,6 +263,8 @@ struct Raft {
     election_timeout: Int,
     heartbeat_timeout: Int,
     rand_timeout: Int,
+    // RaftLog::applied
+    applied: Int,
 }
 
 // A committed index, and whether the group commit algorithm decided it.
@@ -903,7 +909,7 @@ fn quorum_index(r: Raft, me: Node) -> Int {
 // Raft::check_group_commit_consistent: None off the lead or before the leader applied an
 // entry of its term.
 fn consistent(r: Raft, me: Node) -> Option<Bool> {
-    if r.role != Leader || term_at(r.log, r.commit) != r.term {
+    if r.role != Leader || term_at(r.log, r.applied) != r.term {
         None
     } else {
         let ci = joint_committed(r, me);
@@ -1247,7 +1253,7 @@ fn persist(r: Raft, me: Node, c0: Int) -> Out {
 // applied index passed pending_conf_index in this input appends the empty ConfChangeV2 that
 // leaves it (sent with the next append).
 fn auto_leave(r: Raft, c0: Int) -> Raft {
-    if r.role == Leader && r.auto_leave && c0 <= r.pending_conf && r.commit >= r.pending_conf {
+    if r.role == Leader && r.auto_leave && c0 <= r.pending_conf && r.applied >= r.pending_conf {
         Raft { ..r, log: r.log.push(Ent { term: r.term, data: Conf(Leave) }), pending_conf: r.log.len() + 1 }
     } else {
         r
@@ -1257,13 +1263,24 @@ fn auto_leave(r: Raft, c0: Int) -> Raft {
 // What the driver's Ready loop does after a step of a node whose applied index was c0: apply
 // the committed entries, persist (a leader's own ack), apply what that commits, then the
 // auto-leave check.
-fn after(r: Raft, me: Node, c0: Int) -> Out {
-    let a = apply_committed(r, me, c0 + 1);
-    // The Ready's hard state is stored before persisting counts the leader's own entries; the
-    // LightReady's commit index before the entries it commits are applied.
-    let b = persist(Raft { ..a.r, stored: r.commit }, me, c0);
-    let c = apply_committed(Raft { ..b.r, stored: b.r.commit }, me, a.r.commit + 1);
-    Out { r: auto_leave(c.r, c0), sent: a.sent | b.sent | c.sent }
+// Applying asynchronously, the Ready loop only persists.
+fn after(r: Raft, me: Node) -> Out {
+    let c0 = r.applied;
+    if ASYNC {
+        persist(Raft { ..r, stored: r.commit }, me, c0)
+    } else {
+        let a = apply_committed(r, me, c0 + 1);
+        // The Ready's hard state is stored before persisting counts the leader's own entries;
+        // the LightReady's commit index before the entries it commits are applied.
+        let b = persist(Raft { ..a.r, stored: r.commit }, me, c0);
+        let c = apply_committed(Raft { ..b.r, stored: b.r.commit }, me, a.r.commit + 1);
+        Out { r: auto_leave(Raft { ..c.r, applied: c.r.commit }, c0), sent: a.sent | b.sent | c.sent }
+    }
+}
+
+// Raft::hup: no campaign while a committed conf change is unapplied.
+fn hup(r: Raft, me: Node, pre: Bool, transfer: Bool) -> Out {
+    if r.applied < r.commit && conf_in(r.log, r.applied + 1, r.commit) { same(r) } else { campaign(r, me, pre, transfer) }
 }
 
 // Raft::maybe_commit_by_vote: a vote message's commit index moves this node's commit, and
@@ -1375,7 +1392,7 @@ fn maybe_timeout_now(o: Out, me: Node, from: Node) -> Out {
 // Raft::should_bcast_commit (has_pending_conf: the driver applies each Ready in full, so
 // before a step the applied index is the commit index).
 fn should_bcast_commit(r: Raft) -> Bool {
-    !r.skip_bcast || r.pending_conf > r.commit
+    !r.skip_bcast || r.pending_conf > r.applied
 }
 
 // Raft::handle_append_response
@@ -1432,7 +1449,7 @@ fn checked(r: Raft, d: Data) -> Data {
         Conf(cc) => {
             let joint = r.voters_out.len() > 0;
             let leave = cc == Leave;
-            if r.pending_conf > r.commit || (joint && !leave) || (!joint && leave) { Empty } else { d }
+            if r.pending_conf > r.applied || (joint && !leave) || (!joint && leave) { Empty } else { d }
         },
         _ => d,
     }
@@ -1671,7 +1688,7 @@ fn step_follower(r: Raft, me: Node, m: Msg) -> Out {
     } else if m.kind == MsgSnapshot {
         handle_snapshot(Raft { ..r, leader: Some(m.from), election_elapsed: 0 }, me, m)
     } else if m.kind == MsgTimeoutNow {
-        if r.promotable { campaign(r, me, false, true) } else { same(r) }
+        if r.promotable { hup(r, me, false, true) } else { same(r) }
     } else if m.kind == MsgPropose {
         forward_propose(r, me, m)
     } else if m.kind == MsgTransferLeader {
@@ -1804,6 +1821,7 @@ impl State {
                     election_timeout: ELECTION,
                     heartbeat_timeout: HEARTBEAT,
                     rand_timeout: ELECTION,
+                    applied: 0,
                 }
                 for n: Node
             },
@@ -1812,7 +1830,7 @@ impl State {
     }
 
     fn apply(self, n: Node, o: Out) -> State {
-        let a = after(o.r, n, self.node[n].commit);
+        let a = after(o.r, n);
         Self { ..self, node: self.node.update(n, settle(a.r, n)), net: self.net | o.sent | a.sent }
     }
 
@@ -1821,9 +1839,10 @@ impl State {
     action campaign(self, n: Node) -> State {
         let r = self.node[n];
         // A node that is no member could win and then panic in become_leader (its own
-        // progress is gone): the model keeps it from campaigning.
-        require n in members(r);
-        if r.role == Leader { self } else { self.apply(n, campaign(r, n, PRE_VOTE, false)) }
+        // progress is gone): the model keeps it from campaigning. A leader ignores MsgHup,
+        // even one that removed itself.
+        require n in members(r) || r.role == Leader;
+        if r.role == Leader { self } else { self.apply(n, hup(r, n, PRE_VOTE, false)) }
     }
 
     // RawNode::ping: MsgBeat. A leader sends each follower a heartbeat; anyone else ignores it.
@@ -1870,7 +1889,7 @@ impl State {
         if r.role != Leader {
             let ee = r.election_elapsed + 1;
             if ee >= ELECTION && r.promotable {
-                self.apply(n, campaign(Raft { ..r, election_elapsed: 0 }, n, PRE_VOTE, false))
+                self.apply(n, hup(Raft { ..r, election_elapsed: 0 }, n, PRE_VOTE, false))
             } else {
                 self.apply(n, same(Raft { ..r, election_elapsed: ee }))
             }
@@ -2005,6 +2024,16 @@ impl State {
         self.apply(n, same(Raft { ..self.node[n], priority: p }))
     }
 
+    // The application applies the committed entries it holds (conf changes included) and
+    // advances the applied index to the commit index (RawNode::advance_apply_to), which may
+    // start leaving a joint configuration.
+    action apply_entries(self, n: Node) -> State {
+        let r = self.node[n];
+        require ASYNC && r.applied < r.commit;
+        let o = apply_range(r, n, r.applied + 1, r.commit);
+        self.apply(n, Out { r: auto_leave(Raft { ..o.r, applied: r.commit }, r.applied), sent: o.sent })
+    }
+
     // The network hands m to its receiver (RawNode::step).
     action deliver(self, m: Msg) -> State {
         require m in self.net;
@@ -2109,9 +2138,17 @@ impl State {
         }
     }
 
+    // next_restart with the application applying when it chooses (model wide_async).
+    action next_async(self) -> State {
+        any {
+            self.next_restart(),
+            any n: Node { self.apply_entries(n) },
+        }
+    }
+
     // Every input the driver takes (model wide_all, which the driver's types come from).
     action next_all(self) -> State {
-        any { self.next_snap(), self.next_group(), self.next_inflight(), self.next_config() }
+        any { self.next_snap(), self.next_group(), self.next_inflight(), self.next_config(), self.next_async() }
     }
 
     // next without message loss.
@@ -2176,6 +2213,7 @@ model small {
     const READ_LEASE = false;
     const MAX_CTX = 2;
     const MAX_INFLIGHT = 256;
+    const ASYNC = false;
     const MAX_TERM = 2;
     const MAX_LOG = 3;
     init = State::init;
@@ -2307,4 +2345,11 @@ model wide_inflight {
 model wide_config {
     ..wide_restart;
     next = State::next_config;
+}
+
+// wide_conf where the application applies committed entries when it chooses.
+model wide_async {
+    ..wide_conf;
+    const ASYNC = true;
+    next = State::next_async;
 }

@@ -93,10 +93,13 @@ pub enum Instance {
     /// `wide_config`: `wide`'s Config, which the application changes at run time
     /// (check_quorum, skip_bcast_commit, priority).
     Config,
+    /// `wide_async`: `wide_conf`'s Config; the application applies committed entries only on
+    /// its `apply_entries` input.
+    Async,
 }
 
 impl Instance {
-    pub const ALL: [Instance; 10] = [
+    pub const ALL: [Instance; 11] = [
         Instance::Wide,
         Instance::Forward,
         Instance::NoPreVote,
@@ -107,6 +110,7 @@ impl Instance {
         Instance::Group,
         Instance::Inflight,
         Instance::Config,
+        Instance::Async,
     ];
 
     /// The model the instance walks (all of them with `restart`).
@@ -122,6 +126,7 @@ impl Instance {
             Instance::Group => "wide_group",
             Instance::Inflight => "wide_inflight",
             Instance::Config => "wide_config",
+            Instance::Async => "wide_async",
         }
     }
 
@@ -134,7 +139,10 @@ impl Instance {
     }
 
     fn config(self, n: &Node) -> Config {
-        let unlimited = matches!(self, Instance::Conf | Instance::Snap | Instance::Group);
+        let unlimited = matches!(
+            self,
+            Instance::Conf | Instance::Snap | Instance::Group | Instance::Async
+        );
         Config {
             id: id(n),
             election_tick: 3,
@@ -399,6 +407,9 @@ pub struct RaftRs {
     reads: BTreeMap<Node, Vec<RS>>,
     /// What Raft::check_group_commit_consistent answered after each node's last input.
     consistent: BTreeMap<Node, Option<bool>>,
+    /// Applying asynchronously: the committed entries each node handed and the application
+    /// has not applied yet.
+    queued: BTreeMap<Node, Vec<Entry>>,
 }
 
 impl Clone for RaftRs {
@@ -409,6 +420,22 @@ impl Clone for RaftRs {
         }
         copy
     }
+}
+
+/// The application applies each committed conf change and persists the ConfState.
+fn apply_conf_changes(rn: &mut RawNode<MemStorage>, ents: &[Entry]) -> Result<(), DriverError> {
+    for e in ents {
+        if e.get_entry_type() == EntryType::EntryConfChangeV2 {
+            let mut cc = ConfChangeV2::default();
+            cc.merge_from_bytes(e.data.as_ref())
+                .map_err(|err| DriverError(err.to_string()))?;
+            // A change the Changer refuses leaves the configuration as it was.
+            if let Ok(cs) = rn.apply_conf_change(&cc) {
+                rn.mut_store().wl().set_conf_state(cs);
+            }
+        }
+    }
+    Ok(())
 }
 
 fn applied(r: Result<(), Error>) -> Result<Applied, DriverError> {
@@ -440,6 +467,7 @@ impl RaftRs {
             instance,
             reads: BTreeMap::new(),
             consistent: BTreeMap::new(),
+            queued: BTreeMap::new(),
         })
     }
 
@@ -472,22 +500,10 @@ impl RaftRs {
         // A restored snapshot replaces what the application applied.
         let mut restored = false;
         let mut reads: Vec<RS> = vec![];
+        let asynchronous = self.instance == Instance::Async;
+        let queued = self.queued.entry(n.clone()).or_default();
         let rn = self.nodes.get_mut(n).expect("every node runs");
-        // The application applies each committed conf change and persists the ConfState.
-        let apply_ccs = |rn: &mut RawNode<MemStorage>, ents: &[Entry]| -> Result<(), DriverError> {
-            for e in ents {
-                if e.get_entry_type() == EntryType::EntryConfChangeV2 {
-                    let mut cc = ConfChangeV2::default();
-                    cc.merge_from_bytes(e.data.as_ref())
-                        .map_err(|err| DriverError(err.to_string()))?;
-                    // A change the Changer refuses leaves the configuration as it was.
-                    if let Ok(cs) = rn.apply_conf_change(&cc) {
-                        rn.mut_store().wl().set_conf_state(cs);
-                    }
-                }
-            }
-            Ok(())
-        };
+        let apply_ccs = apply_conf_changes;
         while rn.has_ready() {
             let mut rd = rn.ready();
             for rs in rd.take_read_states() {
@@ -497,9 +513,13 @@ impl RaftRs {
                 });
             }
             out.extend(rd.take_messages());
-            applied.extend(rd.committed_entries().iter().map(|e| (e.index, e.term)));
             let committed = rd.take_committed_entries();
-            apply_ccs(rn, &committed)?;
+            if asynchronous {
+                queued.extend(committed);
+            } else {
+                applied.extend(committed.iter().map(|e| (e.index, e.term)));
+                apply_ccs(rn, &committed)?;
+            }
             let store = rn.mut_store().clone();
             if !rd.snapshot().is_empty() {
                 let md = rd.snapshot().get_metadata();
@@ -519,15 +539,23 @@ impl RaftRs {
                 store.wl().set_hardstate(hs.clone());
             }
             out.extend(rd.take_persisted_messages());
-            let mut light = rn.advance(rd);
+            let mut light = if asynchronous {
+                rn.advance_append(rd)
+            } else {
+                rn.advance(rd)
+            };
             if let Some(c) = light.commit_index() {
                 store.wl().mut_hard_state().set_commit(c);
             }
             out.extend(light.take_messages());
-            applied.extend(light.committed_entries().iter().map(|e| (e.index, e.term)));
             let committed = light.take_committed_entries();
-            apply_ccs(rn, &committed)?;
-            rn.advance_apply();
+            if asynchronous {
+                queued.extend(committed);
+            } else {
+                applied.extend(committed.iter().map(|e| (e.index, e.term)));
+                apply_ccs(rn, &committed)?;
+                rn.advance_apply();
+            }
         }
         if restored {
             self.applied.insert(n.clone(), vec![]);
@@ -651,13 +679,9 @@ impl RaftRs {
             };
             let ents = log_of(first, rn.store().term(first - 1), &raw)?;
             storage.push((at("log"), json(&ents)));
-            applied.push((
-                at("commit"),
-                serde_json::json!(rn.raft.raft_log.applied as i64),
-            ));
             let handed = self.applied.get(n).cloned().unwrap_or_default();
             applied.push((
-                at("commit"),
+                at("applied"),
                 serde_json::json!(handed.last().map_or(0, |(i, _)| *i as i64)),
             ));
             // The entries still in the log (compaction drops the rest).
@@ -842,6 +866,7 @@ impl RaftRs {
             auto_leave: cs.auto_leave,
             pending_conf: r.pending_conf_index as i64,
             promotable: r.promotable(),
+            applied: r.raft_log.applied as i64,
             pending_req: r.pending_request_snapshot as i64,
             group_commit: r.group_commit(),
             // Every member's commit group, as this node's tracker holds it.
@@ -1008,6 +1033,8 @@ impl generated::Driver for RaftRs {
         let rn = RawNode::new(&cfg, store, &logger).map_err(|e| DriverError(e.to_string()))?;
         self.nodes.insert(n.clone(), rn);
         self.reads.remove(&n);
+        // Raft-rs hands the unapplied committed entries again.
+        self.queued.remove(&n);
         self.pump(&n)?;
         Ok(Applied::Took)
     }
@@ -1225,6 +1252,25 @@ impl generated::Driver for RaftRs {
             rn.set_priority(p);
             Ok(())
         })
+    }
+
+    /// The application applies what it holds and advances the applied index.
+    fn apply_entries(&mut self, n: Node) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::ApplyEntries { n: n.clone() });
+        let ents = self.queued.remove(&n).unwrap_or_default();
+        let Some(last) = ents.last().map(|e| e.index) else {
+            return Ok(Applied::Refused("nothing to apply".into()));
+        };
+        let rn = self.raw(&n);
+        apply_conf_changes(rn, &ents)?;
+        rn.advance_apply_to(last);
+        self.applied
+            .entry(n.clone())
+            .or_default()
+            .extend(ents.iter().map(|e| (e.index, e.term)));
+        self.pump(&n)?;
+        Ok(Applied::Took)
     }
 
     fn deliver(&mut self, m: Msg) -> Result<Applied, DriverError> {

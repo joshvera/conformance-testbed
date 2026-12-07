@@ -60,6 +60,8 @@ pub fn probes(model: &str) -> Vec<Input> {
                         | Action::ReportUnreachable { .. }
                 )
         })
+        // Applying on demand is in wide_async's next only.
+        .filter(|a| model == "wide_async" || !matches!(a, Action::ApplyEntries { .. }))
         // The Config setters are in wide_config's next only.
         .filter(|a| {
             model == "wide_config"
