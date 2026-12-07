@@ -53,6 +53,13 @@ def t_walk(t, arm):
     return statistics.median(secs)
 
 
+def goal_map(spec, cm, wm):
+    """Cover-model goal id -> walk-model goal id, for every goal matched by description."""
+    searched = goals(spec, cm, [])
+    walk_ids = searched if cm == wm else goals(spec, wm, [])
+    return {gid: walk_ids[k][0] for k, (gid, _) in searched.items() if k in walk_ids}
+
+
 def family_goals(spec, cm, wm):
     """Per family, the witness goals as walk-model goal ids."""
     out = subprocess.run(
@@ -94,13 +101,17 @@ def greedy(fam_goals, walks, max_walks):
     return r, len(covered & goals)
 
 
+def walks_of(spec, wm, steps, weights, sc):
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        return dict(
+            zip(SEEDS, pool.map(lambda s: walk_goals(spec, wm, s, steps, weights, sc), SEEDS))
+        )
+
+
 def build(t, spec, cm, wm, steps, weights, max_walks):
     fam_goals = family_goals(spec, cm, wm)
     sc = short_circuit(spec, wm)
-    with ThreadPoolExecutor(os.cpu_count()) as pool:
-        per_walk = dict(
-            zip(SEEDS, pool.map(lambda s: walk_goals(spec, wm, s, steps, weights, sc), SEEDS))
-        )
+    per_walk = walks_of(spec, wm, steps, weights, sc)
     corpora = []
     for fam in FAMILIES:
         for i, sl in enumerate(SLICES):
@@ -118,7 +129,20 @@ def build(t, spec, cm, wm, steps, weights, max_walks):
                     "goals_covered": covered,
                 }
             )
-    return corpora, {str(s): sorted(g) for s, g in per_walk.items()}
+    return corpora, {str(s): sorted(g) for s, g in per_walk.items()}, fam_goals
+
+
+def identical(spec, wm, scheme):
+    """Whether an arm's 100 clean calibration walks are step-for-step D60's (item 4)."""
+    def trace(seed, steps, weights):
+        args = [SPOCK, "walk", "--json", "--model", wm, "--seed", str(seed), "--steps", str(steps)]
+        for a, n in sorted(weights.items()):
+            args += ["--weight", f"{a}={n}"]
+        return json.loads(subprocess.run([*args, spec], capture_output=True).stdout).get("trace")
+
+    return all(
+        trace(s, 60, {}) == trace(s, scheme["steps"], scheme["weights"]) for s in SEEDS
+    )
 
 
 def apply_diff(spec, diff, tmp):
@@ -166,7 +190,7 @@ def main():
         out = ROOT / "eval" / "corpus" / f"{t}.json"
         out.parent.mkdir(parents=True, exist_ok=True)
         if spec_mutants is None:
-            corpora, per_walk = build(t, spec, cm, wm, steps, weights, max_walks)
+            corpora, per_walk, fam_goals = build(t, spec, cm, wm, steps, weights, max_walks)
             prior = json.loads(out.read_text()) if out.exists() else {}
             res = {
                 "target": t,
@@ -179,7 +203,14 @@ def main():
                 "T": T,
                 "max_walks": max_walks,
                 "default": corpora,
+                "goal_map": goal_map(spec, cm, wm),
+                "family_goals": fam_goals,
+                "identical_to_d60": {
+                    "d300": identical(spec, wm, reach["schemes"]["d300"]),
+                    "w60": identical(spec, wm, reach["schemes"][reach["w60"]]),
+                },
                 "by_mutant": prior.get("by_mutant", {}),
+                "by_mutant_reach": prior.get("by_mutant_reach", {}),
             }
             (ROOT / "eval" / "corpus" / f"{t}-walks.json").write_text(
                 json.dumps(per_walk, indent=0, sort_keys=True) + "\n"
@@ -190,10 +221,23 @@ def main():
                 (ROOT / "eval" / "mutants" / f"{'paxos' if t == 'paxos1' else t}-spec.json").read_text()
             )
             by_id = {m["id"]: m for m in frozen["mutants"]}
+            res.setdefault("by_mutant_reach", {})
             for mid in spec_mutants:
                 with tempfile.TemporaryDirectory() as tmp:
                     wrong = apply_diff(spec, by_id[mid]["change"]["diff"], tmp)
-                    corpora, _ = build(t, wrong, cm, wm, steps, weights, max_walks)
+                    corpora, _, _ = build(t, wrong, cm, wm, steps, weights, max_walks)
+                    # The reach and luck labels' walks (item 4): 100 walks of the wrong model
+                    # in each arm.
+                    sc = short_circuit(wrong, wm)
+                    counts = {}
+                    for name in ("uniform", "d300", reach["w60"]):
+                        sch = reach["schemes"][name]
+                        c = {}
+                        for gs in walks_of(wrong, wm, sch["steps"], sch["weights"], sc).values():
+                            for g in gs:
+                                c[g] = c.get(g, 0) + 1
+                        counts[name] = c
+                    res["by_mutant_reach"][mid] = {"counts": counts, "goal_map": goal_map(wrong, cm, wm)}
                 res["by_mutant"][mid] = corpora
                 print(f"{t} {mid}: " + ", ".join(f"{c['name']}={len(c['walks'])}" for c in corpora))
         out.write_text(json.dumps(res, indent=1, sort_keys=True) + "\n")
