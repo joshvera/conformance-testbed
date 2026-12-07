@@ -182,6 +182,8 @@ pub enum Protocol {
     Defrag,
     /// A 3c addendum candidate for guards (eval/targets/candidates.md).
     Ckpt,
+    /// A 3c addendum candidate (model `deep`; eval/targets/candidates.md).
+    Admit,
 }
 
 impl Protocol {
@@ -199,6 +201,7 @@ impl Protocol {
                 | Protocol::Sweep
                 | Protocol::Defrag
                 | Protocol::Ckpt
+                | Protocol::Admit
         )
     }
 
@@ -211,7 +214,7 @@ impl Protocol {
         }
     }
 
-    pub const ALL: [Protocol; 20] = [
+    pub const ALL: [Protocol; 21] = [
         Protocol::Paxos,
         Protocol::Paxos1,
         Protocol::Multipaxos,
@@ -232,6 +235,7 @@ impl Protocol {
         Protocol::Sweep,
         Protocol::Defrag,
         Protocol::Ckpt,
+        Protocol::Admit,
     ];
 }
 
@@ -277,6 +281,7 @@ impl Protocol {
             Protocol::Sweep => "sweep",
             Protocol::Defrag => "defrag",
             Protocol::Ckpt => "ckpt",
+            Protocol::Admit => "admit",
         }
     }
 
@@ -312,6 +317,7 @@ impl Protocol {
             Protocol::Sweep => ("crates/consensus/src/sweep.rs", "consensus"),
             Protocol::Defrag => ("crates/consensus/src/defrag.rs", "consensus"),
             Protocol::Ckpt => ("crates/consensus/src/ckpt.rs", "consensus"),
+            Protocol::Admit => ("crates/consensus/src/admit.rs", "consensus"),
         }
     }
 
@@ -347,6 +353,7 @@ impl Protocol {
             Protocol::Sweep => ("specs/sweep/sweep.spock", "small", "small"),
             Protocol::Defrag => ("specs/defrag/defrag.spock", "small", "small"),
             Protocol::Ckpt => ("specs/ckpt/ckpt.spock", "small", "small"),
+            Protocol::Admit => ("specs/admit/admit.spock", "deep", "deep"),
         }
     }
 
@@ -380,6 +387,7 @@ impl Protocol {
             Protocol::Sweep => "sweep-driver",
             Protocol::Defrag => "defrag-driver",
             Protocol::Ckpt => "ckpt-driver",
+            Protocol::Admit => "admit-driver",
         }
     }
 
@@ -646,7 +654,8 @@ fn seeded(p: Protocol) -> &'static [Seeded] {
         | Protocol::HintsV3
         | Protocol::Sweep
         | Protocol::Defrag
-        | Protocol::Ckpt => &[],
+        | Protocol::Ckpt
+        | Protocol::Admit => &[],
     }
 }
 

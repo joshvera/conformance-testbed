@@ -11,7 +11,7 @@ commit. Reach is `eval/reach.py` (100 walks per scheme); "rare" is the best arm'
 | `specs/lsm/lsm.spock` small | 2026-12-07 | 6c3ae15 | passes (d300 min 19) | writes: 4 | kills run (47/47 killed) |
 | `specs/locks/locks.spock` small | 2026-12-07 | 6c3ae15 | fails | none | kills run (46/46) |
 | `specs/locks/locks.spock` deep | 2026-12-07 | 6c3ae15 | passes (25) | conditions: 1 | |
-| `eval/targets/specs/admit.spock` small, deep | 2026-12-07 | cbf04ef | small fails; deep passes (w60 10) | deep writes: 2 | spec only |
+| `specs/admit/admit.spock` small, deep (moved from `eval/targets/specs/`, same blob 408f94fb) | 2026-12-07 | cbf04ef | small fails; deep passes (w60 10) | deep writes: 2 | cover and walk model `deep`; spec, API and driver committed before its agent |
 | `eval/targets/specs/ebr.spock` small, deep | 2026-12-07 | cbf04ef | fails | none | spec only |
 | `eval/targets/specs/buddy.spock` small | 2026-12-07 | cbf04ef | fails | none | spec only |
 | `specs/hints/hints.spock` small | 2026-12-07 | 1b69760 | passes (d300 min 1) | actions 0; guards 0, 1, 2; writes 1 ×4 | kills run on main and control (below) |
@@ -21,14 +21,15 @@ commit. Reach is `eval/reach.py` (100 walks per scheme); "rare" is the best arm'
 
 ## Implementation attempts
 
-| module | spec | date | commit | written from | kills run |
-|---|---|---|---|---|---|
-| `hints` (main) | hints | 2026-12-07 | f7fad72 | spec, API, BRIEF.md | yes (3 contested): not admissible |
-| `hints_control` | hints | 2026-12-07 | f7fad72 | spec, API | yes (3 contested): not admissible |
-| `hints_v3` | hints | 2026-12-07 | 06f3410 | spec, `API_v3.md`, `specs/PROMPT.md` | no; first attempt, clean measure passes |
-| `sweep` | sweep | 2026-12-07 | 06f3410 | spec, API, `specs/PROMPT.md` | no; first attempt, clean measure passes |
-| `defrag` | defrag | 2026-12-07 | 06f3410 | spec, API, `specs/PROMPT.md` | no; first attempt, clean measure passes |
-| `ckpt` | ckpt | 2026-12-07 | 06f3410 | spec, API, `specs/PROMPT.md` | no; first attempt, clean measure passes |
+| module | spec | date | agent started from | spec blob there | implementation commit | driver commit | written from | kills run | admitted at |
+|---|---|---|---|---|---|---|---|---|---|
+| `hints` (main) | hints | 2026-12-07 | 0384a52 | e345ff8d | f7fad72 | f7fad72 | spec, API, BRIEF.md | yes (3 contested) | never (not admissible) |
+| `hints_control` | hints | 2026-12-07 | 0384a52 | e345ff8d | f7fad72 | f7fad72 | spec, API | yes (3 contested) | never (not admissible) |
+| `hints_v3` | hints | 2026-12-07 | ba0dac1 | e345ff8d | 06f3410 | 8112b9c (after the implementation) | spec, `API_v3.md`, `specs/PROMPT.md` | no; first attempt, clean measure passes | pending |
+| `sweep` | sweep | 2026-12-07 | ba0dac1 | 44543fba | 06f3410 | 8112b9c (after) | spec, API, `specs/PROMPT.md` | no; first attempt, clean measure passes | pending |
+| `defrag` | defrag | 2026-12-07 | ba0dac1 | a6bbe099 | 06f3410 | 8112b9c (after) | spec, API, `specs/PROMPT.md` | no; first attempt, clean measure passes | pending |
+| `ckpt` | ckpt | 2026-12-07 | ba0dac1 | 4885225d | 06f3410 | 8112b9c (after) | spec, API, `specs/PROMPT.md` | no; first attempt, clean measure passes | pending |
+| `admit` (model `deep`) | admit | 2026-12-07 | see below | 408f94fb | pending | before the agent (below) | spec, API, `specs/PROMPT.md` at ba0dac1 | no | pending |
 
 Every attempt was the agent's first. Agents saw only the spec, the API file and the prompt
 (the hints_v3 agent edited one of its own unit tests once after its first test run). The

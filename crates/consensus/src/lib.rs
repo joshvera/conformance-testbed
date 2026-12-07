@@ -3,6 +3,7 @@
 //! behavior names.
 
 pub mod abp;
+pub mod admit;
 pub mod circbuf;
 pub mod ckpt;
 pub mod defrag;
