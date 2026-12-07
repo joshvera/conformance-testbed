@@ -1,0 +1,91 @@
+[
+ {
+  "action": "become_leader",
+  "method": "become_leader",
+  "frontiers": 26,
+  "gap_lines": 108.0,
+  "rank": 1,
+  "top": [
+   "Replica::become_leader (18.5)",
+   "Replica::on_accept (18)",
+   "Replica::on_prepare (14.5)"
+  ],
+  "share": 0.17
+ },
+ {
+  "action": "handle_prepare",
+  "method": "on_prepare",
+  "frontiers": 25,
+  "gap_lines": 86.0,
+  "rank": 2,
+  "top": [
+   "Replica::on_accept (18)",
+   "Replica::on_prepare (11)",
+   "Replica::on_prepare_replies (7)"
+  ],
+  "share": 0.13
+ },
+ {
+  "action": "handle_prepare_replies",
+  "method": "on_prepare_replies",
+  "frontiers": 18,
+  "gap_lines": 84.0,
+  "rank": 1,
+  "top": [
+   "Replica::on_prepare_replies (23)",
+   "Replica::on_accept (18)",
+   "Replica::take_request (7)"
+  ],
+  "share": 0.27
+ },
+ {
+  "action": "take_new_request",
+  "method": "take_request",
+  "frontiers": 12,
+  "gap_lines": 69.0,
+  "rank": 1,
+  "top": [
+   "Replica::take_request (22)",
+   "Replica::on_accept (18)",
+   "Replica::on_accept_replies (7)"
+  ],
+  "share": 0.32
+ },
+ {
+  "action": "handle_accept",
+  "method": "on_accept",
+  "frontiers": 8,
+  "gap_lines": 39.0,
+  "rank": 1,
+  "top": [
+   "Replica::on_accept (18)",
+   "Replica::on_accept_replies (7)",
+   "Replica::on_commit_notice (7)"
+  ],
+  "share": 0.46
+ },
+ {
+  "action": "handle_accept_replies",
+  "method": "on_accept_replies",
+  "frontiers": 5,
+  "gap_lines": 26.0,
+  "rank": 1,
+  "top": [
+   "Replica::on_accept_replies (16)",
+   "Replica::on_commit_notice (7)",
+   "Replica::on_commit_notice (1)"
+  ],
+  "share": 0.62
+ },
+ {
+  "action": "handle_commit_notice",
+  "method": "on_commit_notice",
+  "frontiers": 1,
+  "gap_lines": 13.0,
+  "rank": 1,
+  "top": [
+   "Replica::on_commit_notice (13)"
+  ],
+  "share": 1.0
+ }
+]
