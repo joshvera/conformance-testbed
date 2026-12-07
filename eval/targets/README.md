@@ -66,12 +66,16 @@ and on lsm in 0.7 to 1.5 s, except writes at 16.6 s for 98 goals.
 **Default kill rates on the frozen pools** (cargo-mutants 27.1.0; `mutants/`):
 - **locks:** 46 of 53 compile. The default kills all 46 on all 10 seeds, and every family
   kills all 46. Every mutant is visible in the first walk.
-- **lsm:** 47 of 49 compile. The default kills 45 on all 10 seeds. The 2 survivors,
+- **lsm:** 47 of 49 compile. The default kills all 47 on all 10 seeds. Two of them,
   lsm-004 (`+=` to `-=` on the sequence counter) and lsm-008 (`>=` to `<` on the L0 cap
-  check), are likely equivalent at these bounds; neither has been checked. The mutants in
-  `keep`, behind the rare writes goals, die at per-walk rates of 18% (lsm-016) to 91%. The
-  rarest writes goal is reached by 2 of 100 uniform walks, but the mutant behind it
-  diverges in many other compactions.
+  check), die by panic on the first walk (subtract overflow, and removing from an empty
+  L0); the harness counts a panic as a kill. The mutants in `keep`, behind the rare writes
+  goals, die at per-walk rates of 18% (lsm-016: 10 kills in 55 walks, about 9% to 31% at
+  95%) to 91%. The rarest writes goal is reached by 2 of 100 uniform walks, but lsm-016 is
+  also behind a commoner writes goal (8 of 100 uniform, 42 of 100 at 300 steps), and it
+  diverges in other compactions too.
+- **Budgets:** a seed walks up to 133 walks on lsm (10 base plus the extra walks bought by
+  writes generation at 16.6 s) and 16 on locks.
 
 The prototypes meet criteria 1 (lsm: one family; locks deep: one), 4, 5 and 6. They fail
 criteria 2 and 3, as the existing pool does.
