@@ -169,6 +169,10 @@ pub enum Protocol {
     Lsm,
     /// Proposed for a later round (eval/targets/README.md); not in 3c's frozen rule.
     Locks,
+    /// Step 0's guards design, main implementation (eval/targets/README.md); not in 3c.
+    Hints,
+    /// The same spec's control implementation, written from the spec alone; not in 3c.
+    HintsControl,
 }
 
 impl Protocol {
@@ -176,7 +180,12 @@ impl Protocol {
     pub fn pooled(self) -> bool {
         !matches!(
             self,
-            Protocol::Multipaxos | Protocol::Raft | Protocol::Lsm | Protocol::Locks
+            Protocol::Multipaxos
+                | Protocol::Raft
+                | Protocol::Lsm
+                | Protocol::Locks
+                | Protocol::Hints
+                | Protocol::HintsControl
         )
     }
 
@@ -189,7 +198,7 @@ impl Protocol {
         }
     }
 
-    pub const ALL: [Protocol; 14] = [
+    pub const ALL: [Protocol; 16] = [
         Protocol::Paxos,
         Protocol::Paxos1,
         Protocol::Multipaxos,
@@ -204,6 +213,8 @@ impl Protocol {
         Protocol::Kvs,
         Protocol::Lsm,
         Protocol::Locks,
+        Protocol::Hints,
+        Protocol::HintsControl,
     ];
 }
 
@@ -243,6 +254,8 @@ impl Protocol {
             Protocol::Kvs => "kvs",
             Protocol::Lsm => "lsm",
             Protocol::Locks => "locks",
+            Protocol::Hints => "hints",
+            Protocol::HintsControl => "hints_control",
         }
     }
 
@@ -272,6 +285,8 @@ impl Protocol {
             Protocol::Kvs => ("crates/consensus/src/kvs.rs", "consensus"),
             Protocol::Lsm => ("crates/consensus/src/lsm.rs", "consensus"),
             Protocol::Locks => ("crates/consensus/src/locks.rs", "consensus"),
+            Protocol::Hints => ("crates/consensus/src/hints.rs", "consensus"),
+            Protocol::HintsControl => ("crates/consensus/src/hints_control.rs", "consensus"),
         }
     }
 
@@ -293,6 +308,7 @@ impl Protocol {
             Protocol::Kvs => ("specs/kvs/kvs.spock", "small", "small"),
             Protocol::Lsm => ("specs/lsm/lsm.spock", "small", "small"),
             Protocol::Locks => ("specs/locks/locks.spock", "small", "small"),
+            Protocol::Hints | Protocol::HintsControl => ("specs/hints/hints.spock", "small", "small"),
         }
     }
 
@@ -320,6 +336,15 @@ impl Protocol {
             Protocol::Kvs => "kvs-driver",
             Protocol::Lsm => "lsm-driver",
             Protocol::Locks => "locks-driver",
+            Protocol::Hints | Protocol::HintsControl => "hints-driver",
+        }
+    }
+
+    /// The test target in [`Protocol::driver`]'s package that runs the eval.
+    fn eval_test(self) -> &'static str {
+        match self {
+            Protocol::HintsControl => "eval_control",
+            _ => "eval",
         }
     }
 }
@@ -549,7 +574,9 @@ fn seeded(p: Protocol) -> &'static [Seeded] {
         | Protocol::TwoPhase
         | Protocol::Kvs
         | Protocol::Lsm
-        | Protocol::Locks => &[],
+        | Protocol::Locks
+        | Protocol::Hints
+        | Protocol::HintsControl => &[],
     }
 }
 
@@ -895,17 +922,17 @@ impl Scratch {
         }
     }
 
-    fn cargo(&self, driver: &str) -> Command {
+    fn cargo(&self, p: Protocol) -> Command {
         let mut cmd = Command::new(env!("CARGO"));
-        cmd.args(["test", "--quiet", "-p", driver, "--test", "eval"])
+        cmd.args(["test", "--quiet", "-p", p.driver(), "--test", p.eval_test()])
             .current_dir(&self.dir)
             .env("CARGO_TARGET_DIR", &self.target_dir);
         cmd
     }
 
-    fn build(&self, driver: &str) -> Result<(), String> {
+    fn build(&self, p: Protocol) -> Result<(), String> {
         let out = self
-            .cargo(driver)
+            .cargo(p)
             .arg("--no-run")
             .output()
             .expect("run cargo test --no-run");
@@ -922,11 +949,11 @@ impl Scratch {
     }
 
     /// Runs the eval test; `None` when it ran past `limit` and was killed.
-    fn run(&self, driver: &str, limit: Duration) -> Option<bool> {
+    fn run(&self, p: Protocol, limit: Duration) -> Option<bool> {
         use std::os::unix::process::CommandExt;
         let log = std::fs::File::create(self.dir.join("eval.log")).unwrap();
         let mut child = self
-            .cargo(driver)
+            .cargo(p)
             .args(["--", "--ignored", "--exact", "eval", "--nocapture"])
             .stdout(log.try_clone().unwrap())
             .stderr(log)
@@ -987,7 +1014,7 @@ fn measure(
     let root = p.root(roots);
     let scratch = Scratch::new(p, &root, "measure");
     scratch.apply(None).unwrap();
-    if let Err(log) = scratch.build(p.driver()) {
+    if let Err(log) = scratch.build(p) {
         eprintln!("the clean implementation doesn't build:\n{log}");
         return ExitCode::FAILURE;
     }
@@ -1013,7 +1040,7 @@ fn measure(
         }),
         p.model_overrides(),
     ));
-    let ok = scratch.run(p.driver(), Duration::from_secs(6 * 3600));
+    let ok = scratch.run(p, Duration::from_secs(6 * 3600));
     let records = read_jsonl(&out);
     let alarms: Vec<&Value> = records
         .iter()
@@ -1229,7 +1256,7 @@ fn run(
             end("unapplied", json!(e));
             continue;
         }
-        if let Err(log) = scratch.build(p.driver()) {
+        if let Err(log) = scratch.build(p) {
             end("unviable", json!(log));
             continue;
         }
@@ -1270,7 +1297,7 @@ fn run(
             p.model_overrides(),
         ));
         let started = Instant::now();
-        let status = match scratch.run(p.driver(), limit) {
+        let status = match scratch.run(p, limit) {
             None => "timeout",
             Some(true) => "finished",
             // The test itself failed: a panic outside a replay (starting the implementation
