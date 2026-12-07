@@ -72,7 +72,9 @@ pub fn code_mask(text: &str) -> Vec<bool> {
                     continue;
                 }
                 let close = format!("\"{}", "#".repeat(hashes));
-                let end = text[j + 1..].find(&close).map_or(b.len(), |n| j + 1 + n + close.len());
+                let end = text[j + 1..]
+                    .find(&close)
+                    .map_or(b.len(), |n| j + 1 + n + close.len());
                 off(&mut mask, i, end);
                 i = end;
             }
@@ -151,7 +153,9 @@ fn excluded(text: &str, mask: &[bool]) -> Vec<(usize, usize)> {
     while let Some(n) = text[from..].find("fn main") {
         let at = from + n;
         let word_end = at + "fn main".len();
-        if mask[at] && (at == 0 || !is_word(b[at - 1])) && !b.get(word_end).is_some_and(|&c| is_word(c))
+        if mask[at]
+            && (at == 0 || !is_word(b[at - 1]))
+            && !b.get(word_end).is_some_and(|&c| is_word(c))
         {
             if let Some(open) = (at..b.len()).find(|&j| mask[j] && b[j] == b'{') {
                 out.push((at, closing(b, mask, open)));
@@ -239,8 +243,22 @@ fn assignment(code: &str, mask: &[bool]) -> Option<(usize, &'static str)> {
                 }
                 if b[i] == b'='
                     && !matches!(b.get(i + 1), Some(b'=' | b'>'))
-                    && !matches!(i.checked_sub(1).map(|j| b[j]), Some(b'=' | b'!' | b'<' | b'>'
-                        | b'+' | b'-' | b'*' | b'/' | b'%' | b'&' | b'|' | b'^'))
+                    && !matches!(
+                        i.checked_sub(1).map(|j| b[j]),
+                        Some(
+                            b'=' | b'!'
+                                | b'<'
+                                | b'>'
+                                | b'+'
+                                | b'-'
+                                | b'*'
+                                | b'/'
+                                | b'%'
+                                | b'&'
+                                | b'|'
+                                | b'^'
+                        )
+                    )
                 {
                     return Some((i, "="));
                 }
@@ -313,11 +331,29 @@ pub fn deletions(text: &str) -> Vec<Deletion> {
         };
         let code = &text[s..end];
         let cmask = &mask[s..end];
-        let first = code.split(|c: char| !(c.is_alphanumeric() || c == '_')).next().unwrap_or("");
+        let first = code
+            .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+            .next()
+            .unwrap_or("");
         if matches!(
             first,
-            "let" | "const" | "static" | "use" | "type" | "pub" | "mod" | "fn" | "return" | "break"
-                | "continue" | "extern" | "impl" | "struct" | "enum" | "trait" | "where"
+            "let"
+                | "const"
+                | "static"
+                | "use"
+                | "type"
+                | "pub"
+                | "mod"
+                | "fn"
+                | "return"
+                | "break"
+                | "continue"
+                | "extern"
+                | "impl"
+                | "struct"
+                | "enum"
+                | "trait"
+                | "where"
         ) || code.starts_with('#')
         {
             continue;
@@ -375,7 +411,10 @@ fn method_call(body: &str, mask: &[bool]) -> Option<&'static str> {
     METHODS.into_iter().find(|m| {
         before.ends_with(m)
             && before[..before.len() - m.len()].trim_end().ends_with('.')
-            && !before[..before.len() - m.len()].trim_end().trim_end_matches('.').is_empty()
+            && !before[..before.len() - m.len()]
+                .trim_end()
+                .trim_end_matches('.')
+                .is_empty()
     })
 }
 
@@ -397,7 +436,10 @@ mod tests {
     use super::*;
 
     fn names(src: &str) -> Vec<String> {
-        deletions(src).into_iter().map(|d| one_line(&d.text)).collect()
+        deletions(src)
+            .into_iter()
+            .map(|d| one_line(&d.text))
+            .collect()
     }
 
     #[test]
@@ -445,7 +487,9 @@ mod survey {
     /// `DELMUT_SURVEY=FILE cargo test -p xtask survey -- --nocapture` lists FILE's deletions.
     #[test]
     fn survey() {
-        let Some(file) = std::env::var_os("DELMUT_SURVEY") else { return };
+        let Some(file) = std::env::var_os("DELMUT_SURVEY") else {
+            return;
+        };
         let text = std::fs::read_to_string(file).unwrap();
         for d in super::deletions(&text) {
             println!("{}", d.name);

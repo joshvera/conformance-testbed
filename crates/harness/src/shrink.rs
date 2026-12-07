@@ -765,7 +765,11 @@ pub fn walk_weighted(
             "--steps",
             &steps.to_string(),
         ])
-        .args(weights.iter().flat_map(|(a, n)| ["--weight".to_string(), format!("{a}={n}")]))
+        .args(
+            weights
+                .iter()
+                .flat_map(|(a, n)| ["--weight".to_string(), format!("{a}={n}")]),
+        )
         .arg(spec)
         .output()
         .map_err(|e| format!("running spock walk: {e}"))?;
