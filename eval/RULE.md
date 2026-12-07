@@ -460,7 +460,8 @@ were known.
       revision committed when its implementing agent starts is admissible; the log records
       that commit, the spec's and API's blob hashes, the model, and the agent's start and end
       times, and names the spec's cover and walk models before the agent starts (admit:
-      deep). Its reach numbers come from the targets branch's tools and its "rare" is not
+      deep), and before the admission tools run on it; for the four agents that started at
+      ba0dac1, the models listed in ba0dac1's `candidates.md`. Its reach numbers come from the targets branch's tools and its "rare" is not
       item 12's; admission recomputes both at spock 19890ce with `eval/reach.py` and
       `eval/witness_reach.py`. The report
       lists every candidate, admitted or not, and why.
@@ -492,14 +493,21 @@ were known.
       the spec or API, with that reason logged; any other false alarm uses a repair. No
       driver changes after the freeze. Repairs:
       at most 3, by the same agent, each given only the failing clean-measure trace.
-      "Failed" means only that an agent ran and its implementation still raises a false
-      alarm after its repairs, or the driver needed a third fix; a failed spec is listed,
+      "Failed" means only that an agent ran and its implementation, when the agent ends,
+      does not compile or still raises a false alarm after its repairs, or the driver needed
+      a third fix. An agent that cannot be resumed for a repair is replaced by a fresh
+      claude-opus-5-5 agent given the original inputs, the code and the trace, and that
+      uses a repair; a failed spec is listed,
       not admitted and not retried. For hints_v3, sweep, defrag and ckpt, whose agents may have
       started before ba0dac1 was committed: each is admissible only if the spec, API and
-      prompt text its agent was given (the agent harness's raw transcript, its source named,
-      committed in the freeze; a prompt retyped afterwards does not count) equal ba0dac1's
-      blobs byte for byte (`API_v3.md` for hints_v3), after `check18.py` applies to the
-      prompt blob the substitution table (NAME, MODULE, API_FILE) the log pins per spec; `check18.py` checks this,
+      prompt text its agent was given equal ba0dac1's blobs (`API_v3.md` for hints_v3). For
+      every agent, the record is `eval/targets/agents/<module>/prompt.txt`, the prompt
+      string passed to the agent tool, copied from the session's tool-call record, with the
+      tool's reported duration; the spec and API it read from disk are those at its start
+      commit, which `check18.py` checks are unchanged in git from that commit to the
+      implementation commit. `check18.py` applies to ba0dac1's prompt blob the substitution
+      table (NAME, MODULE, API_FILE, and one working-directory line) the log pins per spec,
+      and compares bytes; `check18.py` checks this,
       and the log's times are marked reconstructed. Otherwise it is not admitted.
     - **Clean measure.** On the clean implementation, at the freeze's parent commit, with
       `run3c.sh --addendum clean`: every arm and S60 on seeds 0 to 49 and the three families'
@@ -524,14 +532,16 @@ were known.
       and otherwise fails.
     - **Freeze.** The addendum freeze is one commit holding `candidates.md`, the admitted
       targets (admission order = their order in `candidates.md`) with their reach tables,
+      weights (`eval/weights/T*`),
       implementations, drivers and mutant sets (item 3: cargo-mutants, `del-freeze`,
       `spec-freeze`, made at the freeze's parent commit; a pool of more than 30 ids sampled as item 2 does,
       30 per pool, "3c:" prefix, `eval/mutants/T-3c.json`), the triage prompt, and the
       patched code with its reproduction check. The freeze is void unless (a) every listed
-      spec has committed `eval/reach.py` and `eval/witness_reach.py` output at spock 19890ce;
+      model of every listed spec has committed `eval/reach.py` and `eval/witness_reach.py`
+      output at spock 19890ce;
       (b) every spec they make eligible (Implementation) has a logged agent run (spec commit,
       spec and API blob hashes, model, start and end times) or a logged failure; (c) admit
-      deep and the second rare-guards spec are each listed with (a) records, and, if
+      deep and the second rare-guards spec (placement) are each listed with (a) records, and, if
       eligible, (b) records or a logged failure; (d) `eval/check18.py`, in the freeze, checks (a) to (c), the hashes
       against the recorded commits, the prompt blob against ba0dac1, the agent model, the
       cover and walk models named before each agent started, the driver-fix and repair
@@ -540,9 +550,10 @@ were known.
       was listed before its first measure, shared action bodies (Target) and the clean
       measure, and passes. `check18.py --pre` (everything but the clean measure) runs
       first in `run3c.sh --addendum clean`; the full `check18.py` runs first in every
-      later `run3c.sh --addendum` stage. The freeze also holds negative fixtures (a wrong
-      hash, a driver committed after its agent, a shared action body, a missing record)
-      that `check18.py` must reject, run as part of its check. A void
+      later `run3c.sh --addendum` stage, and the copy in the freeze is byte-identical to the
+      one `--pre` ran. The freeze also holds one negative fixture per check above (including
+      a transitive share and a prompt differing outside the substitution table) that
+      `check18.py` must reject, run as part of its check. A void
       freeze may be replaced only before any freeze run and by Dec 21; otherwise the 3c
       verdicts stand.
     - **Code.** spock 19890ce and the 3c freeze's harnesses. Allowed changes: target entries
@@ -583,7 +594,8 @@ were known.
       targets for items 12 and 14 and enter every family's statistic subject to item 14's
       exclusions.
     - **Statistic.** Item 14 unchanged over that set of targets: control, delta, noise
-      floor (computed over 3c's runs plus the admitted targets' stage-3 runs), bar and the
+      floor (replacing item 14's "on 3c's data": computed over 3c's runs plus the admitted
+      targets' stage-3 runs, per target set, with and without hints), bar and the
       spread test, as `report3c.py` computes them (a target whose fill overruns T
       contributes p_F = 0 there and delta 0). Targets draw in item 14's order, then admitted ones in
       admission order. Each family's stream is seeded with the FNV-1a hash of "3c+18:B:"
@@ -592,7 +604,7 @@ were known.
       verdict (One freeze). This is a second look at B for three
       families after 3c's first, and the report says so beside item 15's multiplicity note.
     - **Disclosure.** Written after 3c's results, by the author of 3c's code. Fable reviewed
-      this item in rounds graded 2, 3, 3, 3, 3, 3, 3 and 4 before this revision. Its Implementation
+      this item in rounds graded 2, 3, 3, 3, 3, 3, 3, 4 and 4 before this revision. Its Implementation
       clause (14:51 UTC) was written a minute before the implementations were committed
       (06f3410, 14:52), and ba0dac1 (prompt, specs, APIs) 2.5 minutes before them; their
       agents' times are reconstructed (Implementation). Specs are designed and tuned against
@@ -601,7 +613,11 @@ were known.
       pause, resume) yet counts toward the 2-target tests, though hints' kill results are
       known. Byte identity is evaded by renaming an identifier; it catches copies, not
       redesigns. `check18.py` is written by the author of this item; its negative fixtures
-      are the only test of it.
+      are the only test of it. Two outcomes stay choosable: not
+      freezing keeps actions and guards unproven and moves writes (One freeze), and missing
+      the Jan 11 stage-3 date fails a family, which moves it; the second can be chosen after
+      stage 1. Placement's first revision (K 7) failed the reach gate and was cut to K 6
+      before its agent; spec text is tuned against reach, not against mutants.
       - In 3c's runs (Fable's computation with `report3c.py`'s B functions, sufficiency
         bypassed, two_phase out for lack of real contested mutants): actions kills none of
         the 15 real contested mutants (deltas Paxos -0.215, Raft vote -0.024, Multi-Paxos
