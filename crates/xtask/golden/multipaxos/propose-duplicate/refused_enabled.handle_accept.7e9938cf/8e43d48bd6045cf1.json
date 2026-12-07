@@ -1,0 +1,53 @@
+[
+  {
+    "action": "State::become_leader",
+    "args": [
+      "s2",
+      2
+    ]
+  },
+  {
+    "action": "State::handle_prepare",
+    "args": [
+      "s1",
+      {
+        "bal": 2,
+        "src": "s2"
+      }
+    ]
+  },
+  {
+    "action": "State::handle_prepare_replies",
+    "args": [
+      "s2"
+    ]
+  },
+  {
+    "action": "State::take_new_request",
+    "args": [
+      "s2"
+    ]
+  },
+  {
+    "action": "State::take_new_request",
+    "args": [
+      "s2"
+    ]
+  },
+  {
+    "action": "State::handle_accept",
+    "args": [
+      "s1",
+      {
+        "bal": 2,
+        "cmd": {
+          "Some": {
+            "Get": "r1"
+          }
+        },
+        "slot": 2,
+        "src": "s2"
+      }
+    ]
+  }
+]

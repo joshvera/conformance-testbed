@@ -63,6 +63,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "bank-driver"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "circbuf-driver"
 version = "0.1.0"
 dependencies = [
@@ -292,6 +300,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "striped-driver"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "strsim"
 version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -360,6 +376,7 @@ name = "xtask"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "harness",
  "serde",
  "serde_json",
 ]

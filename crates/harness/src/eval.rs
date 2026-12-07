@@ -254,7 +254,7 @@ fn replay_with<T: Target>(
     match result {
         Ok(Ok(Verdict::Pass)) => Outcome::Pass,
         Ok(Ok(Verdict::Fail(f))) => Outcome::Fail {
-            signature: f.signature(),
+            signature: f.signature().key(),
             at: f.at,
         },
         // The driver can't run the witness: nothing is judged.
@@ -561,7 +561,7 @@ fn walk_inputs<T: Target>(
     s: &Subject<T>,
     plan: &Plan,
     walk_seed: u64,
-) -> Result<Vec<Input>, String> {
+) -> Result<(Vec<Input>, Vec<usize>), String> {
     if plan.swarm.is_empty() {
         crate::shrink::walk_weighted(&s.spec, walk_model(s, plan), walk_seed, plan.steps, &plan.weights)
     } else {
@@ -585,7 +585,7 @@ fn walk_seed_run<T: Target>(
         let walk_seed = walk_seed(seed, k);
         let outcome = match walk_inputs(s, plan, walk_seed) {
             Err(message) => Outcome::Error { message },
-            Ok(inputs) => {
+            Ok((inputs, _ambiguous)) => {
                 let w = Witness {
                     action: format!("walk {walk_seed}"),
                     inputs,
@@ -622,7 +622,7 @@ fn plain_seed_run<T: Target>(
         let walk_seed = walk_seed(seed, k);
         let outcome = match walk_inputs(s, plan, walk_seed) {
             Err(message) => Outcome::Error { message },
-            Ok(inputs) => {
+            Ok((inputs, _ambiguous)) => {
                 let w = Witness {
                     action: format!("walk {walk_seed}"),
                     inputs,

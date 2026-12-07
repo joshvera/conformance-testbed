@@ -1,0 +1,10 @@
+[package]
+name = "bank-driver"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+description = "A threaded bank store and an RFD0019 lane driver for specs/bank/bank.spock: the edge-soundness experiment."
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true

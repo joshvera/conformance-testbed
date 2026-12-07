@@ -1,0 +1,47 @@
+{
+  "case": "6b08bcda9b73f2c2.json",
+  "differences": [],
+  "fields": [],
+  "found": {
+    "model": "small",
+    "probe_every": 1000,
+    "seed": 1,
+    "slipped_from": null,
+    "spec": "specs/multipaxos/multipaxos.spock",
+    "steps": 60,
+    "strict": true,
+    "truncated": 17,
+    "variant": "best",
+    "walk": 19
+  },
+  "kind": "refused_enabled",
+  "length": 11,
+  "pass": {
+    "edit": {
+      "deleted": [
+        10
+      ]
+    },
+    "file": "6b08bcda9b73f2c2.pass.json",
+    "one_edit": true
+  },
+  "probe": false,
+  "reliability": {
+    "case_failed": 3,
+    "pass_passed": 3,
+    "replays": 3
+  },
+  "signature": {
+    "action": "State::handle_commit_notice",
+    "fields": [],
+    "kind": "refused_enabled",
+    "whys": []
+  },
+  "trigger": {
+    "action": "State::handle_commit_notice",
+    "args": [
+      "s1"
+    ]
+  },
+  "whys": []
+}

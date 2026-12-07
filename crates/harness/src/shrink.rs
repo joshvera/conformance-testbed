@@ -9,33 +9,34 @@
 //! implementation fails with the same signature ([`crate::Failure::signature`]). A kept
 //! candidate is cut again at its own trigger, as a deletion can make the bug show sooner.
 //!
-//! Variants, compared by `cargo xtask shrink`:
-//! - `truncate`: cut after the trigger, nothing else;
-//! - `delete`: delete one input at a time from the back, until a whole pass deletes none
-//!   (the result is 1-minimal: deleting any one input loses the bug or the model's
-//!   behavior);
-//! - `ddmin`: Zeller and Hildebrandt's ddmin over the prefix, then `delete`'s last pass;
-//! - `repair`: `delete`, but a candidate the model doesn't take is repaired by dropping each
-//!   input it disables, instead of rejected;
-//! - `best`: `delete`, `ddmin` and `repair` each, keeping the shortest, then normalized:
-//!   deleting two neighbouring inputs at once, and replacing one input with another input
-//!   of the model, or renaming an argument value throughout (then deleting again), kept when the case gets shorter, or as short and
-//!   earlier in the order the inputs are listed in (`Action::all()`'s order);
-//! - `jump`: the model jump, then `delete`, until neither shortens the case. `spock reach`
-//!   gives, for each place in the prefix, a shortest behavior of the model to the state the
-//!   prefix is in there, or to any state the rest of the prefix (and a trigger step) replays
-//!   from; each prefix shortened that way is a candidate, shortest first;
-//! - `best_jump`: `best` with `jump` among the variants it starts from;
-//! - `jump_normalize`: `jump`, then `best`'s normalizing.
+//! Variants (`cargo xtask shrink --variant`):
+//! - `delete`, the default: delete one input at a time from the back, until a whole pass
+//!   deletes none (the result is 1-minimal: deleting any one input loses the bug or the
+//!   model's behavior);
+//! - `jump`, opt-in: the model jump, then `delete`, until neither shortens the case. `spock
+//!   reach` gives, for each place in the prefix, a shortest behavior of the model to a state
+//!   the rest of the prefix (and a trigger step) replays from; each prefix shortened that way
+//!   is a candidate, shortest first. On Paxos and Multi-Paxos it ends at `delete`'s lengths
+//!   at about 1.6 times the cost, so it isn't the default;
+//! - `best`, what a pin is shrunk with, once per bug: `delete`, and `delete` repairing (a
+//!   candidate the model doesn't take is repaired by dropping each input it disables, instead
+//!   of rejected), keeping the shorter; then normalized: deleting two neighbouring inputs at
+//!   once, and replacing one input with another input of the model, or renaming an argument
+//!   value throughout (then deleting again), kept when the case gets shorter, or as short and
+//!   earlier in the order the inputs are listed in (`Action::all()`'s order).
+//!
+//! A candidate that fails with another signature is not kept as this case, but it is not
+//! lost either: the first one of each other signature is returned as a slipped case
+//! ([`Shrunk::slipped`]), which [`walks`] shrinks and pins as a bug of its own.
 
 use std::collections::HashMap;
 use std::path::Path;
 use std::time::Instant;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::{Failure, Input, Run, Target, Traced, Verdict, Witness};
+use crate::{Failure, Input, Run, Signature, Target, Traced, Verdict, Witness};
 
 /// A failing input: the prefix to shrink, and the trigger that shows the bug after it.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
@@ -92,41 +93,22 @@ impl Case {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Variant {
-    Truncate,
     Delete,
-    Ddmin,
-    Repair,
-    Best,
     Jump,
-    BestJump,
-    JumpNormalize,
+    Best,
 }
 
 impl Variant {
-    pub const ALL: [Variant; 8] = [
-        Variant::Truncate,
-        Variant::Delete,
-        Variant::Ddmin,
-        Variant::Repair,
-        Variant::Best,
-        Variant::Jump,
-        Variant::BestJump,
-        Variant::JumpNormalize,
-    ];
+    pub const ALL: [Variant; 3] = [Variant::Delete, Variant::Jump, Variant::Best];
 
     pub fn name(self) -> &'static str {
         match self {
-            Variant::Truncate => "truncate",
             Variant::Delete => "delete",
-            Variant::Ddmin => "ddmin",
-            Variant::Repair => "repair",
-            Variant::Best => "best",
             Variant::Jump => "jump",
-            Variant::BestJump => "best_jump",
-            Variant::JumpNormalize => "jump_normalize",
+            Variant::Best => "best",
         }
     }
 
@@ -134,22 +116,10 @@ impl Variant {
         Variant::ALL.into_iter().find(|v| v.name() == name)
     }
 
-    /// The variants a `SHRINK_VARIANTS` value names: a comma-separated list of names, or
-    /// `all` for every variant, to compare them.
-    pub fn parse_list(names: &str) -> Vec<Variant> {
-        if names.trim() == "all" {
-            return Variant::ALL.to_vec();
-        }
-        names
-            .split(',')
-            .filter_map(|n| Variant::parse(n.trim()))
-            .collect()
-    }
-
-    /// The shrinker a test uses unless told otherwise: `jump` reaches the shortest case
-    /// nearly twice as often as `delete`, for the same number of candidates. A case about to
-    /// be pinned is shrunk with `best` instead, once per bug.
-    pub const DEFAULT: Variant = Variant::Jump;
+    /// The shrinker a test uses unless told otherwise. `jump` reached the same lengths on
+    /// every Paxos and Multi-Paxos case at about 1.6 times the cost. A case about to be
+    /// pinned is shrunk with `best` instead, once per bug.
+    pub const DEFAULT: Variant = Variant::Delete;
 }
 
 /// What shrinking a case cost and found.
@@ -171,7 +141,7 @@ pub struct Stats {
     pub reach_calls: usize,
     pub jumps: usize,
     pub seconds: f64,
-    /// For `best`: the shortest of `delete`, `ddmin` and `repair`, before normalizing.
+    /// For `best`: the shorter of `delete` and `delete` repairing, before normalizing.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub before_normalizing: Option<usize>,
 }
@@ -198,6 +168,10 @@ pub struct Shrunk {
     /// passes, if the last pass met one.
     pub pass: Option<Vec<Input>>,
     pub stats: Stats,
+    /// Candidates that failed with another signature: the first of each, cut at its own
+    /// trigger. Another bug the input also shows, kept rather than dropped.
+    #[serde(skip)]
+    pub slipped: Vec<(Case, Failure)>,
 }
 
 /// Whether `inputs` after `init` is a behavior of `model`: `Ok(None)` when it is (and pins
@@ -236,8 +210,16 @@ pub struct Shrinker<'a, T: Target> {
     pub make: &'a dyn Fn() -> T,
     pub strict: bool,
     pub variant: Variant,
-    signature: String,
+    /// Repair a candidate the model doesn't take by dropping each input it disables, instead
+    /// of rejecting it (inside `best`).
+    pub repair: bool,
+    /// `spock reach --max-distinct` for the model jump.
+    pub reach_max: Option<u64>,
+    /// Print each candidate tried.
+    pub debug: bool,
+    signature: Signature,
     stats: Stats,
+    slipped: Vec<(Case, Failure)>,
     /// Each candidate tried (prefix, then trigger): the cut case if it showed the bug, and
     /// if it passed, the inputs that passed (after repair, which can drop some).
     tried: HashMap<Vec<Input>, Tried>,
@@ -260,11 +242,28 @@ impl<'a, T: Target> Shrinker<'a, T> {
             make,
             strict,
             variant,
+            repair: false,
+            reach_max: None,
+            debug: false,
             signature: failure.signature(),
             stats: Stats::default(),
+            slipped: vec![],
             tried: HashMap::new(),
             pass: None,
         }
+    }
+
+    /// The same shrinker, repairing candidates the model doesn't take.
+    pub fn repairing(mut self) -> Self {
+        self.repair = true;
+        self
+    }
+
+    /// The same shrinker, with `plan`'s reach budget and debugging.
+    pub fn planned(mut self, plan: &Plan) -> Self {
+        self.reach_max = plan.reach_max;
+        self.debug = plan.debug;
+        self
     }
 
     /// Replays `case` against a fresh implementation: its failure, if any.
@@ -323,21 +322,19 @@ impl<'a, T: Target> Shrinker<'a, T> {
             self.stats.trace_calls += crate::trace_calls() - before;
             match verdict? {
                 None => break,
-                Some(i) if self.variant == Variant::Repair && i < candidate.prefix.len() => {
+                Some(i) if self.repair && i < candidate.prefix.len() => {
                     candidate.prefix.remove(i);
                 }
                 // A trigger step the model no longer takes: the last input before it is the
                 // trigger now (the signature decides whether that's the same bug).
-                Some(_) if self.variant == Variant::Repair && !candidate.probe => {
-                    match candidate.prefix.pop() {
-                        Some(last) => candidate.trigger = last,
-                        None => {
-                            self.stats.invalid += 1;
-                            self.tried.insert(key, (None, None));
-                            return Ok(None);
-                        }
+                Some(_) if self.repair && !candidate.probe => match candidate.prefix.pop() {
+                    Some(last) => candidate.trigger = last,
+                    None => {
+                        self.stats.invalid += 1;
+                        self.tried.insert(key, (None, None));
+                        return Ok(None);
                     }
-                }
+                },
                 Some(_) => {
                     self.stats.invalid += 1;
                     self.tried.insert(key, (None, None));
@@ -348,21 +345,26 @@ impl<'a, T: Target> Shrinker<'a, T> {
         let passed_before = self.stats.passed;
         let verdict = self.replay(&candidate)?;
         let last = match &verdict {
-            Verdict::Fail(f) => f.signature(),
+            Verdict::Fail(f) => f.signature().key(),
             Verdict::Pass => "pass".into(),
             Verdict::Unsupported { .. } => "unsupported".into(),
         };
-        let found = match verdict {
-            Verdict::Fail(f) if f.signature() == self.signature => {
-                let steps = candidate.steps();
-                let mut cut = Case::of(&steps, &f);
-                if f.probe {
-                    cut.prefix = steps[..f.at.min(steps.len())].to_vec();
-                }
-                Some((cut, f))
+        let cut = |f: &Failure| {
+            let steps = candidate.steps();
+            let mut cut = Case::of(&steps, f);
+            if f.probe {
+                cut.prefix = steps[..f.at.min(steps.len())].to_vec();
             }
-            Verdict::Fail(_) => {
+            cut
+        };
+        let found = match verdict {
+            Verdict::Fail(f) if f.signature() == self.signature => Some((cut(&f), f)),
+            Verdict::Fail(f) => {
                 self.stats.other_bug += 1;
+                let other = f.signature();
+                if !self.slipped.iter().any(|(_, s)| s.signature() == other) {
+                    self.slipped.push((cut(&f), f));
+                }
                 None
             }
             // The driver can't run the candidate: it shows nothing either way.
@@ -379,7 +381,7 @@ impl<'a, T: Target> Shrinker<'a, T> {
         };
         let passed = (found.is_none() && self.stats.passed > passed_before)
             .then(|| candidate.steps_with_trigger());
-        if std::env::var_os("SHRINK_DEBUG").is_some() {
+        if self.debug {
             eprintln!(
                 "    try {:?} probe={} -> {:?} {}",
                 candidate
@@ -419,39 +421,27 @@ impl<'a, T: Target> Shrinker<'a, T> {
         }
     }
 
-    /// The model jump: asks the model (`spock reach`) for a shortest behavior to each place
-    /// in the prefix, and tries each prefix shortened that way, the place's shortest behavior
-    /// then the rest of the prefix, shortest first. A place's target is, per goal in
-    /// `SHRINK_JUMP_GOALS` (default `state,rest`): `state`, the model state the prefix is in
-    /// there; `rest`, any state the rest of the prefix (and a trigger step) replays from. The
-    /// model takes every such candidate; the implementation may not fail on it, as its state
-    /// can differ where the model's doesn't, so each is replayed like any other. Again until
-    /// no jump is kept.
+    /// The model jump: asks the model (`spock reach`), for each place in the prefix, for a
+    /// shortest behavior to a state the rest of the prefix (and a trigger step) replays from,
+    /// and tries each prefix shortened that way, shortest first. The model takes every such
+    /// candidate; the implementation may not fail on it, as its state can differ where the
+    /// model's doesn't, so each is replayed like any other. Again until no jump is kept.
     fn jump(&mut self, mut case: Case, mut failure: Failure) -> Result<(Case, Failure), String> {
-        let goals: Vec<String> = std::env::var("SHRINK_JUMP_GOALS")
-            .unwrap_or_else(|_| "state,rest".into())
-            .split(',')
-            .map(str::to_string)
-            .collect();
         loop {
             let prefix = case.prefix.clone();
             let steps = case.steps();
-            let mut candidates: Vec<Vec<Input>> = vec![];
-            for goal in &goals {
-                self.stats.reach_calls += 1;
-                let paths = reach(self.spec, self.model, &steps, goal)?;
-                candidates.extend(
-                    paths
-                        .into_iter()
-                        .take(prefix.len() + 1)
-                        .enumerate()
-                        .filter_map(|(i, path)| {
-                            let mut c = path?;
-                            c.extend_from_slice(&prefix[i..]);
-                            (c.len() < prefix.len()).then_some(c)
-                        }),
-                );
-            }
+            self.stats.reach_calls += 1;
+            let paths = reach(self.spec, self.model, &steps, self.reach_max)?;
+            let mut candidates: Vec<Vec<Input>> = paths
+                .into_iter()
+                .take(prefix.len() + 1)
+                .enumerate()
+                .filter_map(|(i, path)| {
+                    let mut c = path?;
+                    c.extend_from_slice(&prefix[i..]);
+                    (c.len() < prefix.len()).then_some(c)
+                })
+                .collect();
             candidates.sort_by_key(Vec::len);
             let mut once = std::collections::HashSet::new();
             candidates.retain(|c| once.insert(c.clone()));
@@ -484,37 +474,6 @@ impl<'a, T: Target> Shrinker<'a, T> {
                 return Ok((case, failure));
             }
         }
-    }
-
-    /// ddmin over the prefix: delete chunks, halving them until single inputs.
-    fn ddmin(&mut self, mut case: Case, mut failure: Failure) -> Result<(Case, Failure), String> {
-        let mut n = 2usize;
-        while case.prefix.len() >= 2 {
-            let len = case.prefix.len();
-            let chunk = len.div_ceil(n);
-            let mut reduced = false;
-            for start in (0..len).step_by(chunk) {
-                let prefix: Vec<Input> = case.prefix[..start]
-                    .iter()
-                    .chain(case.prefix[(start + chunk).min(len)..].iter())
-                    .cloned()
-                    .collect();
-                if let Some((c, f)) = self.test(prefix, &case)? {
-                    case = c;
-                    failure = f;
-                    n = (n - 1).max(2);
-                    reduced = true;
-                    break;
-                }
-            }
-            if !reduced {
-                if n >= len {
-                    break;
-                }
-                n = (2 * n).min(len);
-            }
-        }
-        Ok((case, failure))
     }
 
     /// Normalizes a shrunk case: deletes neighbouring pairs, and replaces one input with each
@@ -652,8 +611,9 @@ impl<'a, T: Target> Shrinker<'a, T> {
         }
     }
 
-    /// `best`: `delete`, `ddmin` and `repair` each, the shortest kept, then normalized over
+    /// `best`: `delete`, and `delete` repairing, the shorter kept, then normalized over
     /// `alternatives`.
+    #[allow(clippy::too_many_arguments)]
     pub fn shrink_best(
         spec: &'a Path,
         model: &'a str,
@@ -662,16 +622,26 @@ impl<'a, T: Target> Shrinker<'a, T> {
         case: Case,
         failure: Failure,
         alternatives: &[Input],
-        starts: &[Variant],
+        plan: &Plan,
     ) -> Result<Shrunk, String> {
         let started = Instant::now();
         let mut stats = Stats::default();
-        let mut best: Option<Shrunk> = None;
-        let variants = starts.to_vec();
-        for variant in variants {
-            let s = Shrinker::new(spec, model, make, strict, variant, &failure)
-                .shrink(case.clone(), failure.clone())?;
+        let mut slipped: Vec<(Case, Failure)> = vec![];
+        let mut keep = |stats: &mut Stats, s: &Shrunk| {
             stats.add(&s.stats);
+            for (c, f) in &s.slipped {
+                if !slipped.iter().any(|(_, g)| g.signature() == f.signature()) {
+                    slipped.push((c.clone(), f.clone()));
+                }
+            }
+        };
+        let mut best: Option<Shrunk> = None;
+        for repair in [false, true] {
+            let mut s =
+                Shrinker::new(spec, model, make, strict, Variant::Delete, &failure).planned(plan);
+            s.repair = repair;
+            let s = s.shrink(case.clone(), failure.clone())?;
+            keep(&mut stats, &s);
             if best.as_ref().is_none_or(|b| s.case.len() < b.case.len()) {
                 best = Some(s);
             }
@@ -679,10 +649,12 @@ impl<'a, T: Target> Shrinker<'a, T> {
         let best = best.expect("a variant ran");
         // Normalizing repairs: a swap or rename that disables a later input drops it, rather
         // than losing the candidate (a smaller capacity disables the put that filled it).
-        let mut n = Shrinker::new(spec, model, make, strict, Variant::Repair, &failure);
+        let mut n = Shrinker::new(spec, model, make, strict, Variant::Delete, &failure)
+            .planned(plan)
+            .repairing();
         let (case, failure) = n.normalize(best.case.clone(), best.failure.clone(), alternatives)?;
         let mut shrunk = n.shrink(case, failure)?;
-        stats.add(&shrunk.stats);
+        keep(&mut stats, &shrunk);
         stats.before_normalizing = Some(best.case.len());
         // The passing input should be one edit from this case: a deletion or a replacement.
         // `repair`'s neighbour can drop several inputs (deleting one disabled the trigger);
@@ -692,7 +664,8 @@ impl<'a, T: Target> Shrinker<'a, T> {
                 .is_some_and(|p| crate::pin::one_edit(&shrunk.case.steps_with_trigger(), p))
         };
         if !one_edit(&shrunk.pass) {
-            let mut p = Shrinker::new(spec, model, make, strict, Variant::Delete, &shrunk.failure);
+            let mut p = Shrinker::new(spec, model, make, strict, Variant::Delete, &shrunk.failure)
+                .planned(plan);
             if let Some(found) = p.nearest_pass(&shrunk.case, alternatives)? {
                 shrunk.pass = Some(found);
             }
@@ -700,6 +673,7 @@ impl<'a, T: Target> Shrinker<'a, T> {
         }
         stats.seconds = started.elapsed().as_secs_f64();
         shrunk.stats = stats;
+        shrunk.slipped = slipped;
         Ok(shrunk)
     }
 
@@ -737,19 +711,13 @@ impl<'a, T: Target> Shrinker<'a, T> {
         Ok(None)
     }
 
-    /// Shrinks `case`, which fails with `failure`.
+    /// Shrinks `case`, which fails with `failure`, with `delete` or `jump` (`best` shrinks
+    /// through [`Shrinker::shrink_best`]; here it deletes).
     pub fn shrink(mut self, case: Case, failure: Failure) -> Result<Shrunk, String> {
         let started = Instant::now();
         let (case, failure) = match self.variant {
-            Variant::Truncate | Variant::Best | Variant::BestJump | Variant::JumpNormalize => {
-                (case, failure)
-            }
-            Variant::Delete | Variant::Repair => self.delete(case, failure)?,
+            Variant::Delete | Variant::Best => self.delete(case, failure)?,
             Variant::Jump => self.jump_delete(case, failure)?,
-            Variant::Ddmin => {
-                let (c, f) = self.ddmin(case, failure)?;
-                self.delete(c, f)?
-            }
         };
         // The result must still fail the same way on a fresh run.
         match self.replay(&case)? {
@@ -757,34 +725,35 @@ impl<'a, T: Target> Shrinker<'a, T> {
             other => return Err(format!("the shrunk case doesn't reproduce: {other}")),
         }
         self.stats.seconds = started.elapsed().as_secs_f64();
-        let pass = if self.variant == Variant::Truncate {
-            None
-        } else {
-            self.pass.take()
-        };
         Ok(Shrunk {
             case,
             failure,
-            pass,
+            pass: self.pass.take(),
             stats: self.stats,
+            slipped: self.slipped,
         })
     }
 }
 
-/// `spock walk --json`: a seeded random walk through `model`, as inputs.
-pub fn walk(spec: &Path, model: &str, seed: u64, steps: u32) -> Result<Vec<Input>, String> {
+/// `spock walk --json`: a seeded random walk through `model`, as inputs, and the steps
+/// (1-based) whose input the model also takes to another state.
+pub fn walk(
+    spec: &Path,
+    model: &str,
+    seed: u64,
+    steps: u32,
+) -> Result<(Vec<Input>, Vec<usize>), String> {
     walk_weighted(spec, model, seed, steps, &[])
 }
 
-/// `spock walk --json` with `--weight ACTION=N` for each of `weights` (unlisted actions
-/// weigh 1).
+/// `walk` with `--weight ACTION=N` for each of `weights` (unlisted actions weigh 1).
 pub fn walk_weighted(
     spec: &Path,
     model: &str,
     seed: u64,
     steps: u32,
     weights: &[(String, u32)],
-) -> Result<Vec<Input>, String> {
+) -> Result<(Vec<Input>, Vec<usize>), String> {
     let out = std::process::Command::new(crate::spock())
         .args([
             "walk",
@@ -806,10 +775,22 @@ pub fn walk_weighted(
             String::from_utf8_lossy(&out.stderr)
         )
     })?;
+    if !report["refused"].is_null() {
+        return Err(format!(
+            "spock walk refused: {}",
+            report["refused"]["message"]
+        ));
+    }
     let trace = report["trace"]
         .as_array()
         .ok_or_else(|| format!("no walk: {report}"))?;
-    Ok(trace
+    let ambiguous = report["ambiguous"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|i| i.as_u64().map(|i| i as usize))
+        .collect();
+    let inputs = trace
         .iter()
         .filter_map(|step| {
             Some(Input {
@@ -817,18 +798,18 @@ pub fn walk_weighted(
                 args: step["args"].clone(),
             })
         })
-        .collect())
+        .collect();
+    Ok((inputs, ambiguous))
 }
 
-/// `spock reach --goal GOAL`: for each place in `inputs` (0 before the first input), a
-/// shortest behavior of the model to the state the inputs reach there (`state`), or to a state
-/// the inputs from there on replay from (`rest`), as inputs; `None` where the search stopped
-/// first (`SHRINK_REACH_MAX` distinct states).
+/// `spock reach`: for each place in `inputs` (0 before the first input), a shortest
+/// behavior of the model to a state the inputs from there on replay from, as inputs; `None`
+/// where the search stopped first (at `max` distinct states).
 pub fn reach(
     spec: &Path,
     model: &str,
     inputs: &[Input],
-    goal: &str,
+    max: Option<u64>,
 ) -> Result<Vec<Option<Vec<Input>>>, String> {
     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -839,12 +820,10 @@ pub fn reach(
         .collect();
     std::fs::write(&file, Value::Array(pinned).to_string()).map_err(|e| format!("{e}"))?;
     let mut cmd = std::process::Command::new(crate::spock());
-    cmd.args([
-        "reach", "--json", "--goal", goal, "--model", model, "--inputs",
-    ])
-    .arg(&file);
-    if let Ok(max) = std::env::var("SHRINK_REACH_MAX") {
-        cmd.args(["--max-distinct", &max]);
+    cmd.args(["reach", "--json", "--model", model, "--inputs"])
+        .arg(&file);
+    if let Some(max) = max {
+        cmd.args(["--max-distinct", &max.to_string()]);
     }
     let out = cmd
         .arg(spec)
@@ -858,6 +837,21 @@ pub fn reach(
             String::from_utf8_lossy(&out.stderr)
         )
     })?;
+    // 0: every place reached; 20 (17 before spock moved it to the budget code): the budget
+    // stopped the search, and the rest are null.
+    match out.status.code() {
+        Some(0 | 17 | 20) => {}
+        code => {
+            return Err(format!(
+                "spock reach exited {code:?}: {}",
+                if report["refused"].is_null() {
+                    &report
+                } else {
+                    &report["refused"]
+                }
+            ));
+        }
+    }
     if report["replayed"].as_u64() != Some(inputs.len() as u64) {
         return Err(format!(
             "spock reach replayed {} of {} inputs",
@@ -887,9 +881,15 @@ pub fn reach(
 }
 
 /// What `walks` does: which seeds, how long, how many failing walks to shrink, and how.
-#[derive(Clone, Debug)]
+///
+/// `cargo xtask shrink` takes these as typed flags and hands them to a driver's test as JSON
+/// in `$SHRINK_PLAN`, the one variable the harness reads ([`Plan::from_env`]); an unknown
+/// field or value there is an error, not a default.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, default)]
 pub struct Plan {
-    pub seeds: std::ops::Range<u64>,
+    /// The walks' seeds, `seeds.0..seeds.1`.
+    pub seeds: (u64, u64),
     pub steps: u32,
     /// The most failing walks to shrink.
     pub shrink: usize,
@@ -904,49 +904,62 @@ pub struct Plan {
     pub pin_max: usize,
     /// Fresh replays of a pinned case (and its passing input) recorded in its read.
     pub reliability: usize,
+    /// `spock reach --max-distinct` for the model jump.
+    pub reach_max: Option<u64>,
+    /// The model to walk, where a driver offers more than one (Multi-Paxos: `three_ballots`).
+    pub model: Option<String>,
+    /// Where [`emit`] writes the records (JSON lines); stderr when unset.
+    pub out: Option<std::path::PathBuf>,
+    /// Print each candidate tried.
+    pub debug: bool,
+}
+
+impl Default for Plan {
+    fn default() -> Plan {
+        Plan {
+            seeds: (1, 41),
+            steps: 60,
+            shrink: 5,
+            variants: vec![Variant::DEFAULT],
+            strict: true,
+            probe_every: 1,
+            pins: None,
+            pin_max: usize::MAX,
+            reliability: 3,
+            reach_max: None,
+            model: None,
+            out: None,
+            debug: false,
+        }
+    }
 }
 
 impl Plan {
-    /// The plan from the environment: `SHRINK_SEEDS=1..41`, `SHRINK_STEPS=60`,
-    /// `SHRINK_MAX=5`, `SHRINK_VARIANTS=jump` ([`Variant::DEFAULT`]; `all` compares every
-    /// variant), `SHRINK_PROBE_EVERY=1`, `SHRINK_STRICT=1`; and to pin, `SHRINK_PINS=DIR`,
-    /// `SHRINK_PIN_MAX` (no limit), `SHRINK_RELIABILITY=3`. An empty `SHRINK_VARIANTS` only pins.
+    /// The variable `cargo xtask` hands a plan to a driver's test in.
+    pub const VAR: &'static str = "SHRINK_PLAN";
+
+    /// The plan in `$SHRINK_PLAN`, or the default one. Panics on a plan it can't read, so a
+    /// typo is an error rather than a default.
     pub fn from_env() -> Plan {
-        let var = |name: &str| std::env::var(name).ok();
-        let seeds = var("SHRINK_SEEDS")
-            .and_then(|s| {
-                let (a, b) = s.split_once("..")?;
-                Some(a.parse().ok()?..b.parse().ok()?)
-            })
-            .unwrap_or(1..41);
-        let variants = var("SHRINK_VARIANTS")
-            .map(|v| Variant::parse_list(&v))
-            .unwrap_or_else(|| vec![Variant::DEFAULT]);
-        Plan {
-            seeds,
-            steps: var("SHRINK_STEPS")
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(60),
-            shrink: var("SHRINK_MAX").and_then(|s| s.parse().ok()).unwrap_or(5),
-            variants,
-            strict: var("SHRINK_STRICT").is_none_or(|s| s != "0"),
-            probe_every: var("SHRINK_PROBE_EVERY")
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(1),
-            pins: var("SHRINK_PINS").filter(|s| !s.is_empty()).map(Into::into),
-            pin_max: var("SHRINK_PIN_MAX")
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(usize::MAX),
-            reliability: var("SHRINK_RELIABILITY")
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(3),
+        match std::env::var(Plan::VAR) {
+            Ok(text) => serde_json::from_str(&text)
+                .unwrap_or_else(|e| panic!("${}: {e}: {text}", Plan::VAR)),
+            Err(std::env::VarError::NotPresent) => Plan::default(),
+            Err(e) => panic!("${}: {e}", Plan::VAR),
         }
+    }
+
+    /// The plan as `$SHRINK_PLAN` holds it.
+    pub fn to_env(&self) -> String {
+        serde_json::to_string(self).expect("a plan serializes")
     }
 }
 
 /// Walks `model` with each seed of `plan`, replays each walk's inputs against a fresh
 /// implementation, and shrinks the first `plan.shrink` failing walks with each variant.
-/// Returns one JSON record per walk (`"kind": "walk"`) and per shrink (`"kind": "shrunk"`).
+/// Returns one JSON record per walk (`"kind": "walk"`), per shrink (`"kind": "shrunk"`), per
+/// pin (`"kind": "pin"`) and per slipped case (`"kind": "slipped"`): a candidate that failed
+/// with another signature, which is pinned too when pinning.
 pub fn walks<T: Target>(
     spec: &Path,
     model: &str,
@@ -954,11 +967,21 @@ pub fn walks<T: Target>(
     probes: &[Input],
     plan: &Plan,
 ) -> Result<Vec<Value>, String> {
+    let model = plan.model.as_deref().unwrap_or(model);
     let mut records = vec![];
     let mut shrunk = 0;
     let mut pinned = std::collections::BTreeSet::new();
-    for seed in plan.seeds.clone() {
-        let inputs = walk(spec, model, seed, plan.steps)?;
+    for seed in plan.seeds.0..plan.seeds.1 {
+        let (inputs, ambiguous) = walk(spec, model, seed, plan.steps)?;
+        if !ambiguous.is_empty() {
+            // A replay can't pin the model to one state there, so neither can a shrink.
+            eprintln!(
+                "walk {seed:<4} {:>3} steps  ambiguous at {ambiguous:?}",
+                inputs.len()
+            );
+            records.push(json!({"kind": "walk", "seed": seed, "length": inputs.len(), "signature": null, "ambiguous": ambiguous}));
+            continue;
+        }
         let witness = Witness {
             action: format!("walk {seed}"),
             inputs: inputs.clone(),
@@ -989,11 +1012,8 @@ pub fn walks<T: Target>(
             "signature": failure.as_ref().map(Failure::signature),
         }));
         let Some(failure) = failure else { continue };
-        if let Some(root) = &plan.pins
-            && pinned.len() < plan.pin_max
-            && pinned.insert(failure.signature())
-        {
-            let found = json!({
+        let found = |case: &Case, via: Option<&Signature>| {
+            json!({
                 "spec": spec_name(spec),
                 "model": model,
                 "seed": seed,
@@ -1001,16 +1021,33 @@ pub fn walks<T: Target>(
                 "probe_every": plan.probe_every,
                 "strict": plan.strict,
                 "walk": inputs.len(),
-                "truncated": failure.at + 1,
+                "truncated": case.len(),
                 "variant": "best",
-            });
+                "slipped_from": via,
+            })
+        };
+        // The cases to pin from this walk: its own, then any another bug slipped to.
+        let mut queue = vec![(Case::of(&inputs, &failure), failure.clone(), None)];
+        while let Some((case, f, via)) = queue.pop() {
+            let Some(root) = &plan.pins else { break };
+            if pinned.len() >= plan.pin_max || !pinned.insert(f.signature()) {
+                continue;
+            }
             let record = match pin(
-                spec, model, make, probes, plan, &inputs, &failure, found, root,
+                spec,
+                model,
+                make,
+                probes,
+                plan,
+                &case,
+                &f,
+                found(&case, via.as_ref()),
+                root,
             ) {
                 Ok((s, w)) => {
                     eprintln!(
                         "  pinned    {:>3} -> {:>2} inputs{}: {}",
-                        inputs.len(),
+                        case.len(),
                         s.case.len(),
                         if s.pass.is_some() {
                             ", with a passing input"
@@ -1019,11 +1056,15 @@ pub fn walks<T: Target>(
                         },
                         w.summary()
                     );
-                    json!({"kind": "pin", "seed": seed, "signature": failure.signature(), "length": s.case.len(), "pin": w.json()})
+                    for (c, g) in &s.slipped {
+                        records.push(json!({"kind": "slipped", "seed": seed, "from": f.signature(), "signature": g.signature(), "length": c.len()}));
+                        queue.push((c.clone(), g.clone(), Some(f.signature())));
+                    }
+                    json!({"kind": "pin", "seed": seed, "signature": f.signature(), "length": s.case.len(), "pin": w.json()})
                 }
                 Err(e) => {
                     eprintln!("  pin       error: {e}");
-                    json!({"kind": "pin", "seed": seed, "signature": failure.signature(), "error": e})
+                    json!({"kind": "pin", "seed": seed, "signature": f.signature(), "error": e})
                 }
             };
             records.push(record);
@@ -1034,18 +1075,7 @@ pub fn walks<T: Target>(
         shrunk += 1;
         for &variant in &plan.variants {
             let case = Case::of(&inputs, &failure);
-            let starts: &[Variant] = match variant {
-                Variant::Best => &[Variant::Delete, Variant::Ddmin, Variant::Repair],
-                Variant::BestJump => &[
-                    Variant::Delete,
-                    Variant::Ddmin,
-                    Variant::Repair,
-                    Variant::Jump,
-                ],
-                Variant::JumpNormalize => &[Variant::Jump],
-                _ => &[],
-            };
-            let result = if !starts.is_empty() {
+            let result = if variant == Variant::Best {
                 Shrinker::shrink_best(
                     spec,
                     model,
@@ -1054,10 +1084,11 @@ pub fn walks<T: Target>(
                     case,
                     failure.clone(),
                     probes,
-                    starts,
+                    plan,
                 )
             } else {
                 Shrinker::new(spec, model, make, plan.strict, variant, &failure)
+                    .planned(plan)
                     .shrink(case, failure.clone())
             };
             let record = match result {
@@ -1076,6 +1107,9 @@ pub fn walks<T: Target>(
                             ""
                         }
                     );
+                    for (c, g) in &s.slipped {
+                        records.push(json!({"kind": "slipped", "seed": seed, "variant": variant, "from": s.failure.signature(), "signature": g.signature(), "length": c.len(), "case": c.pin()}));
+                    }
                     json!({
                         "kind": "shrunk",
                         "seed": seed,
@@ -1110,7 +1144,7 @@ fn spec_name(spec: &Path) -> String {
     }
 }
 
-/// Shrinks the failing walk `inputs` with `best`, replays the result and its passing input
+/// Shrinks the failing `case` with `best`, replays the result and its passing input
 /// `plan.reliability` times each, and pins them under `root`.
 #[allow(clippy::too_many_arguments)]
 fn pin<T: Target>(
@@ -1119,21 +1153,20 @@ fn pin<T: Target>(
     make: &dyn Fn() -> T,
     probes: &[Input],
     plan: &Plan,
-    inputs: &[Input],
+    case: &Case,
     failure: &Failure,
     found: Value,
     root: &Path,
 ) -> Result<(Shrunk, crate::pin::Written), String> {
-    let case = Case::of(inputs, failure);
     let s = Shrinker::shrink_best(
         spec,
         model,
         make,
         plan.strict,
-        case,
+        case.clone(),
         failure.clone(),
         probes,
-        &[Variant::Delete, Variant::Ddmin, Variant::Repair],
+        plan,
     )?;
     let signature = s.failure.signature();
     let mut case_failed = 0;
@@ -1237,26 +1270,44 @@ pub fn shortest<T: Target>(
     Ok(json!({"kind": "shortest", "length": null, "max": max, "tried": tried}))
 }
 
-/// Writes `records` as JSON lines to `$SHRINK_OUT`, or stderr when unset.
+/// Writes `records` as JSON lines to the plan's `out` ([`Plan::from_env`]), or stderr when
+/// unset.
 pub fn emit(records: &[Value]) {
     let lines: String = records.iter().map(|r| format!("{r}\n")).collect();
-    match std::env::var_os("SHRINK_OUT") {
-        Some(path) => std::fs::write(&path, lines).expect("write $SHRINK_OUT"),
+    match Plan::from_env().out {
+        Some(path) => {
+            std::fs::write(&path, lines).unwrap_or_else(|e| panic!("write {}: {e}", path.display()))
+        }
         None => eprint!("{lines}"),
     }
 }
 
 #[cfg(test)]
-mod variant_tests {
-    use super::Variant;
+mod plan_tests {
+    use super::{Plan, Variant};
 
     #[test]
-    fn jump_is_the_default_and_all_names_every_variant() {
-        assert_eq!(Variant::DEFAULT, Variant::Jump);
-        assert_eq!(Variant::parse_list("all"), Variant::ALL.to_vec());
-        assert_eq!(
-            Variant::parse_list("delete, best"),
-            vec![Variant::Delete, Variant::Best]
-        );
+    fn delete_is_the_default_and_jump_and_best_are_the_others() {
+        assert_eq!(Variant::DEFAULT, Variant::Delete);
+        assert_eq!(Plan::default().variants, vec![Variant::Delete]);
+        assert_eq!(Variant::parse("jump"), Some(Variant::Jump));
+        assert_eq!(Variant::parse("ddmin"), None);
+    }
+
+    #[test]
+    fn a_plan_round_trips_and_refuses_unknown_fields_and_values() {
+        let plan = Plan {
+            seeds: (3, 9),
+            variants: vec![Variant::Jump, Variant::Best],
+            reach_max: Some(1000),
+            ..Plan::default()
+        };
+        let back: Plan = serde_json::from_str(&plan.to_env()).unwrap();
+        assert_eq!(back.to_env(), plan.to_env());
+        assert!(serde_json::from_str::<Plan>(r#"{"seeds": [1, 2], "stepz": 3}"#).is_err());
+        assert!(serde_json::from_str::<Plan>(r#"{"variants": ["ddmin"]}"#).is_err());
+        // Missing fields take the defaults.
+        let partial: Plan = serde_json::from_str(r#"{"steps": 7}"#).unwrap();
+        assert_eq!((partial.steps, partial.seeds), (7, (1, 41)));
     }
 }
