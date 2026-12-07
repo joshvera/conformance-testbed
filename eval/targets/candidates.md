@@ -32,7 +32,7 @@ commit. Reach is `eval/reach.py` (100 walks per scheme); "rare" is the best arm'
 | `defrag` | defrag | small / small | ba0dac1 | a6bbe099 | f8003985 | claude-opus-5-5 | 14:49:49 to 14:52:14 (ran 41 s) | 06f3410 | 8112b9c (after) | no | pending |
 | `ckpt` | ckpt | small / small | ba0dac1 | 4885225d | 5eb46b9b | claude-opus-5-5 | 14:49:49 to 14:52:14 (ran 40 s) | 06f3410 | 8112b9c (after) | no | pending |
 | `admit` | admit | deep / deep | 38beb96 | 408f94fb | dec2fddb | claude-opus-5-5 | 15:06:52 to 15:07:57 (ran 54 s) | 716edf5 | 38beb96 (before) | no | pending |
-| `placement` | placement rev 2 | small / small | 9fe4b7b | e3e64d14 | 834800ff | claude-opus-5-5 | 15:11:05 to 15:12:09 (ran 52 s) | this commit's parent | 55bc1ed, fixed 9fe4b7b (`r#gen`), both before | no | pending |
+| `placement` | placement rev 2 | small / small | 9fe4b7b | e3e64d14 | 834800ff | claude-opus-5-5 | 15:11:05 to 15:12:09 (ran 52 s) | 40eca01 | 55bc1ed, fixed 9fe4b7b (`r#gen`), both before | no | pending |
 
 Each agent's exact prompt and these facts are in `eval/targets/agents/<module>/`. The
 prompt is `specs/PROMPT.md` at ba0dac1 (blob b56865f8) with paths substituted and a working
