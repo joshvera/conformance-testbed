@@ -91,7 +91,9 @@ scored by `width.py`.
 | config | 417 108 274 461 | 108 274 461 | all 4 (417 by a driver error) |
 | restart | 452 453 470 472–477 | all 9 | all 9 |
 
-- 196 survives, as the amendment predicted: no view holds a follower's own progress entry.
+- 196 survives, as the amendment predicted: no view holds a follower's own progress entry,
+  and none can, since the model has no counterpart for it (a view checks a second copy of a
+  model field). Killing it needs the model widened, not a new view.
 - Collateral: of the other 145 A-only mutants, 3 die (457, 458, 460 in `has_pending_conf`,
   reached through `wide_skip_bcast`). The other 142 stay: the widenings were aimed at the 20.
 - Regressions: none. `D` kills 253 of 451 counted (`wide`: 233), `D+err` 257.
@@ -111,8 +113,8 @@ Weighted walks on unchanged `wide`, 100 seeds x 10 walks of 60 steps, every inpu
 (`infection.py --seeds 100`, spock a058ad7 plus the weight patch, testbed 7c371c5). Only
 raftrs-326 (`handle_heartbeat_response`, `&&` to `||`) changes internal state: at seed 0,
 walk 0, step 21 the leader frees a progress entry's inflights it should keep
-(`Inflights { start: 1, count: 1 }` clean, `{ start: 0, count: 2 }` mutant). No view or
-observation carries inflights, so it is unobserved. The other 26 never infect in 1,000
+(`Inflights { start: 1, count: 1 }` clean, `{ start: 0, count: 2 }` mutant). The model has no
+inflight window, so no view can carry it: it is unobserved, and killing it needs width. The other 26 never infect in 1,000
 walks: reaching their lines on `wide` is not enough, which is the width reading again.
 
 Positive control: raftrs-049 infects at the first steps (storage hard state), as expected.
