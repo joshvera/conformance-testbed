@@ -136,3 +136,34 @@ to 5 for walks. Next designs on this axis:
 The frozen pools record source commit 670d6c3, which was this branch's first commit
 before a rebase onto 16f27f7. Rebased, it is 6c3ae15, and `crates/consensus/src/lsm.rs`
 and `locks.rs` are byte-identical in both.
+
+## Step 0: a guards design with headroom (specs only)
+
+`specs/hints.spock` (model `small`: 4 replicas, digests mod 8; 49,152 states): hinted
+handoff, where `truncate_hints` requires hints pending, the lease, no maintenance pause,
+and every replica's digest equal to the primary's. Replicas start out of sync, and each
+`write` or `deliver` moves one replica's digest by a uniform hash, so "all in sync" is a
+coincidence of 4 digests (8^-4 of the states). Action weights cannot change the hash
+values, so they change the rate only linearly.
+
+The guards goal of a require is reached in a state where that require alone fails; strict
+walks probe every input in every state, so that is also where dropping the require's check
+in an implementation infects.
+
+Gates (plan rev 7), measured with spock 0.13.0 (`/tmp/fastbin`, test-generation 7ee33c3
+with PR 77) and `guards_screen.py`:
+
+| gate | result |
+|---|---|
+| 2: cost | guards generation 0.33 s; all three families 2.5 s |
+| 3: D60, per walk (3,000 walks) | pending 0.03%, lease 0.13%, paused 0.20% |
+| 3: D300, per walk (1,000 walks) | pending 0.10%, lease 1.5%, paused 1.5% |
+| 4: W60 | `reach.py` picks uniform; deliver=12 and renew=12: at most 0.40% (D60), 2.6% (D300) |
+| 5: rarity (best arm of 100) | guards: pending 0, lease 1, paused 2; writes in `truncate_hints`: 1 each (4 goals) |
+
+Every rate is under the countable bars (about 2.5% D60, about 7% D300) and the B-only
+bars. The pending goal is unreached by walks, with a 6-step shortest witness. The fourth
+require (in sync alone failing) is reached by every walk, so its check's mutants are not
+headroom. The first version started in sync: then the pending goal was reached by 31% of
+60-step walks and the lease goal by 1.7%, through returns to the initial state. No
+implementation, driver or mutant pool exists yet; gate 2's walk time needs a driver.
