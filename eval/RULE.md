@@ -447,8 +447,9 @@ were known.
       and every admissible spec enters it. If none is committed by then, each family takes
       its 3c verdict: actions and guards stay marked unproven, writes moves. Until then
       writes' move waits. Josh chose (card, 14:41 UTC) to wait for a second rare-guards
-      target, so the freeze waits for the specs the targets thread is still building, within
-      that date.
+      target; placement is it (Candidates). The freeze descends from 606e4aa; "committed
+      before" is judged by git ancestry; a deadline is met by a commit pushed to origin by
+      then.
     - **Candidates.** `eval/targets/candidates.md` (targets thread's branch, ba0dac1 and
       later) lists every spec measured for deep targets (reach, generation or kills), each
       revision with its reach, and every implementation attempt, with date and commit. From
@@ -470,7 +471,7 @@ were known.
       are judged on that pair only. Specs without an agent are judged on: lsm small, locks
       deep, ebr deep, buddy small. Specs sharing an action's text with hints are one
       design: a spec shares text when any action body (the text between an `action`'s braces,
-      comments removed, every whitespace run collapsed to one space, ends stripped; `init`
+      `//` comments to end of line removed, every whitespace run collapsed to one space, ends stripped; `init`
       included) is byte-identical to an action body of hints or of a spec already sharing text with it
       (transitive) (checked by `check18.py`). Hints
       counts for nothing (Admission); of the rest only the first in `candidates.md` (sweep)
@@ -562,7 +563,8 @@ were known.
       spec and API blob hashes, model, start and end times) or a logged failure; (c) admit
       deep and the second rare-guards spec (placement) are each listed with (a) records, and, if
       eligible, (b) records or a logged failure; (d) `eval/check18.py`, in the freeze, checks (a) to (c), the hashes
-      against the recorded commits, the prompt blob against ba0dac1, the agent model, the
+      against the recorded commits, that 606e4aa's spec and attempt rows of `candidates.md`
+      are kept in order, the prompt blob against ba0dac1, the agent model, the
       cover and walk models named before each agent started, the driver-fix and repair
       counts with their traces, that each driver
       after the four above was committed before its agent, that each spec from ba0dac1 on
@@ -604,9 +606,10 @@ were known.
     - **Runs.** On the admitted targets, on the 3c machine with nothing else
       running for measures: measures (D60 generates and times the families on the clean
       implementation), corpora R and replay times, each made once per target, its first output
-      committed before stage 1 and final (a crash is rerun once and logged; `run3c.sh
-      --addendum` refuses stage 1 without them and refuses to overwrite them; these
-      witnesses, not the admission test's, govern); stage 1 on every viable mutant of its
+      committed before stage 1 and final (a crash is rerun once and logged, and a second crash drops the target; `run3c.sh
+      --addendum` refuses any target's stage 1 until every admitted target has them and refuses to overwrite them; these
+      witnesses, not the admission test's, govern; wrong-model R and F are built in stage
+      3, as in 3c); stage 1 on every viable mutant of its
       sets in every arm and S60 on seeds 0 to 9 (an S60 kill corrects an "equivalent" triage, item 5), then
       triage of contested mutants killed on no seed by three fresh claude-fable-5-2 agents per mutant (one run each, all
       three outputs committed, no rerun),
@@ -642,7 +645,7 @@ were known.
       verdict (One freeze). This is a second look at B for three
       families after 3c's first, and the report says so beside item 15's multiplicity note.
     - **Disclosure.** Written after 3c's results, by the author of 3c's code. Fable reviewed
-      this item in rounds graded 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4 and 4 before this revision. Its Implementation
+      this item in rounds graded 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4 and 4 before this revision. Its Implementation
       clause (14:51 UTC) was written a minute before the implementations were committed
       (06f3410, 14:52), and ba0dac1 (prompt, specs, APIs) 2.5 minutes before them; their
       agents' times are reconstructed (Implementation). Specs are designed and tuned against
@@ -659,7 +662,8 @@ were known.
       before its agent; spec text is tuned against reach, not against mutants.
       Byte-identical trivial action bodies could bar a spec by accident; none do among the
       listed specs. That the admission test and the D60 measure ran only as often as
-      allowed, and that no other clean runs were made, rests on the logs, not on a check, as do the triage agents' single runs.
+      allowed, and that no other clean runs were made, rests on the logs, not on a check, as do the triage agents' single runs and the call
+      between a driver fix and a repair.
       The positive fixture's hand computation is also by this item's author.
       - In 3c's runs (Fable's computation with `report3c.py`'s B functions, sufficiency
         bypassed, two_phase out for lack of real contested mutants): actions kills none of
