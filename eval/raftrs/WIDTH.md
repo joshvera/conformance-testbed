@@ -74,3 +74,30 @@ Scoring as pre-registered: `D` = a failing verdict or panic in the first 10 walk
 `D+err` also counts an `error` outcome whose message starts `driver error`, since every clean
 walk on these seeds passed. Run: every mutant through `.github/workflows/raftrs.yml`
 (dispatch.json `env`), so collateral kills and regressions come from the same run.
+
+## Result, 2026-12-07
+
+Run 47749675148 at 83cf941 (testbed), spock a058ad7 plus `spock-walk-weight.patch`, raft-rs
+tikv/raft-rs 975ce71 (vendored, with the #511/#597 fixes). Every mutant: 487 finished, 4
+crashed, 11 unviable, 1 unapplied. Data: `results/width/` (runs, `scored.json`, `score.txt`),
+scored by `width.py`.
+
+**The claim survives: 19 of 20 die under `D+err` (bar 14), 15 under `D`.**
+
+| group | pre-registered | `D` | `D+err` |
+|---|---|---|---|
+| observation | 049 173 174 196 | 049 173 174 | same |
+| driver errors | 094 122 418 | none | all 3 |
+| config | 417 108 274 461 | 108 274 461 | all 4 (417 by a driver error) |
+| restart | 452 453 470 472–477 | all 9 | all 9 |
+
+- 196 survives, as the amendment predicted: no view holds a follower's own progress entry.
+- Collateral: of the other 145 A-only mutants, 3 die (457, 458, 460 in `has_pending_conf`,
+  reached through `wide_skip_bcast`). The other 142 stay: the widenings were aimed at the 20.
+- Regressions: none. `D` kills 253 of 451 counted (`wide`: 233), `D+err` 257.
+- New `D` kills raft-rs's tests miss: 114 and 115 (`RaftCore::send`, line 690), killed by a
+  view disagreeing with the observed network.
+
+Reading: on these 20 the residue was width. The 142 left are mostly code no instance reaches
+yet (snapshots, read index, conf changes, group commit; see COVERAGE.md); this run does not
+test them.
