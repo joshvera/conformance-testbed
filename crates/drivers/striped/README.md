@@ -87,3 +87,35 @@ The two strategies catch different bugs:
 
 The assertions add nothing for the three new bugs, which harm without breaking what
 `check.rs` checks.
+
+### Check 2: fresh seeds, a packer that skips conflicts, and concentrated walks
+
+This check is pre-registered in `PREREG_1B.md`. It runs seeds 101-200, one run each.
+Arm A2 is walks confined to a seeded pair of accounts. B's packer now skips a conflicting
+case instead of stopping at it, so B uses its full 24 lane inputs. At `k = 4`, seeds caught
+out of 100 (all of it is in `results/1b/check2_table.md`):
+
+| bug | A | A2 | B | C | A +assert | A2 +assert | B +assert | C +assert |
+|---|---|---|---|---|---|---|---|---|
+| hot_mask | 0 | 5 | 21 | 4 | 0 | 5 | 21 | 4 |
+| floor_cache | 7 | 1 | 0 | 1 | 7 | 1 | 0 | 1 |
+| slack_cache | 0 | 24 | 7 | 9 | 0 | 24 | 7 | 9 |
+| stale_row | 83 | 99 | 99 | 97 | 83 | 99 | 99 | 97 |
+| total_guard | 5 | 44 | 1 | 33 | 100 | 100 | 100 | 100 |
+| held_leak | 7 | 13 | 0 | 5 | 12 | 48 | 0 | 31 |
+| lost_update | 69 | 98 | 0 | 92 | 69 | 99 | 0 | 92 |
+| overdraft | 40 | 27 | 0 | 18 | 40 | 27 | 0 | 18 |
+| none | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+By the rule, (b) earns a feature RFD:
+- On `hot_mask`, B beats A by 21 and A2 by 16.
+- A2 doesn't come within 5 of B on the bug where B beat A, so the finding isn't just "bias
+  the walks".
+
+Concentrated walks are also strong:
+- A2 beats B on `slack_cache` (24 to 7).
+- A2 beats every other arm on the same-key bugs.
+
+So the arms find different bugs. Keyed guard cases reach boundary states walks rarely
+reach, and concentrated walks make the same-key overlaps that guard cases on separate keys
+never make.
