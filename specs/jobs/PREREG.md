@@ -98,3 +98,30 @@ The countable test is a fresh set of bugs on the frozen v2 harness:
   only gains the v2 subjects.
 - Bar 1 counts every bug the agent writes, including any that turns out equivalent, as S3 did.
 - The 1,000-run clean check (bar 2) runs on the v2 harness.
+
+## Result v2 (a22ea18 bugs, harness fa11923)
+
+Raw lines: [`results/v2.jsonl`](results/v2.jsonl),
+[`results/v2-clean-thousand.jsonl`](results/v2-clean-thousand.jsonl).
+
+| Subject | W | W0 | D |
+|---|---|---|---|
+| clean | 0 failed | 0 | 0 |
+| S1 `LostWakeup` | **13/120 quiescent** | survives | survives |
+| S2 `RetryNotArmed` | **85/120 quiescent** | survives (728 inconclusive waits) | survives |
+| S3 `StopsEarly` | survives | survives | survives |
+| S4 `LostTimer` | **64/120 quiescent** | survives (97 inconclusive waits) | survives |
+| L1 `NeverGivesUp` | survives (1,270 busy waits) | survives | survives |
+
+1. **Met: 3 of 4** silent mutants killed in W, all `Quiescent`, none in W0 or D.
+2. **Met:** 0 clean failures in every arm; the 1,000-run clean check in W fails 0 runs over
+   19,616 waits.
+3. **Met:** 0 inconclusive waits on the clean worker (0 of 1,596; 0 of 19,616).
+4. **Met:** L1 survives as busy.
+
+Caveat on independence: the v2 agent wrote the same bugs as the v1 agent. S1 coalesces wakeups
+per tick, S2 skips the timer on the last allowed failure, and S4 drops the timer on a refused
+re-enqueue in both sets, so with the same seeds the kill counts equal the exploratory v1 run's.
+v2 shows the frozen harness catches these three shapes when written afresh; it is not evidence
+about other shapes of silent bug. S3 is again a delay the model's fairness allows (equivalent
+for this spec), so a bar of 3 of 4 was the most this brief could give.
