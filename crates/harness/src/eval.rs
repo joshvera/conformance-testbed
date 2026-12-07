@@ -107,6 +107,11 @@ pub struct Plan {
     /// The model walks run on, overriding the target's own.
     #[serde(default)]
     pub walk_model: Option<String>,
+    /// Run 3c's S60 arm (eval/RULE.md v4, item 4): the walk model's actions in declaration
+    /// order. When set, each walk draws its own mask, weights and length from its walk seed
+    /// ([`swarm`]), and `weights` and `steps` are ignored.
+    #[serde(default)]
+    pub swarm: Vec<String>,
 }
 
 fn yes() -> bool {
@@ -504,6 +509,67 @@ pub fn walk_seed(seed: u64, k: u32) -> u64 {
     seed * 1_000_000 + u64::from(k)
 }
 
+/// The most walks one seed may take: walk seeds `seed × 1,000,000 + k` stay below the next
+/// seed's and, for eval seeds, clear of the calibration seeds 1000 to 1099 (eval/RULE.md v4,
+/// item 4).
+pub const MAX_WALKS: u32 = 999;
+
+/// SplitMix64 (Steele, Lea, Flood 2014), the generator run 3c draws from.
+pub struct SplitMix64(pub u64);
+
+impl SplitMix64 {
+    pub fn next_u64(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+
+    /// A draw in [0, 1): the top 53 bits over 2^53.
+    pub fn draw(&mut self) -> f64 {
+        (self.next_u64() >> 11) as f64 / (1u64 << 53) as f64
+    }
+}
+
+/// One S60 walk's weights and length (eval/RULE.md v4, item 4), from its walk seed: a mask
+/// draw per action in order (in when under 1/2), repeated as a round until some action is in;
+/// then a weight draw v per included action in order, weight round(16^v); then a length draw
+/// w, length 30 + floor(271 w). Excluded actions weigh 0.
+pub fn swarm(actions: &[String], walk_seed: u64) -> (Vec<(String, u32)>, u32) {
+    let mut rng = SplitMix64(walk_seed);
+    let mask: Vec<bool> = loop {
+        let m: Vec<bool> = actions.iter().map(|_| rng.draw() < 0.5).collect();
+        if m.iter().any(|&b| b) {
+            break m;
+        }
+    };
+    let weights = actions
+        .iter()
+        .zip(&mask)
+        .map(|(a, &in_)| {
+            let w = if in_ { 16f64.powf(rng.draw()).round() as u32 } else { 0 };
+            (a.clone(), w)
+        })
+        .collect();
+    let steps = 30 + (271.0 * rng.draw()).floor() as u32;
+    (weights, steps)
+}
+
+/// The inputs of one walk of `plan`'s arm.
+fn walk_inputs<T: Target>(
+    s: &Subject<T>,
+    plan: &Plan,
+    walk_seed: u64,
+) -> Result<Vec<Input>, String> {
+    if plan.swarm.is_empty() {
+        crate::shrink::walk_weighted(&s.spec, walk_model(s, plan), walk_seed, plan.steps, &plan.weights)
+    } else {
+        let (weights, steps) = swarm(&plan.swarm, walk_seed);
+        crate::shrink::walk_weighted(&s.spec, walk_model(s, plan), walk_seed, steps, &weights)
+    }
+}
+
 /// Walks seed `seed` up to `limit` walks, stopping at the first that kills.
 fn walk_seed_run<T: Target>(
     s: &Subject<T>,
@@ -514,10 +580,10 @@ fn walk_seed_run<T: Target>(
 ) {
     // Probes already checked from a state: a pass there is a pass in any walk of this seed.
     let mut seen = HashSet::new();
-    for k in 0..limit {
+    for k in 0..limit.min(MAX_WALKS) {
         let started = Instant::now();
         let walk_seed = walk_seed(seed, k);
-        let outcome = match crate::shrink::walk_weighted(&s.spec, walk_model(s, plan), walk_seed, plan.steps, &plan.weights) {
+        let outcome = match walk_inputs(s, plan, walk_seed) {
             Err(message) => Outcome::Error { message },
             Ok(inputs) => {
                 let w = Witness {
@@ -554,7 +620,7 @@ fn plain_seed_run<T: Target>(
 ) {
     for k in 0..plan.walks {
         let walk_seed = walk_seed(seed, k);
-        let outcome = match crate::shrink::walk_weighted(&s.spec, walk_model(s, plan), walk_seed, plan.steps, &plan.weights) {
+        let outcome = match walk_inputs(s, plan, walk_seed) {
             Err(message) => Outcome::Error { message },
             Ok(inputs) => {
                 let w = Witness {
@@ -698,4 +764,29 @@ pub fn run<T: Target>(s: &Subject<T>, plan: &Plan) {
 /// The model walks run on: the plan's, or else the target's.
 fn walk_model<'a, T: Target>(s: &'a Subject<'_, T>, plan: &'a Plan) -> &'a str {
     plan.walk_model.as_deref().unwrap_or(s.walk_model)
+}
+
+#[cfg(test)]
+mod swarm_tests {
+    use super::*;
+
+    #[test]
+    fn splitmix64_matches_the_reference() {
+        // Reference outputs for seed 1234567 (Vigna's splitmix64.c).
+        let mut r = SplitMix64(1234567);
+        assert_eq!(r.next_u64(), 6457827717110365317);
+        assert_eq!(r.next_u64(), 3203168211198807973);
+    }
+
+    #[test]
+    fn swarm_draws_are_in_range_and_never_empty() {
+        let actions: Vec<String> = ["a", "b", "c"].iter().map(|s| s.to_string()).collect();
+        for seed in 0..2000 {
+            let (w, steps) = swarm(&actions, seed);
+            assert!((30..=300).contains(&steps));
+            assert!(w.iter().any(|(_, n)| *n > 0));
+            assert!(w.iter().all(|(_, n)| *n <= 16));
+            assert_eq!(swarm(&actions, seed), (w, steps));
+        }
+    }
 }

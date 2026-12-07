@@ -30,13 +30,9 @@ use crate::Mutant as Seeded;
 pub const SEEDS: u64 = 10;
 pub const WALKS: u32 = 10;
 pub const STEPS: u32 = 60;
-/// Run 3c (eval/RULE.md v4): the long uniform arm's steps, the weight rule's sample and cap,
-/// and the most seeds of 10 a default arm may kill a counted kill on.
+/// Run 3c (eval/RULE.md v4): the long uniform arm's steps (S60's most). W60's weights come
+/// from eval/reach.py.
 pub const LONG_STEPS: u32 = 300;
-pub const WEIGHT_WALKS: u64 = 100;
-pub const WEIGHT_CAP: u32 = 12;
-pub const WEIGHT_SEED: u64 = 1000;
-pub const COUNTED_MAX_SEEDS: usize = 3;
 /// The pool must hold this many compiling mutants over at least `MIN_TARGETS` targets.
 pub const MIN_MUTANTS: usize = 200;
 pub const MIN_TARGETS: usize = 8;
@@ -88,12 +84,9 @@ enum Cmd {
         /// The default arm (run 3c); d60 also generates and times the families.
         #[arg(long, value_enum, default_value_t = Arm::D60)]
         arm: Arm,
-    },
-    /// Derive an arm W60's walk weights from the clean spec (eval/RULE.md v4, item 2).
-    Weights {
-        protocol: Protocol,
-        #[command(flatten)]
-        roots: Roots,
+        /// The first seed measured (run 3c: 1000, so no eval seed is a measure seed).
+        #[arg(long, default_value_t = 0)]
+        first_seed: u64,
     },
     /// Run each mutant of a frozen set in a scratch copy.
     Run {
@@ -115,9 +108,14 @@ enum Cmd {
         /// budget plus the most extra walks, in this arm, of any group that killed it in d60.
         #[arg(long, value_enum, default_value_t = Arm::D60)]
         arm: Arm,
-        /// Walk the base budget only, with no families (3c's headroom test).
+        /// Walk the base budget only, with no families (3c's contested test, and A and B's
+        /// runs at equal time).
         #[arg(long)]
         base_only: bool,
+        /// The seeds, as FIRST..LAST inclusive (run 3c: 0..9 base, 10..49 for A and B), instead
+        /// of the measure's.
+        #[arg(long, value_parser = parse_seeds)]
+        seeds: Option<(u64, u64)>,
     },
     /// List and freeze the spec mutants of a protocol (the wrong-model arm), classifying each
     /// by `spock check`: unviable, self-caught, equivalent, or a wrong model.
@@ -349,8 +347,11 @@ enum Arm {
     D60,
     /// Uniform walks of up to 300 steps.
     D300,
-    /// Walks of up to 60 steps weighted by `eval/weights/T.json`.
+    /// Walks of up to 60 steps weighted by `eval/weights/T.json` (written by eval/reach.py).
     W60,
+    /// Swarm walks: each draws its own action mask, weights and length (30 to 300) from its
+    /// walk seed. Decides only Spock's default walk (eval/RULE.md v4, item 13).
+    S60,
 }
 
 impl Arm {
@@ -359,12 +360,13 @@ impl Arm {
             Arm::D60 => "",
             Arm::D300 => "-d300",
             Arm::W60 => "-w60",
+            Arm::S60 => "-s60",
         }
     }
 
     fn steps(self) -> u32 {
         match self {
-            Arm::D300 => LONG_STEPS,
+            Arm::D300 | Arm::S60 => LONG_STEPS,
             _ => STEPS,
         }
     }
@@ -377,7 +379,7 @@ impl Arm {
         let path = weights_path(p);
         if !path.exists() {
             return Err(format!(
-                "no {}; run `cargo xtask eval weights {}` first",
+                "no {}; run `python3 eval/reach.py {}` first",
                 path.display(),
                 p.name()
             ));
@@ -397,13 +399,58 @@ fn measure_path(p: Protocol, arm: Arm) -> PathBuf {
         .join(format!("{}{}.jsonl", p.name(), arm.suffix()))
 }
 
-fn runs_dir(p: Protocol, arm: Arm, base_only: bool) -> PathBuf {
+fn runs_dir(p: Protocol, arm: Arm, base_only: bool, seeds: Option<(u64, u64)>) -> PathBuf {
     eval_dir().join("runs").join(format!(
-        "{}{}{}",
+        "{}{}{}{}",
         p.name(),
         arm.suffix(),
-        if base_only { "-base" } else { "" }
+        if base_only { "-base" } else { "" },
+        seeds.map_or(String::new(), |(a, b)| format!("-seeds{a}-{b}"))
     ))
+}
+
+fn parse_seeds(s: &str) -> Result<(u64, u64), String> {
+    let (a, b) = s.split_once("..").ok_or("seeds are FIRST..LAST")?;
+    let (a, b): (u64, u64) = (
+        a.parse().map_err(|_| format!("{a} is not a seed"))?,
+        b.parse().map_err(|_| format!("{b} is not a seed"))?,
+    );
+    if a > b {
+        return Err(format!("{a} is after {b}"));
+    }
+    Ok((a, b))
+}
+
+/// The walk model's actions in declaration order (as `spock check --cover actions` lists
+/// them), for S60's per-walk draws.
+fn swarm_actions(p: Protocol, roots: &Roots) -> Result<Vec<String>, String> {
+    let (spec, _, walk) = p.spec();
+    let walk = p.model_overrides()["walk_model"].as_str().unwrap_or(walk).to_string();
+    let out = std::process::Command::new(spock_bin())
+        .args(["check", "--json", "--model", &walk, "--cover", "actions"])
+        .arg(p.root(roots).join(spec))
+        .output()
+        .map_err(|e| format!("running spock: {e}"))?;
+    let v: Value = serde_json::from_slice(&out.stdout).map_err(|e| format!("spock check: {e}"))?;
+    let actions: Vec<String> = v["coverage"]["actions"]
+        .as_array()
+        .ok_or("no actions coverage")?
+        .iter()
+        .filter_map(|a| a["action"].as_str().map(String::from))
+        .collect();
+    if actions.is_empty() {
+        return Err("no actions".into());
+    }
+    Ok(actions)
+}
+
+/// Walks per seed in `arm` at equal time (eval/RULE.md v4, item 4): T = 10 × t_walk(D60), and
+/// the arm walks max(1, floor(T / t_walk(arm))), at most the harness's 999.
+fn equal_time_walks(t_d60: f64, t_arm: f64) -> u32 {
+    if t_arm <= 0.0 {
+        return WALKS;
+    }
+    ((f64::from(WALKS) * t_d60 / t_arm).floor() as u32).clamp(1, 999)
 }
 
 /// The groups (families and write operators) whose witnesses failed in a run's records.
@@ -420,67 +467,6 @@ fn killing_groups(records: &[Value]) -> BTreeSet<String> {
         }
     }
     groups
-}
-
-/// The weight rule (eval/RULE.md v4, item 2): over `WEIGHT_WALKS` uniform walks of `STEPS`
-/// steps on the clean spec's walk model, an action taken in a fraction p of steps weighs
-/// `min(WEIGHT_CAP, ceil(p_max / p))`; one never taken weighs `WEIGHT_CAP`.
-fn weights(p: Protocol, roots: &Roots) -> ExitCode {
-    let root = p.root(roots);
-    let (spec, cover_model, walk_model) = p.spec();
-    let spec = root.join(spec);
-    let actions = {
-        let out = Command::new(spock_bin())
-            .args(["check", "--json", "--cover", "actions", "--model", cover_model])
-            .arg(&spec)
-            .output()
-            .expect("run spock check");
-        let v: Value = serde_json::from_slice(&out.stdout).expect("spock check --json");
-        let mut names: BTreeSet<String> = BTreeSet::new();
-        for key in ["actions", "unreachable", "hidden"] {
-            for a in v["coverage"][key].as_array().into_iter().flatten() {
-                if let Some(n) = a["action"].as_str().or_else(|| a.as_str()) {
-                    names.insert(n.to_string());
-                }
-            }
-        }
-        names
-    };
-    let mut taken: BTreeMap<String, u64> = actions.iter().map(|a| (a.clone(), 0)).collect();
-    let mut steps = 0u64;
-    // Seeds no eval walk uses (eval/RULE.md v4, item 4).
-    for seed in WEIGHT_SEED..WEIGHT_SEED + WEIGHT_WALKS {
-        let out = Command::new(spock_bin())
-            .args(["walk", "--json", "--model", walk_model, "--seed", &seed.to_string()])
-            .args(["--steps", &STEPS.to_string()])
-            .arg(&spec)
-            .output()
-            .expect("run spock walk");
-        let v: Value = serde_json::from_slice(&out.stdout).expect("spock walk --json");
-        for step in v["trace"].as_array().into_iter().flatten() {
-            if let Some(a) = step["action"].as_str() {
-                *taken.entry(a.to_string()).or_default() += 1;
-                steps += 1;
-            }
-        }
-    }
-    let most = taken.values().copied().max().unwrap_or(0);
-    let weights: BTreeMap<String, u32> = taken
-        .iter()
-        .map(|(a, &n)| {
-            let w = if n == 0 {
-                WEIGHT_CAP
-            } else {
-                (most as f64 / n as f64).ceil().min(f64::from(WEIGHT_CAP)) as u32
-            };
-            (a.clone(), w)
-        })
-        .collect();
-    std::fs::create_dir_all(weights_path(p).parent().unwrap()).unwrap();
-    std::fs::write(weights_path(p), serde_json::to_string_pretty(&weights).unwrap() + "\n")
-        .unwrap();
-    println!("{}: {steps} steps over {WEIGHT_WALKS} walks; weights {weights:?}", p.name());
-    ExitCode::SUCCESS
 }
 
 fn set_path(p: Protocol, set: Set) -> PathBuf {
@@ -954,7 +940,19 @@ fn measure(
     walks: u32,
     threads: usize,
     arm: Arm,
+    first_seed: u64,
 ) -> ExitCode {
+    let swarm = if arm == Arm::S60 {
+        match swarm_actions(p, roots) {
+            Ok(a) => a,
+            Err(e) => {
+                eprintln!("{e}");
+                return ExitCode::FAILURE;
+            }
+        }
+    } else {
+        vec![]
+    };
     let weights = match arm.weights(p) {
         Ok(w) => w,
         Err(e) => {
@@ -983,10 +981,11 @@ fn measure(
             "out": out,
             "witnesses": witnesses,
             "families": families,
-            "seeds": (0..seeds).collect::<Vec<_>>(),
+            "seeds": (first_seed..first_seed + seeds).collect::<Vec<_>>(),
             "walks": walks,
             "steps": arm.steps(),
             "weights": weights,
+            "swarm": swarm,
             "measure_threads": threads,
         }),
         p.model_overrides(),
@@ -1017,10 +1016,22 @@ fn measure(
     ExitCode::SUCCESS
 }
 
+/// The median of `xs` (the mean of the middle two when even); 0 when empty.
+fn median(xs: &[f64]) -> f64 {
+    let mut v = xs.to_vec();
+    v.sort_by(f64::total_cmp);
+    match v.len() {
+        0 => 0.0,
+        n if n % 2 == 1 => v[n / 2],
+        n => (v[n / 2 - 1] + v[n / 2]) / 2.0,
+    }
+}
+
 /// What each family costs, in default-tier walks (eval/RULE.md, "Budget").
 #[derive(Debug, Default)]
 struct Budget {
-    /// Mean seconds of one default walk on the clean implementation.
+    /// Median seconds of one default walk on the clean implementation (run 3c; 3b used the
+    /// mean).
     walk: f64,
     /// Seconds per family: generation plus replay.
     family: BTreeMap<String, f64>,
@@ -1036,7 +1047,7 @@ impl Budget {
             .filter(|r| r["kind"] == "walk")
             .filter_map(|r| r["seconds"].as_f64())
             .collect();
-        let walk = walks.iter().sum::<f64>() / walks.len().max(1) as f64;
+        let walk = median(&walks);
         let mut b = Budget {
             walk,
             ..Budget::default()
@@ -1079,6 +1090,7 @@ impl Budget {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn run(
     p: Protocol,
     roots: &Roots,
@@ -1088,7 +1100,19 @@ fn run(
     resume: bool,
     arm: Arm,
     base_only: bool,
+    seed_range: Option<(u64, u64)>,
 ) -> ExitCode {
+    let swarm = if arm == Arm::S60 {
+        match swarm_actions(p, roots) {
+            Ok(a) => a,
+            Err(e) => {
+                eprintln!("{e}");
+                return ExitCode::FAILURE;
+            }
+        }
+    } else {
+        vec![]
+    };
     let weights = match arm.weights(p) {
         Ok(w) => w,
         Err(e) => {
@@ -1128,19 +1152,32 @@ fn run(
         }
         b
     };
-    let seeds: Vec<u64> = measured
-        .iter()
-        .filter(|r| r["kind"] == "walk")
-        .filter_map(|r| r["seed"].as_u64())
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect();
-    let walks = measured
-        .iter()
-        .filter(|r| r["kind"] == "walk")
-        .filter_map(|r| r["index"].as_u64())
-        .max()
-        .map_or(0, |m| m as u32 + 1);
+    let seeds: Vec<u64> = match seed_range {
+        Some((a, b)) => (a..=b).collect(),
+        None => measured
+            .iter()
+            .filter(|r| r["kind"] == "walk")
+            .filter_map(|r| r["seed"].as_u64())
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect(),
+    };
+    // Run 3c (seeds given): every arm walks the same time per seed as D60's 10 walks.
+    let walks = if seed_range.is_some() {
+        let t_d60 = if arm == Arm::D60 {
+            budget.walk
+        } else {
+            Budget::of(&read_jsonl(&self::measure_path(p, Arm::D60))).walk
+        };
+        equal_time_walks(t_d60, budget.walk)
+    } else {
+        measured
+            .iter()
+            .filter(|r| r["kind"] == "walk")
+            .filter_map(|r| r["index"].as_u64())
+            .max()
+            .map_or(0, |m| m as u32 + 1)
+    };
     let families: Vec<(&str, u32)> = FAMILIES
         .iter()
         .map(|f| (*f, budget.extra.get(*f).copied().unwrap_or(0)))
@@ -1153,9 +1190,9 @@ fn run(
     let most_extra = families.iter().map(|(_, n)| *n).max().unwrap_or(0);
     let clean = replay_seconds + seeds.len() as f64 * f64::from(walks + most_extra) * budget.walk;
     let limit = Duration::from_secs_f64(clean * TIMEOUT_FACTOR) + TIMEOUT_SLACK;
-    let runs = runs_dir(p, arm, base_only);
+    let runs = runs_dir(p, arm, base_only, seed_range);
     std::fs::create_dir_all(&runs).unwrap();
-    let d60_runs = runs_dir(p, Arm::D60, false);
+    let d60_runs = runs_dir(p, Arm::D60, false, seed_range);
     let slot = shard.map_or("all".into(), |(k, n)| format!("{k}of{n}"));
     let scratch = if set.of_spec() {
         Scratch::of(p, &root, &format!("spec-{slot}"), p.spec().0)
@@ -1241,6 +1278,7 @@ fn run(
                 "extra": families,
                 "steps": arm.steps(),
                 "weights": weights,
+                "swarm": swarm,
                 "walk_limit": walk_limit,
                 "plain": replays,
                 "regenerate": set.of_spec() && replays,
@@ -1664,8 +1702,8 @@ pub fn main() -> ExitCode {
             walks,
             threads,
             arm,
-        } => measure(protocol, &roots, seeds, walks, threads, arm),
-        Cmd::Weights { protocol, roots } => weights(protocol, &roots),
+            first_seed,
+        } => measure(protocol, &roots, seeds, walks, threads, arm, first_seed),
         Cmd::Run {
             protocol,
             roots,
@@ -1675,7 +1713,8 @@ pub fn main() -> ExitCode {
             resume,
             arm,
             base_only,
-        } => run(protocol, &roots, set, shard, &mutants, resume, arm, base_only),
+            seeds,
+        } => run(protocol, &roots, set, shard, &mutants, resume, arm, base_only, seeds),
         Cmd::Report => report(),
     }
 }
