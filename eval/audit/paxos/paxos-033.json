@@ -1,0 +1,50 @@
+{
+ "id": "paxos-033",
+ "name": "crates/consensus/src/paxos.rs:148:16: delete ! in Proposer<A>::propose",
+ "applied_differs": 3038,
+ "class": "observed",
+ "events": 25661,
+ "first": {
+  "applied": [
+   "refused",
+   "took"
+  ],
+  "internals": [
+   "network",
+   "proposer"
+  ],
+  "observed": [
+   "phase2a",
+   "phase2a.len"
+  ],
+  "probe": 8,
+  "step": 0,
+  "walk": 0
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 4491,
+ "missing": 5208,
+ "observed_differs": 4491,
+ "observed_groups": {
+  "max_val.a1": 734,
+  "max_val.a1.Some": 734,
+  "max_val.a2": 861,
+  "max_val.a2.Some": 861,
+  "max_val.a3": 794,
+  "max_val.a3.Some": 794,
+  "max_vbal.a1": 747,
+  "max_vbal.a2": 891,
+  "max_vbal.a3": 812,
+  "phase1b": 750,
+  "phase2a": 4491,
+  "phase2a.len": 4358,
+  "phase2b": 1247,
+  "phase2b.len": 1247
+ },
+ "unmatched": 96,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 3.2
+}

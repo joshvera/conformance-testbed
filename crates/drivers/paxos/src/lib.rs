@@ -25,7 +25,7 @@ pub mod network {
 
     use super::generated::{Acceptor, Phase2b, Value};
 
-    #[derive(Clone, Default)]
+    #[derive(Clone, Debug, Default)]
     pub struct Network {
         pub phase1a: BTreeSet<i64>,
         pub phase1b: BTreeSet<Promise<Acceptor, Value>>,
@@ -54,6 +54,18 @@ pub struct Paxos {
 }
 
 impl Paxos {
+    /// Everything the acceptors, the proposer and the network hold, for the infection audit
+    /// (`harness::audit`): not mapped to the model.
+    pub fn internals(&self) -> serde_json::Value {
+        let mut m = serde_json::Map::new();
+        for (i, a) in self.acceptors.iter().enumerate() {
+            m.insert(format!("acceptor/{i}"), format!("{a:?}").into());
+        }
+        m.insert("proposer".into(), format!("{:?}", self.proposer).into());
+        m.insert("network".into(), format!("{:?}", self.network).into());
+        serde_json::Value::Object(m)
+    }
+
     /// An acceptor the model names; any other is the driver's error.
     fn acceptor(
         &mut self,

@@ -516,6 +516,101 @@ impl Audit {
     }
 }
 
+/// The settings [`drive`] reads from the environment: `AUDIT_MODEL` (default `model`),
+/// `AUDIT_SEEDS`, `AUDIT_WALKS` (default 10 each), `AUDIT_STEPS` (60); `AUDIT_OUT` for the
+/// report (default `AUDIT_DIR/record.json`). `SPOCK_WALK_ARGS` applies to `record`'s walks.
+fn env_num(name: &str, default: u64) -> u64 {
+    std::env::var(name).ok().and_then(|v| v.parse().ok()).unwrap_or(default)
+}
+
+/// Drives the eval's default tier for the audit: `AUDIT_SEEDS` x `AUDIT_WALKS` walks of
+/// `model`, every probe tried on a clone in every state with the eval's per-seed seen set,
+/// noting each walk state and probe. `record` takes the walks and the initial state from
+/// `spock` and saves them; `compare` replays the saved ones. `make` starts the target from
+/// the model's initial state (as JSON).
+pub fn drive<T: Internals>(spec: &Path, model: &str, probes: &[Input], make: &dyn Fn(&Value) -> T) {
+    let mut audit = Audit::from_env().expect("audit").expect("AUDIT_MODE is set");
+    let model = std::env::var("AUDIT_MODEL").unwrap_or_else(|_| model.to_string());
+    let dir = std::path::PathBuf::from(std::env::var("AUDIT_DIR").expect("AUDIT_DIR"));
+    let init_file = dir.join("init.json");
+    let walks: Vec<(String, Vec<Input>)> = if audit.is_record() {
+        let out = std::process::Command::new(crate::spock())
+            .args(["walk", "--json", "--steps", "0", "--seed", "0", "--model", &model])
+            .arg(spec)
+            .output()
+            .expect("spock walk");
+        let v: Value = serde_json::from_slice(&out.stdout).expect("walk JSON");
+        std::fs::write(&init_file, v["trace"][0]["state"].to_string()).expect("save init");
+        let (seeds, per, steps) = (env_num("AUDIT_SEEDS", 10), env_num("AUDIT_WALKS", 10), env_num("AUDIT_STEPS", 60));
+        let mut out = vec![];
+        for seed in 0..seeds {
+            for k in 0..per as u32 {
+                let (inputs, _) = crate::shrink::walk(spec, &model, crate::eval::walk_seed(seed, k), steps as u32)
+                    .expect("spock walk");
+                let name = format!("{seed}/{k}");
+                audit.walk(&name, &inputs).expect("save walk");
+                out.push((name, inputs));
+            }
+        }
+        out
+    } else {
+        Audit::walks().expect("saved walks").into_iter().map(|w| (w.walk, w.inputs)).collect()
+    };
+    let init: Value = serde_json::from_str(&std::fs::read_to_string(&init_file).expect("init.json")).expect("JSON");
+    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut last_seed = String::new();
+    for (w, (name, inputs)) in walks.iter().enumerate() {
+        // The eval keeps one seen set per seed.
+        let seed = name.split('/').next().unwrap_or_default().to_string();
+        if seed != last_seed {
+            seen.clear();
+            last_seed = seed;
+        }
+        let mut t = make(&init);
+        audit.note((w, 0, None), None, &t).expect("note");
+        probe_all(&mut audit, (w, 0), &t, probes, &mut seen);
+        for (i, input) in inputs.iter().enumerate() {
+            let applied = match t.apply(input) {
+                Ok(a) => a,
+                Err(e) => {
+                    eprintln!("walk {name} step {}: driver error {e:?}", i + 1);
+                    break;
+                }
+            };
+            audit.note((w, i + 1, None), Some(&applied), &t).expect("note");
+            probe_all(&mut audit, (w, i + 1), &t, probes, &mut seen);
+        }
+    }
+    if let Some(report) = audit.finish().expect("finish") {
+        let out = std::env::var("AUDIT_OUT").unwrap_or_else(|_| dir.join("record.json").display().to_string());
+        let mut v = serde_json::to_value(&report).expect("report");
+        v["class"] = report.class().into();
+        std::fs::write(out, serde_json::to_string_pretty(&v).expect("json")).expect("write report");
+    }
+}
+
+/// The eval's probe loop: every input from this state on a clone, skipping a state and input
+/// this seed has probed before.
+fn probe_all<T: Internals>(
+    audit: &mut Audit,
+    (w, step): (usize, usize),
+    t: &T,
+    probes: &[Input],
+    seen: &mut std::collections::HashSet<String>,
+) {
+    let Ok(before) = t.observe() else { return };
+    for (p, input) in probes.iter().enumerate() {
+        if !seen.insert(format!("{}|{}|{}", before, input.action, input.args)) {
+            continue;
+        }
+        let mut c = t.clone();
+        match c.apply(input) {
+            Ok(a) => audit.note((w, step, Some(p)), Some(&a), &c).expect("note"),
+            Err(e) => eprintln!("walk {w} step {step} probe {input:?}: driver error {e:?}"),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

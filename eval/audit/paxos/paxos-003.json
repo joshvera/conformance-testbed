@@ -1,0 +1,39 @@
+{
+ "id": "paxos-003",
+ "name": "crates/consensus/src/paxos.rs:68:9: replace Acceptor<A, V>::max_val -> Option<&V> with None",
+ "applied_differs": 0,
+ "class": "observed",
+ "events": 30773,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [],
+  "observed": [
+   "max_val.a1",
+   "max_val.a1.Some"
+  ],
+  "probe": null,
+  "step": 9,
+  "walk": 0
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 0,
+ "missing": 0,
+ "observed_differs": 14128,
+ "observed_groups": {
+  "max_val.a1": 9401,
+  "max_val.a1.Some": 9401,
+  "max_val.a2": 9843,
+  "max_val.a2.Some": 9843,
+  "max_val.a3": 9968,
+  "max_val.a3.Some": 9968
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 3.3
+}
