@@ -31,14 +31,15 @@ deterministically what the default kills on only some seeds. v4 keeps v3 except:
    - hand triage marks it real.
    v3 counted only mutants that every seed missed.
 4. **Targets: headroom first.** The candidate targets are Paxos (every model the spec
-   declares, not only three_acceptors), two_phase, kvs, inbox, abp, raft-rs, and the
-   striped store from F0006 (if its harness runs through `cargo xtask eval` by the
-   freeze). A candidate decides only if the strongest default arm, at base budget, leaves
+   declares, not only three_acceptors), two_phase, kvs, inbox, abp, and raft-rs. A candidate decides only if the strongest default arm, at base budget, leaves
    at least 3 viable mutants alive on 4 or more of 10 seeds. That is measured on the
    default alone, before any family witness is replayed on a mutant. Multi-Paxos and Raft
    vote stay confirmation only (Josh, Dec 6). ring, circbuf, unrelated and memref are
    expected to fail the headroom test, and they run only if they pass it. If fewer than 3
-   targets pass, 3c reports "insufficient" and decides nothing.
+   targets pass, 3c reports "insufficient" and decides nothing. The F0006 striped store
+   (conformance-testbed claude/project-thread-hbofx1, 4f8ec7a) is reported beside 3c and never
+   decides. Its bugs are hand-written, and they show only in concurrent lanes. In check 2,
+   keyed guard cases caught hot_mask in 21 of 100 runs at k = 4, against 0 and 5 for walks.
 5. **Thresholds unchanged.** A family is shortlisted with at least 4 counted kills from at
    least 3 deciding targets, none supplying more than half. A write operator needs at least
    2 from 2. Both arms run, implementation and wrong model (v3 item 5). A group stays if it
