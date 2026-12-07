@@ -1,0 +1,144 @@
+{
+ "counts": {
+  "d300": {
+   "25ede114360d": 100,
+   "3671cada1fbb": 100,
+   "5b72cb3f22fa": 100,
+   "634b8a07d928": 100,
+   "71631e35fe6e": 100,
+   "74f5ff1616a0": 100,
+   "9241752ab142": 100,
+   "action:State::add_a": 100,
+   "action:State::f": 100,
+   "action:State::unrelated": 100,
+   "e1aaa1270178": 100
+  },
+  "goal_path": {
+   "25ede114360d": 100,
+   "3671cada1fbb": 100,
+   "5b72cb3f22fa": 100,
+   "634b8a07d928": 100,
+   "71631e35fe6e": 100,
+   "74f5ff1616a0": 100,
+   "9241752ab142": 100,
+   "action:State::add_a": 100,
+   "action:State::f": 100,
+   "action:State::unrelated": 100,
+   "e1aaa1270178": 100
+  },
+  "inverse": {
+   "25ede114360d": 100,
+   "3671cada1fbb": 100,
+   "5b72cb3f22fa": 100,
+   "634b8a07d928": 100,
+   "71631e35fe6e": 100,
+   "74f5ff1616a0": 100,
+   "9241752ab142": 100,
+   "action:State::add_a": 100,
+   "action:State::f": 100,
+   "action:State::unrelated": 100,
+   "e1aaa1270178": 100
+  },
+  "iterated": {
+   "25ede114360d": 100,
+   "3671cada1fbb": 100,
+   "5b72cb3f22fa": 100,
+   "634b8a07d928": 100,
+   "71631e35fe6e": 100,
+   "74f5ff1616a0": 100,
+   "9241752ab142": 100,
+   "action:State::add_a": 100,
+   "action:State::f": 100,
+   "action:State::unrelated": 100,
+   "e1aaa1270178": 100
+  },
+  "uniform": {
+   "25ede114360d": 100,
+   "3671cada1fbb": 100,
+   "5b72cb3f22fa": 100,
+   "634b8a07d928": 100,
+   "71631e35fe6e": 100,
+   "74f5ff1616a0": 100,
+   "9241752ab142": 100,
+   "action:State::add_a": 100,
+   "action:State::f": 100,
+   "action:State::unrelated": 100,
+   "e1aaa1270178": 100
+  }
+ },
+ "gate_min": 100,
+ "goals_reached_by_any_scheme": 11,
+ "passes_gate": false,
+ "rare_actions": [
+  "State::check"
+ ],
+ "schemes": {
+  "d300": {
+   "steps": 300,
+   "weights": {}
+  },
+  "goal_path": {
+   "steps": 60,
+   "weights": {
+    "State::add_a": 1,
+    "State::check": 12,
+    "State::f": 1,
+    "State::unrelated": 1
+   }
+  },
+  "inverse": {
+   "steps": 60,
+   "weights": {
+    "State::add_a": 1,
+    "State::check": 12,
+    "State::f": 3,
+    "State::unrelated": 3
+   }
+  },
+  "iterated": {
+   "steps": 60,
+   "weights": {
+    "State::add_a": 1,
+    "State::check": 12,
+    "State::f": 3,
+    "State::unrelated": 3
+   }
+  },
+  "uniform": {
+   "steps": 60,
+   "weights": {}
+  }
+ },
+ "scores": {
+  "d300": {
+   "min": 100,
+   "sum": 1100
+  },
+  "goal_path": {
+   "min": 100,
+   "sum": 1100
+  },
+  "inverse": {
+   "min": 100,
+   "sum": 1100
+  },
+  "iterated": {
+   "min": 100,
+   "sum": 1100
+  },
+  "uniform": {
+   "min": 100,
+   "sum": 1100
+  }
+ },
+ "strongest_arm": "d60",
+ "target": "unrelated",
+ "w60": "uniform",
+ "weakest_goals": {
+  "25ede114360d": 100,
+  "3671cada1fbb": 100,
+  "5b72cb3f22fa": 100,
+  "634b8a07d928": 100,
+  "71631e35fe6e": 100
+ }
+}

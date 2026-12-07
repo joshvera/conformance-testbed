@@ -1,0 +1,154 @@
+{
+ "counts": {
+  "d300": {
+   "2bbf1a67d1fe": 100,
+   "2ef60c789c09": 100,
+   "7569554265a3": 100,
+   "a86210c7f375": 100,
+   "action:State::get": 100,
+   "action:State::new": 100,
+   "action:State::put": 100,
+   "b262aac310e1": 100,
+   "b7e87d66c32d": 100,
+   "bdd04901a8ac": 100,
+   "d293f376ff36": 100,
+   "d2a3cd073962": 100,
+   "f1ab3a714872": 100,
+   "f59016120c23": 100
+  },
+  "goal_path": {
+   "2bbf1a67d1fe": 100,
+   "2ef60c789c09": 66,
+   "7569554265a3": 100,
+   "a86210c7f375": 100,
+   "action:State::get": 100,
+   "action:State::new": 100,
+   "action:State::put": 100,
+   "b262aac310e1": 100,
+   "b7e87d66c32d": 100,
+   "bdd04901a8ac": 100,
+   "d293f376ff36": 100,
+   "d2a3cd073962": 100,
+   "f1ab3a714872": 100,
+   "f59016120c23": 100
+  },
+  "inverse": {
+   "2bbf1a67d1fe": 100,
+   "2ef60c789c09": 87,
+   "7569554265a3": 100,
+   "a86210c7f375": 100,
+   "action:State::get": 100,
+   "action:State::new": 100,
+   "action:State::put": 100,
+   "b262aac310e1": 100,
+   "b7e87d66c32d": 100,
+   "bdd04901a8ac": 100,
+   "d293f376ff36": 100,
+   "d2a3cd073962": 100,
+   "f1ab3a714872": 100,
+   "f59016120c23": 100
+  },
+  "iterated": {
+   "2bbf1a67d1fe": 100,
+   "2ef60c789c09": 80,
+   "7569554265a3": 100,
+   "a86210c7f375": 100,
+   "action:State::get": 100,
+   "action:State::new": 100,
+   "action:State::put": 100,
+   "b262aac310e1": 100,
+   "b7e87d66c32d": 100,
+   "bdd04901a8ac": 100,
+   "d293f376ff36": 100,
+   "d2a3cd073962": 100,
+   "f1ab3a714872": 100,
+   "f59016120c23": 100
+  },
+  "uniform": {
+   "2bbf1a67d1fe": 100,
+   "2ef60c789c09": 66,
+   "7569554265a3": 100,
+   "a86210c7f375": 100,
+   "action:State::get": 100,
+   "action:State::new": 100,
+   "action:State::put": 100,
+   "b262aac310e1": 100,
+   "b7e87d66c32d": 100,
+   "bdd04901a8ac": 100,
+   "d293f376ff36": 100,
+   "d2a3cd073962": 100,
+   "f1ab3a714872": 100,
+   "f59016120c23": 100
+  }
+ },
+ "gate_min": 100,
+ "goals_reached_by_any_scheme": 14,
+ "passes_gate": false,
+ "rare_actions": [],
+ "schemes": {
+  "d300": {
+   "steps": 300,
+   "weights": {}
+  },
+  "goal_path": {
+   "steps": 60,
+   "weights": {
+    "State::get": 1,
+    "State::new": 1,
+    "State::put": 1
+   }
+  },
+  "inverse": {
+   "steps": 60,
+   "weights": {
+    "State::get": 3,
+    "State::new": 1,
+    "State::put": 2
+   }
+  },
+  "iterated": {
+   "steps": 60,
+   "weights": {
+    "State::get": 6,
+    "State::new": 1,
+    "State::put": 3
+   }
+  },
+  "uniform": {
+   "steps": 60,
+   "weights": {}
+  }
+ },
+ "scores": {
+  "d300": {
+   "min": 100,
+   "sum": 1400
+  },
+  "goal_path": {
+   "min": 66,
+   "sum": 1366
+  },
+  "inverse": {
+   "min": 87,
+   "sum": 1387
+  },
+  "iterated": {
+   "min": 80,
+   "sum": 1380
+  },
+  "uniform": {
+   "min": 66,
+   "sum": 1366
+  }
+ },
+ "strongest_arm": "d300",
+ "target": "ring",
+ "w60": "inverse",
+ "weakest_goals": {
+  "2bbf1a67d1fe": 100,
+  "2ef60c789c09": 100,
+  "7569554265a3": 100,
+  "a86210c7f375": 100,
+  "action:State::get": 100
+ }
+}
