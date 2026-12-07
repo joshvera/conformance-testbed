@@ -348,9 +348,44 @@ impl RaftRs {
                 ));
             }
         }
+        // A leader's own progress: what it has persisted of its log (a leader's log is never
+        // empty: it appends an entry on election).
+        let mut progress = vec![];
+        for (n, rn) in &self.nodes {
+            let r = &rn.raft;
+            if r.state != StateRole::Leader {
+                continue;
+            }
+            let name = json(n).as_str().map(str::to_string).unwrap_or_else(|| format!("{n:?}"));
+            let own = r
+                .prs()
+                .get(id(n))
+                .ok_or_else(|| DriverError(format!("no own progress for {n:?}")))?;
+            progress.push((format!("node.{name}.log.len"), serde_json::json!(own.matched)));
+        }
+        // The wire: what `seen` drops of each message must be what its model fields imply.
+        // A vote request's `deprecated_priority` repeats a positive priority; `context` is
+        // empty or `CampaignTransfer`, which is `transfer`. `net` is in `self.net`'s order.
+        let mut wire = vec![];
+        for (i, m) in self.net.values().enumerate() {
+            let vote = matches!(
+                m.get_msg_type(),
+                MessageType::MsgRequestVote | MessageType::MsgRequestPreVote
+            );
+            let priority = if vote && m.priority > 0 { m.deprecated_priority as i64 } else { m.priority };
+            wire.push((format!("net[{i}].priority"), serde_json::json!(priority)));
+            let transfer = match m.context.as_ref() {
+                b"" => serde_json::json!(false),
+                b"CampaignTransfer" => serde_json::json!(true),
+                other => serde_json::json!(format!("context {}", String::from_utf8_lossy(other))),
+            };
+            wire.push((format!("net[{i}].transfer"), transfer));
+        }
         Ok(vec![
             ("storage".into(), storage),
             ("applied".into(), applied),
+            ("progress".into(), progress),
+            ("wire".into(), wire),
         ])
     }
 
