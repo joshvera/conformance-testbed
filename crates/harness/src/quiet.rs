@@ -43,23 +43,35 @@ pub struct Counts {
     pub unsupported: usize,
 }
 
+/// How a wait ended, as an index into [`WAITS`], in [`Counts`]' order.
+#[derive(Clone, Copy)]
+enum Ended {
+    Waited,
+    Settled,
+    Quiescent,
+    Inconclusive,
+    Busy,
+    Unsupported,
+}
+
 static WAITS: [AtomicUsize; 6] = [const { AtomicUsize::new(0) }; 6];
 
-/// How the waits in this process have ended so far.
+/// How the waits in this process have ended so far. Process-wide: tests that run in parallel
+/// add to the same counts.
 pub fn counts() -> Counts {
-    let n = |i: usize| WAITS[i].load(Ordering::Relaxed);
+    let n = |e: Ended| WAITS[e as usize].load(Ordering::Relaxed);
     Counts {
-        waits: n(0),
-        settled: n(1),
-        quiescent: n(2),
-        inconclusive: n(3),
-        busy: n(4),
-        unsupported: n(5),
+        waits: n(Ended::Waited),
+        settled: n(Ended::Settled),
+        quiescent: n(Ended::Quiescent),
+        inconclusive: n(Ended::Inconclusive),
+        busy: n(Ended::Busy),
+        unsupported: n(Ended::Unsupported),
     }
 }
 
-fn count(i: usize) {
-    WAITS[i].fetch_add(1, Ordering::Relaxed);
+fn count(e: Ended) {
+    WAITS[e as usize].fetch_add(1, Ordering::Relaxed);
 }
 
 /// Whether `target`'s system takes `action` by itself.
@@ -102,67 +114,85 @@ pub(crate) fn settle<T: Target>(
     if let Some(failed) = checker.branch(run)? {
         return Ok(Settled::Failed(judge(&run.inputs(), failed)));
     }
-    let (mut last, at) = match after {
+    let (last, at) = match after {
         After::Run => (run.inputs().pop(), run.steps()),
         After::Refused(input) => (Some(input.clone()), run.steps()),
         After::Took(input, observed) => {
-            if checker.branch_line(&Run::line(input, observed))?.is_some() {
-                unreachable!("the probe was traced already");
+            if let Some(failed) = checker.branch_line(&Run::line(input, observed))? {
+                checker.rewind()?;
+                return Ok(Settled::Failed(judge(&run.inputs(), failed)));
             }
             (Some(input.clone()), run.steps() + 1)
         }
     };
-    count(0);
-    let mut t = target.clone();
-    let mut taken = 0;
-    let mut idle = false;
-    let verdict = loop {
-        match t.wait()? {
+    count(Ended::Waited);
+    let mut t = Waiting { target: target.clone(), idle_without_step: false };
+    let waited = wait(&mut t, checker, at, last);
+    // Rewind whatever the wait ended in, an error too, so the session stays the run's.
+    checker.rewind()?;
+    Ok(match waited? {
+        Some(verdict) => Settled::Failed(verdict),
+        None if t.idle_without_step => Settled::Idle(t.target),
+        None => Settled::Other,
+    })
+}
+
+/// A copy of a system waited on, and whether it was idle without taking a step.
+struct Waiting<T> {
+    target: T,
+    idle_without_step: bool,
+}
+
+/// Waits on `t`, the session marked where the run is (`at` steps, `last` the test's last
+/// input): a failing verdict, or `None`.
+fn wait<T: Target>(
+    t: &mut Waiting<T>,
+    checker: &mut Checker,
+    at: usize,
+    last: Option<Input>,
+) -> Result<Option<Verdict>, RunError> {
+    let mut taken: Vec<Input> = vec![];
+    loop {
+        match t.target.wait()? {
             Waited::Stepped(input) => {
-                let observed = t.observe()?;
+                let observed = t.target.observe()?;
                 if let Some(failed) = checker.branch_line(&Run::line(&input, &observed))? {
-                    break Some(Verdict::Fail(own_failure(failed, at, input)));
+                    return Ok(Some(Verdict::Fail(own_failure(failed, at, input))));
                 }
-                last = Some(input);
-                taken += 1;
-                if taken == MOST {
-                    count(4);
-                    break None;
+                taken.push(input);
+                if taken.len() == MOST {
+                    count(Ended::Busy);
+                    return Ok(None);
                 }
             }
             Waited::Idle => {
                 let owes = checker.owes()?;
                 match owes.holds {
                     Holds::All => {
-                        count(2);
-                        break Some(Verdict::Fail(quiescent(at, last, owes.obligations)));
+                        count(Ended::Quiescent);
+                        let failure = quiescent(at, last, &taken, owes.obligations);
+                        return Ok(Some(Verdict::Fail(failure)));
                     }
-                    Holds::Some => count(3),
-                    Holds::None => count(1),
+                    Holds::Some => count(Ended::Inconclusive),
+                    Holds::None => count(Ended::Settled),
                 }
-                idle = taken == 0;
-                break None;
+                t.idle_without_step = taken.is_empty();
+                return Ok(None);
             }
             Waited::Elapsed => {
                 // Weak fairness bounds no time: silence past a budget is never a failure.
                 match checker.owes()?.holds {
-                    Holds::None => count(1),
-                    Holds::All | Holds::Some => count(3),
+                    Holds::None => count(Ended::Settled),
+                    Holds::All | Holds::Some => count(Ended::Inconclusive),
                 }
-                break None;
+                return Ok(None);
             }
             Waited::Unsupported => {
-                count(5);
-                break None;
+                count(Ended::Unsupported);
+                return Ok(None);
             }
         }
-    };
-    checker.rewind()?;
-    Ok(match verdict {
-        Some(verdict) => Settled::Failed(verdict),
-        None if idle => Settled::Idle(t),
-        None => Settled::Other,
-    })
+    }
 }
 
 /// The failure of an own step, `input`, that no behavior of the model takes after `at` steps
@@ -201,17 +231,29 @@ fn own_failure(traced: Traced, at: usize, input: Input) -> Failure {
     }
 }
 
-/// The failure of a system idle after `at` steps of the run, `last` the last step before it
-/// (the run's or its own), where every state owes one of `obligations`. The signature carries
-/// the obligations, so two idle bugs after the same input are told apart.
-fn quiescent(at: usize, last: Option<Input>, obligations: Vec<String>) -> Failure {
+/// The failure of a system idle after `at` steps of the run, `last` the test's last input
+/// before it (the run's, or the probe waited after), `taken` the own steps since, where every
+/// state owes one of `obligations`. The signature carries the obligations, so two idle bugs
+/// after the same input are told apart.
+fn quiescent(
+    at: usize,
+    last: Option<Input>,
+    taken: &[Input],
+    obligations: Vec<String>,
+) -> Failure {
     let trigger = last.unwrap_or_else(|| Input {
         action: "init".into(),
         args: serde_json::json!([]),
     });
+    let since = if taken.is_empty() {
+        String::new()
+    } else {
+        let steps: Vec<String> = taken.iter().map(|i| format!("{} {}", i.action, i.args)).collect();
+        format!(" and its own steps {}", steps.join(", "))
+    };
     let detail = format!(
-        "after {} {} (step {at}) the system is idle, but in every state it could be in the \
-         model's fairness says it owes a step of {}",
+        "after {} {} (step {at}){since} the system is idle, but in every state it could be in \
+         the model's fairness says it owes a step of {}",
         trigger.action,
         trigger.args,
         obligations.join(", ")

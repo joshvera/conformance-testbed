@@ -125,3 +125,38 @@ re-enqueue in both sets, so with the same seeds the kill counts equal the explor
 v2 shows the frozen harness catches these three shapes when written afresh; it is not evidence
 about other shapes of silent bug. S3 is again a delay the model's fairness allows (equivalent
 for this spec), so a bar of 3 of 4 was the most this brief could give.
+
+## After review: v2.1 (harness after fa11923, spock b64ed03)
+
+An adversarial review of v2 found that the waits at the run's own states were skipped when
+an earlier run had seen the same observed state. Keeping an idle copy exists because equal
+observed states may differ in what the system has armed, so that dedup contradicted it, and it
+made kills depend on whether runs share their seen set (the review measured LostWakeup 13 per
+run vs 2 shared). The harness now waits at every state each run visits; a `Quiescent`
+failure's trigger is the test's last input (the run's, or the probe waited after), with the own
+steps taken in the wait in the detail. Neither change was registered before v2, so v2 above
+stands as the registered result; these are robustness reruns on the same v2 bugs, and every
+result line now records the spock commit.
+
+| Subject (v2 bugs) | W, seen per run | W, seen shared | W0 | D |
+|---|---|---|---|---|
+| clean | 0 | 0 | 0 | 0 |
+| LostWakeup | 13/120 | 13/120 | survives | survives |
+| RetryNotArmed | 85/120 | 81/120 | survives | survives |
+| StopsEarly | survives | survives | survives | survives |
+| LostTimer | 64/120 | 64/120 | survives | survives |
+| NeverGivesUp | busy | busy | busy | survives |
+
+Clean 1,000-run check: 0 failures over 20,701 waits, none inconclusive. Raw lines:
+[`results/v2.1.jsonl`](results/v2.1.jsonl),
+[`results/v2.1-shared-seen.jsonl`](results/v2.1-shared-seen.jsonl),
+[`results/v2.1-clean-thousand.jsonl`](results/v2.1-clean-thousand.jsonl). The v1 and v2 lines
+came from a spock built from 5bf75e1's tree before its commit; this model has no hidden
+actions, so the review's rebuild of 5bf75e1 gave byte-identical v2 lines.
+
+What the controls show and don't: W0 and D cannot fail on silence by construction (W0 never
+fails an `Elapsed`, and D's forced steps bypass the worker's wakeups and timers). They show
+that none of these bugs breaks a step of the model, so only the quiescence verdict sees them.
+A hand-written drain-and-assert oracle would catch the same bugs; quiescence's claim is that it
+derives that oracle from the model's fairness, with no per-target code. This target has no
+hidden actions, so it does not exercise the environment closure, `Some`, or bar 3.

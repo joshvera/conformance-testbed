@@ -978,15 +978,13 @@ fn probing_run<T: Target>(
      -> Result<Option<Verdict>, RunError> {
         let at = run.lines.len() - 1;
         let before = target.observe()?;
-        // Wait for the system's own steps on a copy, once per observed state (F0009).
-        let waited = format!("{before}|wait");
-        if !target.own().is_empty() && !seen.contains(&waited) {
-            match quiet::settle(target, run, &mut checker, quiet::After::Run)? {
-                quiet::Settled::Failed(verdict) => return Ok(Some(verdict)),
-                quiet::Settled::Idle(idle) => *target = idle,
-                quiet::Settled::Other => {}
-            }
-            seen.insert(waited);
+        // Wait for the system's own steps on a copy at every state the run visits (F0009):
+        // states the model can't tell apart may differ in what the system has armed, so a
+        // wait is never skipped as seen.
+        match quiet::settle(target, run, &mut checker, quiet::After::Run)? {
+            quiet::Settled::Failed(verdict) => return Ok(Some(verdict)),
+            quiet::Settled::Idle(idle) => *target = idle,
+            quiet::Settled::Other => {}
         }
         // A probe is tried on a copy and not kept: once tried, later outputs are the run's.
         let outer = blame.replace(None);

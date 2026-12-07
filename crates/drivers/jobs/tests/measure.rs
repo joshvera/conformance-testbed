@@ -65,13 +65,18 @@ impl Subject {
 }
 
 /// One replay of `w` against `subject` with worker seed `seed` in `arm`.
-fn replay(arm: Arm, subject: Subject, seed: u64, model: &str, w: &Witness, jobs: usize) -> Verdict {
+fn replay(
+    arm: Arm,
+    subject: Subject,
+    seed: u64,
+    (model, w, jobs): (&str, &Witness, usize),
+    seen: &mut HashSet<String>,
+) -> Verdict {
+    let run = (model, w, jobs);
     let verdict = match subject {
-        Subject::Clean => replay_with(arm, || jobs::Worker::new(seed), model, w, jobs),
-        Subject::V1(bug) => replay_with(arm, || jobs::Worker::with_bug(seed, bug), model, w, jobs),
-        Subject::V2(bug) => {
-            replay_with(arm, || jobs_v2::Worker::with_bug(seed, bug), model, w, jobs)
-        }
+        Subject::Clean => replay_with(arm, || jobs::Worker::new(seed), run, seen),
+        Subject::V1(bug) => replay_with(arm, || jobs::Worker::with_bug(seed, bug), run, seen),
+        Subject::V2(bug) => replay_with(arm, || jobs_v2::Worker::with_bug(seed, bug), run, seen),
     };
     verdict.unwrap_or_else(|e| panic!("{arm:?} {} seed {seed} {}: {e}", subject.name(), w.action))
 }
@@ -86,15 +91,13 @@ fn enqueues(jobs: usize) -> Vec<Input> {
 fn replay_with<W: Queue>(
     arm: Arm,
     worker: impl Fn() -> W,
-    model: &str,
-    w: &Witness,
-    jobs: usize,
+    (model, w, jobs): (&str, &Witness, usize),
+    seen: &mut HashSet<String>,
 ) -> Result<Verdict, String> {
-    let mut seen = HashSet::new();
     let (spec, probes) = (spec(), enqueues(jobs));
     let rig = |mode| Rig::new(worker(), mode);
     let verdict = match arm {
-        Arm::W => harness::replay(&spec, model, rig(Mode::Waits), w, &probes, true, &mut seen),
+        Arm::W => harness::replay(&spec, model, rig(Mode::Waits), w, &probes, true, seen),
         Arm::W0 => harness::replay(
             &spec,
             model,
@@ -102,9 +105,9 @@ fn replay_with<W: Queue>(
             w,
             &probes,
             true,
-            &mut seen,
+            seen,
         ),
-        Arm::D => harness::replay(&spec, model, rig(Mode::Drives), w, &probes, true, &mut seen),
+        Arm::D => harness::replay(&spec, model, rig(Mode::Drives), w, &probes, true, seen),
     };
     verdict.map_err(|e| e.to_string())
 }
@@ -131,6 +134,11 @@ fn kind(v: &Verdict) -> Value {
         Verdict::Fail(f) => serde_json::to_value(&f.kind).unwrap(),
         other => json!(other.to_string()),
     }
+}
+
+/// The spock commit the results come from: `$SPOCK_COMMIT`, which the runner sets.
+fn spock() -> String {
+    std::env::var("SPOCK_COMMIT").unwrap_or_else(|_| "unrecorded".into())
 }
 
 fn emit(line: Value) {
@@ -168,8 +176,15 @@ fn measure() {
             let mut kills: Vec<Value> = vec![];
             let mut passes = 0;
             let mut other = 0;
+            // `MEASURE_SEEN=shared` shares the probes' seen set across a subject's runs in
+            // an arm, as the testbed's replay tests do; by default each run has its own.
+            let shared = std::env::var("MEASURE_SEEN").is_ok_and(|v| v == "shared");
+            let mut seen = HashSet::new();
             for (what, model, w, seed, jobs) in &runs {
-                match replay(arm, subject, *seed, model, w, *jobs) {
+                if !shared {
+                    seen.clear();
+                }
+                match replay(arm, subject, *seed, (model, w, *jobs), &mut seen) {
                     Verdict::Pass => passes += 1,
                     v @ Verdict::Fail(_) => {
                         if let Verdict::Fail(f) = &v {
@@ -185,6 +200,8 @@ fn measure() {
             emit(json!({
                 "subject": name,
                 "arm": format!("{arm:?}"),
+                "spock": spock(),
+                "seen": if shared { "shared" } else { "per run" },
                 "runs": runs.len(),
                 "passes": passes,
                 "unsupported": other,
@@ -207,7 +224,9 @@ fn clean_thousand() {
     let before = harness::quiet::counts();
     let mut failed = vec![];
     for (what, model, w, seed, jobs) in &runs {
-        if let v @ Verdict::Fail(_) = replay(Arm::W, Subject::Clean, *seed, model, w, *jobs) {
+        let run = (*model, w, *jobs);
+        if let v @ Verdict::Fail(_) = replay(Arm::W, Subject::Clean, *seed, run, &mut HashSet::new())
+        {
             failed.push(format!("{what}: {v}"));
         }
     }
@@ -216,6 +235,7 @@ fn clean_thousand() {
         "subject": "clean",
         "arm": "W",
         "check": "thousand",
+        "spock": spock(),
         "runs": runs.len(),
         "failed": failed,
         "waits": after.waits - before.waits,
