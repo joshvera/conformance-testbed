@@ -1,0 +1,117 @@
+// A write-ahead-log shipper with group commit, a credit window and sequence generations.
+// Eval target for learned walk weights: /mnt/project-files/research/reports/
+// "Learned walk weights target (design).md" (rev 6), section 3.
+//
+// - append(r): a record joins the open batch (up to B).
+// - seal(): the open batch is sent and takes one credit (window W).
+// - ack(): the oldest batch in flight is acknowledged. Sequence numbers are mod M within a
+//   session; each wrap advances the generation, up to E. When the window drains to empty
+//   the session ends: sequence and generation restart at 0.
+// - abort(): the client cancels the open batch. reset(): the connection drops; every batch
+//   in flight is resent from the log in a new session (outside this model).
+// - tick(): the flusher. In a session's last generation, with the batch full and no credit
+//   left, it rolls the segment: the batch spills to a new segment and the session restarts.
+//   Otherwise it changes nothing. It takes no arguments, so its branch is reached only in
+//   that exact state.
+//
+// Depth: the roll needs E·M acks within one session, and a session ends whenever the
+// window drains, so ack has an interior optimum (too few and the sequence never wraps, too
+// many and the window drains), while append and seal must dominate it. No action is
+// rare, so goal-path weights are uniform; drains make longer walks useless.
+
+const B: Int;
+const W: Int;
+const M: Int;
+const E: Int;
+type Rec = 1..2;
+
+struct State {
+    open: Int,
+    inflight: Int,
+    seq: Int,
+    gen: Int,
+}
+
+impl State {
+    action init() -> State {
+        State { open: 0, inflight: 0, seq: 0, gen: 0 }
+    }
+
+    action append(self, r: Rec) -> State {
+        require self.open < B;
+        Self { ..self, open: self.open + 1 }
+    }
+
+    action seal(self) -> State {
+        require self.open > 0;
+        // Its own require, so "no credit" is a guards goal of its own.
+        require self.inflight < W;
+        Self { ..self, open: 0, inflight: self.inflight + 1 }
+    }
+
+    action ack(self) -> State {
+        require self.inflight > 0;
+        if self.inflight == 1 {
+            // The window drains: the session ends.
+            Self { ..self, inflight: 0, seq: 0, gen: 0 }
+        } else if self.seq + 1 == M && self.gen + 1 == E {
+            // A wrap that enters the session's last generation.
+            Self { ..self, inflight: self.inflight - 1, seq: 0, gen: E }
+        } else if self.seq + 1 == M {
+            Self { ..self, inflight: self.inflight - 1, seq: 0, gen: if self.gen < E { self.gen + 1 } else { E } }
+        } else {
+            Self { ..self, inflight: self.inflight - 1, seq: self.seq + 1 }
+        }
+    }
+
+    action abort(self) -> State {
+        require self.open > 0;
+        Self { ..self, open: 0 }
+    }
+
+    action reset(self) -> State {
+        require self.inflight > 0;
+        Self { ..self, inflight: 0, seq: 0, gen: 0 }
+    }
+
+    // The flusher's periodic tick.
+    action tick(self) -> State {
+        if self.gen == E && self.open == B && self.inflight == W {
+            Self { ..self, open: 0, seq: 0, gen: 0 }
+        } else {
+            self
+        }
+    }
+
+    action next(self) -> State {
+        any {
+            any r: Rec { self.append(r) },
+            self.seal(),
+            self.ack(),
+            self.abort(),
+            self.reset(),
+            self.tick(),
+        }
+    }
+
+    fn bounded(self) -> Bool {
+        self.open >= 0 && self.open <= B && self.inflight >= 0 && self.inflight <= W
+            && self.seq >= 0 && self.seq < M && self.gen >= 0 && self.gen <= E
+    }
+}
+
+model small {
+    const B = 3;
+    const W = 3;
+    const M = 2;
+    const E = 2;
+    init = State::init;
+    next = State::next;
+    invariants = [State::bounded];
+}
+
+model deep {
+    ..small;
+    const B = 4;
+    const M = 3;
+}

@@ -1,0 +1,30 @@
+ROLL = f73aed248396 (writes:tick:L80c34:0:old value kept); STRICT = f73aee248396 (writes:tick:L80c42:0:old value kept)
+arm                                                         walks   roll      %  /1k st strict      %  /1k st
+d300                                                         4000      0   0.00   0.000      0   0.00   0.000
+d60                                                          4000      0   0.00   0.000      0   0.00   0.000
+fixed:State::append=12;State::seal=12@300                    4000   1753  43.83   1.461    689  17.23   0.574
+fixed:State::append=16;State::seal=16;State::ack=4@300       4000   3490  87.25   2.908   2518  62.95   2.098
+fixed:State::append=16;State::seal=16;State::ack=4@60        4000    993  24.82   4.138    441  11.03   1.837
+fixed:State::append=16;State::seal=16@300                    4000   2009  50.23   1.674    823  20.57   0.686
+fixed:State::append=16;State::seal=16@60                     4000    336   8.40   1.400     93   2.33   0.388
+inverse                                                      4000      0   0.00   0.000      0   0.00   0.000
+iterated                                                     4000      0   0.00   0.000      0   0.00   0.000
+learned:eval/targets/learned/out/learn0.json@300             4000   2972  74.30   2.477   1486  37.15   1.238
+learned:eval/targets/learned/out/learn0.json@60              4000    641  16.02   2.671    214   5.35   0.892
+learned:eval/targets/learned/out/learn1.json@300             4000   1905  47.62   1.587    727  18.18   0.606
+learned:eval/targets/learned/out/learn1.json@60              4000    308   7.70   1.283     95   2.38   0.396
+learned:eval/targets/learned/out/learn2.json@300             4000   2317  57.92   1.931    855  21.38   0.713
+learned:eval/targets/learned/out/learn2.json@60              4000    385   9.62   1.604     99   2.48   0.412
+learned:eval/targets/learned/out/learn3.json@300             4000   2456  61.40   2.047    996  24.90   0.830
+learned:eval/targets/learned/out/learn3.json@60              4000    418  10.45   1.742    135   3.38   0.562
+learned:eval/targets/learned/out/learn4.json@300             4000   1802  45.05   1.502    656  16.40   0.547
+learned:eval/targets/learned/out/learn4.json@60              4000    316   7.90   1.317     83   2.08   0.346
+learned:eval/targets/learned/out/search0.json@60             4000    265   6.62   1.104     67   1.68   0.279
+learned:eval/targets/learned/out/search1.json@60             4000    429  10.72   1.788    152   3.80   0.633
+learned:eval/targets/learned/out/search2.json@60             4000     67   1.68   0.279     22   0.55   0.092
+learned:eval/targets/learned/out/search3.json@60             4000     21   0.53   0.087      5   0.12   0.021
+learned:eval/targets/learned/out/search4.json@60             4000      1   0.03   0.004      0   0.00   0.000
+s60                                                          4000     98   2.45   0.149     41   1.02   0.062
+inverse: goals uniform reaches in >= 30% that fall under 25%: writes:reset:L74c42:0:old value kept once set 182, writes:ack:L63c38:self.inflight - 1:old value kept 394, writes:ack:L63c62:self.seq + 1:old value kept 394, writes:ack:L63c38:self.inflight - 1:old value kept once set 394, writes:ack:L63c38:self.inflight:its initial value 394, writes:ack:L56c46:0:old value kept once set 182, writes:ack:L56c46:0:old value kept 182, writes:reset:L74c42:0:old value kept 182
+iterated: goals uniform reaches in >= 30% that fall under 25%: writes:reset:L74c42:0:old value kept once set 230, writes:ack:L63c38:self.inflight - 1:old value kept 607, writes:ack:L63c62:self.seq + 1:old value kept 607, writes:ack:L63c38:self.inflight - 1:old value kept once set 607, writes:ack:L63c38:self.inflight:its initial value 607, writes:ack:L56c46:0:old value kept once set 223, writes:ack:L56c46:0:old value kept 223, writes:reset:L74c42:0:old value kept 230
+s60: goals uniform reaches in >= 30% that fall under 25%: writes:reset:L74c42:0:old value kept once set 857, writes:ack:L56c46:0:old value kept once set 696, writes:ack:L56c46:0:old value kept 696, writes:reset:L74c42:0:old value kept 857

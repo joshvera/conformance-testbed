@@ -47,6 +47,8 @@ TARGETS = {
     "defrag": ("specs/defrag/defrag.spock", "small", "small"),
     "ckpt": ("specs/ckpt/ckpt.spock", "small", "small"),
     "placement": ("specs/placement/placement.spock", "small", "small"),
+    "shipper": ("specs/shipper/shipper.spock", "small", "small"),
+    "shipper_deep": ("specs/shipper/shipper.spock", "deep", "deep"),
     "raft": ("RAFT/specs/raft_vote.spock", "three", "three"),
 }
 
