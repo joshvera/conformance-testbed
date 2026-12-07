@@ -518,6 +518,93 @@ def features(frs, pertest, charged, threshold=0.5):
     return out
 
 
+def pinned_config(struct_src, driver_src, struct="Config"):
+    """Config fields the driver never varies: {field: value as written, or "default"}. A field
+    the driver sets from anything but a literal (a node id, a model constant) varies."""
+    text = pathlib.Path(struct_src).read_text()
+    m = re.search(r"pub struct " + struct + r"\s*\{(.*?)\n\}", text, re.S)
+    fields = re.findall(r"^\s*pub (\w+):", m[1], re.M)
+    drv = pathlib.Path(driver_src).read_text()
+    lit = re.compile(r"^(true|false|-?[0-9_]+|[A-Za-z_:]*NO_LIMIT|[A-Z][A-Za-z]*::[A-Z]\w*)$")
+    out = {f: "default" for f in fields}
+    for body in re.findall(struct + r"\s*\{(.*?)\.\.Default::default\(\)", drv, re.S):
+        for f, v in re.findall(r"^\s*(\w+):\s*([^,\n]+),", body, re.M):
+            if f in out:
+                out[f] = v.strip() if lit.match(v.strip()) else None
+    return {f: v for f, v in out.items() if v is not None}
+
+
+def field_names(f):
+    """Names a config field goes by in code: itself, and without its last word when two words
+    remain (`read_only_option` -> `read_only`, `max_inflight_msgs` -> `max_inflight`)."""
+    parts = f.split("_")
+    return {f} | ({"_".join(parts[:-1])} if len(parts) >= 3 else set())
+
+
+def config_tags(text, pinned):
+    found = []
+    for f in pinned:
+        if "_" not in f:
+            continue  # a one-word field (`applied`) is too common a word to tag code by
+        if any(re.search(r"(?<![A-Za-z0-9_])(set_)?" + re.escape(n) + r"(?![A-Za-z0-9_])", text)
+               for n in field_names(f)):
+            found.append(f)
+    return sorted(found)
+
+
+def test_bodies(test_src):
+    """Test function bodies by name (the last path segment): `fn test_x() { ... }`."""
+    out = {}
+    for p in [pathlib.Path(t) for t in test_src]:
+        for f in (p.rglob("*.rs") if p.is_dir() else [p]):
+            text = f.read_text()
+            for m in re.finditer(r"\bfn (test_\w+)\s*\(", text):
+                i = text.find("{", m.end())
+                depth, j = 0, i
+                while j < len(text):
+                    depth += {"{": 1, "}": -1}.get(text[j], 0)
+                    if depth == 0:
+                        break
+                    j += 1
+                out[m[1]] = text[i:j]
+    return out
+
+
+def kill_features(mutants, kills, pertest_names, threshold=0.3):
+    """Group stake mutants by the reference tests that kill them (seed Jaccard), labelled by
+    over-represented test-name words. Unlike coverage, a killing test names the feature a
+    mutant in shared code needs."""
+    all_words = collections.Counter(w for t in pertest_names for w in test_words(t))
+    n = max(1, len(pertest_names))
+    # a test that kills many mutants (an end-to-end check) says little about which feature a
+    # mutant needs: keep each mutant's three most specific killing tests
+    freq = collections.Counter(t for m in mutants for t in kills.get(m["id"], []))
+    groups = []
+    for m in mutants:
+        K = set(sorted(kills.get(m["id"], []), key=lambda t: (freq[t], t))[:3])
+        if not K:
+            continue
+        for g in groups:
+            if len(K & g["seed"]) / len(K | g["seed"]) >= threshold:
+                g["ids"].append(m["id"])
+                g["tests"].update(K)
+                break
+        else:
+            groups.append({"seed": K, "ids": [m["id"]], "tests": collections.Counter(K)})
+    out = []
+    for g in groups:
+        cw = collections.Counter()
+        for t, c in g["tests"].items():
+            for w in test_words(t):
+                cw[w] += c
+        tot = sum(g["tests"].values())
+        lift = {w: (c / tot) / max(all_words[w] / n, 1 / n) for w, c in cw.items()}
+        name = sorted(lift, key=lambda w: (-lift[w] * min(cw[w], 3), w))[:3]
+        out.append({"feature": " ".join(name), "ids": sorted(g["ids"]),
+                    "tests": [t for t, _ in g["tests"].most_common(4)]})
+    return out
+
+
 def area_of(fr):
     """A frontier's area: its most specific concept the spec lacks, else its most specific."""
     cs = fr["concepts"]
@@ -560,6 +647,11 @@ def main():
     ap.add_argument("--pertest", help="pertest.py output: group frontiers into features")
     ap.add_argument("--jaccard", type=float, default=0.5)
     ap.add_argument("--top", type=int, default=25)
+    ap.add_argument("--pinned", nargs=2, metavar=("CONFIG_RS", "DRIVER_RS"),
+                    help="the Config struct's source and the driver that builds it")
+    ap.add_argument("--kills", help="killtests.py output: group stake mutants by killing test")
+    ap.add_argument("--tests-src", nargs="*", default=[],
+                    help="reference test sources, to see which config a killing test sets")
     ap.add_argument("--alias", nargs="*", default=[],
                     help="OLD=NEW: read source paths under OLD (another checkout) as NEW")
     a = ap.parse_args()
@@ -570,6 +662,42 @@ def main():
     frs, unplaced = m.report(mutants)
     ar = areas(frs)
     wd = words(frs, m.spec_words)
+    pinned = pinned_config(*a.pinned) if a.pinned else {}
+    kills = {}
+    if a.kills:
+        for line in open(a.kills):
+            r = json.loads(line)
+            kills[r["id"]] = r["failed"]
+    bodies = test_bodies(a.tests_src) if a.tests_src else {}
+    byid = {x["id"]: x for x in mutants}
+    unreached = {i for f in frs for i in f["mutant_ids"]}
+    stake = [x for x in mutants if x["ref_kill"] and not x["walk_kill"]]
+    tags = {}
+    for x in stake:
+        f = str(pathlib.Path(x["file"]).resolve())
+        src = m.src.get(f)
+        if not src:
+            continue
+        ext = m.fn_of(f, (x["line"], x["col"]))
+        lo = max(ext[0][0] if ext else 1, x["line"] - 8)
+        hi = min(ext[1][0] if ext else len(src.lines), x["line"] + 8)
+        near = "\n".join(src.lines[lo - 1:hi])
+        if x.get("genre") == "FnValue" and ext:
+            near = "\n".join(src.lines[ext[0][0] - 1:ext[1][0]])
+        code = config_tags(near, pinned)
+        test = config_tags("\n".join(bodies.get(t.split("::")[-1], "") for t in kills.get(x["id"], [])),
+                           pinned)
+        if code or test:
+            tags[x["id"]] = {"near_code": code, "killing_tests_set": test,
+                             "both": sorted(set(code) & set(test)),
+                             "reached": x["id"] not in unreached}
+    kf = kill_features(stake, kills, list(json.load(open(a.pertest))) if a.pertest else []) \
+        if kills else []
+    for g in kf:
+        g["unreached"] = [i for i in g["ids"] if i in unreached]
+        g["reached"] = [i for i in g["ids"] if i not in unreached]
+        g["config"] = sorted({c for i in g["ids"] for c in tags.get(i, {}).get("both", [])})
+    kf.sort(key=lambda g: -len(g["ids"]))
     charged = collections.defaultdict(list)
     for (f, r), ks in m.charge.items():
         for k in ks:
@@ -578,7 +706,8 @@ def main():
     for fr in frs:
         fr.pop("key", None)
     if a.json:
-        json.dump({"features": ft, "frontiers": frs, "areas": ar, "words": wd,
+        json.dump({"pinned_config": pinned, "config_tags": tags, "kill_features": kf,
+                   "features": ft, "frontiers": frs, "areas": ar, "words": wd,
                    "reached_unkilled": unplaced, "unattributed": m.unknown,
                    "lost_regions": sum(1 for v in m.charge.values() if not v)},
                   open(a.json, "w"), indent=1)
@@ -601,6 +730,20 @@ def main():
             fn = ", ".join(f.split("::")[-1] for f in x["functions"][:5]) + (" ..." if len(x["functions"]) > 5 else "")
             print(f'| {i} | {x["feature"]} | {x["mutants"]} | {x["ref_lines"]:g} | {x["tests"]} '
                   f'| {len(x["frontiers"])} | {fn} |')
+    if pinned:
+        both = {i: t for i, t in tags.items() if t["both"]}
+        print(f"\nPinned Config fields: {', '.join(f'{k}={v}' for k, v in sorted(pinned.items()))}")
+        print(f"Stake mutants near a pinned field AND killed by a test that sets it: {len(both)} "
+              f"({sum(t['reached'] for t in both.values())} reached by walks)")
+        for i, t in sorted(both.items()):
+            print(f"  {i} {'reached' if t['reached'] else 'unreached'}: {', '.join(t['both'])}")
+    if kf:
+        print("\nFeatures by killing test (stake mutants; reached = walks run the code):\n")
+        print("| rank | feature (test words) | stake | unreached | reached | config | example killing tests |")
+        print("|---|---|---|---|---|---|---|")
+        for i, g in enumerate(kf[:a.top], 1):
+            print(f'| {i} | {g["feature"]} | {len(g["ids"])} | {len(g["unreached"])} | {len(g["reached"])} '
+                  f'| {", ".join(g["config"])} | {", ".join(t.split("::")[-1] for t in g["tests"][:2])} |')
     print("\nWords no spec identifier contains, by stake (mutants deduplicated):")
     print("  " + ", ".join(f'{x["word"]} {x["mutants"]}/{x["ref_lines"]:g}' for x in wd[:a.top]))
     print("\nTop frontiers:")

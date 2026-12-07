@@ -139,6 +139,53 @@ Next, by the map on `wide` (weighted): group commit 20, read index, snapshots (r
 (`try_batching`) 6. 110 stake mutants are now reached by the `wide` walks; their kill status on
 `wide` is not measured here (the all-mutant run on `wide` is the raft-rs thread's).
 
+## Check 4: what coverage cannot see (killing tests, pinned config)
+
+A Fable review of the raft-rs residue (`research/reports/Covering the raft-rs residue (Fable
+review).md`) ran raft-rs's tests on each reached survivor and found most "code runs, state
+never changes" mutants are width one level down: shared code runs, but the feature or `Config`
+value that would make the mutant differ is missing, so the mutant is equivalent under the
+model. Line coverage charges those mutants to no feature. Two additions:
+
+- `killtests.py` records, per stake mutant, the reference tests that kill it (all 238: about
+  45 minutes sequentially on 4 cores, two timeouts, one diff that does not apply). With
+  `--kills`, `gapmap.py` groups stake mutants by their three most specific killing tests
+  (fewest other kills; `test_progress_committed_index` kills 143 and says nothing), reached or
+  not, and lists each group's unreached and reached members.
+- `--pinned CONFIG_RS DRIVER_RS` lists the `Config` fields the driver never varies (literal or
+  default), and tags a stake mutant when a pinned field appears within 8 lines of it (the
+  whole body for a function-value mutant) **and** in the body of a test that kills it.
+
+On `wide` with weighted walks, against the `wide` all-mutant run (`results/wide/kills.json` on
+claude/project-thread-3g3305 at 7dc9b83: 165 stake mutants, 128 unreached, 37 reached):
+
+- **Pinned config:** 22 stake mutants are tagged, 7 of them reached: raftrs-417
+  (`disable_proposal_forwarding`), 461 (`skip_bcast_commit`), 274 and 257 (`check_quorum`),
+  166 and 334 (`read_only_option`), 006 (`max_uncommitted_size`). The review found 417, 461
+  and 274 by hand; it also names 108, which the tag misses (its field is not near the code).
+- **Killing-test areas** (groups merged by hand by test-name theme, the agent's step):
+
+| area | stake | unreached | reached (runs, not killed) |
+|---|---|---|---|
+| conf changes | 33 | 16 | 17 (incl. 173, 174, 307-311, 381-388) |
+| read index | 32 | 29 | 3 (108, 166, 334) |
+| snapshots | 31 | 30 | 1 |
+| group commit | 20 | 20 | 0 |
+| batching and flow control | 17 | 15 | 2 |
+| restart and pagination | 6 | 6 | 0 |
+| check quorum, ticks | 5 | 3 | 2 (257, 274) |
+| skip bcast commit | 3 | 2 | 1 (461) |
+| fast log rejection | 2 | 0 | 2 (318, 319: the review's two aiming cases) |
+| proposal forwarding | 1 | 0 | 1 (417) |
+| uncommitted | 1 | 0 | 1 (006) |
+| other (driver errors, observation, multi-entry proposals) | 14 | 7 | 7 |
+
+Conf changes move from invisible to first: 17 of the 37 reached mutants die only in tests that
+change membership. Of the 37 reached, 24 fall in a killing-test group that also holds
+unreached mutants, so the feature that reaches the one also infects the other. The areas
+agree with the review's hand counts (conf changes about 30, read index about 34, snapshots
+about 27, group commit 17).
+
 ## Limits
 
 - Feature groups split one concept over several groups (read index, snapshots) or merge two
@@ -166,6 +213,9 @@ python3 eval/gapmap/gapmap.py --walk COVERAGE_EXE=walks.profdata \
     --ref T/release/deps/raft-*=ref.profdata T/release/deps/tests-*=ref.profdata \
     --src vendor/raft-rs/src --spec specs/raftrs/raftrs.spock --driver crates/drivers/raftrs/src/lib.rs \
     --mutants mutants.json --pertest pertest.json --json gap.json
+python3 eval/gapmap/killtests.py --copy SCRATCH_COPY --mutants eval/mutants/raftrs.json --ids ... --out kills.jsonl
+#   then gapmap.py ... --kills kills.jsonl --pinned vendor/raft-rs/src/config.rs crates/drivers/raftrs/src/lib.rs \
+#                      --tests-src vendor/raft-rs/harness/tests vendor/raft-rs/src
 python3 eval/gapmap/knockout.py --bin MULTIPAXOS_COVERAGE_EXE --out ko
 ```
 
