@@ -1,0 +1,166 @@
+{
+ "B": {
+  "actions": {
+   "result": "fail",
+   "counting_targets": [
+    "sweep",
+    "defrag"
+   ],
+   "corrected_real": [],
+   "without_hints": {
+    "delta": 3.509169634511745,
+    "per_target": {
+     "paxos": 0.0,
+     "sweep": 16.844014245656375,
+     "defrag": 4.211003561414094,
+     "ckpt": 0.0,
+     "admit": 0.0,
+     "placement": 0.0
+    },
+    "delta_N5": 0.8082347800512855,
+    "delta_N100": 11.866712350392461,
+    "overruns": [],
+    "result": "fail"
+   },
+   "with_hints": {
+    "delta": 3.0078596867243528,
+    "per_target": {
+     "hints_v3": 0.0,
+     "paxos": 0.0,
+     "sweep": 16.844014245656375,
+     "defrag": 4.211003561414094,
+     "ckpt": 0.0,
+     "admit": 0.0,
+     "placement": 0.0
+    },
+    "delta_N5": 0.6927726686153876,
+    "delta_N100": 10.171467728907825,
+    "overruns": [],
+    "result": "fail"
+   }
+  },
+  "guards": {
+   "result": "fail",
+   "counting_targets": [
+    "ckpt",
+    "placement"
+   ],
+   "corrected_real": [],
+   "without_hints": {
+    "delta": 2.8073357076093957,
+    "per_target": {
+     "paxos": 0.0,
+     "sweep": 0.0,
+     "defrag": 0.0,
+     "ckpt": 16.844014245656375,
+     "admit": 0.0,
+     "placement": 0.0
+    },
+    "delta_N5": 0.6465878240410284,
+    "delta_N100": 9.493369880313969,
+    "interval_90": [
+     2.8073357076093957,
+     2.8073357076093957
+    ],
+    "noise_floor": 0.0,
+    "bar": 1.0,
+    "overruns": [],
+    "result": "fail"
+   },
+   "with_hints": {
+    "delta": 4.812575498758965,
+    "per_target": {
+     "hints_v3": 16.844014245656375,
+     "paxos": 0.0,
+     "sweep": 0.0,
+     "defrag": 0.0,
+     "ckpt": 16.844014245656375,
+     "admit": 0.0,
+     "placement": 0.0
+    },
+    "delta_N5": 1.1084362697846202,
+    "delta_N100": 16.274348366252518,
+    "interval_90": [
+     4.812575498758965,
+     4.812575498758965
+    ],
+    "noise_floor": 0.0,
+    "bar": 1.0,
+    "overruns": [],
+    "result": "fail"
+   }
+  },
+  "writes": {
+   "result": "pass",
+   "counting_targets": [
+    "sweep",
+    "defrag",
+    "admit"
+   ],
+   "corrected_real": [],
+   "without_hints": {
+    "delta": 5.614671415218791,
+    "per_target": {
+     "paxos": 0.0,
+     "sweep": 16.844014245656375,
+     "defrag": 0.0,
+     "ckpt": 0.0,
+     "admit": 16.844014245656375,
+     "placement": 0.0
+    },
+    "delta_N5": 1.2931756480820569,
+    "delta_N100": 18.986739760627938,
+    "interval_90": [
+     5.614671415218791,
+     5.614671415218791
+    ],
+    "noise_floor": 0.0,
+    "bar": 1.0,
+    "overruns": [
+     "defrag"
+    ],
+    "result": "pass"
+   },
+   "with_hints": {
+    "delta": 4.812575498758965,
+    "per_target": {
+     "hints_v3": 0.0,
+     "paxos": 0.0,
+     "sweep": 16.844014245656375,
+     "defrag": 0.0,
+     "ckpt": 0.0,
+     "admit": 16.844014245656375,
+     "placement": 0.0
+    },
+    "delta_N5": 1.1084362697846202,
+    "delta_N100": 16.274348366252518,
+    "interval_90": [
+     4.812575498758965,
+     4.812575498758965
+    ],
+    "noise_floor": 0.0,
+    "bar": 1.0,
+    "overruns": [
+     "defrag"
+    ],
+    "result": "pass"
+   }
+  }
+ },
+ "verdict": {
+  "actions": {
+   "kills": "unassessed/insufficient",
+   "verdict": "moves"
+  },
+  "guards": {
+   "kills": "unassessed/insufficient",
+   "verdict": "moves"
+  },
+  "writes": {
+   "kills": "unassessed/insufficient",
+   "verdict": "stays"
+  }
+ },
+ "equiv_fams": {},
+ "seed": "3c+18:B:"
+}

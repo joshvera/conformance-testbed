@@ -193,9 +193,15 @@ def gather():
         g["drivers_before_start"] = [ancestor(c, a["start"]) for c in a["drivers"]]
         g["impl_before_drivers"] = [ancestor(a["impl"], c) for c in a["drivers"]]
         g["cands_at_start"] = show(a["start"], "eval/targets/candidates.md")
-        # Driver commits after the agent ended, up to the targets branch's last commit.
-        later = git("rev-list", f"{a['impl']}..{TARGETS_HEAD}", "--", a["driver_dir"]).split()
-        g["driver_fixes"] = max(0, len(later) - (0 if not a["early"] else 1))
+        # Driver commits after the agent ended, up to HEAD (the four early drivers' first
+        # commit, 8112b9c, is their creation, not a fix); driver commits while it ran; and
+        # repairs (commits to the implementation after the agent's own).
+        later = git("rev-list", f"{a['impl']}..HEAD", "--", a["driver_dir"]).split()
+        g["driver_fixes"] = max(0, len(later) - (1 if a["early"] else 0))
+        g["driver_during"] = git("rev-list", f"{a['start']}..{a['impl']}", "--", a["driver_dir"]).split()
+        if a["early"]:
+            g["driver_during"] = []
+        g["repairs"] = len(git("rev-list", f"{a['impl']}..HEAD", "--", f"crates/consensus/src/{m}.rs").split())
         f["agents"][m] = g
     f["cands_head"] = (EVAL / "targets" / "candidates.md").read_text()
     f["cands_targets"] = show(TARGETS_HEAD, "eval/targets/candidates.md")
@@ -209,7 +215,7 @@ def gather():
         f["listing"][s] = (first, show(f"{first}^", "eval/targets/candidates.md") if first else "")
     f["clean"] = {}
     for m, a in AGENTS.items():
-        p = EVAL / "clean18" / f"{a['protocol']}.json"
+        p = EVAL / "clean18" / f"{m}.json"
         f["clean"][m] = json.loads(p.read_text()) if p.exists() else None
         if f["clean"][m]:
             c = f["clean"][m]["commit"]
@@ -230,7 +236,7 @@ def eligible(f):
         t = d["reach"][d["pair"]]
         r = f["reach"].get(t)
         rare = (f["rare"] or {}).get(t, {})
-        gate = bool(r and r.get("gate", {}).get("passes"))
+        gate = bool(r and r.get("passes_gate"))
         has_rare = any(rare.get(fam, {}).get("rare", 0) > 0 for fam in FAMILIES)
         out[spec] = gate and has_rare
     return out
@@ -274,8 +280,10 @@ def check_agent_records(f):
                 errs.append(f"{m}: README does not record the {k} blob")
         if not g["start_before_impl"]:
             errs.append(f"{m}: start commit is not an ancestor of the implementation commit")
-        if MODEL not in g["readme"]:
+        if not re.search(rf"^- Model: {re.escape(MODEL)}\b", g["readme"], re.M):
             errs.append(f"{m}: agent model is not {MODEL}")
+        if not re.search(rf"^- Time: started after {g['start']}\b.*ended before", g["readme"], re.M):
+            errs.append(f"{m}: README does not record the start commit and times")
     return errs
 
 
@@ -318,6 +326,8 @@ def check_counts(f):
     for m, g in f["agents"].items():
         if g["driver_fixes"] > 2:
             errs.append(f"{m}: {g['driver_fixes']} driver fixes after the agent (max 2)")
+        if g["driver_during"]:
+            errs.append(f"{m}: driver commits while its agent ran")
         if g["repairs"] > 3:
             errs.append(f"{m}: {g['repairs']} repairs (max 3)")
     return errs
@@ -447,14 +457,19 @@ NEGATIVE = [  # (name, the check that must fail, mutation)
      _set(["agents", "admit", "cands_at_start"], "")),
     ("too many driver fixes", check_counts, _set(["agents", "ckpt", "driver_fixes"], 3)),
     ("too many repairs", check_counts, _set(["agents", "ckpt", "repairs"], 4)),
-    ("rows reordered", check_rows,
-     _set(["cands_head"], lambda c: c.replace("## Implementation attempts", "## X"))),
+    ("rows reordered", check_rows, None),
     ("shared action body", check_shares,
      _set(["bodies", "defrag"], lambda b: dict(b, copy="BODY-OF-HINTS"))),
     ("transitive share", check_shares, None),
     ("listed after measure", check_listing,
      _set(["listing", "placement"], lambda v: (v[0], ""))),
     ("missing admission test", check_clean, _set(["clean", "sweep"], None)),
+    ("admission test at other blobs", check_clean, _set(["clean", "sweep", "same_blobs"], False)),
+    ("admission test missing an arm", check_clean, _set(["clean", "sweep", "arms"], ["d60", "d300", "w60"])),
+    ("admission test without families", check_clean, _set(["clean", "sweep", "families"], False)),
+    ("driver commit while agent ran", check_counts, _set(["agents", "admit", "driver_during"], ["x"])),
+    ("no times recorded", check_agent_records,
+     _set(["agents", "ckpt", "readme"], lambda r: re.sub(r"(?m)^- Time:.*$", "", r))),
     ("admission test false alarm", check_clean,
      _set(["clean", "sweep"], {"commit": "0" * 40, "same_blobs": True, "alarms": [1],
                               "arms": list(CLEAN_ARMS), "families": True})),
@@ -481,15 +496,14 @@ def run_fixtures(f):
             g["bodies"]["defrag"] = {k: v for k, v in g["bodies"]["defrag"].items()
                                      if v not in set(g["bodies"]["hints"].values())}
         elif name == "eligible spec without agent":
-            g["agents"].pop("admit")
-            saved = AGENTS.pop("admit")
-            try:
-                if not chk(g):
-                    errs.append(f"fixture '{name}' was not rejected")
-            finally:
-                AGENTS["admit"] = saved
-            continue
-        elif name == "missing admission test" or name == "admission test false alarm":
+            # buddy (not pending) made eligible: the gate passes and it has a rare guards goal.
+            t = LISTED["buddy"]["reach"]["small"]
+            g["reach"][t] = dict(g["reach"][t] or {}, passes_gate=True)
+            g["rare"][t] = dict(g["rare"].get(t, {}), guards={"rare": 1, "zero": 0})
+        elif name == "rows reordered":
+            rows = table_rows(g["cands_head"], "## Specs")
+            g["cands_head"] = g["cands_head"].replace(rows[0], "@@").replace(rows[1], rows[0]).replace("@@", rows[1])
+        elif name.startswith("missing admission") or name.startswith("admission test"):
             g["clean"] = {m: {"commit": "0" * 40, "same_blobs": True, "alarms": [],
                               "arms": list(CLEAN_ARMS), "families": True} for m in AGENTS}
             mut(g)
@@ -538,20 +552,25 @@ def compare18(got, want):
 
 
 def positive_fixture():
-    """eval/fixtures18/: synthetic runs; report3c.py --addendum must reproduce the hand-computed
-    fields of expected/report18.json."""
-    d = EVAL / "fixtures18"
-    if not (d / "expected" / "report18.json").exists():
-        return ["no positive fixture (eval/fixtures18/expected/report18.json)"]
-    p = subprocess.run([sys.executable, "-I", str(EVAL / "report3c.py"), "--addendum", "--eval",
-                        str(d), "--json-only", "--no-order-check"], capture_output=True, text=True)
-    if p.returncode != 0:
-        return [f"positive fixture: report3c.py --addendum failed: {p.stderr.strip()[-400:]}"]
-    got = json.loads((d / "report18.json").read_text())
-    (d / "report18.json").unlink()
-    (d / "report18.md").unlink(missing_ok=True)
-    want = json.loads((d / "expected" / "report18.json").read_text())
-    return [f"positive fixture: {e}" for e in compare18(got, want)]
+    """eval/fixtures18/{a,b}: synthetic runs; report3c.py --addendum must reproduce the
+    hand-computed fields of each expected/report18.json."""
+    errs = []
+    for name in ("a", "b"):
+        d = EVAL / "fixtures18" / name
+        if not (d / "expected" / "report18.json").exists():
+            errs.append(f"no positive fixture {name}")
+            continue
+        p = subprocess.run([sys.executable, "-I", str(EVAL / "report3c.py"), "--addendum",
+                            "--eval", str(d), "--json-only"], capture_output=True, text=True)
+        if p.returncode != 0:
+            errs.append(f"positive fixture {name}: report3c.py --addendum failed: {p.stderr.strip()[-400:]}")
+            continue
+        got = json.loads((d / "report18.json").read_text())
+        (d / "report18.json").unlink()
+        (d / "report18.md").unlink(missing_ok=True)
+        want = json.loads((d / "expected" / "report18.json").read_text())
+        errs += [f"positive fixture {name}: {e}" for e in compare18(got, want)]
+    return errs
 
 
 def refusal_fixtures():

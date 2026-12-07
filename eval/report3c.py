@@ -931,9 +931,9 @@ def sufficiency18(targets, real, res):
             if t.name not in new or t.name in HINTS or t.name not in rare:
                 continue
             n = sum(1 for (tn, m) in killed if tn == t.name)
-            if n >= 4 and t.yields(fam)[0]:
+            if n >= 4 and all(t.yields(fam)):
                 counting.append(t.name)
-        gen = [t.name for t in targets if t.name not in HINTS and t.yields(fam)[1]]
+        gen = [t.name for t in targets if t.name not in HINTS and all(t.yields(fam))]
         n_real = sum(1 for (tn, m) in real if tn in gen)
         out[fam] = {"counting_targets": counting, "rare_targets": rare,
                     "real_contested_with_witnesses": n_real,
@@ -945,7 +945,13 @@ def question_b18(targets, real, res):
     """B for actions, guards and writes over 3c's deciding targets plus the admitted ones,
     computed with hints and without it; Sufficiency is read from eval/sufficiency18.json."""
     path = EVAL / "sufficiency18.json"
-    suff = json.loads(path.read_text()) if path.exists() else sufficiency18(targets, real, res)
+    if path.exists():
+        suff = json.loads(path.read_text())
+    elif is_fixture():
+        suff = sufficiency18(targets, real, res)
+    else:
+        res["problems"].append("no eval/sufficiency18.json: Sufficiency is fixed before stage 3")
+        suff = {f: {"assessable": False} for f in B18_FAMILIES}
     equiv = res.get("equiv_fams", {})
     out = {}
     for fam in B18_FAMILIES:
@@ -970,6 +976,19 @@ def question_b18(targets, real, res):
         entry["result"] = "pass" if all(r["result"] == "pass" for r in results.values()) else "fail"
         out[fam] = entry
     return out
+
+
+def is_fixture():
+    """The positive fixture (eval/fixtures18/*) computes Sufficiency and skips the git order
+    check; nothing else may."""
+    return (Path(__file__).resolve().parent / "fixtures18") in EVAL.parents
+
+
+def dropped18():
+    """Targets dropped by a clean false alarm or a second crash after the freeze
+    (eval/dropped18.json, written by run3c.sh)."""
+    path = EVAL / "dropped18.json"
+    return set(json.loads(path.read_text())) if path.exists() else set()
 
 
 def targets_by_name(targets):
@@ -1011,7 +1030,7 @@ def stage3_order_violations(eval_dir):
                     continue
                 if not tri:
                     out.append(f"{d.name}: stage-3 runs but no committed triage18.json")
-                elif g("merge-base", "--is-ancestor", tri[-1], first[0]).returncode != 0:
+                elif first[0] == tri[-1] or g("merge-base", "--is-ancestor", tri[-1], first[0]).returncode != 0:
                     out.append(f"{d.name}: stage-3 runs committed before triage18.json")
     return out
 
@@ -1088,7 +1107,7 @@ def stage1():
     the ones stage 3 runs (some arm of the four misses them on some base seed), per model pair
     and set, into eval/stage3.json."""
     out, triage = {}, []
-    for tn, pairs in (ADD_TARGETS if ADDENDUM else TARGETS):
+    for tn, pairs in ([x for x in ADD_TARGETS if x[0] not in dropped18()] if ADDENDUM else TARGETS):
         t = Target(tn, pairs, {})
         for mid, (kind, is_del) in sorted(t.mutants.items()):
             base = {a: t.base_kills(mid, a) for a in A_ARMS}
@@ -1133,7 +1152,7 @@ def main18():
     eval/sufficiency18.json), or the report (eval/report18.{md,json})."""
     if "--stage1" in sys.argv:
         return stage1()
-    if "--sufficiency" not in sys.argv and "--no-order-check" not in sys.argv:
+    if "--sufficiency" not in sys.argv and not is_fixture():
         bad = stage3_order_violations(EVAL)
         if bad:
             print("refused:\n" + "\n".join(bad), file=sys.stderr)
@@ -1142,7 +1161,8 @@ def main18():
     for f in ("triage3c.json", "triage18.json"):
         if (EVAL / f).exists():
             triage.update(json.loads((EVAL / f).read_text()))
-    targets = [Target(n, ps, triage) for n, ps in TARGETS + ADD_TARGETS]
+    drop = dropped18()
+    targets = [Target(n, ps, triage) for n, ps in TARGETS + [x for x in ADD_TARGETS if x[0] not in drop]]
     if "--sufficiency" in sys.argv:
         if not (EVAL / "triage18.json").exists():
             print("triage first: eval/triage18.json", file=sys.stderr)

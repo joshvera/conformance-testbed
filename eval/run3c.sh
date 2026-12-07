@@ -34,7 +34,13 @@ if [ "${1:-}" = --addendum ]; then
 fi
 export ADDENDUM
 PAIRS=(paxos paxos1 two-phase raft multipaxos)
-[ "$ADDENDUM" = 1 ] && PAIRS=(hints-v3 sweep defrag ckpt admit placement)
+if [ "$ADDENDUM" = 1 ]; then
+  PAIRS=()
+  for p in hints-v3 sweep defrag ckpt admit placement; do
+    # A target dropped after the freeze (eval/dropped18.json) takes no further stage.
+    python3 -I -c 'import json, os, sys; d = json.load(open("eval/dropped18.json")) if os.path.exists("eval/dropped18.json") else {}; sys.exit(sys.argv[1].replace("-", "_") in d)' "$p" && PAIRS+=("$p")
+  done
+fi
 file() { echo "${1//-/_}"; }
 
 # Arms that run for a pair: d60, s60, and d300/w60 unless their walks are D60's (item 4).
@@ -76,6 +82,28 @@ EOF
 
 # A command, rerun once if it crashes (item 18: a second crash drops the target).
 once_more() { "$@" || { echo "crashed; rerunning once: $*" >&2; "$@"; }; }
+# Item 18: drop a target (a clean false alarm after the freeze, or a second crash).
+drop() {
+  python3 -I -c 'import json, os, sys; p = "eval/dropped18.json"; d = json.load(open(p)) if os.path.exists(p) else {}; d[sys.argv[1]] = sys.argv[2]; open(p, "w").write(json.dumps(d, indent=1, sort_keys=True) + "\n")' "$1" "$2"
+  echo "dropped $1: $2"
+}
+# Whether a measure output holds a false alarm on the clean implementation.
+alarm_in() {
+  python3 -I -c 'import json, sys
+recs = [json.loads(l) for l in open(sys.argv[1]) if l.strip()] if __import__("os").path.exists(sys.argv[1]) else []
+sys.exit(0 if any((r.get("kind") in ("witness", "walk") and r["result"]["outcome"] != "pass") or (r.get("kind") == "family" and "error" in r) for r in recs) else 1)' "$1"
+}
+# One clean step after the freeze: its first output is final. An alarm drops the target; a
+# crash is rerun once, and a second crash (or an alarm then) drops it.
+clean_step() {
+  local f=$1 out=$2; shift 2
+  "$@" && return 0
+  if alarm_in "$out"; then drop "$f" "clean false alarm: $*"; return 1; fi
+  echo "crashed; rerunning once: $*" >&2
+  "$@" && return 0
+  if alarm_in "$out"; then drop "$f" "clean false alarm: $*"; else drop "$f" "second crash: $*"; fi
+  return 1
+}
 committed() { git ls-files --error-unmatch "$1" >/dev/null 2>&1 && git diff --quiet HEAD -- "$1"; }
 
 if [ "$ADDENDUM" = 1 ]; then
@@ -165,11 +193,16 @@ EOF
     ;;
   measure)
     for p in "${PAIRS[@]}"; do
+      f=$(file "$p")
+      ok=1
       for a in d60 d300 w60 s60; do
-        once_more cargo xtask eval measure "$p" --arm "$a" --first-seed 1000 --seeds 20
+        suffix=""; [ "$a" = d60 ] || suffix="-$a"
+        clean_step "$f" "eval/measure/$f$suffix.jsonl" \
+          cargo xtask eval measure "$p" --arm "$a" --first-seed 1000 --seeds 20 || { ok=0; break; }
       done
-      once_more python3 -I eval/corpus3c.py "$(file "$p")"
-      once_more cargo xtask eval replay-time "$p" --repeat 5
+      [ "$ok" = 1 ] || continue
+      clean_step "$f" /dev/null python3 -I eval/corpus3c.py "$f" || continue
+      clean_step "$f" "eval/measure/$f-replay.jsonl" cargo xtask eval replay-time "$p" --repeat 5 || continue
     done
     exit 0
     ;;
