@@ -126,9 +126,9 @@ were known.
    or when it passes the item 6 rerun at the base budget. 3c is sufficient if there are at
    least 8 eligible mutants, twice the shortlist bar, over at least 3 deciding targets, with
    no target supplying more than half and both arms pooled. Otherwise it reports
-   "insufficient" and decides nothing. Then, by Josh's ruling (card, Dec 7), all four
-   families stay on trunk, marked unproven in the docs, until a target that passes the
-   reach gate exists.
+   "insufficient" for the kill question, and B (item 14) may still decide. If B is
+   insufficient too, then by Josh's ruling (card, Dec 7) all four families stay on trunk,
+   marked unproven in the docs, until a target that passes the reach gate exists (item 15).
 
 6. **Counted kill (replaces v3's).** A real contested mutant is a counted kill for group g
    when some witness of g kills it, and every default arm misses it often enough. The bar,
@@ -179,6 +179,78 @@ were known.
     15: a family moves to `exp/`, built in CI behind an experimental flag, only when it fails
     both the kill question and B. The default's action coverage, the case and goal format, and anything
     F0007 needs stay on trunk.
+
+12. **Pre-freeze checks (run before the freeze; results committed with it).**
+    - **Zero-reach count.** For each family and deciding target, the number of the family's
+      witness goals (goals its `--cases` search reaches on the cover model) that none of
+      W60's 100 calibration walks reaches, and that none of any scheme's walks reaches.
+      `eval/witness_reach.py` computes it; goals are matched across models by their
+      description, not their id, because ids hash the model's name. The result, at 45bfb08
+      (`eval/reach/witness_reach.txt`): guards 7 (all Multi-Paxos), writes 1 (Multi-Paxos),
+      conditions 2 (Raft vote; one Paxos conditions row has no match on the walk model and
+      is not counted), actions 0 (walks take every action on every target). For every
+      family, fewer than 2 targets have a zero-reach goal, so the report states now that B
+      is expected to be "fail or insufficient" for all four families. B still runs: a
+      family can also win B through goals walks reach but rarely.
+    - **Every arm on every viable mutant** (item 4).
+
+13. **A: which walk scheme becomes Spock's default (decides the default, not families).**
+    - Arms: D60, D300, W60 and S60 (item 4).
+    - Arms are compared on eval seeds 0 to 39 only. Nothing about an arm is tuned on them:
+      W60's weights come from seeds 1000 to 1099, and S60 has no tuned parameters.
+    - Metric: mean detection delay (item 14) per contested mutant, per target, at equal wall
+      time per run.
+    - Decision: a challenger replaces D60 only if it is non-inferior on every target with at
+      least 5 contested mutants (two-level bootstrap over seeds and mutants, 90% interval of
+      the mean delay difference above -0.5 runs per mutant) and better pooled by at least 1
+      run per contested mutant. With three challengers each is checked, and the pooled winner
+      must also beat the runner-up. The rule leans toward keeping D60, by design.
+    - For A only, "contested" means no arm of the four kills the mutant on all 10 seeds.
+
+14. **B: do witnesses detect bugs sooner than walks plus saved walks (decides families).**
+    Horizon: N CI runs after a bug lands, fresh seeds each run. N = 20 decides; N = 5 and
+    N = 100 are reported. Cost and benefit use the same N.
+    - **Per-run probability.** For each real contested mutant m and configuration c,
+      p_c(m) = (k + 0.5) / (n + 1), where k of n seeds kill (n = 40; Multi-Paxos 20). For
+      W*+F, p = 1 - (1 - p_F)(1 - p_walks), with p_walks measured at the reduced walk
+      budget; the 10 witness replays measure only p_F's flakiness.
+    - **Detection delay** d_c(m) = sum over k = 0 to N of (1 - p_c(m))^k.
+    - **Configurations**, each with the same per-run time T (D60's base budget):
+      - **W\*:** the target's strongest arm (item 4) filling T.
+      - **W\*+R:** a saved corpus R plus W\* walks filling the rest. R is a rarest-goal-first
+        greedy cover of the family's goals by calibration walks of W\*'s scheme, cut off at
+        T/2. Five R's are built from disjoint 20-seed slices of seeds 1000 to 1099, and p is
+        averaged over them. Calibration time is charged as cost/N. On the wrong-model arm,
+        R is rebuilt from each wrong model's own calibration walks.
+      - **W\*+F:** the family's witnesses plus W\* walks filling the rest. Generation is
+        charged as cost/N, replay per run.
+    - R uses the family's goal manifest, so B compares witness search with walk-found paths
+      for the same goals. The goal definitions stay on trunk whatever B says (item 11).
+    - **Statistic:** delta_F = mean over real contested mutants of d_{W\*+R}(m) - d_{W\*+F}(m),
+      both mutant arms pooled, each target weighted equally.
+    - **Bar:** max(1 run, twice the noise floor). The noise floor is the 95th percentile of
+      |delta| between W\*+R and itself over 200 random half-splits of the 40 eval seeds,
+      computed on 3c's data. A family passes B if delta_F meets the bar, the pooled
+      two-level bootstrap 90% interval excludes 0, and at least 2 targets each show
+      delta > 0, none supplying more than half of the sum.
+    - **Sufficiency:** B is insufficient for a family with fewer than 8 real contested
+      mutants on its targets, or when the zero-reach count (item 12) is empty for it.
+
+15. **Verdict for families.** A family stays on trunk if it is shortlisted on kills (item 8)
+    **or** passes B. It moves to `exp/` if it is assessable for both and passes neither. If B
+    is insufficient but the kill question is assessable, the kill question decides alone.
+    Josh's "insufficient" ruling (stay, marked unproven) applies only when both are
+    insufficient. Two correlated chances per family over four families: the report states
+    this multiplicity. Determinism and minimality are reported, never deciding.
+
+16. **C: should unreachable goals become a lint (decides the lint, not families).**
+    - On each clean spec and on each viable wrong model alone, list the goals `--cover all`
+      reports unreachable, excluding goals of a `require` the mutant itself edits or deletes.
+    - Blind triage (the triager does not know which spec is clean) against a written rubric:
+      dead code, model too narrow for the implementation, or intended.
+    - Needs at least 10 unreachable goals over at least 3 targets, else "insufficient".
+    - If at least half are dead code or too narrow, unreachable goals become a default-on
+      warning of `spock check` (the F0008 lint RFD), whatever happens to the families.
 
 ---
 
