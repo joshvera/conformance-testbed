@@ -1,0 +1,14 @@
+[package]
+name = "admit-driver"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+description = "Drives the consensus crate's admission controller from specs/admit/admit.spock."
+
+[dependencies]
+consensus.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+harness.workspace = true

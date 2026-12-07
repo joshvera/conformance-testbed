@@ -1,0 +1,73 @@
+//! What the sweep tests share: the implementation as a harness target and the model's inputs.
+#![allow(dead_code)]
+
+use std::path::{Path, PathBuf};
+
+use harness::eval::{Plan, Subject};
+use harness::{Input, Target};
+use serde_json::Value;
+use sweep_driver::Sweep;
+use sweep_driver::generated::{Action, Applied, Driver, State, dispatch};
+
+pub const MODEL: &str = "small";
+
+pub fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
+}
+
+pub fn spec() -> PathBuf {
+    root().join("specs/sweep/sweep.spock")
+}
+
+#[derive(Clone)]
+pub struct Impl(pub Sweep);
+
+impl Target for Impl {
+    fn apply(&mut self, input: &Input) -> Result<harness::Applied, harness::DriverError> {
+        let action = Action::from_step(&input.action, &input.args).map_err(harness::DriverError)?;
+        Ok(
+            match dispatch(&mut self.0, &action).map_err(|e| harness::DriverError(e.0))? {
+                Applied::Took => harness::Applied::Took,
+                Applied::Refused(why) => harness::Applied::Refused(why),
+                Applied::Unsupported(why) => harness::Applied::Unsupported(why),
+            },
+        )
+    }
+
+    fn observe(&self) -> Result<Value, harness::DriverError> {
+        let observed = self.0.observe().map_err(|e| harness::DriverError(e.0))?;
+        serde_json::to_value(observed).map_err(|e| harness::DriverError(e.to_string()))
+    }
+}
+
+/// Every input of `small`, as the generated `Action::all()` lists them.
+pub fn probes() -> Vec<Input> {
+    Action::all()
+        .iter()
+        .map(|a| Input {
+            action: a.name().to_string(),
+            args: a.args(),
+        })
+        .collect()
+}
+
+pub fn start(init: &State) -> Impl {
+    Impl(Sweep::init(init).expect("start the implementation"))
+}
+
+/// The evidence program's hook (`cargo xtask eval`).
+pub fn eval() {
+    let spec = spec();
+    let cover = harness::cover(&spec, MODEL).expect("spock check --cover actions");
+    let init: State = serde_json::from_value(cover.init).expect("an initial state");
+    let make = || start(&init);
+    let subject = Subject {
+        spec,
+        model: MODEL,
+        walk_model: MODEL,
+        probes: probes(),
+        make: &make,
+        cover_args: &[],
+    };
+    harness::eval::run(&subject, &Plan::read(&root()));
+}

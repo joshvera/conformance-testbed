@@ -1,0 +1,163 @@
+// A lock manager for transactions under two-phase locking, with shared (S) and exclusive
+// (X) locks, upgrades, FIFO wait queues, and a deadlock breaker. Each transaction is its
+// own lane: the model interleaves their requests, and a transaction waiting in a queue
+// takes no step until a grant or an abort wakes it.
+//
+// - `lock(t, r, m)`: granted at once if `m` is compatible with every other holder and no
+//   one is queued; otherwise `t` waits at the back of `r`'s queue. A queued X request
+//   blocks later S requests even when the holders are all S (no barging).
+// - `try_lock(t, r, m)`: the same request with NOWAIT: granted at once, or refused.
+// - `upgrade(t, r)`: S to X. Granted at once if `t` is the only holder; otherwise `t`
+//   waits at the front of the queue, ahead of new requests.
+// - `commit(t)`: releases everything `t` holds. Each queue then grants from its front
+//   while the front is compatible with the holders, so one release can wake several
+//   readers.
+// - `break_deadlock(t)`: aborts `t` when it waits in a cycle of the waits-for graph and is
+//   the youngest (greatest) transaction on it.
+//
+// Depth is the number of transactions and resources. The rare states are cycles through
+// several resources, upgrade deadlocks, and wake-ups that grant a run of readers.
+
+const N: Int;
+const R: Int;
+type Txn = 0..N;
+type Res = 0..R;
+
+type Mode = | S | X;
+
+struct Req {
+    txn: Int,
+    mode: Mode,
+}
+
+struct Lock {
+    held: Map<Int, Mode>,
+    // Waiting requests, front first. An upgrade waits as an X request of a holder.
+    queue: Seq<Req>,
+}
+
+struct State {
+    locks: Map<Res, Lock>,
+}
+
+fn compatible(held: Map<Int, Mode>, t: Int, m: Mode) -> Bool {
+    all u in held.keys() { u == t || (m == S && held[u] == S) }
+}
+
+fn queued(q: Seq<Req>, t: Int) -> Bool {
+    if q.len() == 0 { false } else { q.head().txn == t || queued(q.tail(), t) }
+}
+
+fn without(q: Seq<Req>, t: Int) -> Seq<Req> {
+    if q.len() == 0 { [] } else if q.head().txn == t { without(q.tail(), t) } else { [q.head()] ++ without(q.tail(), t) }
+}
+
+// Grant from the front of the queue while the front is compatible with the holders.
+fn wake(l: Lock) -> Lock {
+    if l.queue.len() > 0 && compatible(l.held, l.queue.head().txn, l.queue.head().mode) {
+        wake(Lock { held: l.held.update(l.queue.head().txn, l.queue.head().mode), queue: l.queue.tail() })
+    } else {
+        l
+    }
+}
+
+// Drop `t` from a lock, as holder and as waiter, and wake the queue.
+fn leave(l: Lock, t: Int) -> Lock {
+    wake(Lock { held: l.held.remove(t), queue: without(l.queue, t) })
+}
+
+impl State {
+    action init() -> State {
+        State { locks: { r -> Lock { held: {}, queue: [] } for r: Res } }
+    }
+
+    fn waiting(self, t: Int) -> Bool {
+        any r: Res { queued(self.locks[r].queue, t) }
+    }
+
+    // `t` waits for `u`: `t` is queued on a lock that `u` holds.
+    fn waits_for(self, t: Int, u: Int) -> Bool {
+        t != u && any r: Res { queued(self.locks[r].queue, t) && u in self.locks[r].held.keys() }
+    }
+
+    // A path of waits-for edges from `t` to `u` of at most `n` edges.
+    fn path(self, t: Int, u: Int, n: Int) -> Bool {
+        n > 0 && (self.waits_for(t, u) || any v: Txn { self.waits_for(t, v) && self.path(v, u, n - 1) })
+    }
+
+    fn set(self, r: Res, l: Lock) -> State {
+        Self { locks: self.locks.update(r, l) }
+    }
+
+    action lock(self, t: Txn, r: Res, m: Mode) -> State {
+        require !self.waiting(t);
+        require !(t in self.locks[r].held.keys());
+        let l = self.locks[r];
+        if l.queue.len() == 0 && compatible(l.held, t, m) {
+            self.set(r, Lock { ..l, held: l.held.update(t, m) })
+        } else {
+            self.set(r, Lock { ..l, queue: l.queue.push(Req { txn: t, mode: m }) })
+        }
+    }
+
+    // NOWAIT: granted at once, or refused without queueing.
+    action try_lock(self, t: Txn, r: Res, m: Mode) -> State {
+        require !self.waiting(t);
+        require !(t in self.locks[r].held.keys());
+        require self.locks[r].queue.len() == 0;
+        require compatible(self.locks[r].held, t, m);
+        self.set(r, Lock { ..self.locks[r], held: self.locks[r].held.update(t, m) })
+    }
+
+    action upgrade(self, t: Txn, r: Res) -> State {
+        require !self.waiting(t);
+        require t in self.locks[r].held.keys() && self.locks[r].held[t] == S;
+        let l = self.locks[r];
+        if l.held.len() == 1 {
+            self.set(r, Lock { ..l, held: l.held.update(t, X) })
+        } else {
+            self.set(r, Lock { ..l, queue: [Req { txn: t, mode: X }] ++ l.queue })
+        }
+    }
+
+    action commit(self, t: Txn) -> State {
+        require !self.waiting(t);
+        require any r: Res { t in self.locks[r].held.keys() };
+        Self { locks: { r -> leave(self.locks[r], t) for r: Res } }
+    }
+
+    action break_deadlock(self, t: Txn) -> State {
+        require self.path(t, t, N);
+        require all u: Txn { (self.path(t, u, N) && self.path(u, t, N)) ==> u <= t };
+        Self { locks: { r -> leave(self.locks[r], t) for r: Res } }
+    }
+
+    action next(self) -> State {
+        any {
+            any t: Txn, r: Res, m: Mode { self.lock(t, r, m) },
+            any t: Txn, r: Res, m: Mode { self.try_lock(t, r, m) },
+            any t: Txn, r: Res { self.upgrade(t, r) },
+            any t: Txn { self.commit(t) },
+            any t: Txn { self.break_deadlock(t) },
+        }
+    }
+
+    // Holders of a lock are compatible: one X, or any number of S.
+    fn holders_compatible(self) -> Bool {
+        all r: Res { all t in self.locks[r].held.keys() { compatible(self.locks[r].held, t, self.locks[r].held[t]) } }
+    }
+}
+
+model small {
+    const N = 3;
+    const R = 2;
+    init = State::init;
+    next = State::next;
+    invariants = [State::holders_compatible];
+}
+
+// A resource more: about 25 times the states, for nightly runs.
+model deep {
+    ..small;
+    const R = 3;
+}

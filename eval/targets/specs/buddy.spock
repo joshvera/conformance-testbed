@@ -1,0 +1,147 @@
+// A buddy allocator with a quick list in front of it. The arena is 2^MAX units; a block of
+// order o is 2^o units at an address that is a multiple of 2^o. `alloc(o)` takes the
+// lowest-addressed free block of the smallest order that fits, splitting it down and
+// freeing the upper halves. `free(a)` returns a block, merging it with its buddy while the
+// buddy is free.
+//
+// The quick list keeps up to QCAP freed order-0 blocks unmerged, so that a churn of small
+// allocations skips the merging. `alloc(0)` takes the most recently freed one. Freeing an
+// order-0 block into a full quick list first drains the list, merging every block in it.
+// An allocation that no free block fits drains the quick list and tries again; only then
+// is it refused.
+//
+// Depth is MAX and QCAP. The rare states are fragmented ones: free space that no
+// allocation of a larger order can use, unless draining the quick list joins it.
+
+const MAX: Int;
+const QCAP: Int;
+const SIZE: Int = pow2(MAX);
+
+type Order = 0..=MAX;
+type Addr = 0..SIZE;
+
+struct Block {
+    addr: Int,
+    order: Int,
+}
+
+struct State {
+    // Free blocks, merged as far as they go (the quick list's aside).
+    free: Set<Block>,
+    // Allocated blocks: address to order.
+    used: Map<Int, Int>,
+    // Freed order-0 blocks not yet merged, oldest first.
+    quick: Seq<Int>,
+}
+
+fn pow2(n: Int) -> Int {
+    if n == 0 { 1 } else { 2 * pow2(n - 1) }
+}
+
+fn buddy(a: Int, o: Int) -> Int {
+    if (a / pow2(o)) % 2 == 0 { a + pow2(o) } else { a - pow2(o) }
+}
+
+// The free blocks of order `o`.
+fn of_order(free: Set<Block>, o: Int) -> Set<Block> {
+    { b for b in free if b.order == o }
+}
+
+// The block `alloc(o)` splits: the lowest-addressed of the smallest order from `j` up.
+fn pick(free: Set<Block>, j: Int) -> Option<Block> {
+    if j > MAX {
+        None
+    } else if of_order(free, j).len() > 0 {
+        Some(choose b in of_order(free, j) { all c in of_order(free, j) { b.addr <= c.addr } })
+    } else {
+        pick(free, j + 1)
+    }
+}
+
+// Split the block at `a` of order `j` down to order `o`, freeing each upper half.
+fn split(free: Set<Block>, a: Int, j: Int, o: Int) -> Set<Block> {
+    if j == o { free } else { split(free | {Block { addr: a + pow2(j - 1), order: j - 1 }}, a, j - 1, o) }
+}
+
+// Free the block at `a` of order `o`, merging it with its buddy while the buddy is free.
+fn merge(free: Set<Block>, a: Int, o: Int) -> Set<Block> {
+    let b = Block { addr: buddy(a, o), order: o };
+    if o < MAX && b in free {
+        merge(free - {b}, if a < b.addr { a } else { b.addr }, o + 1)
+    } else {
+        free | {Block { addr: a, order: o }}
+    }
+}
+
+fn drain(free: Set<Block>, quick: Seq<Int>) -> Set<Block> {
+    if quick.len() == 0 { free } else { drain(merge(free, quick.head(), 0), quick.tail()) }
+}
+
+fn take(s: State, b: Block, o: Int) -> State {
+    State {
+        ..s,
+        free: split(s.free - {b}, b.addr, b.order, o),
+        used: s.used.update(b.addr, o),
+    }
+}
+
+impl State {
+    action init() -> State {
+        State { free: {Block { addr: 0, order: MAX }}, used: {}, quick: [] }
+    }
+
+    action alloc(self, o: Order) -> State {
+        any {
+            {
+                // From the quick list.
+                require o == 0 && self.quick.len() > 0;
+                let a = self.quick[self.quick.len() - 1];
+                Self {
+                    ..self,
+                    used: self.used.update(a, 0),
+                    quick: self.quick.slice(0, self.quick.len() - 1),
+                }
+            },
+            {
+                require o > 0 || self.quick.len() == 0;
+                require let Some(b) = pick(self.free, o);
+                take(self, b, o)
+            },
+            {
+                // Nothing fits until the quick list drains.
+                require o > 0 && pick(self.free, o) == None;
+                let drained = drain(self.free, self.quick);
+                require let Some(b) = pick(drained, o);
+                take(Self { ..self, free: drained, quick: [] }, b, o)
+            },
+        }
+    }
+
+    action free(self, a: Addr) -> State {
+        require a in self.used.keys();
+        let o = self.used[a];
+        let used = self.used.remove(a);
+        if o > 0 {
+            Self { ..self, free: merge(self.free, a, o), used }
+        } else if self.quick.len() < QCAP {
+            Self { ..self, used, quick: self.quick.push(a) }
+        } else {
+            Self { ..self, free: drain(self.free, self.quick), used, quick: [a] }
+        }
+    }
+
+    action next(self) -> State {
+        any {
+            any o: Order { self.alloc(o) },
+            any a in self.used.keys() { self.free(a) },
+        }
+    }
+
+}
+
+model small {
+    const MAX = 3;
+    const QCAP = 2;
+    init = State::init;
+    next = State::next;
+}

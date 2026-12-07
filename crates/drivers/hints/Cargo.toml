@@ -1,0 +1,14 @@
+[package]
+name = "hints-driver"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+description = "Drives the consensus crate's hinted handoff stores (main and control) from specs/hints/hints.spock."
+
+[dependencies]
+consensus.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+harness.workspace = true

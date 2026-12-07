@@ -434,48 +434,277 @@ were known.
       goals over 11 targets on the clean specs, the count above.
 
 
-18. **Addendum: new deep targets for B, actions and guards only (written Dec 7, after 3c ran).**
-    Josh chose this scope on a card (Dec 7, 14:19 UTC). 3c's B was insufficient for actions
-    and guards because each had rare witness goals on one deciding target only (item 12).
-    This item lets new targets supply that evidence. It does not reopen anything else.
-    - **What stays final.** Every other 3c result stands: writes and conditions move, the
-      write operators stay unproven, A (W60) and C (lint) stand. The kill question is not
-      reopened: counted kills on a new target are reported, never decide.
-    - **Admission.** A target is admitted when all of these hold before any of its addendum
-      runs: it is not one of item 2's candidates; its reach table (`eval/reach.py`, item 4's
-      schemes and calibration seeds) passes item 2's gate; its mutant sets are frozen as in
-      item 3 (cargo-mutants, `del-freeze`, `spec-freeze`); and an addendum freeze commit
-      names it, its reach table's commit, its sets' commits and the code commits, as the 3c
-      freeze did. Only an implementation written independently of the spec author counts;
-      a second implementation of the same spec (a control) is reported, never decides. The
-      first batch is hinted handoff (`specs/hints/hints.spock`, model `small`, implementation
-      `crates/consensus/src/hints.rs`; `hints_control.rs` is its control).
-    - **Runs.** On each admitted target only, everything 3c ran, in the same stages
-      (`eval/run3c.sh`): measures, corpora R and replay times, stage 1 on every viable
-      mutant in every arm, hand triage of contested mutants killed on no seed (before any
-      family replay), and stage 3 on seeds 0 to 49. Earlier runs of its mutants (outside
-      this rule) are not used. 3c's own runs are reused unchanged.
-    - **Statistic.** Item 14 unchanged, over 3c's four deciding targets plus the admitted
-      targets: sufficiency (rare witness goals on at least 2 deciding targets, at least 8
-      real contested mutants where the family yields witnesses), control choice, delta,
-      noise floor, bar and the 2-target spread test. Targets draw in item 14's order, then
-      admitted targets in admission order. Each family's stream is seeded with the FNV-1a
-      hash of "3c+18:B:" plus its name, so no draw repeats 3c's.
-    - **Verdict.** Item 15's row 3 (kills unassessed) with the new B: pass, stays; fail,
-      moves; insufficient, stays marked unproven. The first addendum freeze under which a
-      family's B is assessable decides it, and later targets cannot revisit it. Until then
-      it stays marked unproven.
-    - **Disclosure.** Written after 3c's results and after hinted handoff was measured
-      outside this rule: its gate passes (D300, minimum 1); one rare actions goal
-      (`truncate_hints`, reached by 0 of 100 walks in every arm), rare guards goals reached
-      by 0, 1 and 2 walks, and four rare writes goals; in a kill run under the targets
-      thread's harness, 3 of 31 viable mutants were contested (each killed on 1 of 10
-      seeds), and every family's witnesses killed all three. In 3c, actions' witnesses
-      killed none of the 15 real contested mutants; guards' killed 7 (paxos-036 and six on
-      Multi-Paxos, where guards are B's only rare target). So the author expected the
-      addendum to favour the families on hinted handoff. Two things limit that: B needs a
-      positive delta on 2 targets with none over 75% of the positive sum, and a 3c target
-      where the family never kills contributes at most 0.
+18. **Addendum: new deep targets for B, for actions, guards and writes (written Dec 7, after 3c ran).**
+    Josh chose this on cards (Dec 7, 14:19 and 14:41 UTC) and in a message (14:43 UTC, two
+    rare-writes targets "for an addendum"). 3c's B was insufficient for actions and guards
+    (rare witness goals on one deciding target each, item 12), and writes failed B (p_F = 0
+    on every mutant: its only kills, on Multi-Paxos, came from a fill that overran T). New targets may supply evidence for these three families ("a family"
+    below). Words as in items 1 to 17; "arm" means D60, D300 and W60, as in item 5.
+    - **What stays final.** Conditions moves; the write operators stay unproven; A (W60) and
+      C (lint) stand. The three families' kill row in item 15 stays row 3 (kills unassessed)
+      whatever new targets show. Counted kills are not computed on new targets.
+    - **One freeze.** There is one addendum freeze, committed by Dec 21, 2026, 23:59 UTC,
+      and every admissible spec enters it. If none is committed by then, each family takes
+      its 3c verdict: actions and guards stay marked unproven, writes moves. Until then
+      writes' move waits. Josh chose (card, 14:41 UTC) to wait for a second rare-guards
+      target; placement is it (Candidates). The freeze descends from 606e4aa; "committed
+      before" is judged by git ancestry; a deadline is met by a commit pushed to origin by
+      then.
+    - **Candidates.** `eval/targets/candidates.md` (targets thread's branch, ba0dac1 and
+      later) lists every spec measured for deep targets (reach, generation or kills), each
+      revision with its reach, and every implementation attempt, with date and commit. From
+      ba0dac1 on, a new spec or committed revision is listed before it is measured;
+      uncommitted revisions are described. The list is closed at 606e4aa (targets branch): admit deep and the second rare-guards
+      spec, placement, are its last entries. At this item's writing it lists lsm, locks (small, deep), admit, ebr, buddy,
+      hints, sweep, defrag and ckpt. Revisions of one spec are one spec, and only the
+      revision committed when its implementing agent starts is admissible; the log records
+      that commit, the spec's and API's blob hashes, the model, and the agent's start and end
+      times, and names the spec's cover and walk models before the agent starts (admit:
+      deep), and before the admission tools run on it; for the four agents that started at
+      ba0dac1, the models listed in ba0dac1's `candidates.md`. Its reach numbers come from the targets branch's tools and its "rare" is not
+      item 12's; admission recomputes both at spock 19890ce with `eval/reach.py` and
+      `eval/witness_reach.py`. The report
+      lists every candidate, admitted or not, and why.
+    - **Target.** One spec is one target (item 2), with exactly one implementation under this
+      item. If a spec has several models, its cover and walk models are named in the log
+      before its agent starts and form one model pair, as in item 2; the gate and rare goals
+      are judged on that pair only. Specs without an agent are judged on: lsm small, locks
+      deep, ebr deep, buddy small. Specs sharing an action's text with hints are one
+      design: a spec shares text when any action body (the text between an `action`'s braces,
+      `//` comments to end of line removed, every whitespace run collapsed to one space, ends stripped; `init`
+      included) is byte-identical to an action body of hints or of a spec already sharing text with it
+      (transitive) (checked by `check18.py`). Hints
+      counts for nothing (Admission); of the rest only the first in `candidates.md` (sweep)
+      counts toward any 2-target test; any later one is treated like hints (with-hints set
+      only). The list is closed (Candidates), so no
+      spec returns under another name.
+    - **Implementation.** Every listed spec that passes item 2's gate with a rare witness
+      goal (item 12) of actions, guards or writes, both decided by the admission tools above run on every
+      listed spec before the freeze, gets one implementing agent before the freeze; lsm and locks are never admitted (their earlier implementations ran
+      against mutants). One agent per spec, model claude-opus-5-5,
+      given exactly `specs/PROMPT.md` as committed at ba0dac1 (paths substituted), the spec,
+      and an API description holding signatures, the state mapping and, where the spec has
+      several `require`s in one action, the refusal order (the driver observes which
+      refused, in the spec's order); all are committed
+      before the agent runs. The targets thread writes the driver from the spec and API, using
+      only the API's signatures; for specs whose agent has not yet started, it is committed
+      before the agent runs (the hints_v3, sweep, defrag and ckpt drivers came after their
+      implementations, Disclosure). At most 2 driver fixes
+      per spec after its agent ends (driver commits before the agent don't count), each
+      after a clean-measure false alarm (here, the targets thread's D60 100-walk measure
+      logged in `candidates.md`, which also triggers repairs) and logged in `candidates.md` with
+      the trace and diff; they use no repair, and are made only when the trace shows the driver contradicting
+      the spec or API, with that reason logged; any other false alarm uses a repair. No
+      driver changes after the freeze. Repairs:
+      at most 3, by the same agent, each given only the failing clean-measure trace.
+      "Failed" means only that an agent ran and its implementation, when the agent ends,
+      does not compile or still raises a false alarm after its repairs, or the driver needed
+      a third fix. An agent that cannot be resumed for a repair is replaced by a fresh
+      claude-opus-5-5 agent given the original inputs, the code and the trace, and that
+      uses a repair; a failed spec is listed,
+      not admitted and not retried. For hints_v3, sweep, defrag and ckpt, whose agents may have
+      started before ba0dac1 was committed: each is admissible only if the spec, API and
+      prompt text its agent was given equal ba0dac1's blobs (`API_v3.md` for hints_v3). For
+      every agent, the record is `eval/targets/agents/<module>/prompt.txt`, the prompt
+      string passed to the agent tool, copied from the session's tool-call record, with the
+      tool's reported duration; the spec and API it read from disk are those at its start
+      commit, which `check18.py` checks are unchanged in git from that commit to the
+      implementation commit. `check18.py` transforms ba0dac1's prompt blob (b56865f8) exactly so,
+      and compares bytes: drop the heading line and the blank line after it; join the body
+      lines with single spaces; prefix `Working directory: /home/claude/conformance-testbed. `;
+      end with one newline; substitute NAME, MODULE and API_FILE by this table (NAME, MODULE,
+      API_FILE): hints, hints_v3, specs/hints/API_v3.md; sweep, sweep, specs/sweep/API.md;
+      defrag, defrag, specs/defrag/API.md; ckpt, ckpt, specs/ckpt/API.md; admit, admit,
+      specs/admit/API.md; placement, placement, specs/placement/API.md. Agents did not get
+      the heading; `check18.py` checks this,
+      and the log's times (bounded by commit times, plus the tool's reported durations)
+      count as reconstructed. Otherwise it is not admitted. For all six agents, the model check rests on the
+      log alone; for these four, the agent model is the log's statement that they ran on the session's default model, claude-opus-5-5, corroborated
+      only by the commit trailers. Their cover and walk models are the "small" in
+      ba0dac1's spec rows.
+    - **Clean measure.** On the clean implementation, at the freeze's parent commit, with
+      `run3c.sh --addendum clean` (the admission test, run once per target): every arm and S60 on seeds 0 to 49 and the three families'
+      witnesses, all passing (no false alarm); output committed in the freeze with the
+      commit it ran at, and checked by `check18.py`. An output is valid if that target's
+      spec, API, implementation and driver blobs at its commit equal the freeze parent's; a
+      replacement freeze reuses valid outputs. A false alarm in the admission test is a clean-measure trace: it uses a repair or
+      driver fix within the caps, then the admission test runs once more; a second false
+      alarm there means failed. The targets thread's D60 measure uses seeds 0 to 99 of
+      D60 and is not rerun except after a repair or driver fix; no other clean runs are
+      made before the freeze. After the freeze, only the Runs clause's own clean steps (measures and the
+      replay-time replays) can find a clean false alarm, and no other clean run is made; a
+      false alarm found there drops that target from every statistic, decided before stage
+      1, and the report lists it.
+    - **Admission.** A listed spec is admitted, and enters the freeze, when: it is not one
+      of item 2's candidates; its reach table (`eval/reach.py`, item 4's schemes and seeds,
+      spock 19890ce) passes item 2's gate; it has a rare witness goal (item 12) of some
+      of actions, guards or writes; and its implementation passes the clean measure. No implementation of a listed
+      spec runs against any mutant before the freeze's stage 1. Hinted handoff (hints_v3) is
+      the one admitted exception (earlier implementations and its driver ran against
+      mutants, Disclosure). It counts toward none of: Sufficiency's 2 targets, item 14's
+      2 deciding targets with rare goals, and item 14's 2 targets with delta > 0. Each
+      family's statistic is computed twice, on the target set with hints and without it;
+      assessability is judged on the set without it. If hints_v3 is not admitted, only that
+      set is computed. In the with-hints set, hints' delta
+      enters the mean, the positive sum and the 75% cap, but not the count of 2. Both
+      computations use the same stream seed. An assessable family passes only if both pass,
+      and otherwise fails.
+    - **Freeze.** The addendum freeze is one commit holding `candidates.md`, the admitted
+      targets (admission order = their order in `candidates.md`'s implementation-attempts table) with their reach tables,
+      weights (`eval/weights/T*`),
+      implementations, drivers and mutant sets (item 3: cargo-mutants, `del-freeze`,
+      `spec-freeze`, made at the freeze's parent commit; a pool of more than 30 ids sampled as item 2 does,
+      30 per pool, "3c:" prefix, `eval/mutants/T-3c.json`), the triage prompt, and the
+      patched code with its reproduction check. The freeze is void unless (a) every listed
+      model of every listed spec, at the revision its agent started from (or its last
+      revision if it has no agent), has committed `eval/reach.py` and `eval/witness_reach.py`
+      output at spock 19890ce;
+      (b) every spec they make eligible (Implementation) has a logged agent run (spec commit,
+      spec and API blob hashes, model, start and end times) or a logged failure; (c) admit
+      deep and the second rare-guards spec (placement) are each listed with (a) records, and, if
+      eligible, (b) records or a logged failure; (d) `eval/check18.py`, in the freeze, checks (a) to (c), the hashes
+      against the recorded commits, that 606e4aa's spec and attempt rows of `candidates.md`
+      are kept in order, the prompt blob against ba0dac1, the agent model, the
+      cover and walk models named before each agent started, the driver-fix and repair
+      counts with their traces, that each driver
+      after the four above was committed before its agent, that each spec from ba0dac1 on
+      was listed before its first measure, shared action bodies (Target) and the clean
+      measure, and passes. `check18.py --pre` (everything but the clean measure), which writes its own blob hash
+      into its committed output, runs alone or first in `run3c.sh --addendum clean`; the full `check18.py` runs first in every
+      later `run3c.sh --addendum` stage, and the copy in the freeze is byte-identical to the
+      one its latest `--pre` run used. The freeze also holds one negative fixture per check above (including
+      a transitive share and a prompt differing outside the substitution table) that
+      `check18.py` must reject, run as part of its check, and a positive fixture: synthetic
+      runs with a hand-computed `report18.json` that `report3c.py --addendum` must reproduce,
+      covering Sufficiency, both target sets, the per-family equivalence correction, hints' exclusion from the count of 2 and its
+      place in the 75% cap, an overrun, the row-3 pin, the noise floor's run set and the
+      stream seed; `check18.py` runs it. `report3c.py --addendum` refuses stage-3 run files
+      committed before `eval/triage18.json`, and `run3c.sh --addendum` refuses to replay
+      witnesses or walk seeds 10 to 49 against mutants before it and Sufficiency exist;
+      each refusal has a negative fixture. No code changes after the freeze. A "freeze run" is stage 1. The triggers read only
+      git objects of the freeze commit and the pinned 3c runs, on a fresh clone. Before
+      stage 1 starts, only a `check18.py` failure, a fixture failure or the switch-off byte
+      reproduction failing voids the freeze, which may then be replaced by Dec 21
+      (otherwise the 3c verdicts stand); a replacement reuses the voided freeze's measures,
+      corpora R and replay times wherever their input blobs are unchanged, and the report
+      lists every voided freeze, its reason and its measures. A clean false alarm after the
+      freeze always drops the target (Clean measure) and never voids. Once stage 1 starts
+      nothing voids: a failure or defect found later is reported beside the verdicts, which
+      stand as the frozen code computes them.
+    - **Code.** spock 19890ce and the 3c freeze's harnesses. Allowed changes: target entries
+      in xtask and `eval/reach.py`, the new targets' drivers, `eval/check18.py`, and a family filter on
+      `cargo xtask eval run` (default: all families, the 3c behaviour); and, reachable only
+      through one `--addendum` switch of `eval/report3c.py` and `eval/run3c.sh`: the target
+      list, paths and sampling (files `eval/{reach,weights,measure,corpus,mutants,runs}/T*`);
+      the stream seed; the Sufficiency test and stage-3 gating below; the with-hints and
+      without-hints computations and hints' exclusions (Admission); the per-family
+      correction of "equivalent" labels (Runs); the noise floor's run
+      set (Statistic); the kill row pinned at
+      row 3; output of B for the three families only, to `eval/report18.{md,json}`. With the
+      switch off, the patched code must reproduce
+      `eval/report3c.json` and `report3c.md` byte for byte from 3c's runs; the check is in
+      the freeze.
+    - **Runs.** On the admitted targets, on the 3c machine with nothing else
+      running for measures: measures (D60 generates and times the families on the clean
+      implementation), corpora R and replay times, each made once per target, its first output
+      committed before stage 1 and final (a crash is rerun once and logged, and a second crash drops the target; `run3c.sh
+      --addendum` refuses any target's stage 1 until every admitted target has them and refuses to overwrite them; these
+      witnesses, not the admission test's, govern; wrong-model R and F are built in stage
+      3, as in 3c); stage 1 on every viable mutant of its
+      sets in every arm and S60 on seeds 0 to 9 (an S60 kill corrects an "equivalent" triage, item 5), then
+      triage of contested mutants killed on no seed by three fresh claude-fable-5-2 agents per mutant (one run each, all
+      three outputs committed, no rerun),
+      whose committed prompt is item 5's three definitions verbatim plus the mutant, spec
+      and implementation, and fixes the output format and how the label is parsed; majority label (no majority: real), committed to `eval/triage18.json`
+      before any stage 3. Sufficiency is then fixed and not recomputed. Stage 3 then replays only the families (and their corpora R) whose
+      Sufficiency is met, on every admitted target, with held-out seeds 10 to
+      49 walked against mutants only then; no family's witnesses run against any mutant of an admitted target
+      before its Sufficiency is met. Stage 3 is mandatory for such a
+      family, and its runs and report are completed and published (pushed to origin) by Jan 11, 2027, 23:59
+      UTC; a family whose stage 3 is not completed by then fails. If stage 1 or triage is
+      not complete by then, every family takes its 3c verdict. For a family, an "equivalent" label is corrected only by an S60
+      kill or that family's own witnesses, so stage 3 runs equivalent-labelled mutants
+      through every stage-3 configuration (walk arms, W\*+R and W\*+F on seeds 10 to 49), like
+      real ones.
+      A crashed run is not counted (the 3a rule's Kill section), as in 3c; a crashed
+      stage-3 run is rerun once, and a second crash is not counted.
+    - **Sufficiency (per family).** A new target counts for a family when it has a rare
+      witness goal of that family and at least 4 real contested mutants that some arm kills
+      on some seed of 0 to 9, on a target where the family yields witnesses on the clean
+      implementation.
+      B is assessable when at least 2 admitted targets count, together with item 14's test
+      over 3c's deciding targets plus the admitted ones. Admitted targets are deciding
+      targets for items 12 and 14 and enter every family's statistic subject to item 14's
+      exclusions.
+    - **Statistic.** Item 14 unchanged over that set of targets: control, delta, noise
+      floor (replacing item 14's "on 3c's data": computed over 3c's runs plus the admitted
+      targets' stage-3 runs, per target set, with and without hints), bar and the
+      spread test, as `report3c.py` computes them (a target whose fill overruns T
+      contributes p_F = 0 there and delta 0). Targets draw in item 14's order, then admitted ones in
+      admission order. Each family's stream is seeded with the FNV-1a hash of "3c+18:B:"
+      plus its name.
+    - **Verdict.** Row 3 with the new B: pass, stays; fail, moves; insufficient, the 3c
+      verdict (One freeze). This is a second look at B for three
+      families after 3c's first, and the report says so beside item 15's multiplicity note.
+    - **Disclosure.** Written after 3c's results, by the author of 3c's code. Fable reviewed
+      this item in rounds graded 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4 and 5 (round 16, rev 18; this revision applies its four nits). Its Implementation
+      clause (14:51 UTC) was written a minute before the implementations were committed
+      (06f3410, 14:52), and ba0dac1 (prompt, specs, APIs) 2.5 minutes before them; their
+      agents' times are reconstructed (Implementation). Specs are designed and tuned against
+      reach before their agents start; that cannot be pinned. Defrag and ckpt were measured before
+      being listed. Sweep shares action bodies with hints (write, deliver, renew, expire,
+      pause, resume) yet counts toward the 2-target tests, though hints' kill results are
+      known. Byte identity is evaded by renaming an identifier; it catches copies, not
+      redesigns. `check18.py` is written by the author of this item; its negative fixtures
+      are the only test of it. Two outcomes stay choosable: not
+      freezing keeps actions and guards unproven and moves writes (One freeze), and missing
+      the Jan 11 stage-3 date fails a family, which moves it; the second can be chosen after
+      stage-3 results are seen. Not completing stage 1 or triage by Jan 11 gives every
+      family its 3c verdict, a third choice, open after stage-1 data. Placement's first revision (K 7) failed the reach gate and was cut to K 6
+      before its agent; spec text is tuned against reach, not against mutants.
+      Byte-identical trivial action bodies could bar a spec by accident; none do among the
+      listed specs. That the admission test and the D60 measure ran only as often as
+      allowed, and that no other clean runs were made, rests on the logs, not on a check, as do the triage agents' single runs and the call
+      between a driver fix and a repair.
+      The positive fixture's hand computation is also by this item's author.
+      - In 3c's runs (Fable's computation with `report3c.py`'s B functions, sufficiency
+        bypassed, two_phase out for lack of real contested mutants): actions kills none of
+        the 15 real contested mutants (deltas Paxos -0.215, Raft vote -0.024, Multi-Paxos
+        -0.057); guards kills 7 (paxos-036, and six on Multi-Paxos, where its delta is 0
+        because the saved-walk control kills the same six on all five R's; Paxos +0.337,
+        Raft vote -0.064); writes kills only the six on Multi-Paxos, where it overruns T
+        (delta 0), and none elsewhere (Paxos -0.943, Raft vote -3.276; report3c: delta
+        -1.41, interval [-2.52, -0.68]). With one new target at x, guards needs x >= 3.73
+        for the 1-run bar but x <= 1.01 for the spread test, so one target fixes a fail.
+        With exactly two new targets at x and y, the bar needs x + y >= 4.73 (guards), 5.30
+        (actions) and 9.22 (writes), each at most 75% of the positive sum; a target where
+        writes overruns T gives 0, which is foreseeable where writes generation is slow (lsm
+        16.6 s against 0.14 s walks).
+      - Hinted handoff was designed as a guards target with headroom, and its start state
+        was changed after measuring reach. Outside this rule: gate passes (D300, minimum 1);
+        a rare actions goal (`truncate_hints`, 0 of 100); rare guards goals at 0, 1 and 2;
+        four rare writes goals. `hints.rs` (written from the spec author's brief, which said
+        to check preconditions in the spec's order) had 31 viable mutants: 3 contested, each
+        killed on 1 of 10 seeds (walk 1 of seed 0), all three killed by the actions, guards
+        and writes witnesses, and hints-031, killed on no seed, judged equivalent there.
+        `hints_control.rs` (spec only) had 3 contested of 32, all killed by the witnesses.
+        Neither may be used; `hints_v3` is the third.
+      - The targets thread ran kills on lsm and locks (every viable mutant killed on every
+        seed) and measured reach on the specs listed above. Sweep, defrag and ckpt were
+        designed after 3c's results for rare writes, actions and guards goals; defrag and
+        ckpt were screened before being logged, and ckpt and sweep had uncommitted first
+        versions (a 2.1M-state ckpt; a sweep whose branch reached 5.2% of D60 walks). Hinted
+        handoff's first start state (in sync) was also uncommitted.
+      - The hints_v3, sweep, defrag and ckpt implementations (06f3410, first attempts, no
+        repairs; the hints_v3 agent edited one of its own unit tests) came before their
+        drivers (8112b9c), so their driver author could see the code. The hints driver
+        (f7fad72) also ran in the earlier hints kill runs and serves hints_v3. Josh asked (Dec 7,
+        14:58 UTC) for these targets to be proposed to this item. Hints' third API
+        (`API_v3.md`) and ckpt's API keep the refusal-order sentence the first brief had.
+      - 3c's report lists six problems: four crashed spec mutants (not counted) and two
+        "paxos-036 extra walks incomplete" lines, which do not touch B (the other Paxos pair
+        kills it on 27 of 40 seeds, over the bar of 12, so it is not a counted kill either
+        way).
 
 ---
 

@@ -1,0 +1,95 @@
+// Hinted handoff with anti-entropy. A primary and R replicas each keep a digest of the
+// writes they have applied, a commutative hash modulo V (the abstraction of a Merkle root).
+// The model keeps each replica's digest as its difference from the primary's, so a replica
+// is in sync when its difference is 0.
+//
+// - `write(r, w)`: a write with hash w reaches the primary and every replica but r, which
+//   falls behind by w; a hint is stored for it (pending, capped at 2).
+// - `deliver(r, w)`: replica r applies a write with hash w (a hint, a read repair, or a
+//   stray write from another coordinator).
+// - `renew` and `expire` toggle the coordinator's lease; `pause` and `resume` toggle
+//   maintenance.
+// - `truncate_hints()`: drops the stored hints, only when every replica is in sync, the
+//   coordinator holds its lease, maintenance is not paused, and hints are pending.
+//
+// Depth: every replica in sync is a coincidence of R digests, about V^-R of the states,
+// and uniform in the write values, so action weights and longer walks change its rate only
+// linearly.
+
+const R: Int;
+const V: Int;
+type Replica = 0..R;
+type Hash = 1..V;
+
+struct State {
+    diff: Map<Replica, Int>,
+    pending: Int,
+    lease: Bool,
+    paused: Bool,
+}
+
+fn add(a: Int, b: Int) -> Int {
+    if a + b >= V { a + b - V } else { a + b }
+}
+
+impl State {
+    action init() -> State {
+        State { diff: { r -> r + 1 for r: Replica }, pending: 0, lease: false, paused: false }
+    }
+
+    action write(self, r: Replica, w: Hash) -> State {
+        Self { ..self, diff: self.diff.update(r, add(self.diff[r], V - w)), pending: if self.pending < 2 { self.pending + 1 } else { 2 } }
+    }
+
+    action deliver(self, r: Replica, w: Hash) -> State {
+        Self { ..self, diff: self.diff.update(r, add(self.diff[r], w)) }
+    }
+
+    action renew(self) -> State {
+        Self { ..self, lease: true }
+    }
+
+    action expire(self) -> State {
+        Self { ..self, lease: false }
+    }
+
+    action pause(self) -> State {
+        Self { ..self, paused: true }
+    }
+
+    action resume(self) -> State {
+        Self { ..self, paused: false }
+    }
+
+    action truncate_hints(self) -> State {
+        require self.pending > 0;
+        require self.lease;
+        require !self.paused;
+        require all r: Replica { self.diff[r] == 0 };
+        Self { ..self, pending: 0, lease: false }
+    }
+
+    action next(self) -> State {
+        any {
+            any r: Replica, w: Hash { self.write(r, w) },
+            any r: Replica, w: Hash { self.deliver(r, w) },
+            self.renew(),
+            self.expire(),
+            self.pause(),
+            self.resume(),
+            self.truncate_hints(),
+        }
+    }
+
+    fn bounded(self) -> Bool {
+        all r: Replica { self.diff[r] >= 0 && self.diff[r] < V }
+    }
+}
+
+model small {
+    const R = 4;
+    const V = 8;
+    init = State::init;
+    next = State::next;
+    invariants = [State::bounded];
+}
