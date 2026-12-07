@@ -12,7 +12,7 @@ Reads, all under eval/:
 P is a model pair (paxos and paxos1 are the target Paxos). Writes eval/report3c.md and
 eval/report3c.json.
 
-Usage: python3 -I eval/report3c.py [--selftest] [--eval DIR (a copy of eval/, for tests)]
+Usage: python3 -I eval/report3c.py [--stage1 | --selftest] [--eval DIR (a copy of eval/, for tests)]
 """
 import json
 import math
@@ -914,12 +914,38 @@ def markdown(res):
     return "\n".join(L)
 
 
+def stage1():
+    """After the base runs: the mutants to triage by hand (contested, killed on no seed) and
+    the ones stage 3 runs (some arm of the four misses them on some base seed), per model pair
+    and set, into eval/stage3.json."""
+    out, triage = {}, []
+    for tn, pairs in TARGETS:
+        t = Target(tn, pairs, {})
+        for mid, (kind, is_del) in sorted(t.mutants.items()):
+            base = {a: t.base_kills(mid, a) for a in A_ARMS}
+            if any(None in v for v in base.values()):
+                print(f"{mid}: stage 1 incomplete", file=sys.stderr)
+                continue
+            k = {a: sum(1 for v in base[a] if v) for a in A_ARMS}
+            if not any(k[a] < 10 for a in A_ARMS):
+                continue
+            if all(k[a] == 0 for a in ARMS):
+                triage.append(mid)
+            sset = "spec" if kind == "spec" else ("del" if is_del else "machine")
+            for p in pairs:
+                out.setdefault(p, {}).setdefault(sset, []).append(mid)
+    (EVAL / "stage3.json").write_text(json.dumps({"runs": out, "triage": triage}, indent=1) + "\n")
+    print(f"stage 3: {sum(len(v) for d in out.values() for v in d.values())} runs; to triage: {triage}")
+
+
 def main():
     global EVAL
     if "--selftest" in sys.argv:
         return selftest()
     if "--eval" in sys.argv:
         EVAL = Path(sys.argv[sys.argv.index("--eval") + 1]).resolve()
+    if "--stage1" in sys.argv:
+        return stage1()
     triage_path = EVAL / "triage3c.json"
     triage = json.loads(triage_path.read_text()) if triage_path.exists() else {}
     targets = [Target(n, ps, triage) for n, ps in TARGETS]

@@ -1,7 +1,7 @@
 # Evidence program: the pre-registered rule (3c, v4)
 
 **Run 3c rule (v4). Draft, not yet frozen.** It freezes with a commit that says so, names the
-commit of the 3c report code (`cargo xtask eval report3c`) by hash, and comes before any 3c
+commit of the 3c report code (`eval/report3c.py`, run stage by stage by `eval/run3c.sh`) by hash, and comes before any 3c
 mutant runs. Where v4 says nothing, v3 (below) applies.
 
 **Disclosure.** v4 was written after 3b's results (nothing shortlisted) and raft-rs's (no
@@ -30,9 +30,11 @@ Dec 7 at 02:34 UTC, choosing the option with the S60 swarm arm: a family stays i
 only the default walk. The reframing was written after 3b's results and the v4 reach table
 were known.
 
-1. **Engine.** spock test-generation f1a3448 plus `spock walk --weight` (joshvera/spock PR
-   75) and `spock check --cover F --walk-seed S --walk-steps N --walk-weight A=N` (PR 77: the goals one walk reaches; its commit a843444 also reports a walk's
-   short-circuit guard hits), at the commit named in the freeze. The harness passes walk options as typed `Plan`
+1. **Engine.** spock test-generation, which now has `spock walk --weight` (joshvera/spock PR
+   75) and `spock trace --session` (PR 76: one checker process per thread, the same verdicts
+   10 to 100 times faster), plus `spock check --cover F --walk-seed S --walk-steps N
+   --walk-weight A=N` (PR 77: the goals one walk reaches; its commit a843444 also reports a
+   walk's short-circuit guard hits), at the commit named in the freeze. The harness passes walk options as typed `Plan`
    fields. Generation fixes that land before the freeze are allowed, such as findings row 48
    (the tail-call blind spot). None land after.
 
@@ -239,7 +241,8 @@ were known.
         conditions goals.
       So B is insufficient in advance for actions and guards (rare goals on one target
       each), and assessable for writes and conditions if they have enough contested mutants.
-    - **Every arm on every viable mutant** (item 4).
+    - **Every arm on every viable mutant** (item 4) is not a pre-freeze check: it is the
+      first stage after the freeze (`eval/run3c.sh base`), once the freeze's measures exist.
 
 13. **A: which walk scheme becomes Spock's default (decides the default, not families).**
     - Arms: D60, D300, W60 and S60 (item 4), on the deciding targets (Paxos, two_phase, Raft
@@ -299,7 +302,12 @@ were known.
       exceeds T on a target, the family's delta there is 0.
     - **Runs:** every real contested mutant (item 5) on a deciding target runs D60, D300 and
       W60 (each alone at T), the five W\*+R and W\*+F on seeds 10 to 49 (Multi-Paxos 10 to 29). Replay kills and walk kills
-      are recorded apart.
+      are recorded apart. A replay is deterministic, so each R and F is replayed once per
+      mutant. A fill's walks are W\*'s first walks of that seed (walk seeds s × 1,000,000 + k,
+      the same weights and steps), so they are read from W\*'s own run on the seed, which
+      records the index of its first killing walk, instead of being walked again. On Paxos
+      the fill and the overrun test are per model pair, and an overrun on either pair gives
+      the family delta 0. A wrong model's W\*+F is charged the clean F's generation time.
     - **Per-run probability.** Walks: p_walks = (k + 0.5) / (n + 1), k of n seeds killing.
       Replays are deterministic, so they are **not smoothed**: p_R and p_F are the fraction
       of the n runs whose replay kills. W\*+R: p = 1 − (1 − p_R)(1 − p_walks) per R, and
