@@ -1,0 +1,225 @@
+{
+  "family": "actions",
+  "model": "wide_bounded",
+  "gen_seconds": 5.188001564,
+  "witnesses": [
+    {
+      "id": "State::campaign#bb3ed0f5ee14",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::campaign",
+          "args": [
+            "n1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::beat#756a21e9f640",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::beat",
+          "args": [
+            "n1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::propose#2a0c3c9196e1",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::campaign",
+          "args": [
+            "n1"
+          ]
+        },
+        {
+          "action": "State::deliver",
+          "args": [
+            {
+              "commit": 0,
+              "commit_term": 0,
+              "entries": [],
+              "from": "n1",
+              "index": 0,
+              "kind": "MsgRequestPreVote",
+              "log_term": 0,
+              "priority": 2,
+              "reject": false,
+              "reject_hint": 0,
+              "term": 1,
+              "to": "n2",
+              "transfer": false
+            }
+          ]
+        },
+        {
+          "action": "State::deliver",
+          "args": [
+            {
+              "commit": 0,
+              "commit_term": 0,
+              "entries": [],
+              "from": "n2",
+              "index": 0,
+              "kind": "MsgRequestPreVoteResponse",
+              "log_term": 0,
+              "priority": 0,
+              "reject": false,
+              "reject_hint": 0,
+              "term": 1,
+              "to": "n1",
+              "transfer": false
+            }
+          ]
+        },
+        {
+          "action": "State::deliver",
+          "args": [
+            {
+              "commit": 0,
+              "commit_term": 0,
+              "entries": [],
+              "from": "n1",
+              "index": 0,
+              "kind": "MsgRequestVote",
+              "log_term": 0,
+              "priority": 2,
+              "reject": false,
+              "reject_hint": 0,
+              "term": 1,
+              "to": "n2",
+              "transfer": false
+            }
+          ]
+        },
+        {
+          "action": "State::deliver",
+          "args": [
+            {
+              "commit": 0,
+              "commit_term": 0,
+              "entries": [],
+              "from": "n2",
+              "index": 0,
+              "kind": "MsgRequestVoteResponse",
+              "log_term": 0,
+              "priority": 0,
+              "reject": false,
+              "reject_hint": 0,
+              "term": 1,
+              "to": "n1",
+              "transfer": false
+            }
+          ]
+        },
+        {
+          "action": "State::propose",
+          "args": [
+            "n1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::tick#2ea47674812f",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::tick",
+          "args": [
+            "n1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::transfer#5dea51d81dd8",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::transfer",
+          "args": [
+            "n1",
+            "n1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::deliver#0a548dee55fe",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::campaign",
+          "args": [
+            "n1"
+          ]
+        },
+        {
+          "action": "State::deliver",
+          "args": [
+            {
+              "commit": 0,
+              "commit_term": 0,
+              "entries": [],
+              "from": "n1",
+              "index": 0,
+              "kind": "MsgRequestPreVote",
+              "log_term": 0,
+              "priority": 2,
+              "reject": false,
+              "reject_hint": 0,
+              "term": 1,
+              "to": "n2",
+              "transfer": false
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::drop#d24a34865ecd",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::campaign",
+          "args": [
+            "n1"
+          ]
+        },
+        {
+          "action": "State::drop",
+          "args": [
+            {
+              "commit": 0,
+              "commit_term": 0,
+              "entries": [],
+              "from": "n1",
+              "index": 0,
+              "kind": "MsgRequestPreVote",
+              "log_term": 0,
+              "priority": 2,
+              "reject": false,
+              "reject_hint": 0,
+              "term": 1,
+              "to": "n2",
+              "transfer": false
+            }
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
+}
