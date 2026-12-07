@@ -184,6 +184,8 @@ pub enum Protocol {
     Ckpt,
     /// A 3c addendum candidate (model `deep`; eval/targets/candidates.md).
     Admit,
+    /// A 3c addendum candidate for guards (eval/targets/candidates.md).
+    Placement,
 }
 
 impl Protocol {
@@ -202,6 +204,7 @@ impl Protocol {
                 | Protocol::Defrag
                 | Protocol::Ckpt
                 | Protocol::Admit
+                | Protocol::Placement
         )
     }
 
@@ -214,7 +217,7 @@ impl Protocol {
         }
     }
 
-    pub const ALL: [Protocol; 21] = [
+    pub const ALL: [Protocol; 22] = [
         Protocol::Paxos,
         Protocol::Paxos1,
         Protocol::Multipaxos,
@@ -236,6 +239,7 @@ impl Protocol {
         Protocol::Defrag,
         Protocol::Ckpt,
         Protocol::Admit,
+        Protocol::Placement,
     ];
 }
 
@@ -282,6 +286,7 @@ impl Protocol {
             Protocol::Defrag => "defrag",
             Protocol::Ckpt => "ckpt",
             Protocol::Admit => "admit",
+            Protocol::Placement => "placement",
         }
     }
 
@@ -318,6 +323,7 @@ impl Protocol {
             Protocol::Defrag => ("crates/consensus/src/defrag.rs", "consensus"),
             Protocol::Ckpt => ("crates/consensus/src/ckpt.rs", "consensus"),
             Protocol::Admit => ("crates/consensus/src/admit.rs", "consensus"),
+            Protocol::Placement => ("crates/consensus/src/placement.rs", "consensus"),
         }
     }
 
@@ -354,6 +360,7 @@ impl Protocol {
             Protocol::Defrag => ("specs/defrag/defrag.spock", "small", "small"),
             Protocol::Ckpt => ("specs/ckpt/ckpt.spock", "small", "small"),
             Protocol::Admit => ("specs/admit/admit.spock", "deep", "deep"),
+            Protocol::Placement => ("specs/placement/placement.spock", "small", "small"),
         }
     }
 
@@ -388,6 +395,7 @@ impl Protocol {
             Protocol::Defrag => "defrag-driver",
             Protocol::Ckpt => "ckpt-driver",
             Protocol::Admit => "admit-driver",
+            Protocol::Placement => "placement-driver",
         }
     }
 
@@ -655,7 +663,8 @@ fn seeded(p: Protocol) -> &'static [Seeded] {
         | Protocol::Sweep
         | Protocol::Defrag
         | Protocol::Ckpt
-        | Protocol::Admit => &[],
+        | Protocol::Admit
+        | Protocol::Placement => &[],
     }
 }
 

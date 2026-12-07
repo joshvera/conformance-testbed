@@ -18,6 +18,7 @@ pub mod lsm;
 pub mod memref;
 pub mod multipaxos;
 pub mod paxos;
+pub mod placement;
 pub mod ring;
 pub mod sweep;
 pub mod two_phase;

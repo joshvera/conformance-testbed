@@ -19,7 +19,7 @@ commit. Reach is `eval/reach.py` (100 walks per scheme); "rare" is the best arm'
 | `specs/defrag/defrag.spock` small | 2026-12-07 | this commit | passes (d300 min 1) | actions 1; writes 0 ×3, 1 ×2, 3 ×5 | spec only; screened with `screen.py` before this log entry |
 | `specs/ckpt/ckpt.spock` small | 2026-12-07 | this commit | passes (w60 min 1) | actions 0; guards 0, 0, 1; writes 0 ×4 | spec only; screened before this log entry (a 2.1M-state first version, R 5 with a `stable` field, was cut down) |
 | `specs/placement/placement.spock` small, rev 1 (K 7) | 2026-12-07 | 4c062a1 | fails (d300 min 100: every rare goal at 0 of 100) | actions 0; guards 0, 0, 0; writes 0 ×10 | screen: guards goals 0.05% to 0.15% of D60 walks, 0.5% to 0.6% of D300 |
-| `specs/placement/placement.spock` small, rev 2 (K 6) | 2026-12-07 | listed at this commit, before measurement | pending | pending | second guards design (permutation of shards back on preferred nodes, rare require first); cover and walk model `small` |
+| `specs/placement/placement.spock` small, rev 2 (K 6) | 2026-12-07 | 338290c | passes (d300 min 3) | actions 0; guards 3, 3, 4; writes 0 ×4, 3 ×6 | screen: guards goals 0 to 0.35% of D60 walks, 1.1% to 1.5% of D300; cover and walk model `small`; API and driver committed before its agent | second guards design (permutation of shards back on preferred nodes, rare require first); cover and walk model `small` |
 
 ## Implementation attempts
 
@@ -31,6 +31,7 @@ commit. Reach is `eval/reach.py` (100 walks per scheme); "rare" is the best arm'
 | `sweep` | sweep | 2026-12-07 | ba0dac1 | 44543fba | 06f3410 | 8112b9c (after) | spec, API, `specs/PROMPT.md` | no; first attempt, clean measure passes | pending |
 | `defrag` | defrag | 2026-12-07 | ba0dac1 | a6bbe099 | 06f3410 | 8112b9c (after) | spec, API, `specs/PROMPT.md` | no; first attempt, clean measure passes | pending |
 | `ckpt` | ckpt | 2026-12-07 | ba0dac1 | 4885225d | 06f3410 | 8112b9c (after) | spec, API, `specs/PROMPT.md` | no; first attempt, clean measure passes | pending |
+| `placement` (model `small`) | placement | 2026-12-07 | see below | (rev 2) | pending | before the agent | spec, API, `specs/PROMPT.md` at ba0dac1 | no | pending |
 | `admit` (model `deep`) | admit | 2026-12-07 | see below | 408f94fb | pending | before the agent (below) | spec, API, `specs/PROMPT.md` at ba0dac1 | no | pending |
 
 Every attempt was the agent's first. Agents saw only the spec, the API file and the prompt

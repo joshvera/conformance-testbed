@@ -12,16 +12,19 @@
    "40d1f789e824": 100,
    "45391cff35aa": 100,
    "4673888693a7": 100,
+   "4b9cd2082c1c": 3,
    "5156dfaa70c0": 100,
    "5a0d6efaacdf": 100,
    "5a0d6ffaacdf": 100,
    "5c0456e4a4c9": 100,
    "5d6de8cc0f15": 100,
+   "5e954755d459": 3,
    "683800d48c10": 100,
    "6bacede42def": 100,
    "6cd711fd19af": 100,
    "738f1312a2e4": 100,
    "741f629f27f1": 100,
+   "80f4d2ae3f7a": 3,
    "8831b0b79cec": 100,
    "8a2676d429b8": 100,
    "8bd3690d82ce": 100,
@@ -40,15 +43,21 @@
    "action:State::migrate": 100,
    "action:State::refill": 100,
    "action:State::undrain": 100,
+   "b681ed24c16f": 3,
    "b6f1b19d0c2d": 100,
+   "bb2817e22d3a": 3,
    "c6c54ee907ca": 100,
    "cb2a9b386051": 100,
+   "ceac13cc4766": 3,
+   "d6b1775c0b78": 3,
+   "e98fd9c4dfe4": 4,
    "eb63345cfa49": 100,
    "eb63355cfa49": 100,
    "ecca6bbad3b3": 100,
    "ecca6cbad3b3": 100,
    "ef51b1df4a8c": 100,
    "f70e84469940": 100,
+   "f89a778e4074": 3,
    "fa5365401743": 100
   },
   "goal_path": {
@@ -94,6 +103,7 @@
    "b6f1b19d0c2d": 100,
    "c6c54ee907ca": 68,
    "cb2a9b386051": 97,
+   "e98fd9c4dfe4": 3,
    "eb63345cfa49": 100,
    "eb63355cfa49": 100,
    "ecca6bbad3b3": 100,
@@ -247,6 +257,8 @@
    "b6f1b19d0c2d": 100,
    "c6c54ee907ca": 100,
    "cb2a9b386051": 100,
+   "ceac13cc4766": 1,
+   "e98fd9c4dfe4": 1,
    "eb63345cfa49": 89,
    "eb63355cfa49": 100,
    "ecca6bbad3b3": 99,
@@ -256,9 +268,9 @@
    "fa5365401743": 99
   }
  },
- "gate_min": 100,
- "goals_reached_by_any_scheme": 49,
- "passes_gate": false,
+ "gate_min": 3,
+ "goals_reached_by_any_scheme": 58,
+ "passes_gate": true,
  "rare_actions": [
   "State::rebalance"
  ],
@@ -313,34 +325,34 @@
  },
  "scores": {
   "d300": {
-   "min": 100,
-   "sum": 4900
+   "min": 3,
+   "sum": 4928
   },
   "goal_path": {
-   "min": 68,
-   "sum": 4643
+   "min": 0,
+   "sum": 4646
   },
   "inverse": {
-   "min": 81,
+   "min": 0,
    "sum": 4836
   },
   "iterated": {
-   "min": 89,
+   "min": 0,
    "sum": 4850
   },
   "uniform": {
-   "min": 86,
-   "sum": 4850
+   "min": 0,
+   "sum": 4852
   }
  },
  "strongest_arm": "d300",
  "target": "placement",
- "w60": "iterated",
+ "w60": "uniform",
  "weakest_goals": {
-  "0921744ee3cc": 100,
-  "0921754ee3cc": 100,
-  "10e223451521": 100,
-  "12c7bad451ec": 100,
-  "2cb5522f4ac4": 100
+  "4b9cd2082c1c": 3,
+  "5e954755d459": 3,
+  "80f4d2ae3f7a": 3,
+  "b681ed24c16f": 3,
+  "bb2817e22d3a": 3
  }
 }
