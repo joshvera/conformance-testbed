@@ -4,6 +4,8 @@
 
 pub mod abp;
 pub mod circbuf;
+pub mod hints;
+pub mod hints_control;
 pub mod inbox;
 pub mod kvs;
 pub mod locks;
