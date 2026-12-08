@@ -1,0 +1,14 @@
+**Argument.** The mutation is in the spec's `stabilize` guard: `reports[0] > 0` becomes `!(reports[0] > 0)`. Reports are never negative (init gives `r`, `report` writes a `Hash`, `stabilize` writes 0), so the mutated guard means "the agreed hash is exactly 0". That inverts when the action is enabled, and the step relation changes in both directions:
+
+- **Transition removed:** from all reports equal to 5, log 2, no view change, the original allows `stabilize` to reach all reports 0, log 0. The mutant forbids it, and no other single action does this: `report` changes one replica, and `compact` leaves the reports alone.
+- **Transition added:** from all reports 0, log 3, no view change, the mutant allows `stabilize` to reach log 0 in one step. The original has no such step: `stabilize` is disabled there, and `compact` only reaches log 2.
+
+Both differences are reachable in model `small`: use `report` to make all replicas agree, then `execute` twice.
+
+This is visible to a user as whether `stabilize` succeeds or refuses, and in the resulting state. The implementation returns `Ok(())` and resets on an agreed nonzero hash, and `Err(EmptyHash)` on agreed zero; the mutated spec demands the opposite in both cases. Checks corresponding to `stabilize_succeeds_and_resets`, `refuses_empty_hash`, `stabilize_twice_refuses_empty_hash` and `refusals_follow_spec_order` would all disagree with it.
+
+The `bounded` invariant alone would not catch this, since the log stays within 0..LOG either way and the reachable state set is unchanged. That only says the invariant is weak; the transition relation still differs.
+
+The divergence comes from the mutated guard itself, not from any harness or driver artefact, so it is neither equivalent nor not_behavioural.
+
+real

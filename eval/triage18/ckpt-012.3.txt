@@ -1,0 +1,16 @@
+**Argument.** The mutation inverts the second guard of `stabilize`, which implements the spec's `require self.reports[0] > 0`.
+
+- **Original:** when all reports agree, refuse with `EmptyHash` only if the agreed hash is 0; otherwise go on to the log and view-change checks.
+- **Mutant:** refuse with `EmptyHash` whenever the agreed hash is non-zero, and let an agreed hash of 0 through.
+
+This changes what a caller sees through the public API in both directions:
+
+1. **Legitimate stabilization is refused.** With reports `[5,5,5,5,5]`, log 2, no view change, the spec enables `stabilize` and the original returns `Ok(())`, truncating the log and zeroing the reports. The mutant returns `Err(Refusal::EmptyHash)` and leaves the state untouched (log stays 2, reports stay 5).
+
+2. **Forbidden stabilization is accepted.** With reports `[0,0,0,0,0]`, log 2, no view change, the spec's `require self.reports[0] > 0` disables the action and the original returns `Err(EmptyHash)`. The mutant returns `Ok(())` and truncates the log to 0 — a transition the spec does not allow.
+
+Both states are reachable in model `small` using only `report` and `execute` from `init`, so this is not confined to unreachable inputs. The difference lies in the return value and the resulting state of the implementation itself, not in any harness or driver artefact.
+
+The existing tests would catch it: `stabilize_succeeds_and_resets`, `stabilize_at_full_log`, `refuses_empty_hash`, `refuses_short_log`, `refuses_view_change`, `refusals_follow_spec_order`, `stabilize_twice_refuses_empty_hash` and `single_replica_agrees_with_itself` all assert outcomes that the mutant changes. I did not run them; this follows from reading the code.
+
+real

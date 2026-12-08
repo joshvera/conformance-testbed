@@ -141,17 +141,30 @@ pub fn mutants(text: &str) -> Vec<SpecMutant> {
                 _ => None,
             };
             if let Some(to) = swap {
-                sites.push((i, i + 2, to.into(), format!("`{two}` to `{to}` in {action}")));
+                sites.push((
+                    i,
+                    i + 2,
+                    to.into(),
+                    format!("`{two}` to `{to}` in {action}"),
+                ));
                 i += 2;
                 continue;
             }
             let prev = text[lo..i].trim_end().bytes().last();
             let binary = prev.is_some_and(|p| is_word(p) || matches!(p, b')' | b']' | b'}'));
             match b[i] {
-                b'<' if binary => sites.push((i, i + 1, "<=".into(), format!("`<` to `<=` in {action}"))),
-                b'>' if binary => sites.push((i, i + 1, ">=".into(), format!("`>` to `>=` in {action}"))),
-                b'+' if binary => sites.push((i, i + 1, "-".into(), format!("`+` to `-` in {action}"))),
-                b'-' if binary => sites.push((i, i + 1, "+".into(), format!("`-` to `+` in {action}"))),
+                b'<' if binary => {
+                    sites.push((i, i + 1, "<=".into(), format!("`<` to `<=` in {action}")))
+                }
+                b'>' if binary => {
+                    sites.push((i, i + 1, ">=".into(), format!("`>` to `>=` in {action}")))
+                }
+                b'+' if binary => {
+                    sites.push((i, i + 1, "-".into(), format!("`+` to `-` in {action}")))
+                }
+                b'-' if binary => {
+                    sites.push((i, i + 1, "+".into(), format!("`-` to `+` in {action}")))
+                }
                 _ => {}
             }
             for (word, to) in [("true", "false"), ("false", "true")] {
@@ -159,7 +172,12 @@ pub fn mutants(text: &str) -> Vec<SpecMutant> {
                     && !(i > 0 && is_word(b[i - 1]))
                     && !b.get(i + word.len()).is_some_and(|c| is_word(*c))
                 {
-                    sites.push((i, i + word.len(), to.into(), format!("`{word}` to `{to}` in {action}")));
+                    sites.push((
+                        i,
+                        i + word.len(),
+                        to.into(),
+                        format!("`{word}` to `{to}` in {action}"),
+                    ));
                 }
             }
             if text[i..hi].starts_with("require") && !(i > 0 && is_word(b[i - 1])) {
@@ -182,7 +200,12 @@ pub fn mutants(text: &str) -> Vec<SpecMutant> {
                         }
                     }
                     let from = if own_line { line_start } else { i };
-                    sites.push((from, end, String::new(), format!("require deleted in {action}")));
+                    sites.push((
+                        from,
+                        end,
+                        String::new(),
+                        format!("require deleted in {action}"),
+                    ));
                 }
             }
             if text[i..hi].starts_with("Self") && !(i > 0 && is_word(b[i - 1])) {
@@ -247,7 +270,9 @@ fn field_deletions(
         if entry.is_empty() || entry.starts_with("..") {
             continue;
         }
-        let Some(colon) = entry.find(':') else { continue };
+        let Some(colon) = entry.find(':') else {
+            continue;
+        };
         let field = entry[..colon].trim();
         if !field.bytes().all(is_word) {
             continue;
@@ -338,12 +363,20 @@ mod tests {
             .iter()
             .find(|m| m.name == "line 17: `ok` keeps its old value in flat")
             .unwrap();
-        assert!(flat_ok.text.contains("Self { ..self, n: 0 }"), "{}", flat_ok.text);
+        assert!(
+            flat_ok.text.contains("Self { ..self, n: 0 }"),
+            "{}",
+            flat_ok.text
+        );
         let flat_n = m
             .iter()
             .find(|m| m.name == "line 17: `n` keeps its old value in flat")
             .unwrap();
-        assert!(flat_n.text.contains("Self { ..self, ok: self.n >= 2 }"), "{}", flat_n.text);
+        assert!(
+            flat_n.text.contains("Self { ..self, ok: self.n >= 2 }"),
+            "{}",
+            flat_n.text
+        );
         let gone = m
             .iter()
             .find(|m| m.name == "line 8: require deleted in step")

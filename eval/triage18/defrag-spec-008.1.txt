@@ -1,0 +1,10 @@
+**Argument.** The mutation changes the wrap guard in the spec's `checkpoint` from `self.run + 1 < RUNS` to `self.run - 1 < RUNS`.
+
+- **The guard becomes always true.** In model `small`, `RUNS = 3` and `run` starts at 0. `run - 1 < 3` holds for every `run` in 0..=3, so the `else { 0 }` branch is never taken until `run` is already past the bound. The run number no longer wraps: successive sorted checkpoints give 1, 2, 3, 4, … instead of 1, 2, 0, 1, ….
+- **The differing state is reachable.** From `init` (slot i holds K−1−i), `relocate(0,6)`, `relocate(1,5)`, `relocate(2,4)` sorts the map, and it is not frozen. Three `checkpoint` steps then follow. On the third, with `run == 2`, the original gives `run = 0` and the mutant gives `run = 3`.
+- **The difference is observable.** `run` is a state field exposed through `run()`. The implementation wraps to 0 while the mutated spec says 3, so the two disagree on a user-visible value (the trace `[1, 2, 0, 1]` versus `[1, 2, 3, 4]`). The mutant also breaks the documented "modulo RUNS" behaviour and makes `run` unbounded.
+- **Not a harness artefact.** `Int` subtraction at `run == 0` simply gives −1, with no underflow or driver failure. The divergence comes purely from the mutated transition logic.
+
+The sorted branch is hard to hit by random walk (1 in 7! states), but difficulty of detection does not make the mutant equivalent; the short directed trace above distinguishes it.
+
+real

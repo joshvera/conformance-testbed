@@ -1,0 +1,16 @@
+The mutant removes `self.log = 0;` from the success path of `stabilize`, so a successful stabilisation resets the reports but leaves the log untruncated.
+
+**Argument**
+
+- The spec's `stabilize` yields `Self { ..self, log: 0, reports: { r -> 0 ... } }`. The log must be 0 afterwards.
+- Success requires `self.log >= WINDOW`. In model `small`, `WINDOW = 2`, so at every successful stabilise the log is 2 or 3, never 0. The deleted assignment is therefore never a no-op on a reachable success path.
+- The difference is directly observable through the public accessor `log_len()`:
+  - Spec/original: reports all agree on 5, log = 2, `stabilize()` returns `Ok(())` and `log_len() == 0`.
+  - Mutant: same call returns `Ok(())` but `log_len() == 2`.
+- It also changes later behaviour, not just a getter value: after a stabilise, if all replicas report a new non-zero agreed hash, the mutant allows an immediate second `stabilize()` to succeed, where the spec refuses it (log 0 < WINDOW) until at least `WINDOW` more entries are executed.
+- The state is reachable from `init` in the spec model: `report` each replica to the same non-zero hash, `execute` twice, then `stabilize`.
+- The failure comes from the mutated behaviour itself (the post-state of `stabilize` diverges from the spec's), not from any harness or driver artefact. Existing tests such as `stabilize_succeeds_and_resets` and `stabilize_at_full_log` would catch it by comparing `log_len()` to 0.
+
+Note that the `bounded` invariant alone would not catch it (the log stays within 0..=LOG), but a conformance check of post-states against the spec does.
+
+real

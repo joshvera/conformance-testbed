@@ -11,6 +11,7 @@
 //! driver's refusals test, and prints the refusal arms' metrics (see `refusals.rs`). With
 //! `--fold` it only folds the records already in `target/refusals`.
 
+mod delmut;
 mod eval;
 mod refusals;
 mod shrink;

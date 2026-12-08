@@ -1,0 +1,73 @@
+// A defragmenter for a K-slot extent map. Compaction moves blocks between slots, so the
+// map holds a permutation of the blocks; `relocate(i, j)` swaps two slots and marks the
+// map dirty. A periodic `checkpoint` writes a sorted-run marker when every block sits in
+// its home slot and the map is not frozen: it advances the run number (modulo RUNS) and
+// clears the dirty count. Otherwise the checkpoint changes nothing.
+//
+// Depth: the map is sorted in 1 of K! states, uniformly in the swap arguments, so action
+// weights and longer walks change the rate only linearly. `checkpoint` takes no
+// arguments, so no single input reaches the sorted branch from an unsorted map.
+
+const K: Int;
+const DIRTY: Int;
+const RUNS: Int;
+type Slot = 0..K;
+
+struct State {
+    slots: Map<Slot, Int>,
+    dirty: Int,
+    run: Int,
+    frozen: Bool,
+}
+
+impl State {
+    action init() -> State {
+        State { slots: { i -> K - 1 - i for i: Slot }, dirty: 0, run: 0, frozen: false }
+    }
+
+    action relocate(self, i: Slot, j: Slot) -> State {
+        Self {
+            ..self,
+            slots: self.slots.update(i, self.slots[j]).update(j, self.slots[i]),
+            dirty: if self.dirty < DIRTY { self.dirty + 1 } else { DIRTY },
+        }
+    }
+
+    action checkpoint(self) -> State {
+        if all i: Slot { self.slots[i] == i } && !self.frozen {
+            Self { ..self, dirty: 0, run: if self.run + 1 < RUNS { self.run + 1 } else { 0 } }
+        } else {
+            self
+        }
+    }
+
+    action freeze(self) -> State {
+        Self { ..self, frozen: true }
+    }
+
+    action thaw(self) -> State {
+        Self { ..self, frozen: false }
+    }
+
+    action next(self) -> State {
+        any {
+            any i: Slot, j: Slot { self.relocate(i, j) },
+            self.checkpoint(),
+            self.freeze(),
+            self.thaw(),
+        }
+    }
+
+    fn permutation(self) -> Bool {
+        all i: Slot { exists j: Slot { self.slots[j] == i } }
+    }
+}
+
+model small {
+    const K = 7;
+    const DIRTY = 3;
+    const RUNS = 3;
+    init = State::init;
+    next = State::next;
+    invariants = [State::permutation];
+}

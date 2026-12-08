@@ -1,0 +1,11 @@
+**Argument.** The mutation is in the spec: `require self.pending >= 0` is vacuous, because `pending` only ever takes the values 0, 1 or 2. So the mutated spec drops the "hints are pending" guard of `truncate_hints` entirely.
+
+- **The differing state is reachable.** From `init` (`pending = 0`, `diff[r] = r + 1`), apply `deliver(r, V - (r + 1))` for each replica, then `renew`. The state now has `pending = 0`, `lease = true`, `paused = false` and all `diff[r] = 0`. This takes five delivers and one renew, with no coincidence needed.
+- **The original spec disables the action there.** `truncate_hints` fails `pending > 0`, which the implementation exposes as `Err(Refusal::NoHints)` with nothing changed, so the lease stays held.
+- **The mutated spec enables it there.** The step is taken and yields `pending: 0, lease: false`. The corresponding user-visible behaviour is `truncate_hints()` returning `Ok(())` and `has_lease()` flipping to false. `Refusal::NoHints` becomes unreachable altogether.
+
+That is a difference in the mutated behaviour itself, visible through the API as `Ok` versus `Err(NoHints)` and lease dropped versus lease kept. It is not a harness or driver artefact.
+
+The one argument for equivalence is that the new transition lands on the same state `expire` would produce, so the unlabelled `next` relation and the `bounded` invariant are unchanged. That does not carry, because conformance here is per action: the API reports whether `truncate_hints` was taken or refused and which `require` failed. An implementation conforming to the mutated spec would return `Ok` and drop the lease where the original demands `NoHints`. The existing tests check exactly this in `refusals_follow_spec_order_and_change_nothing`, in the final assertion of `truncate_clears_hints_and_lease`, and in the `enabled` comparison of the random walk.
+
+real

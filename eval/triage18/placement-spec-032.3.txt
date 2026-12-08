@@ -1,0 +1,13 @@
+**Argument.** The mutation changes the generation wrap in `rebalance` from `gen + 1 < GENS` to `gen + 1 <= GENS`. With `GENS = 2`, the original cycles the generation 0 → 1 → 0, while the mutant cycles 0 → 1 → 2 → 0, so it admits a generation equal to `GENS`.
+
+The differing branch is reachable in the `small` model:
+
+1. From `init`, five `migrate` swaps put every shard on its preferred node.
+2. `refill` twice, then `rebalance`: generation becomes 1 on both sides.
+3. `refill` twice, then `rebalance` again: all four requires hold (balanced, no moves in flight, not draining, credits ≥ 2), so the step is taken. The original gives generation 0; the mutant gives generation 2.
+
+The difference is user-observable: the generation is part of the state and is exposed through `generation()`. The existing tests `rebalance_spends_credits_and_wraps_generation` (expects 0 after the second rebalance) and the random walk's `generation() < GENS` assertion pin exactly this value. The `permutation` invariant alone would not catch it, but any comparison of state between spec and implementation diverges at step 3.
+
+The divergence comes from the mutated transition itself, not from the harness or driver, and the mutant is not equivalent because a concrete reachable trace separates the two.
+
+real

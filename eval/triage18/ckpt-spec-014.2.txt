@@ -1,0 +1,13 @@
+**Argument.** The mutation negates the second guard of `stabilize` in the spec, so the action is enabled only when the agreed hash is *not* positive. Since hashes are never negative, that means only when every report is the empty hash 0.
+
+- **Both guard regions are reachable.** From `init`, `report(r, h)` can set every replica to any common hash (0 or non-zero), `execute` twice brings the log to `WINDOW = 2`, and `view_change` starts false. So both "all agree on 0" and "all agree on h > 0" states with `log >= WINDOW` and no view change occur in model `small`.
+
+- **The transition relation differs observably in both directions.**
+  - Original allows `(all h>0, log>=2, no view change) -> (all 0, log 0)`; the mutant forbids it. No other single action can produce that step: `report` changes one replica, and `compact` drops the log by one without touching reports. For example, the step taken in `stabilize_succeeds_and_resets` (`agreed(5, WINDOW)` then `Ok(())`) is legal under the original and illegal under the mutant.
+  - The mutant allows `(all 0, log>=2, no view change) -> (all 0, log 0)`, a log drop of at least 2 in one step. The original forbids it, and the implementation returns `Err(Refusal::EmptyHash)` and changes nothing there (`refuses_empty_hash`, `stabilize_twice_refuses_empty_hash`).
+
+- **The difference comes from the mutated behaviour itself, not the harness.** It is a disagreement about when a user-visible step (log truncation and report reset, `Ok` versus `Refusal`) may happen. The `bounded` invariant alone would not catch it, since the reachable state set and the log bounds are unchanged, but any comparison of the implementation's `stabilize` outcomes against the spec does.
+
+So the mutant is neither equivalent nor a driver artefact.
+
+real

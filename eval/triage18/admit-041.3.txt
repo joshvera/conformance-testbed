@@ -1,0 +1,15 @@
+**Argument**
+
+The mutation changes the guard in `hedge` from `len > 1` to `len >= 1`, so the two versions differ only when there is exactly one breaker.
+
+- **Two or more backends** (every state of the spec, where `Backend = 0..2`): both guards are true, so behaviour is identical. A spec-driven walk over models `small` or `deep` can never tell them apart.
+- **Zero backends**: both guards are false, so both return `NoHedge` (given a token).
+- **One backend**: the original short-circuits to `Err(NoHedge)`. The mutant passes the length guard and evaluates `self.breakers[PRIMARY].mode == Mode::Open`. If the primary is not open, it still short-circuits to `NoHedge`. If the primary is open and a token is available, it goes on to index `self.breakers[SECONDARY]` on a length-1 `Vec` and panics.
+
+That last case is reachable through the public API: `Admission::new(limits, 1)`, fail backend 0 until it opens, `tick` to get a token, then call `hedge()`. The original returns `Err(Refusal::NoHedge)`, which is what the doc comment on `hedge` promises ("or if there is no secondary"). The mutant panics with an index out of bounds.
+
+This is exactly the sequence in the existing unit test `hedge_refused_without_secondary`, which would fail on the mutant. I have not run it; this is from reading the code.
+
+The difference is a user-observable change in the mutated function itself (a documented refusal becomes a panic), not something caused by the harness or driver. It is outside the spec's two-backend state space, so only the unit test, not model-based checking, would kill it — but it is still an observable behavioural difference.
+
+real

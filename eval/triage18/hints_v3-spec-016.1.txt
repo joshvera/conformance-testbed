@@ -1,0 +1,18 @@
+**Argument.** The mutation weakens the first guard of `truncate_hints` in the spec from `pending > 0` to `pending >= 0`. Since `pending` is never negative, the guard becomes vacuous, so the mutated spec enables `truncate_hints` when no hints are pending.
+
+That extra state is reachable, with a short witness from `init` (where `pending` is 0 and `diff[r] = r + 1`):
+
+1. `deliver(r, V - (r + 1))` for each of the five replicas brings every `diff[r]` to 0; `deliver` does not touch `pending`, so it stays 0.
+2. `renew` sets `lease = true`; `paused` is still false.
+3. `truncate_hints()` is now refused by the original spec (`pending > 0` fails) but enabled by the mutant, which steps to `pending: 0, lease: false`.
+
+A user can observe the difference directly through the API:
+
+- **Original spec / implementation:** `truncate_hints()` returns `Err(Refusal::NoHints)` and changes nothing, so the lease is still held.
+- **Mutated spec:** the step is taken, so the call should return `Ok(())` and the lease is dropped.
+
+The resulting state does coincide with what `expire` would produce, so the set of reachable states and the `bounded` invariant are unchanged. But the enabledness of the labelled action, the return value, and the lease after the call all differ, so this is not equivalent.
+
+The divergence comes from the mutated guard itself, not from any harness or driver artefact. A conformance check that compares `result.is_ok()` against the spec's enabledness would flag it in exactly the state above (in sync, lease held, not paused, zero hints).
+
+real

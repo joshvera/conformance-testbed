@@ -1,0 +1,594 @@
+{
+  "family": "guards",
+  "model": "deep",
+  "gen_seconds": 0.115988584,
+  "witnesses": [
+    {
+      "id": "State::call_ok#371589816f56",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::call_ok",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::call_ok",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::call_ok",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::call_ok#7d3b3661f3b3",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::call_ok",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::call_fail#a0143cf20015",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::call_ok",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::call_ok",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::call_fail",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::call_fail#a20352e04650",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::call_fail",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::probe_ok#a3099fb3a153",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_ok",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::call_ok",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::probe_ok",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::probe_ok#c828ac8c26e8",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::probe_ok",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::probe_fail#6459f8a5c797",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_ok",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::call_ok",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::probe_fail",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::probe_fail#94623a8af88c",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::probe_fail",
+        "args": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "State::hedge#e2d87ac40b39",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::hedge",
+        "args": []
+      }
+    },
+    {
+      "id": "State::hedge#23a9e97baf10",
+      "group": "guards",
+      "inputs": [],
+      "probe": {
+        "action": "State::hedge",
+        "args": []
+      }
+    },
+    {
+      "id": "State::hedge#0c15a54e5509",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::tick",
+          "args": []
+        },
+        {
+          "action": "State::call_fail",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::hedge",
+        "args": []
+      }
+    }
+  ]
+}

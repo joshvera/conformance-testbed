@@ -1,0 +1,13 @@
+**Argument.** The mutation removes `self.dirty = self.dirty_cap` from the `else` branch of `relocate`, which is only reached when `self.dirty >= self.dirty_cap`. That assignment is a no-op if `dirty == dirty_cap` whenever the branch runs, which follows from the invariant `dirty <= dirty_cap` holding in every reachable state:
+
+- **Construction:** `new` sets `dirty = 0`, and `dirty_cap` is a `u32`, so `0 <= dirty_cap` (including the `dirty_cap == 0` case, where `dirty` stays 0 and equals the cap).
+- **`relocate`:** `dirty` is incremented only when `dirty < dirty_cap`, so afterwards `dirty <= dirty_cap`. Otherwise it is left unchanged (mutant) or set to the cap (original).
+- **`checkpoint`:** sets `dirty` to 0 or leaves it alone.
+- **`freeze` / `thaw`:** do not touch `dirty`.
+- **No other writers:** the fields are private, there is no other mutator, `dirty_cap` never changes after construction, and `Clone` copies a state that already satisfies the invariant.
+
+So in the `else` branch, `dirty >= dirty_cap` and `dirty <= dirty_cap` together give `dirty == dirty_cap`. The removed assignment would have written the value already there. The original and the mutant therefore produce identical state after every operation sequence, and every observer (`dirty()`, `run()`, `block_at()`, `is_frozen()`, `Debug`) returns the same result.
+
+This is an inductive argument over all public operations, not a test run; I did not execute the suite against the mutant.
+
+equivalent

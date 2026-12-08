@@ -1,0 +1,112 @@
+{
+  "family": "actions",
+  "model": "small",
+  "gen_seconds": 0.109275,
+  "witnesses": [
+    {
+      "id": "State::report#a6301ea75994",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::report",
+          "args": [
+            0,
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::execute#08d0501a2d3e",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::execute",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::compact#04e1ebc24bf3",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::compact",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::suspect#bcac8b10ccec",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::suspect",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::install#7da9e089f374",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::install",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::stabilize#bdc11c79adb0",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::report",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::report",
+          "args": [
+            2,
+            1
+          ]
+        },
+        {
+          "action": "State::report",
+          "args": [
+            3,
+            1
+          ]
+        },
+        {
+          "action": "State::report",
+          "args": [
+            4,
+            1
+          ]
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::stabilize",
+          "args": []
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

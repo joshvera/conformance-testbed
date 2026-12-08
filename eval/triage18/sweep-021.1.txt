@@ -1,0 +1,13 @@
+**Argument.** The mutant changes the wrap condition in `Store::sweep` from `epoch + 1 < epochs` to `epoch + 1 <= epochs`, so the epoch now wraps one step late and takes values in `0..=epochs` instead of `0..epochs`.
+
+Concrete witness in model `small` (`EPOCHS = 2`), using only the public API:
+
+1. Create the store, bring every replica in sync via `deliver`, and call `renew_lease()`.
+2. First `sweep()`: epoch goes 0 → 1 in both the original and the mutant.
+3. Second `sweep()`: the original evaluates `2 < 2` as false and wraps to 0; the mutant evaluates `2 <= 2` as true and sets epoch to 2.
+
+The spec's `sweep` action gives `epoch = 0` at step 3, and the spec's epoch never reaches `EPOCHS`. The mutant's `epoch()` returns 2, so the abstraction diverges from the spec state on a reachable trace. The reachable guard (all replicas in sync, lease held, not paused) is satisfiable, as the existing tests show.
+
+This difference is in the mutated behaviour itself, visible through the public accessor `epoch()`, not an artefact of the harness. I did not run the tests, but by inspection `sweep_advances_epoch_without_pending_hints_and_wraps` would fail on its final assertion (expects 0, gets 2), and `random_walks_refine_spec` would fail on any walk with two successful sweeps.
+
+real

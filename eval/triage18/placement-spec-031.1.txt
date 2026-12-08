@@ -1,0 +1,18 @@
+**Argument.** The mutation changes the generation-wrap guard in `rebalance` from `self.gen + 1 < GENS` to `self.gen - 1 < GENS`, while the bumped value stays `self.gen + 1`.
+
+Under model `small` (GENS = 2), the two guards give different generations from the second commit onward:
+
+| Rebalance # | gen before | Original: `gen + 1 < 2` | Mutant: `gen - 1 < 2` |
+|---|---|---|---|
+| 1 | 0 | 1 < 2, so gen = 1 | -1 < 2, so gen = 1 |
+| 2 | 1 | 2 < 2 false, so gen = 0 | 0 < 2, so gen = 2 |
+| 3 | 0 (orig) / 2 (mutant) | gen = 1 | 1 < 2, so gen = 3 |
+| 4 | 1 (orig) / 3 (mutant) | gen = 0 | 2 < 2 false, so gen = 0 |
+
+So the original cycles 0, 1, 0, 1, … (modulo GENS), while the mutant cycles 0, 1, 2, 3, 0, … (period GENS + 2), reaching values at or above GENS.
+
+The diverging state is reachable from `init` in the model: five `migrate` swaps sort the rotated layout to node = shard, then `refill`, `refill`, `rebalance`, `refill`, `refill`, `rebalance`. None of the other requires block this, since `inflight` is 0 and `draining` is false from `init`.
+
+The difference is user-observable: after the second commit the original gives generation 0 and the mutant gives 2, which is visible through `generation()`. The existing tests `rebalance_spends_credits_and_wraps_generation` and `generation_with_more_gens` check exactly this wrap, and the random walk asserts `generation() < GENS`. The divergence comes from the mutated transition itself, not from any harness or driver artefact.
+
+real

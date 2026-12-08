@@ -1,0 +1,15 @@
+**Argument.** The mutation weakens the second guard of `stabilize` from `reports[0] > 0` to `reports[0] >= 0`. Since hashes are drawn from `0..V`, the mutated guard is always true, so the "agreed hash is not the empty state's" condition disappears entirely.
+
+This changes behaviour in a reachable state:
+
+- **Reaching the state:** from `init`, call `report(r, 0)` for every replica (0 is a legal `Hash`), then `execute` twice. Now every report is 0, `log = 2 >= WINDOW`, and `view_change = false`. The same state also arises naturally right after any successful `stabilize` followed by two `execute`s.
+- **Original:** `stabilize` is disabled here (the implementation returns `Err(Refusal::EmptyHash)` and changes nothing).
+- **Mutant:** `stabilize` is enabled and moves to `log = 0` with all reports 0.
+
+That step is observable and cannot be imitated by any other single action: the log drops from 2 (or 3) straight to 0, while `compact` only removes one entry at a time. The refusal-versus-success outcome of `stabilize` also differs directly.
+
+The `bounded` invariant still holds under the mutant and the set of reachable states is unchanged, so an invariant-only check would not notice. But the transition relation and the enabledness of `stabilize` both differ, which a user sees as a checkpoint on the empty hash being accepted instead of refused. The existing tests `refuses_empty_hash`, `stabilize_twice_refuses_empty_hash` and the second step of `refusals_follow_spec_order` exercise exactly this case.
+
+The difference comes from the mutated guard itself, not from any harness or driver artefact.
+
+real

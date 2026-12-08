@@ -1,0 +1,14 @@
+**Argument.** The spec's third guard is `require self.log >= WINDOW`, so `stabilize` is enabled when `log == WINDOW`. The original refuses only when `log < window`; the mutant refuses when `log <= window`, so it wrongly returns `Err(Refusal::ShortLog)` at exactly `log == window`.
+
+That boundary state is reachable in the model `small` (WINDOW = 2, LOG = 3): from init, have every replica report the same non-zero hash, `execute` twice, with no view change. Then:
+
+- Spec / original: `stabilize` succeeds, log becomes 0, all reports reset to 0.
+- Mutant: returns `Err(ShortLog)`, and state is unchanged (log stays 2, reports stay at the agreed hash).
+
+The difference is observable through the public API in both the return value and the subsequent `log_len()` / `report_of()` readings. It comes from the mutated guard itself, not from any harness or driver artefact: the inputs are legitimate spec actions and the divergence is in the behaviour under test.
+
+The mutant is not masked by the log cap either: with LOG = 3 > WINDOW = 2, the mutant still allows stabilising at log 3, so it is a narrowing of the enabled region at one reachable point, not a total disablement or a no-op.
+
+Existing tests would detect it, for example `stabilize_succeeds_and_resets` (`agreed(5, WINDOW)` expects `Ok(())`), `refuses_view_change` (expects `ViewChange`, would get `ShortLog`), `refusals_follow_spec_order`, `stabilize_twice_refuses_empty_hash`, and `single_replica_agrees_with_itself`. I did not run them; this is by reading the code.
+
+real

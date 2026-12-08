@@ -1,0 +1,128 @@
+{
+  "protocol": "sweep",
+  "tool": "cargo xtask eval del-freeze (crates/xtask/src/delmut.rs)",
+  "source_commit": "df46620e3435a561fef35d073eaafe103c287d3f",
+  "file": "crates/consensus/src/sweep.rs",
+  "mutants": [
+    {
+      "id": "sweep-del-000",
+      "name": "line 50: delete assignment `self.primary = self.add(self.primary, hash)` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 1732,
+        "end": 1776,
+        "text": "self.primary = self.add(self.primary, hash);"
+      }
+    },
+    {
+      "id": "sweep-del-001",
+      "name": "line 53: delete assignment `self.replicas[i] = self.add(self.replicas[i], hash)` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 1865,
+        "end": 1917,
+        "text": "self.replicas[i] = self.add(self.replicas[i], hash);"
+      }
+    },
+    {
+      "id": "sweep-del-002",
+      "name": "line 57: delete assignment `self.hints += 1` (+=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 1994,
+        "end": 2010,
+        "text": "self.hints += 1;"
+      }
+    },
+    {
+      "id": "sweep-del-003",
+      "name": "line 63: delete assignment `self.replicas[replica] = self.add(self.replicas[replica], hash)` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2155,
+        "end": 2219,
+        "text": "self.replicas[replica] = self.add(self.replicas[replica], hash);"
+      }
+    },
+    {
+      "id": "sweep-del-004",
+      "name": "line 72: delete assignment `self.hints = 0` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2618,
+        "end": 2633,
+        "text": "self.hints = 0;"
+      }
+    },
+    {
+      "id": "sweep-del-005",
+      "name": "line 73: delete assignment `self.epoch = if self.epoch.saturating_add(1) < self.epochs { self.epoch + 1 }...` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2646,
+        "end": 2791,
+        "text": "self.epoch = if self.epoch.saturating_add(1) < self.epochs {\n                self.epoch + 1\n            } else {\n                0\n            };"
+      }
+    },
+    {
+      "id": "sweep-del-006",
+      "name": "line 82: delete assignment `self.lease = true` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2853,
+        "end": 2871,
+        "text": "self.lease = true;"
+      }
+    },
+    {
+      "id": "sweep-del-007",
+      "name": "line 86: delete assignment `self.lease = false` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2924,
+        "end": 2943,
+        "text": "self.lease = false;"
+      }
+    },
+    {
+      "id": "sweep-del-008",
+      "name": "line 90: delete assignment `self.paused = true` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2989,
+        "end": 3008,
+        "text": "self.paused = true;"
+      }
+    },
+    {
+      "id": "sweep-del-009",
+      "name": "line 94: delete assignment `self.paused = false` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 3055,
+        "end": 3075,
+        "text": "self.paused = false;"
+      }
+    }
+  ]
+}

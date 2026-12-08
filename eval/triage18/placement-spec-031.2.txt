@@ -1,0 +1,22 @@
+**Argument.** The mutation changes the wrap guard of `rebalance` from `gen + 1 < GENS` to `gen - 1 < GENS`, while leaving the branches (`gen + 1` or `0`) alone. Under model `small` (GENS = 2):
+
+| `gen` before | original guard `gen + 1 < 2` | original result | mutant guard `gen - 1 < 2` | mutant result |
+|---|---|---|---|---|
+| 0 | true | 1 | true (-1 < 2) | 1 |
+| 1 | false | 0 | true (0 < 2) | **2** |
+| 2 | unreachable | – | true (1 < 2) | **3** |
+| 3 | unreachable | – | false | 0 |
+
+So the original generation cycles 0, 1, 0, 1, … and stays below GENS, while the mutant cycles 0, 1, 2, 3, 0, … and leaves the range `0..GENS`.
+
+The differing state is reachable from `init` by ordinary actions:
+
+1. Five `migrate` swaps bring the layout to node = shard.
+2. `refill`, `refill`, `rebalance` gives `gen = 1` on both sides.
+3. `refill`, `refill`, `rebalance` gives `gen = 0` in the original and `gen = 2` in the mutant.
+
+`gen` is a state field, exposed in the implementation as `generation()`, so the divergence is directly observable. Any trace containing two successful rebalances disagrees between the two sides, for example `rebalance_spends_credits_and_wraps_generation`, which expects 0 after the second commit. The model's only invariant, `permutation`, does not look at `gen`, so the invariant check alone would not catch it; a state comparison does.
+
+The difference comes from the mutated transition itself, not from the harness or driver, and it is not masked by any other require or by the credit and in-flight caps.
+
+real

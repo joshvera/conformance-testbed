@@ -1,0 +1,158 @@
+{
+  "protocol": "defrag",
+  "tool": "cargo xtask eval spec-freeze (spock 0.13.0)",
+  "source_commit": "df46620e3435a561fef35d073eaafe103c287d3f",
+  "file": "specs/defrag/defrag.spock",
+  "mutants": [
+    {
+      "id": "defrag-spec-000",
+      "name": "line 31: `slots` keeps its old value in relocate",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/defrag/defrag.spock\n+++ b/specs/defrag/defrag.spock\n@@ -28,7 +28,6 @@\n     action relocate(self, i: Slot, j: Slot) -> State {\n         Self {\n             ..self,\n-            slots: self.slots.update(i, self.slots[j]).update(j, self.slots[i]),\n             dirty: if self.dirty < DIRTY { self.dirty + 1 } else { DIRTY },\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "defrag-spec-001",
+      "name": "line 32: `dirty` keeps its old value in relocate",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/defrag/defrag.spock\n+++ b/specs/defrag/defrag.spock\n@@ -29,7 +29,6 @@\n         Self {\n             ..self,\n             slots: self.slots.update(i, self.slots[j]).update(j, self.slots[i]),\n-            dirty: if self.dirty < DIRTY { self.dirty + 1 } else { DIRTY },\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "defrag-spec-002",
+      "name": "line 32: `<` to `<=` in relocate",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/defrag/defrag.spock\n+++ b/specs/defrag/defrag.spock\n@@ -29,7 +29,7 @@\n         Self {\n             ..self,\n             slots: self.slots.update(i, self.slots[j]).update(j, self.slots[i]),\n-            dirty: if self.dirty < DIRTY { self.dirty + 1 } else { DIRTY },\n+            dirty: if self.dirty <= DIRTY { self.dirty + 1 } else { DIRTY },\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "defrag-spec-003",
+      "name": "line 32: `+` to `-` in relocate",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/defrag/defrag.spock\n+++ b/specs/defrag/defrag.spock\n@@ -29,7 +29,7 @@\n         Self {\n             ..self,\n             slots: self.slots.update(i, self.slots[j]).update(j, self.slots[i]),\n-            dirty: if self.dirty < DIRTY { self.dirty + 1 } else { DIRTY },\n+            dirty: if self.dirty < DIRTY { self.dirty - 1 } else { DIRTY },\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "defrag-spec-004",
+      "name": "line 37: `==` to `!=` in checkpoint",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/defrag/defrag.spock\n+++ b/specs/defrag/defrag.spock\n@@ -34,7 +34,7 @@\n     }\n \n     action checkpoint(self) -> State {\n-        if all i: Slot { self.slots[i] == i } && !self.frozen {\n+        if all i: Slot { self.slots[i] != i } && !self.frozen {\n             Self { ..self, dirty: 0, run: if self.run + 1 < RUNS { self.run + 1 } else { 0 } }\n         } else {\n             self\n"
+      }
+    },
+    {
+      "id": "defrag-spec-005",
+      "name": "line 37: `&&` to `||` in checkpoint",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/defrag/defrag.spock\n+++ b/specs/defrag/defrag.spock\n@@ -34,7 +34,7 @@\n     }\n \n     action checkpoint(self) -> State {\n-        if all i: Slot { self.slots[i] == i } && !self.frozen {\n+        if all i: Slot { self.slots[i] == i } || !self.frozen {\n             Self { ..self, dirty: 0, run: if self.run + 1 < RUNS { self.run + 1 } else { 0 } }\n         } else {\n             self\n"
+      }
+    },
+    {
+      "id": "defrag-spec-006",
+      "name": "line 38: `dirty` keeps its old value in checkpoint",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/defrag/defrag.spock\n+++ b/specs/defrag/defrag.spock\n@@ -35,7 +35,7 @@\n \n     action checkpoint(self) -> State {\n         if all i: Slot { self.slots[i] == i } && !self.frozen {\n-            Self { ..self, dirty: 0, run: if self.run + 1 < RUNS { self.run + 1 } else { 0 } }\n+            Self { ..self, run: if self.run + 1 < RUNS { self.run + 1 } else { 0 } }\n         } else {\n             self\n         }\n"
+      }
+    },
+    {
+      "id": "defrag-spec-007",
+      "name": "line 38: `run` keeps its old value in checkpoint",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/defrag/defrag.spock\n+++ b/specs/defrag/defrag.spock\n@@ -35,7 +35,7 @@\n \n     action checkpoint(self) -> State {\n         if all i: Slot { self.slots[i] == i } && !self.frozen {\n-            Self { ..self, dirty: 0, run: if self.run + 1 < RUNS { self.run + 1 } else { 0 } }\n+            Self { ..self, dirty: 0 }\n         } else {\n             self\n         }\n"
+      }
+    },
+    {
+      "id": "defrag-spec-008",
+      "name": "line 38: `+` to `-` in checkpoint",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/defrag/defrag.spock\n+++ b/specs/defrag/defrag.spock\n@@ -35,7 +35,7 @@\n \n     action checkpoint(self) -> State {\n         if all i: Slot { self.slots[i] == i } && !self.frozen {\n-            Self { ..self, dirty: 0, run: if self.run + 1 < RUNS { self.run + 1 } else { 0 } }\n+            Self { ..self, dirty: 0, run: if self.run - 1 < RUNS { self.run + 1 } else { 0 } }\n         } else {\n             self\n         }\n"
+      }
+    },
+    {
+      "id": "defrag-spec-009",
+      "name": "line 38: `<` to `<=` in checkpoint",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/defrag/defrag.spock\n+++ b/specs/defrag/defrag.spock\n@@ -35,7 +35,7 @@\n \n     action checkpoint(self) -> State {\n         if all i: Slot { self.slots[i] == i } && !self.frozen {\n-            Self { ..self, dirty: 0, run: if self.run + 1 < RUNS { self.run + 1 } else { 0 } }\n+            Self { ..self, dirty: 0, run: if self.run + 1 <= RUNS { self.run + 1 } else { 0 } }\n         } else {\n             self\n         }\n"
+      }
+    },
+    {
+      "id": "defrag-spec-010",
+      "name": "line 38: `+` to `-` in checkpoint",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/defrag/defrag.spock\n+++ b/specs/defrag/defrag.spock\n@@ -35,7 +35,7 @@\n \n     action checkpoint(self) -> State {\n         if all i: Slot { self.slots[i] == i } && !self.frozen {\n-            Self { ..self, dirty: 0, run: if self.run + 1 < RUNS { self.run + 1 } else { 0 } }\n+            Self { ..self, dirty: 0, run: if self.run + 1 < RUNS { self.run - 1 } else { 0 } }\n         } else {\n             self\n         }\n"
+      }
+    },
+    {
+      "id": "defrag-spec-011",
+      "name": "line 45: `frozen` keeps its old value in freeze",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/defrag/defrag.spock\n+++ b/specs/defrag/defrag.spock\n@@ -42,7 +42,7 @@\n     }\n \n     action freeze(self) -> State {\n-        Self { ..self, frozen: true }\n+        Self { ..self }\n     }\n \n     action thaw(self) -> State {\n"
+      }
+    },
+    {
+      "id": "defrag-spec-012",
+      "name": "line 45: `true` to `false` in freeze",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/defrag/defrag.spock\n+++ b/specs/defrag/defrag.spock\n@@ -42,7 +42,7 @@\n     }\n \n     action freeze(self) -> State {\n-        Self { ..self, frozen: true }\n+        Self { ..self, frozen: false }\n     }\n \n     action thaw(self) -> State {\n"
+      }
+    },
+    {
+      "id": "defrag-spec-013",
+      "name": "line 49: `frozen` keeps its old value in thaw",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/defrag/defrag.spock\n+++ b/specs/defrag/defrag.spock\n@@ -46,7 +46,7 @@\n     }\n \n     action thaw(self) -> State {\n-        Self { ..self, frozen: false }\n+        Self { ..self }\n     }\n \n     action next(self) -> State {\n"
+      }
+    },
+    {
+      "id": "defrag-spec-014",
+      "name": "line 49: `false` to `true` in thaw",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/defrag/defrag.spock\n+++ b/specs/defrag/defrag.spock\n@@ -46,7 +46,7 @@\n     }\n \n     action thaw(self) -> State {\n-        Self { ..self, frozen: false }\n+        Self { ..self, frozen: true }\n     }\n \n     action next(self) -> State {\n"
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+**Argument.** The original guard refuses with `ShortLog` when `log < window`; the mutant refuses only when `log == window`. With the `small` model (`WINDOW = 2`, `LOG = 3`), the two guards differ on three of the four reachable log lengths:
+
+| log | spec `require log >= WINDOW` | original | mutant |
+|---|---|---|---|
+| 0 | refuse | `ShortLog` | passes the guard |
+| 1 | refuse | `ShortLog` | passes the guard |
+| 2 | allow | passes | `ShortLog` |
+| 3 | allow | passes | passes |
+
+Both directions are visible through the public API:
+
+- **Wrongly allowed:** all replicas agree on a non-zero hash, `log = 1`, no view change. The spec's `stabilize` is disabled, but the mutant returns `Ok(())`, truncates the log to 0 and resets every report to 0. This is a state change the spec forbids, observable via `stabilize`'s return value, `report_of` and `log_len`.
+- **Wrongly refused:** the same state with `log = 2` (exactly `WINDOW`). The spec enables `stabilize`, but the mutant returns `Err(ShortLog)` and leaves the state unchanged.
+
+These states are reachable in the spec from `init` using `report` to bring all replicas to one non-zero hash and `execute` once or twice, so the difference is not confined to unreachable states.
+
+The difference lies in the mutated guard itself, not in any harness or driver. The existing tests would catch it: `stabilize_succeeds_and_resets` expects `Ok(())` at `log = WINDOW`, and `refuses_short_log` expects `ShortLog` at `log = WINDOW - 1`. I did not run them; this is from reading the code.
+
+real

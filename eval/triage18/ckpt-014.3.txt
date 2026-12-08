@@ -1,0 +1,19 @@
+**Argument.** The mutation changes the third guard of `stabilize` from `log < window` to `log > window`. The spec requires `self.log >= WINDOW` for the step to be enabled. With model `small` (LOG = 3, WINDOW = 2), the two guards disagree on reachable states:
+
+| log | spec (`log >= 2`) | original (`refuse if log < 2`) | mutant (`refuse if log > 2`) |
+|---|---|---|---|
+| 0 | disabled | ShortLog | **proceeds** |
+| 1 | disabled | ShortLog | **proceeds** |
+| 2 | enabled | proceeds | proceeds |
+| 3 | enabled | proceeds | **ShortLog** |
+
+Concrete witnesses, both reachable through the public API from `init`:
+
+- **Wrongly accepts:** report hash 3 from all five replicas, call `execute` once (log = 1), no view change. The spec's `stabilize` is disabled; the mutant returns `Ok(())`, zeroes every report and truncates the log. A checkpoint is made stable without the required window of entries.
+- **Wrongly refuses:** same agreed reports, `execute` three times (log = 3 = LOG). The spec enables `stabilize`; the mutant returns `Err(Refusal::ShortLog)` and leaves the state unchanged.
+
+Both differences are visible to a user through the return value of `stabilize` and through `report_of` / `log_len` afterwards. They come from the mutated guard itself, not from any harness or driver artefact: the states are ordinary spec-reachable states and the divergence is in the implementation's own transition.
+
+The existing unit tests would also catch it (`stabilize_at_full_log` expects `Ok` at log 3; `refuses_short_log` expects `ShortLog` at log 1; `refusals_follow_spec_order` expects `ShortLog` at log 0).
+
+real

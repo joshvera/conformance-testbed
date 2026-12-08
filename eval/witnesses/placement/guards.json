@@ -1,0 +1,184 @@
+{
+  "family": "guards",
+  "model": "small",
+  "gen_seconds": 0.099933792,
+  "witnesses": [
+    {
+      "id": "State::rebalance#a7585ff9c570",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        }
+      ],
+      "probe": {
+        "action": "State::rebalance",
+        "args": []
+      }
+    },
+    {
+      "id": "State::rebalance#e98fd9c4dfe4",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            2
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            3
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            4
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            5
+          ]
+        },
+        {
+          "action": "State::begin_move",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        }
+      ],
+      "probe": {
+        "action": "State::rebalance",
+        "args": []
+      }
+    },
+    {
+      "id": "State::rebalance#ceac13cc4766",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            2
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            3
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            4
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            5
+          ]
+        },
+        {
+          "action": "State::drain",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        }
+      ],
+      "probe": {
+        "action": "State::rebalance",
+        "args": []
+      }
+    },
+    {
+      "id": "State::rebalance#80f4d2ae3f7a",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            2
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            3
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            4
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            5
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::rebalance",
+        "args": []
+      }
+    }
+  ]
+}

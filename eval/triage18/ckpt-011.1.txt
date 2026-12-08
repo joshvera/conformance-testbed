@@ -1,0 +1,15 @@
+**Argument.** In the mutant, the guard becomes `self.reports.iter().any(|&h| h == first)`. Since `first` is `self.reports[0]` and `reports` is never empty (enforced by `new`), the iteration always finds a match at index 0. So the mutated `stabilize` returns `Err(Refusal::Disagree)` unconditionally and never reaches the truncate-and-reset branch.
+
+This differs observably from the spec on reachable states. In model `small`, from `init`:
+
+1. `report(r, 5)` for every replica r in 0..5, so all reports agree on a non-empty hash.
+2. `execute` twice, so `log == 2 >= WINDOW`.
+3. `stabilize` is now enabled in the spec (no view change), and it yields `log == 0` with all reports reset to 0.
+
+The original implementation returns `Ok(())` and resets the state. The mutant returns `Err(Disagree)` and leaves `log == 2` and the reports at 5. The difference shows in the return value and through `log_len()` and `report_of()`.
+
+The mutant also misnames the refusal in every other refusing state: agreed-empty-hash, short-log and view-change cases all report `Disagree` instead of `EmptyHash`, `ShortLog` or `ViewChange`.
+
+The failure comes from the mutated logic itself, not from any harness or driver artefact: the code compiles and runs normally and simply refuses a step the spec enables. Existing tests such as `stabilize_succeeds_and_resets` and `refuses_empty_hash` would fail for exactly this reason.
+
+real

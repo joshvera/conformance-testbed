@@ -1,0 +1,179 @@
+{
+ "counts": {
+  "d300": {
+   "0b29866d7d33": 68,
+   "24753f72a11b": 100,
+   "4d8f43ba0a90": 100,
+   "5b4216f083bb": 100,
+   "5c2885b53c1e": 100,
+   "85e6a7fa6968": 68,
+   "8ba605fd785a": 100,
+   "8de906d46e7c": 100,
+   "9d60bc237aa3": 68,
+   "aab3a4f24028": 100,
+   "action:State::get": 100,
+   "action:State::new": 100,
+   "action:State::put": 100,
+   "b09036ba10da": 100,
+   "b8188d88bbe3": 100,
+   "cdc04d217505": 100,
+   "d82581f8b7fa": 100,
+   "e95e1fc20b9f": 68,
+   "ee96edf6ea21": 100
+  },
+  "goal_path": {
+   "0b29866d7d33": 68,
+   "24753f72a11b": 100,
+   "4d8f43ba0a90": 100,
+   "5b4216f083bb": 100,
+   "5c2885b53c1e": 100,
+   "85e6a7fa6968": 68,
+   "8ba605fd785a": 100,
+   "8de906d46e7c": 100,
+   "9d60bc237aa3": 68,
+   "aab3a4f24028": 100,
+   "action:State::get": 100,
+   "action:State::new": 100,
+   "action:State::put": 100,
+   "b09036ba10da": 100,
+   "b8188d88bbe3": 100,
+   "cdc04d217505": 100,
+   "d82581f8b7fa": 100,
+   "e95e1fc20b9f": 68,
+   "ee96edf6ea21": 100
+  },
+  "inverse": {
+   "0b29866d7d33": 68,
+   "24753f72a11b": 100,
+   "4d8f43ba0a90": 97,
+   "5b4216f083bb": 100,
+   "5c2885b53c1e": 100,
+   "85e6a7fa6968": 68,
+   "8ba605fd785a": 100,
+   "8de906d46e7c": 100,
+   "9d60bc237aa3": 68,
+   "aab3a4f24028": 100,
+   "action:State::get": 100,
+   "action:State::new": 100,
+   "action:State::put": 100,
+   "b09036ba10da": 100,
+   "b8188d88bbe3": 100,
+   "cdc04d217505": 100,
+   "d82581f8b7fa": 100,
+   "e95e1fc20b9f": 68,
+   "ee96edf6ea21": 100
+  },
+  "iterated": {
+   "0b29866d7d33": 68,
+   "24753f72a11b": 100,
+   "4d8f43ba0a90": 97,
+   "5b4216f083bb": 100,
+   "5c2885b53c1e": 100,
+   "85e6a7fa6968": 68,
+   "8ba605fd785a": 100,
+   "8de906d46e7c": 100,
+   "9d60bc237aa3": 68,
+   "aab3a4f24028": 100,
+   "action:State::get": 100,
+   "action:State::new": 100,
+   "action:State::put": 100,
+   "b09036ba10da": 100,
+   "b8188d88bbe3": 100,
+   "cdc04d217505": 100,
+   "d82581f8b7fa": 100,
+   "e95e1fc20b9f": 68,
+   "ee96edf6ea21": 100
+  },
+  "uniform": {
+   "0b29866d7d33": 68,
+   "24753f72a11b": 100,
+   "4d8f43ba0a90": 100,
+   "5b4216f083bb": 100,
+   "5c2885b53c1e": 100,
+   "85e6a7fa6968": 68,
+   "8ba605fd785a": 100,
+   "8de906d46e7c": 100,
+   "9d60bc237aa3": 68,
+   "aab3a4f24028": 100,
+   "action:State::get": 100,
+   "action:State::new": 100,
+   "action:State::put": 100,
+   "b09036ba10da": 100,
+   "b8188d88bbe3": 100,
+   "cdc04d217505": 100,
+   "d82581f8b7fa": 100,
+   "e95e1fc20b9f": 68,
+   "ee96edf6ea21": 100
+  }
+ },
+ "gate_min": 68,
+ "goals_reached_by_any_scheme": 19,
+ "passes_gate": false,
+ "rare_actions": [],
+ "schemes": {
+  "d300": {
+   "steps": 300,
+   "weights": {}
+  },
+  "goal_path": {
+   "steps": 60,
+   "weights": {
+    "State::get": 1,
+    "State::new": 1,
+    "State::put": 1
+   }
+  },
+  "inverse": {
+   "steps": 60,
+   "weights": {
+    "State::get": 2,
+    "State::new": 12,
+    "State::put": 1
+   }
+  },
+  "iterated": {
+   "steps": 60,
+   "weights": {
+    "State::get": 2,
+    "State::new": 12,
+    "State::put": 1
+   }
+  },
+  "uniform": {
+   "steps": 60,
+   "weights": {}
+  }
+ },
+ "scores": {
+  "d300": {
+   "min": 68,
+   "sum": 1772
+  },
+  "goal_path": {
+   "min": 68,
+   "sum": 1772
+  },
+  "inverse": {
+   "min": 68,
+   "sum": 1769
+  },
+  "iterated": {
+   "min": 68,
+   "sum": 1769
+  },
+  "uniform": {
+   "min": 68,
+   "sum": 1772
+  }
+ },
+ "strongest_arm": "d60",
+ "target": "circbuf",
+ "w60": "uniform",
+ "weakest_goals": {
+  "0b29866d7d33": 68,
+  "24753f72a11b": 100,
+  "85e6a7fa6968": 68,
+  "9d60bc237aa3": 68,
+  "e95e1fc20b9f": 68
+ }
+}

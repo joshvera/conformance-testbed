@@ -1,0 +1,154 @@
+{
+  "family": "guards",
+  "model": "small",
+  "gen_seconds": 0.109279292,
+  "witnesses": [
+    {
+      "id": "State::truncate_hints#3b2017a063b2",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::deliver",
+          "args": [
+            0,
+            7
+          ]
+        },
+        {
+          "action": "State::deliver",
+          "args": [
+            1,
+            6
+          ]
+        },
+        {
+          "action": "State::deliver",
+          "args": [
+            2,
+            5
+          ]
+        },
+        {
+          "action": "State::deliver",
+          "args": [
+            3,
+            4
+          ]
+        },
+        {
+          "action": "State::renew",
+          "args": []
+        }
+      ],
+      "probe": {
+        "action": "State::truncate_hints",
+        "args": []
+      }
+    },
+    {
+      "id": "State::truncate_hints#45ce8b89d7d6",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::write",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::write",
+          "args": [
+            1,
+            2
+          ]
+        },
+        {
+          "action": "State::write",
+          "args": [
+            2,
+            3
+          ]
+        },
+        {
+          "action": "State::write",
+          "args": [
+            3,
+            4
+          ]
+        }
+      ],
+      "probe": {
+        "action": "State::truncate_hints",
+        "args": []
+      }
+    },
+    {
+      "id": "State::truncate_hints#e1a780826d09",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::write",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::write",
+          "args": [
+            1,
+            2
+          ]
+        },
+        {
+          "action": "State::write",
+          "args": [
+            2,
+            3
+          ]
+        },
+        {
+          "action": "State::write",
+          "args": [
+            3,
+            4
+          ]
+        },
+        {
+          "action": "State::renew",
+          "args": []
+        },
+        {
+          "action": "State::pause",
+          "args": []
+        }
+      ],
+      "probe": {
+        "action": "State::truncate_hints",
+        "args": []
+      }
+    },
+    {
+      "id": "State::truncate_hints#ce0c32321e16",
+      "group": "guards",
+      "inputs": [
+        {
+          "action": "State::write",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::renew",
+          "args": []
+        }
+      ],
+      "probe": {
+        "action": "State::truncate_hints",
+        "args": []
+      }
+    }
+  ]
+}

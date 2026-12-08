@@ -1,0 +1,17 @@
+**Argument.** The mutation tightens the third guard of `stabilize` from `log >= WINDOW` to `log > WINDOW`, so the two versions disagree exactly on states where `log == WINDOW` and the other three requires hold.
+
+Such a state is reachable in model `small` (R=5, V=8, LOG=3, WINDOW=2):
+
+1. From `init`, call `report(r, 1)` for each of the five replicas, so all reports agree on the non-empty hash 1.
+2. Call `execute` twice, giving `log == 2 == WINDOW`, with `view_change` still false.
+
+In that state the original enables `stabilize` and steps to `log: 0` with all reports reset to 0. The mutant refuses the step and leaves the state unchanged. That is a user-visible difference: the checkpoint either becomes stable and the log truncates, or it does not. In the implementation's terms it is `Ok(())` versus `Err(Refusal::ShortLog)`.
+
+The difference is not masked by anything else:
+
+- **Not equivalent:** WINDOW (2) is strictly less than LOG (3), so `log > WINDOW` is still satisfiable. The mutant does not collapse to "never enabled" or coincide with the original; it differs only at the boundary `log == WINDOW`.
+- **Not a harness artefact:** the divergence comes from the guard's semantics. Implementation and spec disagree on a reachable state, which tests such as `stabilize_succeeds_and_resets`, `refusals_follow_spec_order`, `stabilize_twice_refuses_empty_hash` and `single_replica_agrees_with_itself` exercise directly at `log == WINDOW`.
+
+The `bounded` invariant holds under both versions, so model checking that invariant alone would not catch it. That is a weakness of the invariant, not evidence of equivalence.
+
+real

@@ -1,0 +1,11 @@
+The mutant changes the third guard of `stabilize` from "refuse when `log < window`" to "refuse when `log > window`". That changes which states are accepted, and the difference is visible through the public API within the spec's `small` model (LOG = 3, WINDOW = 2):
+
+- **log = 1 (below WINDOW), agreed non-zero hash, no view change.** The spec's `require self.log >= WINDOW` fails, so `stabilize` is not enabled. The original returns `Err(ShortLog)` and changes nothing. The mutant has `1 > 2` false, so it falls through, returns `Ok(())`, zeroes the log and resets every report to 0. This is a step the spec forbids.
+- **log = 3 (above WINDOW), agreed non-zero hash, no view change.** The spec enables `stabilize`. The original returns `Ok(())` and resets. The mutant has `3 > 2` true, so it returns `Err(ShortLog)` and leaves the state untouched. This is a spec-enabled step that is refused.
+- **log = 2 (equal to WINDOW).** Both behave the same, which is why tests using `agreed(_, WINDOW)` would not tell them apart.
+
+Both diverging states are reachable from `init` through ordinary actions (`report` on each replica to agree on a non-zero hash, then one or three `execute` calls). The difference shows in the return value of `stabilize` and in the subsequent `log_len()` and `report_of()` observations, so there is no equivalence argument.
+
+The failure comes from the mutated guard itself, not from any harness or driver artefact. The existing tests `refuses_short_log` (log = 1), `stabilize_at_full_log` (log = 3) and the `ShortLog` step of `refusals_follow_spec_order` (log = 0) would each catch it directly; I did not run them, this is by reading the code.
+
+real

@@ -1,0 +1,93 @@
+{
+ "runs": {
+  "paxos": {
+   "machine": [
+    "paxos-019",
+    "paxos-036"
+   ],
+   "spec": [
+    "paxos-spec-002",
+    "paxos-spec-025"
+   ]
+  },
+  "paxos1": {
+   "machine": [
+    "paxos-019",
+    "paxos-036"
+   ],
+   "spec": [
+    "paxos-spec-002",
+    "paxos-spec-025"
+   ]
+  },
+  "two_phase": {
+   "machine": [
+    "two_phase-014",
+    "two_phase-019"
+   ],
+   "del": [
+    "two_phase-del-004"
+   ],
+   "spec": [
+    "two_phase-spec-011",
+    "two_phase-spec-029"
+   ]
+  },
+  "raft": {
+   "machine": [
+    "raft-008",
+    "raft-009",
+    "raft-015",
+    "raft-017",
+    "raft-018",
+    "raft-052",
+    "raft-069",
+    "raft-077",
+    "raft-078"
+   ],
+   "del": [
+    "raft-del-003",
+    "raft-del-012",
+    "raft-del-013"
+   ],
+   "spec": [
+    "raft-spec-010",
+    "raft-spec-013",
+    "raft-spec-022",
+    "raft-spec-038",
+    "raft-spec-041",
+    "raft-spec-070",
+    "raft-spec-072"
+   ]
+  },
+  "multipaxos": {
+   "machine": [
+    "multipaxos-037",
+    "multipaxos-041",
+    "multipaxos-043",
+    "multipaxos-044"
+   ],
+   "del": [
+    "multipaxos-del-000",
+    "multipaxos-del-006",
+    "multipaxos-del-007"
+   ],
+   "spec": [
+    "multipaxos-spec-029",
+    "multipaxos-spec-047"
+   ]
+  }
+ },
+ "triage": [
+  "paxos-019",
+  "paxos-spec-002",
+  "paxos-spec-025",
+  "raft-052",
+  "raft-077",
+  "raft-078",
+  "raft-spec-013",
+  "raft-spec-022",
+  "multipaxos-037",
+  "multipaxos-spec-047"
+ ]
+}

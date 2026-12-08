@@ -1,0 +1,888 @@
+{
+  "protocol": "multipaxos",
+  "tool": "cargo xtask eval spec-freeze (spock 0.13.0)",
+  "source_commit": "da76ce0b822b9b22d2a354de728073883c4cba73",
+  "file": "specs/multipaxos/multipaxos.spock",
+  "mutants": [
+    {
+      "id": "multipaxos-spec-000",
+      "name": "line 290: require negated in become_leader",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -287,7 +287,7 @@\n \n     action become_leader(self, r: Replica, b: Ballot) -> State {\n         let n = self.node[r];\n-        require n.leader != Some(r);\n+        require !(n.leader != Some(r));\n         require b > n.bal_max_known && !any m in self.prepares { m.bal == b };\n         let node = Node {\n             ..n,\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-001",
+      "name": "line 290: require deleted in become_leader",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -287,7 +287,6 @@\n \n     action become_leader(self, r: Replica, b: Ballot) -> State {\n         let n = self.node[r];\n-        require n.leader != Some(r);\n         require b > n.bal_max_known && !any m in self.prepares { m.bal == b };\n         let node = Node {\n             ..n,\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-002",
+      "name": "line 290: `!=` to `==` in become_leader",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -287,7 +287,7 @@\n \n     action become_leader(self, r: Replica, b: Ballot) -> State {\n         let n = self.node[r];\n-        require n.leader != Some(r);\n+        require n.leader == Some(r);\n         require b > n.bal_max_known && !any m in self.prepares { m.bal == b };\n         let node = Node {\n             ..n,\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-003",
+      "name": "line 291: require negated in become_leader",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -288,7 +288,7 @@\n     action become_leader(self, r: Replica, b: Ballot) -> State {\n         let n = self.node[r];\n         require n.leader != Some(r);\n-        require b > n.bal_max_known && !any m in self.prepares { m.bal == b };\n+        require !(b > n.bal_max_known && !any m in self.prepares { m.bal == b });\n         let node = Node {\n             ..n,\n             leader: Some(r),\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-004",
+      "name": "line 291: require deleted in become_leader",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -288,7 +288,6 @@\n     action become_leader(self, r: Replica, b: Ballot) -> State {\n         let n = self.node[r];\n         require n.leader != Some(r);\n-        require b > n.bal_max_known && !any m in self.prepares { m.bal == b };\n         let node = Node {\n             ..n,\n             leader: Some(r),\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-005",
+      "name": "line 291: `>` to `>=` in become_leader",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -288,7 +288,7 @@\n     action become_leader(self, r: Replica, b: Ballot) -> State {\n         let n = self.node[r];\n         require n.leader != Some(r);\n-        require b > n.bal_max_known && !any m in self.prepares { m.bal == b };\n+        require b >= n.bal_max_known && !any m in self.prepares { m.bal == b };\n         let node = Node {\n             ..n,\n             leader: Some(r),\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-006",
+      "name": "line 291: `&&` to `||` in become_leader",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -288,7 +288,7 @@\n     action become_leader(self, r: Replica, b: Ballot) -> State {\n         let n = self.node[r];\n         require n.leader != Some(r);\n-        require b > n.bal_max_known && !any m in self.prepares { m.bal == b };\n+        require b > n.bal_max_known || !any m in self.prepares { m.bal == b };\n         let node = Node {\n             ..n,\n             leader: Some(r),\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-007",
+      "name": "line 291: `==` to `!=` in become_leader",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -288,7 +288,7 @@\n     action become_leader(self, r: Replica, b: Ballot) -> State {\n         let n = self.node[r];\n         require n.leader != Some(r);\n-        require b > n.bal_max_known && !any m in self.prepares { m.bal == b };\n+        require b > n.bal_max_known && !any m in self.prepares { m.bal != b };\n         let node = Node {\n             ..n,\n             leader: Some(r),\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-008",
+      "name": "line 301: `node` keeps its old value in become_leader",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -298,7 +298,6 @@\n         };\n         Self {\n             ..self,\n-            node: self.node.update(r, node),\n             prepares: self.prepares | {Prepare { src: r, bal: b }},\n             prepare_replies: self.prepare_replies\n                 | {PrepareReply { src: r, bal: b, votes: votes(node) }},\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-009",
+      "name": "line 302: `prepares` keeps its old value in become_leader",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -299,7 +299,6 @@\n         Self {\n             ..self,\n             node: self.node.update(r, node),\n-            prepares: self.prepares | {Prepare { src: r, bal: b }},\n             prepare_replies: self.prepare_replies\n                 | {PrepareReply { src: r, bal: b, votes: votes(node) }},\n         }\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-010",
+      "name": "line 303: `prepare_replies` keeps its old value in become_leader",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -300,8 +300,6 @@\n             ..self,\n             node: self.node.update(r, node),\n             prepares: self.prepares | {Prepare { src: r, bal: b }},\n-            prepare_replies: self.prepare_replies\n-                | {PrepareReply { src: r, bal: b, votes: votes(node) }},\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-011",
+      "name": "line 310: require negated in handle_prepare",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -307,7 +307,7 @@\n \n     action handle_prepare(self, r: Replica, m: Prepare) -> State {\n         let n = self.node[r];\n-        require m in self.prepares;\n+        require !(m in self.prepares);\n         require m.bal > n.bal_max_known;\n         let node = Node {\n             ..n,\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-012",
+      "name": "line 310: require deleted in handle_prepare",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -307,7 +307,6 @@\n \n     action handle_prepare(self, r: Replica, m: Prepare) -> State {\n         let n = self.node[r];\n-        require m in self.prepares;\n         require m.bal > n.bal_max_known;\n         let node = Node {\n             ..n,\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-013",
+      "name": "line 311: require negated in handle_prepare",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -308,7 +308,7 @@\n     action handle_prepare(self, r: Replica, m: Prepare) -> State {\n         let n = self.node[r];\n         require m in self.prepares;\n-        require m.bal > n.bal_max_known;\n+        require !(m.bal > n.bal_max_known);\n         let node = Node {\n             ..n,\n             leader: Some(m.src),\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-014",
+      "name": "line 311: require deleted in handle_prepare",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -308,7 +308,6 @@\n     action handle_prepare(self, r: Replica, m: Prepare) -> State {\n         let n = self.node[r];\n         require m in self.prepares;\n-        require m.bal > n.bal_max_known;\n         let node = Node {\n             ..n,\n             leader: Some(m.src),\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-015",
+      "name": "line 311: `>` to `>=` in handle_prepare",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -308,7 +308,7 @@\n     action handle_prepare(self, r: Replica, m: Prepare) -> State {\n         let n = self.node[r];\n         require m in self.prepares;\n-        require m.bal > n.bal_max_known;\n+        require m.bal >= n.bal_max_known;\n         let node = Node {\n             ..n,\n             leader: Some(m.src),\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-016",
+      "name": "line 320: `node` keeps its old value in handle_prepare",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -317,7 +317,6 @@\n         };\n         Self {\n             ..self,\n-            node: self.node.update(r, node),\n             prepare_replies: self.prepare_replies\n                 | {PrepareReply { src: r, bal: m.bal, votes: votes(node) }},\n         }\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-017",
+      "name": "line 321: `prepare_replies` keeps its old value in handle_prepare",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -318,8 +318,6 @@\n         Self {\n             ..self,\n             node: self.node.update(r, node),\n-            prepare_replies: self.prepare_replies\n-                | {PrepareReply { src: r, bal: m.bal, votes: votes(node) }},\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-018",
+      "name": "line 328: require negated in handle_prepare_replies",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -325,7 +325,7 @@\n \n     action handle_prepare_replies(self, r: Replica) -> State {\n         let n = self.node[r];\n-        require n.leader == Some(r) && n.bal_prepared == 0;\n+        require !(n.leader == Some(r) && n.bal_prepared == 0);\n         let prs = { m for m in self.prepare_replies if m.bal == n.bal_max_known };\n         require prs.len() >= MAJORITY;\n         let insts = { s -> prepared(n.insts[s], peak_voted_cmd(prs, s)) for s: Slot };\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-019",
+      "name": "line 328: require deleted in handle_prepare_replies",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -325,7 +325,6 @@\n \n     action handle_prepare_replies(self, r: Replica) -> State {\n         let n = self.node[r];\n-        require n.leader == Some(r) && n.bal_prepared == 0;\n         let prs = { m for m in self.prepare_replies if m.bal == n.bal_max_known };\n         require prs.len() >= MAJORITY;\n         let insts = { s -> prepared(n.insts[s], peak_voted_cmd(prs, s)) for s: Slot };\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-020",
+      "name": "line 328: `==` to `!=` in handle_prepare_replies",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -325,7 +325,7 @@\n \n     action handle_prepare_replies(self, r: Replica) -> State {\n         let n = self.node[r];\n-        require n.leader == Some(r) && n.bal_prepared == 0;\n+        require n.leader != Some(r) && n.bal_prepared == 0;\n         let prs = { m for m in self.prepare_replies if m.bal == n.bal_max_known };\n         require prs.len() >= MAJORITY;\n         let insts = { s -> prepared(n.insts[s], peak_voted_cmd(prs, s)) for s: Slot };\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-021",
+      "name": "line 328: `&&` to `||` in handle_prepare_replies",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -325,7 +325,7 @@\n \n     action handle_prepare_replies(self, r: Replica) -> State {\n         let n = self.node[r];\n-        require n.leader == Some(r) && n.bal_prepared == 0;\n+        require n.leader == Some(r) || n.bal_prepared == 0;\n         let prs = { m for m in self.prepare_replies if m.bal == n.bal_max_known };\n         require prs.len() >= MAJORITY;\n         let insts = { s -> prepared(n.insts[s], peak_voted_cmd(prs, s)) for s: Slot };\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-022",
+      "name": "line 328: `==` to `!=` in handle_prepare_replies",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -325,7 +325,7 @@\n \n     action handle_prepare_replies(self, r: Replica) -> State {\n         let n = self.node[r];\n-        require n.leader == Some(r) && n.bal_prepared == 0;\n+        require n.leader == Some(r) && n.bal_prepared != 0;\n         let prs = { m for m in self.prepare_replies if m.bal == n.bal_max_known };\n         require prs.len() >= MAJORITY;\n         let insts = { s -> prepared(n.insts[s], peak_voted_cmd(prs, s)) for s: Slot };\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-023",
+      "name": "line 329: `==` to `!=` in handle_prepare_replies",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -326,7 +326,7 @@\n     action handle_prepare_replies(self, r: Replica) -> State {\n         let n = self.node[r];\n         require n.leader == Some(r) && n.bal_prepared == 0;\n-        let prs = { m for m in self.prepare_replies if m.bal == n.bal_max_known };\n+        let prs = { m for m in self.prepare_replies if m.bal != n.bal_max_known };\n         require prs.len() >= MAJORITY;\n         let insts = { s -> prepared(n.insts[s], peak_voted_cmd(prs, s)) for s: Slot };\n         let accepts = {\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-024",
+      "name": "line 330: require negated in handle_prepare_replies",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -327,7 +327,7 @@\n         let n = self.node[r];\n         require n.leader == Some(r) && n.bal_prepared == 0;\n         let prs = { m for m in self.prepare_replies if m.bal == n.bal_max_known };\n-        require prs.len() >= MAJORITY;\n+        require !(prs.len() >= MAJORITY);\n         let insts = { s -> prepared(n.insts[s], peak_voted_cmd(prs, s)) for s: Slot };\n         let accepts = {\n             Accept { src: r, bal: n.bal_max_known, slot: s, cmd: insts[s].cmd }\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-025",
+      "name": "line 330: require deleted in handle_prepare_replies",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -327,7 +327,6 @@\n         let n = self.node[r];\n         require n.leader == Some(r) && n.bal_prepared == 0;\n         let prs = { m for m in self.prepare_replies if m.bal == n.bal_max_known };\n-        require prs.len() >= MAJORITY;\n         let insts = { s -> prepared(n.insts[s], peak_voted_cmd(prs, s)) for s: Slot };\n         let accepts = {\n             Accept { src: r, bal: n.bal_max_known, slot: s, cmd: insts[s].cmd }\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-026",
+      "name": "line 330: `>=` to `>` in handle_prepare_replies",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -327,7 +327,7 @@\n         let n = self.node[r];\n         require n.leader == Some(r) && n.bal_prepared == 0;\n         let prs = { m for m in self.prepare_replies if m.bal == n.bal_max_known };\n-        require prs.len() >= MAJORITY;\n+        require prs.len() > MAJORITY;\n         let insts = { s -> prepared(n.insts[s], peak_voted_cmd(prs, s)) for s: Slot };\n         let accepts = {\n             Accept { src: r, bal: n.bal_max_known, slot: s, cmd: insts[s].cmd }\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-027",
+      "name": "line 334: `==` to `!=` in handle_prepare_replies",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -331,7 +331,7 @@\n         let insts = { s -> prepared(n.insts[s], peak_voted_cmd(prs, s)) for s: Slot };\n         let accepts = {\n             Accept { src: r, bal: n.bal_max_known, slot: s, cmd: insts[s].cmd }\n-            for s: Slot if insts[s].status == Accepting\n+            for s: Slot if insts[s].status != Accepting\n         };\n         Self {\n             ..self,\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-028",
+      "name": "line 338: `node` keeps its old value in handle_prepare_replies",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -335,7 +335,6 @@\n         };\n         Self {\n             ..self,\n-            node: self.node.update(r, Node { ..n, bal_prepared: n.bal_max_known, insts }),\n             accepts: self.accepts | accepts,\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-029",
+      "name": "line 339: `accepts` keeps its old value in handle_prepare_replies",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -336,7 +336,6 @@\n         Self {\n             ..self,\n             node: self.node.update(r, Node { ..n, bal_prepared: n.bal_max_known, insts }),\n-            accepts: self.accepts | accepts,\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-030",
+      "name": "line 345: require negated in take_new_request",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -342,7 +342,7 @@\n \n     action take_new_request(self, r: Replica) -> State {\n         let n = self.node[r];\n-        require n.leader == Some(r) && n.bal_prepared == n.bal_max_known;\n+        require !(n.leader == Some(r) && n.bal_prepared == n.bal_max_known);\n         require any s: Slot { n.insts[s].status == Empty };\n         let requests = unseen(self.pending, { n.insts[s].cmd for s: Slot });\n         require requests.len() > 0;\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-031",
+      "name": "line 345: require deleted in take_new_request",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -342,7 +342,6 @@\n \n     action take_new_request(self, r: Replica) -> State {\n         let n = self.node[r];\n-        require n.leader == Some(r) && n.bal_prepared == n.bal_max_known;\n         require any s: Slot { n.insts[s].status == Empty };\n         let requests = unseen(self.pending, { n.insts[s].cmd for s: Slot });\n         require requests.len() > 0;\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-032",
+      "name": "line 345: `==` to `!=` in take_new_request",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -342,7 +342,7 @@\n \n     action take_new_request(self, r: Replica) -> State {\n         let n = self.node[r];\n-        require n.leader == Some(r) && n.bal_prepared == n.bal_max_known;\n+        require n.leader != Some(r) && n.bal_prepared == n.bal_max_known;\n         require any s: Slot { n.insts[s].status == Empty };\n         let requests = unseen(self.pending, { n.insts[s].cmd for s: Slot });\n         require requests.len() > 0;\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-033",
+      "name": "line 345: `&&` to `||` in take_new_request",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -342,7 +342,7 @@\n \n     action take_new_request(self, r: Replica) -> State {\n         let n = self.node[r];\n-        require n.leader == Some(r) && n.bal_prepared == n.bal_max_known;\n+        require n.leader == Some(r) || n.bal_prepared == n.bal_max_known;\n         require any s: Slot { n.insts[s].status == Empty };\n         let requests = unseen(self.pending, { n.insts[s].cmd for s: Slot });\n         require requests.len() > 0;\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-034",
+      "name": "line 345: `==` to `!=` in take_new_request",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -342,7 +342,7 @@\n \n     action take_new_request(self, r: Replica) -> State {\n         let n = self.node[r];\n-        require n.leader == Some(r) && n.bal_prepared == n.bal_max_known;\n+        require n.leader == Some(r) && n.bal_prepared != n.bal_max_known;\n         require any s: Slot { n.insts[s].status == Empty };\n         let requests = unseen(self.pending, { n.insts[s].cmd for s: Slot });\n         require requests.len() > 0;\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-035",
+      "name": "line 346: require negated in take_new_request",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -343,7 +343,7 @@\n     action take_new_request(self, r: Replica) -> State {\n         let n = self.node[r];\n         require n.leader == Some(r) && n.bal_prepared == n.bal_max_known;\n-        require any s: Slot { n.insts[s].status == Empty };\n+        require !(any s: Slot { n.insts[s].status == Empty });\n         let requests = unseen(self.pending, { n.insts[s].cmd for s: Slot });\n         require requests.len() > 0;\n         let s = choose s in 1..=NUM_COMMANDS { n.insts[s].status == Empty };\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-036",
+      "name": "line 346: require deleted in take_new_request",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -343,7 +343,6 @@\n     action take_new_request(self, r: Replica) -> State {\n         let n = self.node[r];\n         require n.leader == Some(r) && n.bal_prepared == n.bal_max_known;\n-        require any s: Slot { n.insts[s].status == Empty };\n         let requests = unseen(self.pending, { n.insts[s].cmd for s: Slot });\n         require requests.len() > 0;\n         let s = choose s in 1..=NUM_COMMANDS { n.insts[s].status == Empty };\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-037",
+      "name": "line 346: `==` to `!=` in take_new_request",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -343,7 +343,7 @@\n     action take_new_request(self, r: Replica) -> State {\n         let n = self.node[r];\n         require n.leader == Some(r) && n.bal_prepared == n.bal_max_known;\n-        require any s: Slot { n.insts[s].status == Empty };\n+        require any s: Slot { n.insts[s].status != Empty };\n         let requests = unseen(self.pending, { n.insts[s].cmd for s: Slot });\n         require requests.len() > 0;\n         let s = choose s in 1..=NUM_COMMANDS { n.insts[s].status == Empty };\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-038",
+      "name": "line 348: require negated in take_new_request",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -345,7 +345,7 @@\n         require n.leader == Some(r) && n.bal_prepared == n.bal_max_known;\n         require any s: Slot { n.insts[s].status == Empty };\n         let requests = unseen(self.pending, { n.insts[s].cmd for s: Slot });\n-        require requests.len() > 0;\n+        require !(requests.len() > 0);\n         let s = choose s in 1..=NUM_COMMANDS { n.insts[s].status == Empty };\n         let c = requests.head();\n         let vote = Vote { bal: n.bal_prepared, cmd: Some(c) };\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-039",
+      "name": "line 348: require deleted in take_new_request",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -345,7 +345,6 @@\n         require n.leader == Some(r) && n.bal_prepared == n.bal_max_known;\n         require any s: Slot { n.insts[s].status == Empty };\n         let requests = unseen(self.pending, { n.insts[s].cmd for s: Slot });\n-        require requests.len() > 0;\n         let s = choose s in 1..=NUM_COMMANDS { n.insts[s].status == Empty };\n         let c = requests.head();\n         let vote = Vote { bal: n.bal_prepared, cmd: Some(c) };\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-040",
+      "name": "line 348: `>` to `>=` in take_new_request",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -345,7 +345,7 @@\n         require n.leader == Some(r) && n.bal_prepared == n.bal_max_known;\n         require any s: Slot { n.insts[s].status == Empty };\n         let requests = unseen(self.pending, { n.insts[s].cmd for s: Slot });\n-        require requests.len() > 0;\n+        require requests.len() >= 0;\n         let s = choose s in 1..=NUM_COMMANDS { n.insts[s].status == Empty };\n         let c = requests.head();\n         let vote = Vote { bal: n.bal_prepared, cmd: Some(c) };\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-041",
+      "name": "line 349: `==` to `!=` in take_new_request",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -346,7 +346,7 @@\n         require any s: Slot { n.insts[s].status == Empty };\n         let requests = unseen(self.pending, { n.insts[s].cmd for s: Slot });\n         require requests.len() > 0;\n-        let s = choose s in 1..=NUM_COMMANDS { n.insts[s].status == Empty };\n+        let s = choose s in 1..=NUM_COMMANDS { n.insts[s].status != Empty };\n         let c = requests.head();\n         let vote = Vote { bal: n.bal_prepared, cmd: Some(c) };\n         Self {\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-042",
+      "name": "line 354: `node` keeps its old value in take_new_request",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -351,13 +351,6 @@\n         let vote = Vote { bal: n.bal_prepared, cmd: Some(c) };\n         Self {\n             ..self,\n-            node: self.node.update(r, Node {\n-                ..self.node[r],\n-                insts: self.node[r].insts.update(\n-                    s,\n-                    Inst { status: Accepting, cmd: Some(c), voted: vote },\n-                ),\n-            }),\n             accepts: self.accepts\n                 | {Accept { src: r, bal: n.bal_prepared, slot: s, cmd: Some(c) }},\n             accept_replies: self.accept_replies\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-043",
+      "name": "line 361: `accepts` keeps its old value in take_new_request",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -358,8 +358,6 @@\n                     Inst { status: Accepting, cmd: Some(c), voted: vote },\n                 ),\n             }),\n-            accepts: self.accepts\n-                | {Accept { src: r, bal: n.bal_prepared, slot: s, cmd: Some(c) }},\n             accept_replies: self.accept_replies\n                 | {AcceptReply { src: r, bal: n.bal_prepared, slot: s }},\n             observed: observe(self.observed, Req { cmd: c }),\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-044",
+      "name": "line 363: `accept_replies` keeps its old value in take_new_request",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -360,8 +360,6 @@\n             }),\n             accepts: self.accepts\n                 | {Accept { src: r, bal: n.bal_prepared, slot: s, cmd: Some(c) }},\n-            accept_replies: self.accept_replies\n-                | {AcceptReply { src: r, bal: n.bal_prepared, slot: s }},\n             observed: observe(self.observed, Req { cmd: c }),\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-045",
+      "name": "line 365: `observed` keeps its old value in take_new_request",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -362,7 +362,6 @@\n                 | {Accept { src: r, bal: n.bal_prepared, slot: s, cmd: Some(c) }},\n             accept_replies: self.accept_replies\n                 | {AcceptReply { src: r, bal: n.bal_prepared, slot: s }},\n-            observed: observe(self.observed, Req { cmd: c }),\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-046",
+      "name": "line 371: require negated in handle_accept",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -368,7 +368,7 @@\n \n     action handle_accept(self, r: Replica, m: Accept) -> State {\n         let n = self.node[r];\n-        require m in self.accepts;\n+        require !(m in self.accepts);\n         require m.bal >= n.bal_max_known && m.bal > n.insts[m.slot].voted.bal;\n         let vote = Vote { bal: m.bal, cmd: m.cmd };\n         Self {\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-047",
+      "name": "line 371: require deleted in handle_accept",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -368,7 +368,6 @@\n \n     action handle_accept(self, r: Replica, m: Accept) -> State {\n         let n = self.node[r];\n-        require m in self.accepts;\n         require m.bal >= n.bal_max_known && m.bal > n.insts[m.slot].voted.bal;\n         let vote = Vote { bal: m.bal, cmd: m.cmd };\n         Self {\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-048",
+      "name": "line 372: require negated in handle_accept",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -369,7 +369,7 @@\n     action handle_accept(self, r: Replica, m: Accept) -> State {\n         let n = self.node[r];\n         require m in self.accepts;\n-        require m.bal >= n.bal_max_known && m.bal > n.insts[m.slot].voted.bal;\n+        require !(m.bal >= n.bal_max_known && m.bal > n.insts[m.slot].voted.bal);\n         let vote = Vote { bal: m.bal, cmd: m.cmd };\n         Self {\n             ..self,\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-049",
+      "name": "line 372: require deleted in handle_accept",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -369,7 +369,6 @@\n     action handle_accept(self, r: Replica, m: Accept) -> State {\n         let n = self.node[r];\n         require m in self.accepts;\n-        require m.bal >= n.bal_max_known && m.bal > n.insts[m.slot].voted.bal;\n         let vote = Vote { bal: m.bal, cmd: m.cmd };\n         Self {\n             ..self,\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-050",
+      "name": "line 372: `>=` to `>` in handle_accept",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -369,7 +369,7 @@\n     action handle_accept(self, r: Replica, m: Accept) -> State {\n         let n = self.node[r];\n         require m in self.accepts;\n-        require m.bal >= n.bal_max_known && m.bal > n.insts[m.slot].voted.bal;\n+        require m.bal > n.bal_max_known && m.bal > n.insts[m.slot].voted.bal;\n         let vote = Vote { bal: m.bal, cmd: m.cmd };\n         Self {\n             ..self,\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-051",
+      "name": "line 372: `&&` to `||` in handle_accept",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -369,7 +369,7 @@\n     action handle_accept(self, r: Replica, m: Accept) -> State {\n         let n = self.node[r];\n         require m in self.accepts;\n-        require m.bal >= n.bal_max_known && m.bal > n.insts[m.slot].voted.bal;\n+        require m.bal >= n.bal_max_known || m.bal > n.insts[m.slot].voted.bal;\n         let vote = Vote { bal: m.bal, cmd: m.cmd };\n         Self {\n             ..self,\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-052",
+      "name": "line 372: `>` to `>=` in handle_accept",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -369,7 +369,7 @@\n     action handle_accept(self, r: Replica, m: Accept) -> State {\n         let n = self.node[r];\n         require m in self.accepts;\n-        require m.bal >= n.bal_max_known && m.bal > n.insts[m.slot].voted.bal;\n+        require m.bal >= n.bal_max_known && m.bal >= n.insts[m.slot].voted.bal;\n         let vote = Vote { bal: m.bal, cmd: m.cmd };\n         Self {\n             ..self,\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-053",
+      "name": "line 376: `node` keeps its old value in handle_accept",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -373,15 +373,6 @@\n         let vote = Vote { bal: m.bal, cmd: m.cmd };\n         Self {\n             ..self,\n-            node: self.node.update(r, Node {\n-                ..n,\n-                leader: Some(m.src),\n-                bal_max_known: m.bal,\n-                insts: n.insts.update(\n-                    m.slot,\n-                    Inst { status: Accepting, cmd: m.cmd, voted: vote },\n-                ),\n-            }),\n             accept_replies: self.accept_replies\n                 | {AcceptReply { src: r, bal: m.bal, slot: m.slot }},\n         }\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-054",
+      "name": "line 385: `accept_replies` keeps its old value in handle_accept",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -382,8 +382,6 @@\n                     Inst { status: Accepting, cmd: m.cmd, voted: vote },\n                 ),\n             }),\n-            accept_replies: self.accept_replies\n-                | {AcceptReply { src: r, bal: m.bal, slot: m.slot }},\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-055",
+      "name": "line 392: require negated in handle_accept_replies",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -389,10 +389,10 @@\n \n     action handle_accept_replies(self, r: Replica) -> State {\n         let n = self.node[r];\n-        require n.leader == Some(r)\n+        require !(n.leader == Some(r)\n             && n.bal_prepared == n.bal_max_known\n             && n.commit_up_to < NUM_COMMANDS\n-            && n.insts[n.commit_up_to + 1].status == Accepting;\n+            && n.insts[n.commit_up_to + 1].status == Accepting);\n         let s = n.commit_up_to + 1;\n         let c = n.insts[s].cmd;\n         let ars = { m for m in self.accept_replies if m.slot == s && m.bal == n.bal_prepared };\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-056",
+      "name": "line 392: require deleted in handle_accept_replies",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -389,10 +389,6 @@\n \n     action handle_accept_replies(self, r: Replica) -> State {\n         let n = self.node[r];\n-        require n.leader == Some(r)\n-            && n.bal_prepared == n.bal_max_known\n-            && n.commit_up_to < NUM_COMMANDS\n-            && n.insts[n.commit_up_to + 1].status == Accepting;\n         let s = n.commit_up_to + 1;\n         let c = n.insts[s].cmd;\n         let ars = { m for m in self.accept_replies if m.slot == s && m.bal == n.bal_prepared };\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-057",
+      "name": "line 392: `==` to `!=` in handle_accept_replies",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -389,7 +389,7 @@\n \n     action handle_accept_replies(self, r: Replica) -> State {\n         let n = self.node[r];\n-        require n.leader == Some(r)\n+        require n.leader != Some(r)\n             && n.bal_prepared == n.bal_max_known\n             && n.commit_up_to < NUM_COMMANDS\n             && n.insts[n.commit_up_to + 1].status == Accepting;\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-058",
+      "name": "line 393: `&&` to `||` in handle_accept_replies",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -390,7 +390,7 @@\n     action handle_accept_replies(self, r: Replica) -> State {\n         let n = self.node[r];\n         require n.leader == Some(r)\n-            && n.bal_prepared == n.bal_max_known\n+            || n.bal_prepared == n.bal_max_known\n             && n.commit_up_to < NUM_COMMANDS\n             && n.insts[n.commit_up_to + 1].status == Accepting;\n         let s = n.commit_up_to + 1;\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-059",
+      "name": "line 393: `==` to `!=` in handle_accept_replies",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -390,7 +390,7 @@\n     action handle_accept_replies(self, r: Replica) -> State {\n         let n = self.node[r];\n         require n.leader == Some(r)\n-            && n.bal_prepared == n.bal_max_known\n+            && n.bal_prepared != n.bal_max_known\n             && n.commit_up_to < NUM_COMMANDS\n             && n.insts[n.commit_up_to + 1].status == Accepting;\n         let s = n.commit_up_to + 1;\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-060",
+      "name": "line 394: `&&` to `||` in handle_accept_replies",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -391,7 +391,7 @@\n         let n = self.node[r];\n         require n.leader == Some(r)\n             && n.bal_prepared == n.bal_max_known\n-            && n.commit_up_to < NUM_COMMANDS\n+            || n.commit_up_to < NUM_COMMANDS\n             && n.insts[n.commit_up_to + 1].status == Accepting;\n         let s = n.commit_up_to + 1;\n         let c = n.insts[s].cmd;\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-061",
+      "name": "line 394: `<` to `<=` in handle_accept_replies",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -391,7 +391,7 @@\n         let n = self.node[r];\n         require n.leader == Some(r)\n             && n.bal_prepared == n.bal_max_known\n-            && n.commit_up_to < NUM_COMMANDS\n+            && n.commit_up_to <= NUM_COMMANDS\n             && n.insts[n.commit_up_to + 1].status == Accepting;\n         let s = n.commit_up_to + 1;\n         let c = n.insts[s].cmd;\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-062",
+      "name": "line 395: `&&` to `||` in handle_accept_replies",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -392,7 +392,7 @@\n         require n.leader == Some(r)\n             && n.bal_prepared == n.bal_max_known\n             && n.commit_up_to < NUM_COMMANDS\n-            && n.insts[n.commit_up_to + 1].status == Accepting;\n+            || n.insts[n.commit_up_to + 1].status == Accepting;\n         let s = n.commit_up_to + 1;\n         let c = n.insts[s].cmd;\n         let ars = { m for m in self.accept_replies if m.slot == s && m.bal == n.bal_prepared };\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-063",
+      "name": "line 395: `+` to `-` in handle_accept_replies",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -392,7 +392,7 @@\n         require n.leader == Some(r)\n             && n.bal_prepared == n.bal_max_known\n             && n.commit_up_to < NUM_COMMANDS\n-            && n.insts[n.commit_up_to + 1].status == Accepting;\n+            && n.insts[n.commit_up_to - 1].status == Accepting;\n         let s = n.commit_up_to + 1;\n         let c = n.insts[s].cmd;\n         let ars = { m for m in self.accept_replies if m.slot == s && m.bal == n.bal_prepared };\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-064",
+      "name": "line 395: `==` to `!=` in handle_accept_replies",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -392,7 +392,7 @@\n         require n.leader == Some(r)\n             && n.bal_prepared == n.bal_max_known\n             && n.commit_up_to < NUM_COMMANDS\n-            && n.insts[n.commit_up_to + 1].status == Accepting;\n+            && n.insts[n.commit_up_to + 1].status != Accepting;\n         let s = n.commit_up_to + 1;\n         let c = n.insts[s].cmd;\n         let ars = { m for m in self.accept_replies if m.slot == s && m.bal == n.bal_prepared };\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-065",
+      "name": "line 396: `+` to `-` in handle_accept_replies",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -393,7 +393,7 @@\n             && n.bal_prepared == n.bal_max_known\n             && n.commit_up_to < NUM_COMMANDS\n             && n.insts[n.commit_up_to + 1].status == Accepting;\n-        let s = n.commit_up_to + 1;\n+        let s = n.commit_up_to - 1;\n         let c = n.insts[s].cmd;\n         let ars = { m for m in self.accept_replies if m.slot == s && m.bal == n.bal_prepared };\n         require ars.len() >= MAJORITY;\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-066",
+      "name": "line 398: `==` to `!=` in handle_accept_replies",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -395,7 +395,7 @@\n             && n.insts[n.commit_up_to + 1].status == Accepting;\n         let s = n.commit_up_to + 1;\n         let c = n.insts[s].cmd;\n-        let ars = { m for m in self.accept_replies if m.slot == s && m.bal == n.bal_prepared };\n+        let ars = { m for m in self.accept_replies if m.slot != s && m.bal == n.bal_prepared };\n         require ars.len() >= MAJORITY;\n         Self {\n             ..self,\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-067",
+      "name": "line 398: `&&` to `||` in handle_accept_replies",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -395,7 +395,7 @@\n             && n.insts[n.commit_up_to + 1].status == Accepting;\n         let s = n.commit_up_to + 1;\n         let c = n.insts[s].cmd;\n-        let ars = { m for m in self.accept_replies if m.slot == s && m.bal == n.bal_prepared };\n+        let ars = { m for m in self.accept_replies if m.slot == s || m.bal == n.bal_prepared };\n         require ars.len() >= MAJORITY;\n         Self {\n             ..self,\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-068",
+      "name": "line 398: `==` to `!=` in handle_accept_replies",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -395,7 +395,7 @@\n             && n.insts[n.commit_up_to + 1].status == Accepting;\n         let s = n.commit_up_to + 1;\n         let c = n.insts[s].cmd;\n-        let ars = { m for m in self.accept_replies if m.slot == s && m.bal == n.bal_prepared };\n+        let ars = { m for m in self.accept_replies if m.slot == s && m.bal != n.bal_prepared };\n         require ars.len() >= MAJORITY;\n         Self {\n             ..self,\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-069",
+      "name": "line 399: require negated in handle_accept_replies",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -396,7 +396,7 @@\n         let s = n.commit_up_to + 1;\n         let c = n.insts[s].cmd;\n         let ars = { m for m in self.accept_replies if m.slot == s && m.bal == n.bal_prepared };\n-        require ars.len() >= MAJORITY;\n+        require !(ars.len() >= MAJORITY);\n         Self {\n             ..self,\n             node: self.node.update(r, Node {\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-070",
+      "name": "line 399: require deleted in handle_accept_replies",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -396,7 +396,6 @@\n         let s = n.commit_up_to + 1;\n         let c = n.insts[s].cmd;\n         let ars = { m for m in self.accept_replies if m.slot == s && m.bal == n.bal_prepared };\n-        require ars.len() >= MAJORITY;\n         Self {\n             ..self,\n             node: self.node.update(r, Node {\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-071",
+      "name": "line 399: `>=` to `>` in handle_accept_replies",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -396,7 +396,7 @@\n         let s = n.commit_up_to + 1;\n         let c = n.insts[s].cmd;\n         let ars = { m for m in self.accept_replies if m.slot == s && m.bal == n.bal_prepared };\n-        require ars.len() >= MAJORITY;\n+        require ars.len() > MAJORITY;\n         Self {\n             ..self,\n             node: self.node.update(r, Node {\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-072",
+      "name": "line 402: `node` keeps its old value in handle_accept_replies",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -399,12 +399,6 @@\n         require ars.len() >= MAJORITY;\n         Self {\n             ..self,\n-            node: self.node.update(r, Node {\n-                ..n,\n-                insts: n.insts.update(s, Inst { ..n.insts[s], status: Committed }),\n-                commit_up_to: s,\n-                kvalue: written(c, n.kvalue),\n-            }),\n             observed: observe(self.observed, Ack { cmd: c, val: n.kvalue }),\n             pending: unseen(self.pending, {c}),\n             commit_notices: self.commit_notices | {CommitNotice { slot: s, bal: n.bal_prepared }},\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-073",
+      "name": "line 408: `observed` keeps its old value in handle_accept_replies",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -405,7 +405,6 @@\n                 commit_up_to: s,\n                 kvalue: written(c, n.kvalue),\n             }),\n-            observed: observe(self.observed, Ack { cmd: c, val: n.kvalue }),\n             pending: unseen(self.pending, {c}),\n             commit_notices: self.commit_notices | {CommitNotice { slot: s, bal: n.bal_prepared }},\n         }\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-074",
+      "name": "line 409: `pending` keeps its old value in handle_accept_replies",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -406,7 +406,6 @@\n                 kvalue: written(c, n.kvalue),\n             }),\n             observed: observe(self.observed, Ack { cmd: c, val: n.kvalue }),\n-            pending: unseen(self.pending, {c}),\n             commit_notices: self.commit_notices | {CommitNotice { slot: s, bal: n.bal_prepared }},\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-075",
+      "name": "line 410: `commit_notices` keeps its old value in handle_accept_replies",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -407,7 +407,6 @@\n             }),\n             observed: observe(self.observed, Ack { cmd: c, val: n.kvalue }),\n             pending: unseen(self.pending, {c}),\n-            commit_notices: self.commit_notices | {CommitNotice { slot: s, bal: n.bal_prepared }},\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-076",
+      "name": "line 416: require negated in handle_commit_notice",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -413,9 +413,9 @@\n \n     action handle_commit_notice(self, r: Replica) -> State {\n         let n = self.node[r];\n-        require n.leader != Some(r)\n+        require !(n.leader != Some(r)\n             && n.commit_up_to < NUM_COMMANDS\n-            && n.insts[n.commit_up_to + 1].status == Accepting;\n+            && n.insts[n.commit_up_to + 1].status == Accepting);\n         let s = n.commit_up_to + 1;\n         let voted = n.insts[s].voted;\n         require CommitNotice { slot: s, bal: voted.bal } in self.commit_notices;\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-077",
+      "name": "line 416: require deleted in handle_commit_notice",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -413,9 +413,6 @@\n \n     action handle_commit_notice(self, r: Replica) -> State {\n         let n = self.node[r];\n-        require n.leader != Some(r)\n-            && n.commit_up_to < NUM_COMMANDS\n-            && n.insts[n.commit_up_to + 1].status == Accepting;\n         let s = n.commit_up_to + 1;\n         let voted = n.insts[s].voted;\n         require CommitNotice { slot: s, bal: voted.bal } in self.commit_notices;\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-078",
+      "name": "line 416: `!=` to `==` in handle_commit_notice",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -413,7 +413,7 @@\n \n     action handle_commit_notice(self, r: Replica) -> State {\n         let n = self.node[r];\n-        require n.leader != Some(r)\n+        require n.leader == Some(r)\n             && n.commit_up_to < NUM_COMMANDS\n             && n.insts[n.commit_up_to + 1].status == Accepting;\n         let s = n.commit_up_to + 1;\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-079",
+      "name": "line 417: `&&` to `||` in handle_commit_notice",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -414,7 +414,7 @@\n     action handle_commit_notice(self, r: Replica) -> State {\n         let n = self.node[r];\n         require n.leader != Some(r)\n-            && n.commit_up_to < NUM_COMMANDS\n+            || n.commit_up_to < NUM_COMMANDS\n             && n.insts[n.commit_up_to + 1].status == Accepting;\n         let s = n.commit_up_to + 1;\n         let voted = n.insts[s].voted;\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-080",
+      "name": "line 417: `<` to `<=` in handle_commit_notice",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -414,7 +414,7 @@\n     action handle_commit_notice(self, r: Replica) -> State {\n         let n = self.node[r];\n         require n.leader != Some(r)\n-            && n.commit_up_to < NUM_COMMANDS\n+            && n.commit_up_to <= NUM_COMMANDS\n             && n.insts[n.commit_up_to + 1].status == Accepting;\n         let s = n.commit_up_to + 1;\n         let voted = n.insts[s].voted;\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-081",
+      "name": "line 418: `&&` to `||` in handle_commit_notice",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -415,7 +415,7 @@\n         let n = self.node[r];\n         require n.leader != Some(r)\n             && n.commit_up_to < NUM_COMMANDS\n-            && n.insts[n.commit_up_to + 1].status == Accepting;\n+            || n.insts[n.commit_up_to + 1].status == Accepting;\n         let s = n.commit_up_to + 1;\n         let voted = n.insts[s].voted;\n         require CommitNotice { slot: s, bal: voted.bal } in self.commit_notices;\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-082",
+      "name": "line 418: `+` to `-` in handle_commit_notice",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -415,7 +415,7 @@\n         let n = self.node[r];\n         require n.leader != Some(r)\n             && n.commit_up_to < NUM_COMMANDS\n-            && n.insts[n.commit_up_to + 1].status == Accepting;\n+            && n.insts[n.commit_up_to - 1].status == Accepting;\n         let s = n.commit_up_to + 1;\n         let voted = n.insts[s].voted;\n         require CommitNotice { slot: s, bal: voted.bal } in self.commit_notices;\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-083",
+      "name": "line 418: `==` to `!=` in handle_commit_notice",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -415,7 +415,7 @@\n         let n = self.node[r];\n         require n.leader != Some(r)\n             && n.commit_up_to < NUM_COMMANDS\n-            && n.insts[n.commit_up_to + 1].status == Accepting;\n+            && n.insts[n.commit_up_to + 1].status != Accepting;\n         let s = n.commit_up_to + 1;\n         let voted = n.insts[s].voted;\n         require CommitNotice { slot: s, bal: voted.bal } in self.commit_notices;\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-084",
+      "name": "line 419: `+` to `-` in handle_commit_notice",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -416,7 +416,7 @@\n         require n.leader != Some(r)\n             && n.commit_up_to < NUM_COMMANDS\n             && n.insts[n.commit_up_to + 1].status == Accepting;\n-        let s = n.commit_up_to + 1;\n+        let s = n.commit_up_to - 1;\n         let voted = n.insts[s].voted;\n         require CommitNotice { slot: s, bal: voted.bal } in self.commit_notices;\n         Self {\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-085",
+      "name": "line 421: require negated in handle_commit_notice",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -418,7 +418,7 @@\n             && n.insts[n.commit_up_to + 1].status == Accepting;\n         let s = n.commit_up_to + 1;\n         let voted = n.insts[s].voted;\n-        require CommitNotice { slot: s, bal: voted.bal } in self.commit_notices;\n+        require !(CommitNotice { slot: s, bal: voted.bal } in self.commit_notices);\n         Self {\n             ..self,\n             node: self.node.update(r, Node {\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-086",
+      "name": "line 421: require deleted in handle_commit_notice",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -418,7 +418,6 @@\n             && n.insts[n.commit_up_to + 1].status == Accepting;\n         let s = n.commit_up_to + 1;\n         let voted = n.insts[s].voted;\n-        require CommitNotice { slot: s, bal: voted.bal } in self.commit_notices;\n         Self {\n             ..self,\n             node: self.node.update(r, Node {\n"
+      }
+    },
+    {
+      "id": "multipaxos-spec-087",
+      "name": "line 424: `node` keeps its old value in handle_commit_notice",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/multipaxos/multipaxos.spock\n+++ b/specs/multipaxos/multipaxos.spock\n@@ -421,12 +421,6 @@\n         require CommitNotice { slot: s, bal: voted.bal } in self.commit_notices;\n         Self {\n             ..self,\n-            node: self.node.update(r, Node {\n-                ..n,\n-                insts: n.insts.update(s, Inst { ..n.insts[s], status: Committed, cmd: voted.cmd }),\n-                commit_up_to: s,\n-                kvalue: written(voted.cmd, n.kvalue),\n-            }),\n         }\n     }\n \n"
+      }
+    }
+  ]
+}

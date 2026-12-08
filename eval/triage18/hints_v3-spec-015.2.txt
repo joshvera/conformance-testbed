@@ -1,0 +1,17 @@
+**Argument**
+
+The mutation removes the `pending > 0` guard from the spec's `truncate_hints`, so the action becomes enabled in states where it was previously refused: every replica in sync, lease held, not paused, and `pending == 0`.
+
+1. **Such a state is reachable.** From `init` (diffs 1..5, pending 0), deliver the missing hash to each replica (`deliver(r, V - diff[r])`) without any `write`, then `renew`. Now all diffs are 0, `lease` is true, `paused` is false and `pending` is 0.
+
+2. **The behaviour there differs at the action level.**
+   - Original spec: `truncate_hints` is not enabled. The implementation matches, returning `Err(Refusal::NoHints)` and leaving `lease == true`.
+   - Mutated spec: `truncate_hints` is enabled and yields `pending: 0, lease: false`. A conforming implementation would return `Ok(())` and drop the lease.
+
+   A user calling `truncate_hints()` in that state sees a different result (`Ok` vs `Err(NoHints)`) and a different `has_lease()` afterwards. The `NoHints` variant of the API exists precisely to expose this guard.
+
+3. **Why it is not equivalent.** The unlabelled state graph is unchanged: the new transition lands on the same state that `expire` already reaches, so reachable states and the `bounded` invariant are identical. A pure invariant check would not see it. But enabledness of a named action is observable through the API's `Result`, so the labelled behaviour differs.
+
+4. **Why it is not a harness artefact.** The divergence comes from the mutated guard itself. Any step-by-step conformance check hits it — for example `refusals_follow_spec_order_and_change_nothing` expects `NoHints` first, and the random walk's `enabled` predicate includes `m.pending > 0`.
+
+real

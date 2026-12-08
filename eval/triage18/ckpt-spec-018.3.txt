@@ -1,0 +1,13 @@
+**Argument.** The mutation deletes the `self.log >= WINDOW` guard from `stabilize`, so the mutated behaviour allows a checkpoint to become stable with a short log. This changes the reachable transition relation in a way a user can observe.
+
+- **Witness trace (model `small`, WINDOW = 2):** from `init` (reports `r -> r`, log 0, no view change), take `report(0,3)`, `report(1,3)`, `report(2,3)`, `report(3,3)`, `report(4,3)`. All reports now agree on a non-empty hash, log is 0, and no view change is under way.
+- **Original:** `stabilize` is disabled here because `0 >= 2` fails. The implementation returns `Err(Refusal::ShortLog)` and leaves the reports at 3.
+- **Mutant:** `stabilize` is enabled and resets every report to 0. In the witness the log is already 0, but with one `execute` first (log 1 < WINDOW) the truncation of the log to 0 is also visible.
+
+The difference shows up in the reports (3 versus 0), in the log length, and in the success-versus-refusal outcome, all of which are exposed through `report_of`, `log_len` and the return value of `stabilize`. The guard is not implied by the other requires: `log` is independent of the reports and the view-change flag, and it ranges over 0..LOG with WINDOW = 2 > 0.
+
+The `bounded` invariant alone would not catch this, since log stays in 0..LOG either way. But the definition of equivalence is about observable behaviour, not about whether that one invariant fires. Conformance checks do distinguish the two: `refuses_short_log` and the `ShortLog` step of `refusals_follow_spec_order` exercise exactly this state.
+
+The divergence comes from the mutated guard itself, not from any harness or driver artefact, so it is not `not_behavioural`.
+
+real

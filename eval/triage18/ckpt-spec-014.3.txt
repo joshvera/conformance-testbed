@@ -1,0 +1,12 @@
+**Argument.** The mutation inverts the second guard of `stabilize` in the spec: the step is now allowed only when the agreed hash is the empty one (`reports[0] == 0`), instead of only when it is non-empty.
+
+This changes the observable transition relation, and both sides of the changed guard are reachable in model `small`:
+
+- **Step the original allows, the mutant forbids.** Report hash 5 for all five replicas, then `execute` twice, giving reports `[5,5,5,5,5]`, log 2, no view change. The original `stabilize` fires and yields reports all 0, log 0. In the mutant the `require` fails, so the step does not exist. The implementation returns `Ok(())` here and resets, which is exactly what `stabilize_succeeds_and_resets` checks.
+- **Step the mutant allows, the original forbids.** Report 0 for all replicas, then `execute` twice, giving reports all 0, log 2, no view change. The mutant `stabilize` fires and truncates the log to 0. The original refuses, and the implementation returns `Err(Refusal::EmptyHash)` and changes nothing, as in `refuses_empty_hash` and `stabilize_twice_refuses_empty_hash`.
+
+So the mutated spec and the implementation disagree on whether `stabilize` is enabled and on the resulting state (log 2 versus log 0, reports 5 versus 0), all visible through `stabilize`'s return value, `log_len` and `report_of`.
+
+The `bounded` invariant would not catch this, since log stays in 0..LOG either way, but the difference is in user-visible guard behaviour, not in the harness or driver. The disagreement comes directly from the mutated guard, so it is neither equivalent nor a harness artefact.
+
+real

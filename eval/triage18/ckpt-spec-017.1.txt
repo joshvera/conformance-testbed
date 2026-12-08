@@ -1,0 +1,11 @@
+**Argument.** The mutation negates the log-length guard of `stabilize` in the spec, so the action is enabled exactly when `log < WINDOW` instead of `log >= WINDOW`. Both sides of the flipped guard are reachable in model `small` (R=5, V=8, LOG=3, WINDOW=2), and each gives an observable difference:
+
+- **Long log (original allows, mutant forbids):** Five `report(r, 5)` steps and two `execute` steps reach `reports = all 5, log = 2, view_change = false`. The original permits `stabilize`, giving `reports = all 0, log = 0`. The mutant has no such transition, and no other single action can produce it, since each of the others changes at most one report or moves the log by one. The implementation returns `Ok(())` and resets here (`stabilize_succeeds_and_resets`, `stabilize_at_full_log`), which the mutated spec does not allow.
+
+- **Short log (original forbids, mutant allows):** From `reports = all 3, log = 1, view_change = false`, the mutant enables `stabilize` and resets every report to 0. The original refuses, and the implementation returns `Err(Refusal::ShortLog)` with nothing changed (`refuses_short_log`).
+
+The reachable state set and the `bounded` invariant are the same in both versions, because every state is reachable without `stabilize`. So an invariant-only check would not separate them, but the transition relation differs on reachable states, and that difference is visible to a user as whether a checkpoint becomes stable.
+
+The divergence comes from the mutated guard itself, not from any harness or driver artefact, so it is neither equivalent nor not_behavioural.
+
+real

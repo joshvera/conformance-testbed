@@ -1,0 +1,348 @@
+{
+  "protocol": "placement",
+  "tool": "cargo xtask eval spec-freeze (spock 0.13.0)",
+  "source_commit": "df46620e3435a561fef35d073eaafe103c287d3f",
+  "file": "specs/placement/placement.spock",
+  "mutants": [
+    {
+      "id": "placement-spec-000",
+      "name": "line 38: `place` keeps its old value in migrate",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -35,7 +35,7 @@\n     }\n \n     action migrate(self, i: Shard, j: Shard) -> State {\n-        Self { ..self, place: self.place.update(i, self.place[j]).update(j, self.place[i]) }\n+        Self { ..self }\n     }\n \n     action begin_move(self) -> State {\n"
+      }
+    },
+    {
+      "id": "placement-spec-001",
+      "name": "line 42: `inflight` keeps its old value in begin_move",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -39,7 +39,7 @@\n     }\n \n     action begin_move(self) -> State {\n-        Self { ..self, inflight: if self.inflight < 2 { self.inflight + 1 } else { 2 } }\n+        Self { ..self }\n     }\n \n     action end_move(self) -> State {\n"
+      }
+    },
+    {
+      "id": "placement-spec-002",
+      "name": "line 42: `<` to `<=` in begin_move",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -39,7 +39,7 @@\n     }\n \n     action begin_move(self) -> State {\n-        Self { ..self, inflight: if self.inflight < 2 { self.inflight + 1 } else { 2 } }\n+        Self { ..self, inflight: if self.inflight <= 2 { self.inflight + 1 } else { 2 } }\n     }\n \n     action end_move(self) -> State {\n"
+      }
+    },
+    {
+      "id": "placement-spec-003",
+      "name": "line 42: `+` to `-` in begin_move",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -39,7 +39,7 @@\n     }\n \n     action begin_move(self) -> State {\n-        Self { ..self, inflight: if self.inflight < 2 { self.inflight + 1 } else { 2 } }\n+        Self { ..self, inflight: if self.inflight < 2 { self.inflight - 1 } else { 2 } }\n     }\n \n     action end_move(self) -> State {\n"
+      }
+    },
+    {
+      "id": "placement-spec-004",
+      "name": "line 46: `inflight` keeps its old value in end_move",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -43,7 +43,7 @@\n     }\n \n     action end_move(self) -> State {\n-        Self { ..self, inflight: if self.inflight > 0 { self.inflight - 1 } else { 0 } }\n+        Self { ..self }\n     }\n \n     action drain(self) -> State {\n"
+      }
+    },
+    {
+      "id": "placement-spec-005",
+      "name": "line 46: `>` to `>=` in end_move",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -43,7 +43,7 @@\n     }\n \n     action end_move(self) -> State {\n-        Self { ..self, inflight: if self.inflight > 0 { self.inflight - 1 } else { 0 } }\n+        Self { ..self, inflight: if self.inflight >= 0 { self.inflight - 1 } else { 0 } }\n     }\n \n     action drain(self) -> State {\n"
+      }
+    },
+    {
+      "id": "placement-spec-006",
+      "name": "line 46: `-` to `+` in end_move",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -43,7 +43,7 @@\n     }\n \n     action end_move(self) -> State {\n-        Self { ..self, inflight: if self.inflight > 0 { self.inflight - 1 } else { 0 } }\n+        Self { ..self, inflight: if self.inflight > 0 { self.inflight + 1 } else { 0 } }\n     }\n \n     action drain(self) -> State {\n"
+      }
+    },
+    {
+      "id": "placement-spec-007",
+      "name": "line 50: `draining` keeps its old value in drain",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -47,7 +47,7 @@\n     }\n \n     action drain(self) -> State {\n-        Self { ..self, draining: true }\n+        Self { ..self }\n     }\n \n     action undrain(self) -> State {\n"
+      }
+    },
+    {
+      "id": "placement-spec-008",
+      "name": "line 50: `true` to `false` in drain",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -47,7 +47,7 @@\n     }\n \n     action drain(self) -> State {\n-        Self { ..self, draining: true }\n+        Self { ..self, draining: false }\n     }\n \n     action undrain(self) -> State {\n"
+      }
+    },
+    {
+      "id": "placement-spec-009",
+      "name": "line 54: `draining` keeps its old value in undrain",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -51,7 +51,7 @@\n     }\n \n     action undrain(self) -> State {\n-        Self { ..self, draining: false }\n+        Self { ..self }\n     }\n \n     action refill(self) -> State {\n"
+      }
+    },
+    {
+      "id": "placement-spec-010",
+      "name": "line 54: `false` to `true` in undrain",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -51,7 +51,7 @@\n     }\n \n     action undrain(self) -> State {\n-        Self { ..self, draining: false }\n+        Self { ..self, draining: true }\n     }\n \n     action refill(self) -> State {\n"
+      }
+    },
+    {
+      "id": "placement-spec-011",
+      "name": "line 58: `credits` keeps its old value in refill",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -55,7 +55,7 @@\n     }\n \n     action refill(self) -> State {\n-        Self { ..self, credits: if self.credits < 3 { self.credits + 1 } else { 3 } }\n+        Self { ..self }\n     }\n \n     action charge(self) -> State {\n"
+      }
+    },
+    {
+      "id": "placement-spec-012",
+      "name": "line 58: `<` to `<=` in refill",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -55,7 +55,7 @@\n     }\n \n     action refill(self) -> State {\n-        Self { ..self, credits: if self.credits < 3 { self.credits + 1 } else { 3 } }\n+        Self { ..self, credits: if self.credits <= 3 { self.credits + 1 } else { 3 } }\n     }\n \n     action charge(self) -> State {\n"
+      }
+    },
+    {
+      "id": "placement-spec-013",
+      "name": "line 58: `+` to `-` in refill",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -55,7 +55,7 @@\n     }\n \n     action refill(self) -> State {\n-        Self { ..self, credits: if self.credits < 3 { self.credits + 1 } else { 3 } }\n+        Self { ..self, credits: if self.credits < 3 { self.credits - 1 } else { 3 } }\n     }\n \n     action charge(self) -> State {\n"
+      }
+    },
+    {
+      "id": "placement-spec-014",
+      "name": "line 62: `credits` keeps its old value in charge",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -59,7 +59,7 @@\n     }\n \n     action charge(self) -> State {\n-        Self { ..self, credits: if self.credits > 0 { self.credits - 1 } else { 0 } }\n+        Self { ..self }\n     }\n \n     action rebalance(self) -> State {\n"
+      }
+    },
+    {
+      "id": "placement-spec-015",
+      "name": "line 62: `>` to `>=` in charge",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -59,7 +59,7 @@\n     }\n \n     action charge(self) -> State {\n-        Self { ..self, credits: if self.credits > 0 { self.credits - 1 } else { 0 } }\n+        Self { ..self, credits: if self.credits >= 0 { self.credits - 1 } else { 0 } }\n     }\n \n     action rebalance(self) -> State {\n"
+      }
+    },
+    {
+      "id": "placement-spec-016",
+      "name": "line 62: `-` to `+` in charge",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -59,7 +59,7 @@\n     }\n \n     action charge(self) -> State {\n-        Self { ..self, credits: if self.credits > 0 { self.credits - 1 } else { 0 } }\n+        Self { ..self, credits: if self.credits > 0 { self.credits + 1 } else { 0 } }\n     }\n \n     action rebalance(self) -> State {\n"
+      }
+    },
+    {
+      "id": "placement-spec-017",
+      "name": "line 66: require negated in rebalance",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -63,7 +63,7 @@\n     }\n \n     action rebalance(self) -> State {\n-        require all s: Shard { self.place[s] == s };\n+        require !(all s: Shard { self.place[s] == s });\n         require self.inflight == 0;\n         require !self.draining;\n         require self.credits >= 2;\n"
+      }
+    },
+    {
+      "id": "placement-spec-018",
+      "name": "line 66: require deleted in rebalance",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -63,7 +63,6 @@\n     }\n \n     action rebalance(self) -> State {\n-        require all s: Shard { self.place[s] == s };\n         require self.inflight == 0;\n         require !self.draining;\n         require self.credits >= 2;\n"
+      }
+    },
+    {
+      "id": "placement-spec-019",
+      "name": "line 66: `==` to `!=` in rebalance",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -63,7 +63,7 @@\n     }\n \n     action rebalance(self) -> State {\n-        require all s: Shard { self.place[s] == s };\n+        require all s: Shard { self.place[s] != s };\n         require self.inflight == 0;\n         require !self.draining;\n         require self.credits >= 2;\n"
+      }
+    },
+    {
+      "id": "placement-spec-020",
+      "name": "line 67: require negated in rebalance",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -64,7 +64,7 @@\n \n     action rebalance(self) -> State {\n         require all s: Shard { self.place[s] == s };\n-        require self.inflight == 0;\n+        require !(self.inflight == 0);\n         require !self.draining;\n         require self.credits >= 2;\n         Self { ..self, credits: self.credits - 2, gen: if self.gen + 1 < GENS { self.gen + 1 } else { 0 } }\n"
+      }
+    },
+    {
+      "id": "placement-spec-021",
+      "name": "line 67: require deleted in rebalance",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -64,7 +64,6 @@\n \n     action rebalance(self) -> State {\n         require all s: Shard { self.place[s] == s };\n-        require self.inflight == 0;\n         require !self.draining;\n         require self.credits >= 2;\n         Self { ..self, credits: self.credits - 2, gen: if self.gen + 1 < GENS { self.gen + 1 } else { 0 } }\n"
+      }
+    },
+    {
+      "id": "placement-spec-022",
+      "name": "line 67: `==` to `!=` in rebalance",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -64,7 +64,7 @@\n \n     action rebalance(self) -> State {\n         require all s: Shard { self.place[s] == s };\n-        require self.inflight == 0;\n+        require self.inflight != 0;\n         require !self.draining;\n         require self.credits >= 2;\n         Self { ..self, credits: self.credits - 2, gen: if self.gen + 1 < GENS { self.gen + 1 } else { 0 } }\n"
+      }
+    },
+    {
+      "id": "placement-spec-023",
+      "name": "line 68: require negated in rebalance",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -65,7 +65,7 @@\n     action rebalance(self) -> State {\n         require all s: Shard { self.place[s] == s };\n         require self.inflight == 0;\n-        require !self.draining;\n+        require !(!self.draining);\n         require self.credits >= 2;\n         Self { ..self, credits: self.credits - 2, gen: if self.gen + 1 < GENS { self.gen + 1 } else { 0 } }\n     }\n"
+      }
+    },
+    {
+      "id": "placement-spec-024",
+      "name": "line 68: require deleted in rebalance",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -65,7 +65,6 @@\n     action rebalance(self) -> State {\n         require all s: Shard { self.place[s] == s };\n         require self.inflight == 0;\n-        require !self.draining;\n         require self.credits >= 2;\n         Self { ..self, credits: self.credits - 2, gen: if self.gen + 1 < GENS { self.gen + 1 } else { 0 } }\n     }\n"
+      }
+    },
+    {
+      "id": "placement-spec-025",
+      "name": "line 69: require negated in rebalance",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -66,7 +66,7 @@\n         require all s: Shard { self.place[s] == s };\n         require self.inflight == 0;\n         require !self.draining;\n-        require self.credits >= 2;\n+        require !(self.credits >= 2);\n         Self { ..self, credits: self.credits - 2, gen: if self.gen + 1 < GENS { self.gen + 1 } else { 0 } }\n     }\n \n"
+      }
+    },
+    {
+      "id": "placement-spec-026",
+      "name": "line 69: require deleted in rebalance",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -66,7 +66,6 @@\n         require all s: Shard { self.place[s] == s };\n         require self.inflight == 0;\n         require !self.draining;\n-        require self.credits >= 2;\n         Self { ..self, credits: self.credits - 2, gen: if self.gen + 1 < GENS { self.gen + 1 } else { 0 } }\n     }\n \n"
+      }
+    },
+    {
+      "id": "placement-spec-027",
+      "name": "line 69: `>=` to `>` in rebalance",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -66,7 +66,7 @@\n         require all s: Shard { self.place[s] == s };\n         require self.inflight == 0;\n         require !self.draining;\n-        require self.credits >= 2;\n+        require self.credits > 2;\n         Self { ..self, credits: self.credits - 2, gen: if self.gen + 1 < GENS { self.gen + 1 } else { 0 } }\n     }\n \n"
+      }
+    },
+    {
+      "id": "placement-spec-028",
+      "name": "line 70: `credits` keeps its old value in rebalance",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -67,7 +67,7 @@\n         require self.inflight == 0;\n         require !self.draining;\n         require self.credits >= 2;\n-        Self { ..self, credits: self.credits - 2, gen: if self.gen + 1 < GENS { self.gen + 1 } else { 0 } }\n+        Self { ..self, gen: if self.gen + 1 < GENS { self.gen + 1 } else { 0 } }\n     }\n \n     action next(self) -> State {\n"
+      }
+    },
+    {
+      "id": "placement-spec-029",
+      "name": "line 70: `gen` keeps its old value in rebalance",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -67,7 +67,7 @@\n         require self.inflight == 0;\n         require !self.draining;\n         require self.credits >= 2;\n-        Self { ..self, credits: self.credits - 2, gen: if self.gen + 1 < GENS { self.gen + 1 } else { 0 } }\n+        Self { ..self, credits: self.credits - 2 }\n     }\n \n     action next(self) -> State {\n"
+      }
+    },
+    {
+      "id": "placement-spec-030",
+      "name": "line 70: `-` to `+` in rebalance",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -67,7 +67,7 @@\n         require self.inflight == 0;\n         require !self.draining;\n         require self.credits >= 2;\n-        Self { ..self, credits: self.credits - 2, gen: if self.gen + 1 < GENS { self.gen + 1 } else { 0 } }\n+        Self { ..self, credits: self.credits + 2, gen: if self.gen + 1 < GENS { self.gen + 1 } else { 0 } }\n     }\n \n     action next(self) -> State {\n"
+      }
+    },
+    {
+      "id": "placement-spec-031",
+      "name": "line 70: `+` to `-` in rebalance",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -67,7 +67,7 @@\n         require self.inflight == 0;\n         require !self.draining;\n         require self.credits >= 2;\n-        Self { ..self, credits: self.credits - 2, gen: if self.gen + 1 < GENS { self.gen + 1 } else { 0 } }\n+        Self { ..self, credits: self.credits - 2, gen: if self.gen - 1 < GENS { self.gen + 1 } else { 0 } }\n     }\n \n     action next(self) -> State {\n"
+      }
+    },
+    {
+      "id": "placement-spec-032",
+      "name": "line 70: `<` to `<=` in rebalance",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -67,7 +67,7 @@\n         require self.inflight == 0;\n         require !self.draining;\n         require self.credits >= 2;\n-        Self { ..self, credits: self.credits - 2, gen: if self.gen + 1 < GENS { self.gen + 1 } else { 0 } }\n+        Self { ..self, credits: self.credits - 2, gen: if self.gen + 1 <= GENS { self.gen + 1 } else { 0 } }\n     }\n \n     action next(self) -> State {\n"
+      }
+    },
+    {
+      "id": "placement-spec-033",
+      "name": "line 70: `+` to `-` in rebalance",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/placement/placement.spock\n+++ b/specs/placement/placement.spock\n@@ -67,7 +67,7 @@\n         require self.inflight == 0;\n         require !self.draining;\n         require self.credits >= 2;\n-        Self { ..self, credits: self.credits - 2, gen: if self.gen + 1 < GENS { self.gen + 1 } else { 0 } }\n+        Self { ..self, credits: self.credits - 2, gen: if self.gen + 1 < GENS { self.gen - 1 } else { 0 } }\n     }\n \n     action next(self) -> State {\n"
+      }
+    }
+  ]
+}

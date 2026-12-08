@@ -1,0 +1,56 @@
+{"family":"actions","group":"actions","id":"State::commit#a2134de4a3ae","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.034477169}
+{"family":"actions","group":"actions","id":"State::break_deadlock#b01f9d38eed6","kind":"witness","length":5,"result":{"at":3,"outcome":"fail","signature":"{\"kind\":\"took_disabled\",\"action\":\"State::break_deadlock\",\"whys\":[\"not_taken\"],\"fields\":[]}"},"seconds":0.007983425}
+{"family":"guards","group":"guards","id":"State::lock#153432289794","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.026955567}
+{"family":"guards","group":"guards","id":"State::lock#d7d972f40971","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.000890436}
+{"family":"guards","group":"guards","id":"State::try_lock#c4737d596abd","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.001036624}
+{"family":"guards","group":"guards","id":"State::try_lock#c5ccfbb1f864","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.000822796}
+{"family":"guards","group":"guards","id":"State::try_lock#686f9488e0f7","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.001062883}
+{"family":"guards","group":"guards","id":"State::try_lock#6786581ae54b","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.000770547}
+{"family":"guards","group":"guards","id":"State::upgrade#e3f5a1b26b3a","kind":"witness","length":3,"result":{"at":3,"outcome":"fail","signature":"{\"kind\":\"took_disabled\",\"action\":\"State::break_deadlock\",\"whys\":[\"not_taken\"],\"fields\":[]}"},"seconds":0.006713192}
+{"family":"actions","group":"actions","id":"State::lock#11e3fdcc46fb","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.091104761}
+{"family":"writes","group":"writes:its initial value","id":"State::lock#7345b2b716e7","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.007125341}
+{"family":"writes","group":"writes:old value kept","id":"State::lock#86cb5df0a4d6","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.005027657}
+{"family":"writes","group":"writes:old value kept","id":"State::lock#e4b876d56ef6","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.005095226}
+{"family":"writes","group":"writes:old value kept","id":"State::lock#50420f799e4f","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.003315395}
+{"family":"writes","group":"writes:old value kept once set","id":"State::lock#c454c986e1db","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.009690295}
+{"family":"writes","group":"writes:its initial value","id":"State::lock#880159351e21","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.010355237}
+{"family":"writes","group":"writes:old value kept","id":"State::lock#e4b877d56ef6","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.003141937}
+{"family":"writes","group":"writes:old value kept","id":"State::try_lock#1db7218817c7","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.000891712}
+{"family":"writes","group":"writes:its initial value","id":"State::try_lock#c72fd5e94cc1","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.001075412}
+{"family":"writes","group":"writes:old value kept","id":"State::try_lock#f834668e2f2f","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.000768786}
+{"family":"writes","group":"writes:old value kept","id":"State::upgrade#da641378a2fb","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.003149879}
+{"family":"writes","group":"writes:its initial value","id":"State::upgrade#0b0995cf5588","kind":"witness","length":3,"result":{"at":3,"outcome":"fail","signature":"{\"kind\":\"took_disabled\",\"action\":\"State::break_deadlock\",\"whys\":[\"not_taken\"],\"fields\":[]}"},"seconds":0.004045043}
+{"family":"writes","group":"writes:old value kept","id":"State::upgrade#a73ba0ba43c0","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.001153771}
+{"family":"writes","group":"writes:old value kept","id":"State::upgrade#57117bd48135","kind":"witness","length":3,"result":{"at":3,"outcome":"fail","signature":"{\"kind\":\"took_disabled\",\"action\":\"State::break_deadlock\",\"whys\":[\"not_taken\"],\"fields\":[]}"},"seconds":0.005747754}
+{"family":"writes","group":"writes:old value kept once set","id":"State::upgrade#35a6bfff0975","kind":"witness","length":4,"result":{"at":4,"outcome":"fail","signature":"{\"kind\":\"took_disabled\",\"action\":\"State::break_deadlock\",\"whys\":[\"not_taken\"],\"fields\":[]}"},"seconds":0.013007049}
+{"family":"conditions","group":"conditions","id":"State::break_deadlock#18d47dd2fc17","kind":"witness","length":4,"result":{"at":3,"outcome":"fail","signature":"{\"kind\":\"took_disabled\",\"action\":\"State::break_deadlock\",\"whys\":[\"not_taken\"],\"fields\":[]}"},"seconds":0.011187388}
+{"family":"conditions","group":"conditions","id":"State::break_deadlock#c870182490cc","kind":"witness","length":6,"result":{"at":4,"outcome":"fail","signature":"{\"kind\":\"took_disabled\",\"action\":\"State::break_deadlock\",\"whys\":[\"not_taken\"],\"fields\":[]}"},"seconds":0.016928978}
+{"family":"actions","group":"actions","id":"State::upgrade#f3d5483c7be2","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.157545255}
+{"family":"actions","group":"actions","id":"State::try_lock#1af3a43e2909","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.191285958}
+{"index":0,"kind":"walk","result":{"at":7,"outcome":"fail","signature":"{\"kind\":\"took_disabled\",\"action\":\"State::break_deadlock\",\"whys\":[\"not_taken\"],\"fields\":[]}"},"seconds":0.084056881,"seed":2,"walk_seed":2000000}
+{"index":0,"kind":"walk","result":{"at":5,"outcome":"fail","signature":"{\"kind\":\"refused_enabled\",\"action\":\"State::break_deadlock\",\"whys\":[],\"fields\":[]}"},"seconds":0.265727102,"seed":0,"walk_seed":0}
+{"index":0,"kind":"plain_walk","result":{"at":7,"outcome":"fail","signature":"{\"kind\":\"refused_enabled\",\"action\":\"State::break_deadlock\",\"whys\":[],\"fields\":[]}"},"seed":2,"walk_seed":2000000}
+{"index":0,"kind":"walk","result":{"at":8,"outcome":"fail","signature":"{\"kind\":\"took_disabled\",\"action\":\"State::break_deadlock\",\"whys\":[\"not_taken\"],\"fields\":[]}"},"seconds":0.283250055,"seed":1,"walk_seed":1000000}
+{"index":0,"kind":"walk","result":{"at":9,"outcome":"fail","signature":"{\"kind\":\"took_disabled\",\"action\":\"State::break_deadlock\",\"whys\":[\"not_taken\"],\"fields\":[]}"},"seconds":0.279412765,"seed":3,"walk_seed":3000000}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":1,"walk_seed":1000000}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":3,"walk_seed":3000000}
+{"index":0,"kind":"walk","result":{"at":14,"outcome":"fail","signature":"{\"kind\":\"took_disabled\",\"action\":\"State::break_deadlock\",\"whys\":[\"not_taken\"],\"fields\":[]}"},"seconds":0.145243021,"seed":4,"walk_seed":4000000}
+{"index":0,"kind":"plain_walk","result":{"at":5,"outcome":"fail","signature":"{\"kind\":\"refused_enabled\",\"action\":\"State::break_deadlock\",\"whys\":[],\"fields\":[]}"},"seed":0,"walk_seed":0}
+{"index":1,"kind":"plain_walk","result":{"at":32,"outcome":"fail","signature":"{\"kind\":\"refused_enabled\",\"action\":\"State::break_deadlock\",\"whys\":[],\"fields\":[]}"},"seed":1,"walk_seed":1000001}
+{"index":1,"kind":"plain_walk","result":{"at":20,"outcome":"fail","signature":"{\"kind\":\"refused_enabled\",\"action\":\"State::break_deadlock\",\"whys\":[],\"fields\":[]}"},"seed":3,"walk_seed":3000001}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":4,"walk_seed":4000000}
+{"index":0,"kind":"walk","result":{"at":13,"outcome":"fail","signature":"{\"kind\":\"took_disabled\",\"action\":\"State::break_deadlock\",\"whys\":[\"not_taken\"],\"fields\":[]}"},"seconds":0.061594552,"seed":7,"walk_seed":7000000}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.199422999,"seed":5,"walk_seed":5000000}
+{"index":0,"kind":"walk","result":{"at":14,"outcome":"fail","signature":"{\"kind\":\"took_disabled\",\"action\":\"State::break_deadlock\",\"whys\":[\"not_taken\"],\"fields\":[]}"},"seconds":0.14444428,"seed":6,"walk_seed":6000000}
+{"index":0,"kind":"plain_walk","result":{"at":21,"outcome":"fail","signature":"{\"kind\":\"refused_enabled\",\"action\":\"State::break_deadlock\",\"whys\":[],\"fields\":[]}"},"seed":7,"walk_seed":7000000}
+{"index":0,"kind":"plain_walk","result":{"at":14,"outcome":"fail","signature":"{\"kind\":\"refused_enabled\",\"action\":\"State::break_deadlock\",\"whys\":[],\"fields\":[]}"},"seed":6,"walk_seed":6000000}
+{"index":1,"kind":"plain_walk","result":{"at":14,"outcome":"fail","signature":"{\"kind\":\"refused_enabled\",\"action\":\"State::break_deadlock\",\"whys\":[],\"fields\":[]}"},"seed":4,"walk_seed":4000001}
+{"index":0,"kind":"walk","result":{"at":7,"outcome":"fail","signature":"{\"kind\":\"took_disabled\",\"action\":\"State::break_deadlock\",\"whys\":[\"not_taken\"],\"fields\":[]}"},"seconds":0.194990646,"seed":8,"walk_seed":8000000}
+{"index":1,"kind":"walk","result":{"at":35,"outcome":"fail","signature":"{\"kind\":\"took_disabled\",\"action\":\"State::break_deadlock\",\"whys\":[\"not_taken\"],\"fields\":[]}"},"seconds":0.326135282,"seed":5,"walk_seed":5000001}
+{"index":0,"kind":"plain_walk","result":{"at":23,"outcome":"fail","signature":"{\"kind\":\"refused_enabled\",\"action\":\"State::break_deadlock\",\"whys\":[],\"fields\":[]}"},"seed":8,"walk_seed":8000000}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000000}
+{"index":0,"kind":"walk","result":{"at":39,"outcome":"fail","signature":"{\"kind\":\"refused_enabled\",\"action\":\"State::break_deadlock\",\"whys\":[],\"fields\":[]}"},"seconds":0.399981286,"seed":9,"walk_seed":9000000}
+{"index":1,"kind":"plain_walk","result":{"at":43,"outcome":"fail","signature":"{\"kind\":\"refused_enabled\",\"action\":\"State::break_deadlock\",\"whys\":[],\"fields\":[]}"},"seed":5,"walk_seed":5000001}
+{"index":0,"kind":"plain_walk","result":{"at":39,"outcome":"fail","signature":"{\"kind\":\"refused_enabled\",\"action\":\"State::break_deadlock\",\"whys\":[],\"fields\":[]}"},"seed":9,"walk_seed":9000000}
+{"kind":"done","walk_limit":16}
+{"detail":{"seconds":2.008119741},"id":"locks-045","kind":"end","status":"finished"}

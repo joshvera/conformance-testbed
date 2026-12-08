@@ -1,0 +1,14 @@
+**Argument.** The mutation changes the wrap guard in `checkpoint` from `self.run + 1 < RUNS` to `self.run - 1 < RUNS`. `run` starts at 0 and only ever grows by 1, so `run - 1 < RUNS` holds for every `run` up to `RUNS`, including the boundary value `run == RUNS - 1`. At that boundary the original resets `run` to 0, while the mutant sets it to `RUNS`.
+
+So the two differ exactly when a successful checkpoint is taken at `run == RUNS - 1`. That state is reachable in model `small` (K=7, RUNS=3):
+
+1. From `init` (slot i holds 6 − i), apply `relocate(0,6)`, `relocate(1,5)`, `relocate(2,4)`. The map is now sorted and not frozen.
+2. `checkpoint` gives run 1.
+3. `checkpoint` gives run 2.
+4. `checkpoint` gives run 0 in the original, and run 3 in the mutant.
+
+The run number is user-observable (`run()` in the implementation, the `run` field in the spec state). After step 4 the unmutated side reports 0 and the mutated side reports 3, so a conformance comparison of spec against implementation diverges on this trace. The mutant also breaks the documented "advances the run number (modulo RUNS)" behaviour, since `run` reaches `RUNS` (and stalls there until `run - 1 < RUNS` fails, then resets), outside the `run < RUNS` bound.
+
+The divergence comes from the mutated transition itself, not from any harness or driver artefact. The sorted state is rare under random walks (1 of 7! permutations), which makes the mutant hard to kill by random testing, but that affects detectability, not whether the behaviour differs.
+
+real

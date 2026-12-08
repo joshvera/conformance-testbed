@@ -1,0 +1,10 @@
+**Argument.** The mutant removes the `require !self.draining` guard from `rebalance` in the spec, so the question is whether any reachable state makes that guard the deciding one.
+
+- **Such a state is reachable.** From `init`, five `migrate` swaps sort the layout to node = shard, two `refill` steps give credits = 2, and `drain` sets the flag. Inflight is still 0. In that state the first, second and fourth requires all hold, and only `!self.draining` fails.
+- **The behaviour differs there.** The original refuses `rebalance` in that state. The mutant enables it, producing a step that spends 2 credits and bumps `gen` while `draining` stays true. No single action in the original does that, and the implementation returns `Err(Refusal::Draining)` and changes nothing (as `rebalance_refusal_order` asserts).
+- **It is not masked.** The set of reachable states is the same in both, because `drain` and `undrain` are free, so the `permutation` invariant cannot tell them apart. The enabledness of `rebalance` and the resulting one-step transition can, and a user sees that directly: a rebalance committing during a drain, with credits and generation changing.
+- **It is not a harness artefact.** The divergence comes from the removed guard itself, not from the driver or the test setup.
+
+I reasoned this from the spec and code as given; I did not run a model checker or the tests.
+
+real

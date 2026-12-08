@@ -1,0 +1,9 @@
+**Argument.** The mutant deletes the guard `require self.reports[0] > 0` from `stabilize`, so the step is now enabled when every replica agrees on the empty hash 0.
+
+- **The affected state is reachable.** From `init`, call `report(r, 0)` for each of the five replicas (0 is a legal `Hash`), then `execute` twice. This gives reports all 0, `log = 2 = WINDOW`, `view_change = false`. The first, third and fourth requires all hold there.
+- **Behaviour differs in that state.** The original refuses `stabilize` (the implementation returns `Err(Refusal::EmptyHash)` and changes nothing). The mutant accepts it and truncates the log from 2 to 0 in one step.
+- **The difference is user-visible.** With all reports at 0, the original can only lower the log one entry at a time through `compact`, so the transition (all 0, log 2) → (all 0, log 0) does not exist in the original. A caller sees it through the `stabilize` return value and through `log_len()`.
+- **The existing tests pin this down.** `refuses_empty_hash`, `stabilize_twice_refuses_empty_hash` and the second stage of `refusals_follow_spec_order` all exercise exactly this case. For example, stabilising twice would return `Ok(())` the second time instead of `Err(EmptyHash)`.
+- **It is not a harness artefact.** The divergence comes from the changed guard semantics, not from the driver. The `bounded` invariant still holds, since the log stays within 0..LOG, so the model's invariant check alone would not catch it — but the transition relation is genuinely different.
+
+real

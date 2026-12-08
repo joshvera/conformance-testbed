@@ -1,0 +1,13 @@
+**Argument.** The mutation changes the guard in `Admission::hedge` from `len > SECONDARY` to `len >= SECONDARY`, i.e. from `len > 1` to `len >= 1`. The two differ only when `breakers.len() == 1`:
+
+- **`len == 0`:** both guards are false, so both return `NoHedge` (after the token check).
+- **`len >= 2`:** both guards are true, so behaviour is identical. This covers every state the spec's models reach, since `Backend = 0..2`.
+- **`len == 1`:** the original short-circuits to `Err(Refusal::NoHedge)`. The mutant passes the guard and evaluates `self.breakers[PRIMARY].mode == Mode::Open`. If the primary is open, it then indexes `self.breakers[SECONDARY]` on a one-element `Vec` and panics with index out of bounds.
+
+The `len == 1` state is reachable through the public API: `Admission::new(limits, 1)`, fail backend 0 `fails` times (ticking to refill), tick once so a token is available, then call `hedge()`. The original returns `Err(NoHedge)` with state unchanged, as the doc comment on `hedge` promises ("or if there is no secondary"). The mutant panics.
+
+That is a difference in the implementation's own observable behaviour, so it is not equivalent. The panic comes from the mutated code itself, not from a harness or driver, so it is not `not_behavioural`. The existing unit test `hedge_refused_without_secondary` exercises exactly this sequence and would fail on the mutant; I have not run it, this is from reading the code.
+
+One caveat: a harness that drives only the spec's two-backend models would never see the difference, because the spec has no one-backend configuration. The divergence is still real behaviour of the public API.
+
+real

@@ -1,0 +1,42 @@
+{
+ "paxos-019": {
+  "verdict": "real",
+  "note": "For the 1 and 3 acceptors the driver uses, the mutated majorities() returns the same sets, but for an even count (2, 4) it returns half-size sets, so two quorums can be disjoint, which a user running that many acceptors would observe."
+ },
+ "raft-077": {
+  "verdict": "real",
+  "note": "For the 3 servers the driver uses, the mutated majorities() returns the same sets, but for an even count it returns half-size sets, so two quorums can be disjoint, which a user running that many servers would observe."
+ },
+ "raft-078": {
+  "verdict": "real",
+  "note": "count + 2 > n equals a majority only for n = 2 or 3: for one server the empty set is a quorum (a candidate wins with no votes), and for 5 or more it demands n - 1 votes. Observable outside the model's 3 servers."
+ },
+ "raft-052": {
+  "verdict": "real",
+  "note": "tally counts server s as voting when any server other than s voted for the candidate. With 3 servers one vote already makes a quorum, so nothing differs; with 5, one vote makes every other server count, so a candidate wins with 2 of 5."
+ },
+ "multipaxos-037": {
+  "verdict": "equivalent",
+  "note": "Votes with ballot 0 are only the initial no-vote (cmd None): a leader leads in a ballot above bal_max_known >= 0, and take_request votes only once bal_prepared == bal_max_known >= 1. With >= 0 those no-votes join the filter, but max_by_key still picks a ballot > 0 when one exists, and when none does the peak is None either way."
+ },
+ "paxos-spec-002": {
+  "verdict": "equivalent",
+  "note": "The wrong model only deletes a require, so every clean transition is still one of its transitions; spec-freeze found the same distinct and generated counts on every model, so the reachable states are the same set and no transition was added (bounded check). No behaviour differs on the models 3c runs."
+ },
+ "paxos-spec-025": {
+  "verdict": "equivalent",
+  "note": "The wrong model only deletes a require, so every clean transition is still one of its transitions; spec-freeze found the same distinct and generated counts on every model, so the reachable states are the same set and no transition was added (bounded check). No behaviour differs on the models 3c runs."
+ },
+ "raft-spec-013": {
+  "verdict": "equivalent",
+  "note": "The wrong model only deletes a require, so every clean transition is still one of its transitions; spec-freeze found the same distinct and generated counts on every model, so the reachable states are the same set and no transition was added (bounded check). No behaviour differs on the models 3c runs."
+ },
+ "raft-spec-022": {
+  "verdict": "equivalent",
+  "note": "The wrong model only deletes a require, so every clean transition is still one of its transitions; spec-freeze found the same distinct and generated counts on every model, so the reachable states are the same set and no transition was added (bounded check). No behaviour differs on the models 3c runs."
+ },
+ "multipaxos-spec-047": {
+  "verdict": "equivalent",
+  "note": "The wrong model only deletes a require, so every clean transition is still one of its transitions; spec-freeze found the same distinct and generated counts on every model, so the reachable states are the same set and no transition was added (bounded check). No behaviour differs on the models 3c runs."
+ }
+}

@@ -1,0 +1,19 @@
+**Argument**
+
+The mutation changes the guard in `Admission::hedge` from `len > 1` to `len >= 1`. The two guards differ only when `breakers.len() == 1`:
+
+- **`len == 2`** (the spec's `Backend = 0..2`, and every model-driven run): both guards are true, so behaviour is identical. A spec-conformance walk with two backends cannot distinguish the mutant.
+- **`len == 0`**: both guards are false, so both return `NoHedge` after the token check.
+- **`len == 1`**: the original guard is false and returns `Err(Refusal::NoHedge)`. The mutant's guard is true, so it goes on to evaluate `self.breakers[PRIMARY].mode == Mode::Open`.
+  - If the primary is not open, the `&&` short-circuits and it still returns `NoHedge`.
+  - If the primary is open and a token is available, it evaluates `self.breakers[SECONDARY]`, which is index 1 of a one-element `Vec`, and panics with an out-of-bounds index.
+
+That last state is reachable through the public API: `Admission::new(limits, 1)`, fail backend 0 `fails` times (ticking to refill), `tick`, then `hedge()`. The original returns `Err(NoHedge)` with the state unchanged; the mutant panics.
+
+This is a user-observable difference in documented behaviour. The doc comment on `hedge` says it is refused with `NoHedge` "if there is no secondary", and `new` accepts any backend count. The existing unit test `hedge_refused_without_secondary` exercises exactly this path and would fail on the mutant.
+
+The failure comes from the mutated code itself (the index panic inside `hedge`), not from a harness or driver, so it is not `not_behavioural`. It is not equivalent because a concrete distinguishing input exists.
+
+I did not run the mutant; this is from reading the code.
+
+real

@@ -1,0 +1,285 @@
+{
+  "family": "actions",
+  "model": "small",
+  "gen_seconds": 0.520127959,
+  "witnesses": [
+    {
+      "id": "State::become_leader#c334b511f6a2",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare#7ef945b88cfd",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_prepare_replies#a84d4b0c26c8",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::take_new_request#38a2586a38b1",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept#9ad173ed7818",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_accept_replies#11caa88e165b",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::handle_commit_notice#98f78975c529",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::become_leader",
+          "args": [
+            "s1",
+            1
+          ]
+        },
+        {
+          "action": "State::handle_prepare",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_prepare_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::take_new_request",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_accept",
+          "args": [
+            "s2",
+            {
+              "bal": 1,
+              "cmd": {
+                "Some": {
+                  "Put": "w1"
+                }
+              },
+              "slot": 1,
+              "src": "s1"
+            }
+          ]
+        },
+        {
+          "action": "State::handle_accept_replies",
+          "args": [
+            "s1"
+          ]
+        },
+        {
+          "action": "State::handle_commit_notice",
+          "args": [
+            "s2"
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

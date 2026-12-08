@@ -1,0 +1,11 @@
+**Argument.** The mutation removes the report reset from `stabilize`, so a successful stabilize now truncates the log but leaves every report at the agreed non-zero hash instead of the empty hash 0.
+
+This changes observable behaviour:
+
+- **Post-state differs.** From a state with all reports equal to `h > 0`, `log >= WINDOW` and no view change, the original goes to reports all 0 with log 0. The mutant goes to reports all `h` with log 0. The reports are directly observable (`report_of` in the implementation), and `stabilize_succeeds_and_resets` checks exactly this: `(vec![0; R], 0, false)`.
+- **Later enabledness differs.** In the original, a second `stabilize` is refused on the empty-hash require until replicas report again. In the mutant, `execute` twice and `stabilize` succeeds again with no new reports. `stabilize_twice_refuses_empty_hash` and `single_replica_agrees_with_itself` pin the original behaviour.
+- **Transition relation differs, not just labels.** In model `small`, the mutant step from (all `h`, log 2, false) to (all `h`, log 0, false) is not a single step of the original, since `compact` drops only one entry. Conversely, the original's one-step jump to all-zero reports does not exist in the mutant, since `report` changes one replica at a time.
+
+The only stated invariant, `bounded`, constrains just `log`, so it would not catch this on its own; the reachable state set is also unchanged, because any report vector is reachable through `report`. But the divergence is in the mutated behaviour itself (the effect of `stabilize`), not in any harness or driver, and it shows up in any conformance comparison of states or traces between spec and implementation.
+
+real

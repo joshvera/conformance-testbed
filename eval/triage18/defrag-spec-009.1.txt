@@ -1,0 +1,16 @@
+**Argument.** The mutation changes the wrap guard in the spec's `checkpoint` from `self.run + 1 < RUNS` to `self.run + 1 <= RUNS`, so the run number now cycles through `0..=RUNS` instead of `0..RUNS`.
+
+The changed branch is reachable in model `small` (K = 7, RUNS = 3):
+
+1. `init` gives the reversed map `[6,5,4,3,2,1,0]`, with `run = 0` and `frozen = false`.
+2. `relocate(0,6)`, `relocate(1,5)`, `relocate(2,4)` sort the map, so every slot `i` holds block `i`.
+3. `checkpoint` twice gives `run = 1`, then `run = 2`, in both original and mutant.
+4. A third `checkpoint` diverges: the original evaluates `2 + 1 < 3` as false and sets `run = 0`; the mutant evaluates `2 + 1 <= 3` as true and sets `run = 3`.
+
+So after a six-step trace the two disagree on `run`, which is a state field a user observes directly (`run()` in the implementation). The mutant also reaches `run = 3`, a value the original never produces and which contradicts the stated "modulo RUNS" behaviour. The implementation's own test `checkpoint_sorts_from_init_and_wraps_run` exercises exactly this trace and expects `[1, 2, 0, 1]`, where the mutated spec gives `[1, 2, 3, 0]`.
+
+This is not equivalent, because a concrete short trace distinguishes the two. It is not a harness artefact either: the divergence comes from the mutated transition itself, not from the driver or from how states are compared.
+
+Two things make it hard to catch, but neither changes the label. The spec's only invariant, `permutation`, does not mention `run`, so model checking alone will not flag it. And random walks reach the sorted map in only 1 of K! states, so they rarely hit the branch.
+
+real

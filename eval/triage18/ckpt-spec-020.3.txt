@@ -1,0 +1,12 @@
+**Argument.** The mutation rewrites the fourth guard of `stabilize` from `require !self.view_change` to `require !(!self.view_change)`, which simplifies to `require self.view_change`. This inverts the guard: stabilisation is now permitted only while a view change is under way, and forbidden otherwise.
+
+This changes the transition relation in reachable states of model `small`, in both directions:
+
+- **Original allows, mutant refuses.** From `init`, call `report(r, 5)` for every replica and `execute` twice. All reports agree on a non-zero hash, `log = 2 >= WINDOW`, and `view_change = false`. The original takes the step, resetting the log and reports to 0; the mutant refuses.
+- **Original refuses, mutant allows.** Take the same state and call `suspect`. The original refuses; the mutant takes the step and truncates the log and reports while the view change is in progress.
+
+Both differences are observable to a user through the result of `stabilize` (`Ok(())` versus `Err(Refusal::ViewChange)`) and through the subsequent `log_len` and `report_of` values. The implementation's tests `stabilize_succeeds_and_resets`, `refuses_view_change` and `refusals_follow_spec_order` pin exactly these cases, so the implementation and the mutated spec disagree on them.
+
+The `bounded` invariant still holds under the mutant, so the invariant alone would not catch it. However, the divergence is in the guarded behaviour itself, not in any harness or driver artefact, so it is not a harness failure, and it is not equivalent because the witnesses above are concrete and reachable.
+
+real

@@ -1,0 +1,14 @@
+**Argument.** The mutation changes the epoch wrap condition in the spec's `sweep` action from `epoch + 1 < EPOCHS` to `epoch + 1 <= EPOCHS`. With `EPOCHS = 2` in model `small`, the original epoch cycles 0 → 1 → 0, while the mutant cycles 0 → 1 → 2 → 0.
+
+The differing state is reachable in a short trace:
+
+1. From `init`, deliver the repairing hash to each replica so every `diff[r] == 0` (four `deliver` steps).
+2. `renew` to hold the lease; `paused` is already false.
+3. `sweep` moves the epoch from 0 to 1 in both versions.
+4. `sweep` again: the original gives `0` (1 + 1 < 2 is false), the mutant gives `2` (1 + 1 <= 2 is true).
+
+The epoch is user-observable: it is a field of the spec state and is exposed by the implementation through `Store::epoch()`. The unmutated implementation returns 0 after the second sweep, where the mutated spec demands 2, so the two disagree on the mutated behaviour itself. The `bounded` invariant would not notice, since it only constrains `diff`, but a refinement comparison on the abstracted state does. The existing test `sweep_advances_epoch_without_pending_hints_and_wraps` exercises exactly this trace, and the random walks would reach it too.
+
+The disagreement comes from the semantics of the mutated `sweep` action, not from a driver or harness artefact, and no equivalence argument exists because a concrete distinguishing trace does. I did not run anything; this is by reading the spec and code.
+
+real

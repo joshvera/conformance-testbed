@@ -1,0 +1,12 @@
+**Argument.** The mutated guard is `self.reports.iter().any(|&h| h == first)`, where `first = self.reports[0]`. Because `reports` is guaranteed non-empty (asserted in `new`, never shrunk), the iterator always includes `reports[0]` itself, and `reports[0] == first` is trivially true. So the mutated condition is always true, and `stabilize` unconditionally returns `Err(Refusal::Disagree)` without changing state.
+
+That differs observably from the original, and from the spec, in every state where the original would not report disagreement:
+
+- **Enabled step is lost.** With reports `[5,5,5,5,5]`, log = 2, no view change, the spec's `stabilize` is enabled (all four requires hold) and yields log 0 and all reports 0. The original returns `Ok(())` and resets; the mutant returns `Err(Disagree)` and leaves reports at 5 and log at 2. The return value and the subsequent `report_of` / `log_len` both differ.
+- **Wrong refusal reason.** When all reports agree on 0, the original gives `EmptyHash`; agreed with a short log gives `ShortLog`; agreed during a view change gives `ViewChange`. The mutant gives `Disagree` in all of them.
+
+These states are reachable in the spec's `small` model from `init` (e.g. five `report(r, 5)` actions, two `execute`s, then `stabilize`), so this is a genuine divergence in the implementation's behaviour against the spec's transition relation, not an artefact of the driver or harness. The fault lies in the mutated predicate itself, through the public API.
+
+It is also caught by the existing tests: `stabilize_succeeds_and_resets`, `stabilize_at_full_log`, `refuses_empty_hash`, `refuses_short_log`, `refuses_view_change`, `refusals_follow_spec_order`, `stabilize_twice_refuses_empty_hash` and `single_replica_agrees_with_itself` would all fail. (Only the genuine-disagreement cases, such as `refuses_disagreement`, still pass, since the mutant happens to return the right answer there.)
+
+real

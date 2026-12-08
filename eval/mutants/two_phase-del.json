@@ -1,0 +1,80 @@
+{
+  "protocol": "two_phase",
+  "tool": "cargo xtask eval del-freeze (crates/xtask/src/delmut.rs)",
+  "source_commit": "701b8d0c82b4637e2d1ee3c1afa3b50405e8fb96",
+  "file": "crates/consensus/src/two_phase.rs",
+  "mutants": [
+    {
+      "id": "two_phase-del-000",
+      "name": "line 49: delete assignment `self.phase = Phase::Prepared` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 1068,
+        "end": 1097,
+        "text": "self.phase = Phase::Prepared;"
+      }
+    },
+    {
+      "id": "two_phase-del-001",
+      "name": "line 58: delete assignment `self.phase = Phase::Aborted` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 1359,
+        "end": 1387,
+        "text": "self.phase = Phase::Aborted;"
+      }
+    },
+    {
+      "id": "two_phase-del-002",
+      "name": "line 64: delete assignment `self.phase = match d { Decision::Commit => Phase::Committed, Decision::Abort ...` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 1509,
+        "end": 1639,
+        "text": "self.phase = match d {\n            Decision::Commit => Phase::Committed,\n            Decision::Abort => Phase::Aborted,\n        };"
+      }
+    },
+    {
+      "id": "two_phase-del-003",
+      "name": "line 101: delete call `self.prepared.insert(p)` (.insert)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2481,
+        "end": 2505,
+        "text": "self.prepared.insert(p);"
+      }
+    },
+    {
+      "id": "two_phase-del-004",
+      "name": "line 110: delete assignment `self.decision = Some(Decision::Commit)` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2793,
+        "end": 2832,
+        "text": "self.decision = Some(Decision::Commit);"
+      }
+    },
+    {
+      "id": "two_phase-del-005",
+      "name": "line 119: delete assignment `self.decision = Some(Decision::Abort)` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 3044,
+        "end": 3082,
+        "text": "self.decision = Some(Decision::Abort);"
+      }
+    }
+  ]
+}

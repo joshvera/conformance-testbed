@@ -1,0 +1,8 @@
+**Argument.** The mutation removes `log: 0` from the successful `stabilize` step, so the checkpoint becomes stable without truncating the log.
+
+- **The behaviour differs on a reachable state.** In model `small`, take all five replicas reporting hash 5, `log = 2`, no view change (reachable by five `report` calls and two `execute` calls). All four `require`s pass in both versions. The original yields `log = 0`; the mutant yields `log = 2`.
+- **The difference is user-observable.** The log length is directly readable (`log_len()` in the implementation), and it also changes later behaviour. For example, after re-reporting an agreed non-zero hash, the original refuses a second `stabilize` with `ShortLog` until two more `execute` steps occur, while the mutant allows it immediately.
+- **It is not a harness artefact.** The divergence is in the transition itself, which contradicts the spec's stated intent ("Making it stable truncates the log"). Tests such as `stabilize_succeeds_and_resets` and `stabilize_at_full_log` check exactly this post-state (`log == 0`), so a failure comes from the mutated behaviour, not from the driver.
+- **The invariant alone would not catch it.** `bounded` still holds (the log stays within 0..LOG) and the set of reachable states is unchanged, so only the transition relation differs. That makes the mutant harder to detect, but it is not equivalent.
+
+real

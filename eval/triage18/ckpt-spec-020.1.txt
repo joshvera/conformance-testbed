@@ -1,0 +1,17 @@
+**Argument.** The mutation replaces `require !self.view_change` with `require !(!self.view_change)`, which simplifies to `require self.view_change`. This inverts the fourth guard of `stabilize`: the checkpoint can now be made stable only *during* a view change, instead of only outside one.
+
+This is an observable change in behaviour, not a syntactic no-op:
+
+- **Witness state:** all five reports equal to 3, `log = 2`, `view_change = false`. This is reachable in model `small` (five `report` steps and two `execute` steps from `init`).
+  - Original: `stabilize` is enabled and yields reports all 0, `log = 0`, `view_change = false`.
+  - Mutant: `stabilize` is disabled.
+- **Converse witness:** the same state after `suspect` (`view_change = true`).
+  - Original: `stabilize` is refused.
+  - Mutant: `stabilize` fires and yields reports all 0, `log = 0`, `view_change = true`.
+- **No other action can mimic the step:** `stabilize` resets five non-zero reports and the log at once, while `report` changes one replica and `execute`/`compact` move the log by one. So the transition relations genuinely differ, even though the set of reachable states and the `bounded` invariant are unchanged.
+
+The difference shows up directly against the implementation: `refuses_view_change` and `refusals_follow_spec_order` expect `Err(Refusal::ViewChange)` where the mutant permits the step, and `stabilize_succeeds_and_resets`, `stabilize_at_full_log`, `stabilize_twice_refuses_empty_hash` and `single_replica_agrees_with_itself` expect `Ok(())` where the mutant forbids it.
+
+The divergence comes from the mutated guard itself, not from any harness or driver artefact, so it is neither equivalent nor not_behavioural.
+
+real

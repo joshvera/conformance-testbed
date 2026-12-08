@@ -1,0 +1,15 @@
+**Argument.** The mutation removes the reset of `reports` from `stabilize`'s post-state, so a successful stabilisation now truncates the log but leaves every replica's report at the agreed hash instead of the empty hash 0.
+
+This is observable, and the differing state is reachable in model `small`:
+
+1. From `init`, call `report(r, 5)` for each of the 5 replicas, then `execute` twice. All four requires of `stabilize` now hold (agreement, hash 5 > 0, log 2 >= WINDOW, no view change).
+2. Call `stabilize`. The original gives `reports = [0,0,0,0,0], log = 0`; the mutant gives `reports = [5,5,5,5,5], log = 0`. `report_of(r)` exposes this directly (0 vs 5).
+3. The difference also reaches enabledness. After two more `execute` calls, the original refuses `stabilize` (the `reports[0] > 0` require fails, `Refusal::EmptyHash`), while the mutant allows a second stabilisation with no new reports.
+
+The guards are unchanged, so the first stabilisation is enabled in exactly the same states on both sides; the divergence is purely in the mutated post-state and its consequences. It contradicts the spec's own prose ("resets every report to the empty hash") and the tests `stabilize_succeeds_and_resets`, `stabilize_twice_refuses_empty_hash` and `single_replica_agrees_with_itself`.
+
+The `bounded` invariant only constrains `log`, so it would not flag the mutant, but that does not make it equivalent: the reports and the later acceptance or refusal of `stabilize` differ. Nothing here depends on the harness or driver.
+
+I did not run anything; this is an argument from the spec and code as given.
+
+real

@@ -1,0 +1,10 @@
+**Argument.** The mutation changes the first guard of `stabilize` in the spec from "every report equals `reports[0]`" to "every report differs from `reports[0]`".
+
+- **The mutated guard is unsatisfiable.** `Replica = 0..R` always contains replica 0, and `reports[0] != reports[0]` is false, so the universal quantifier fails in every state. `stabilize` is therefore never enabled in the mutant.
+- **The original guard is satisfiable in reachable states.** In model `small`, report hash 5 for all five replicas, `execute` twice (log = 2 = WINDOW), with no view change. The original then allows `stabilize`, which moves in one step to all reports 0 and log 0.
+- **The difference is in the transition relation, not the reachable state set.** Every state is still reachable in the mutant through `report`, `execute`, `compact`, `suspect` and `install`, so the `bounded` invariant cannot tell the two apart. But no other action changes both `reports` and `log` at once, so the atomic step from (all h > 0, log ≥ WINDOW, no view change) to (all 0, log 0) exists only in the original.
+- **This is user-observable.** The implementation's `stabilize()` returns `Ok(())` and resets the state exactly where the mutated spec says the action is disabled (for example `stabilize_succeeds_and_resets` and `single_replica_agrees_with_itself`). In the other direction, the mutant's guard is unsatisfiable, so the mutated spec never lets a checkpoint become stable at all.
+
+The divergence comes from the mutated guard itself, not from any harness or driver artefact, and it is not masked by the later requires.
+
+real

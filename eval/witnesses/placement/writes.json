@@ -1,0 +1,1248 @@
+{
+  "family": "writes",
+  "model": "small",
+  "gen_seconds": 0.773217208,
+  "witnesses": [
+    {
+      "id": "State::migrate#683800d48c10",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::migrate#b6f1b19d0c2d",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::migrate#f70e84469940",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::migrate#5d6de8cc0f15",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::migrate#741f629f27f1",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::migrate#8a2676d429b8",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::begin_move#10e223451521",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::begin_move",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::begin_move#cb2a9b386051",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::begin_move",
+          "args": []
+        },
+        {
+          "action": "State::begin_move",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::begin_move#c6c54ee907ca",
+      "group": "writes:always the first branch",
+      "inputs": [
+        {
+          "action": "State::begin_move",
+          "args": []
+        },
+        {
+          "action": "State::begin_move",
+          "args": []
+        },
+        {
+          "action": "State::begin_move",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::begin_move#9aa9bb56cdab",
+      "group": "writes:always the else branch",
+      "inputs": [
+        {
+          "action": "State::begin_move",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::begin_move#6cd711fd19af",
+      "group": "writes:<=",
+      "inputs": [
+        {
+          "action": "State::begin_move",
+          "args": []
+        },
+        {
+          "action": "State::begin_move",
+          "args": []
+        },
+        {
+          "action": "State::begin_move",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::begin_move#40d1f789e824",
+      "group": "writes:>",
+      "inputs": [
+        {
+          "action": "State::begin_move",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::begin_move#5a0d6efaacdf",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::begin_move",
+          "args": []
+        },
+        {
+          "action": "State::begin_move",
+          "args": []
+        },
+        {
+          "action": "State::begin_move",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::begin_move#5a0d6ffaacdf",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::begin_move",
+          "args": []
+        },
+        {
+          "action": "State::begin_move",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::end_move#8dbab6d26c43",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::begin_move",
+          "args": []
+        },
+        {
+          "action": "State::end_move",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::end_move#9d61e7f7f0f5",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::begin_move",
+          "args": []
+        },
+        {
+          "action": "State::end_move",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::end_move#4673888693a7",
+      "group": "writes:always the first branch",
+      "inputs": [
+        {
+          "action": "State::end_move",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::end_move#738f1312a2e4",
+      "group": "writes:always the else branch",
+      "inputs": [
+        {
+          "action": "State::begin_move",
+          "args": []
+        },
+        {
+          "action": "State::begin_move",
+          "args": []
+        },
+        {
+          "action": "State::end_move",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::end_move#93154e740c72",
+      "group": "writes:>=",
+      "inputs": [
+        {
+          "action": "State::end_move",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::end_move#8d95ba458c10",
+      "group": "writes:<",
+      "inputs": [
+        {
+          "action": "State::begin_move",
+          "args": []
+        },
+        {
+          "action": "State::begin_move",
+          "args": []
+        },
+        {
+          "action": "State::end_move",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::end_move#0921744ee3cc",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::begin_move",
+          "args": []
+        },
+        {
+          "action": "State::begin_move",
+          "args": []
+        },
+        {
+          "action": "State::end_move",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::end_move#0921754ee3cc",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::begin_move",
+          "args": []
+        },
+        {
+          "action": "State::end_move",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::drain#ef51b1df4a8c",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::drain",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::undrain#6bacede42def",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::drain",
+          "args": []
+        },
+        {
+          "action": "State::undrain",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::undrain#31729ad5ce91",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::drain",
+          "args": []
+        },
+        {
+          "action": "State::undrain",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::refill#12c7bad451ec",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::refill",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::refill#2cb5522f4ac4",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::refill#5c0456e4a4c9",
+      "group": "writes:always the first branch",
+      "inputs": [
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::refill#2e5cc609ffa2",
+      "group": "writes:always the else branch",
+      "inputs": [
+        {
+          "action": "State::refill",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::refill#5156dfaa70c0",
+      "group": "writes:<=",
+      "inputs": [
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::refill#8831b0b79cec",
+      "group": "writes:>",
+      "inputs": [
+        {
+          "action": "State::refill",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::refill#eb63345cfa49",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::refill#eb63355cfa49",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::charge#45391cff35aa",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::charge",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::charge#9bd19a932a5c",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::charge",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::charge#8bd3690d82ce",
+      "group": "writes:always the first branch",
+      "inputs": [
+        {
+          "action": "State::charge",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::charge#fa5365401743",
+      "group": "writes:always the else branch",
+      "inputs": [
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::charge",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::charge#34ab98be596c",
+      "group": "writes:>=",
+      "inputs": [
+        {
+          "action": "State::charge",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::charge#8eb734838fef",
+      "group": "writes:<",
+      "inputs": [
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::charge",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::charge#ecca6bbad3b3",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::charge",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::charge#ecca6cbad3b3",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::charge",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rebalance#5e954755d459",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            2
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            3
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            4
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            5
+          ]
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::rebalance",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rebalance#4b9cd2082c1c",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            2
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            3
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            4
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            5
+          ]
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::rebalance",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rebalance#d6b1775c0b78",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            2
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            3
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            4
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            5
+          ]
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::rebalance",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rebalance#8e28aa196064",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            2
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            3
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            4
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            5
+          ]
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::rebalance",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::rebalance",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rebalance#b681ed24c16f",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            2
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            3
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            4
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            5
+          ]
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::rebalance",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rebalance#0b81d7c54efe",
+      "group": "writes:always the first branch",
+      "inputs": [
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            2
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            3
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            4
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            5
+          ]
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::rebalance",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::rebalance",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rebalance#f89a778e4074",
+      "group": "writes:always the else branch",
+      "inputs": [
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            2
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            3
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            4
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            5
+          ]
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::rebalance",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rebalance#01a47779cd17",
+      "group": "writes:<=",
+      "inputs": [
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            2
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            3
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            4
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            5
+          ]
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::rebalance",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::rebalance",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rebalance#bb2817e22d3a",
+      "group": "writes:>",
+      "inputs": [
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            2
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            3
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            4
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            5
+          ]
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::rebalance",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rebalance#3b0421a89df4",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            2
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            3
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            4
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            5
+          ]
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::rebalance",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::rebalance",
+          "args": []
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

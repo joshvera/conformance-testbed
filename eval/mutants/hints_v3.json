@@ -1,0 +1,348 @@
+{
+  "protocol": "hints_v3",
+  "tool": "cargo-mutants 27.1.0",
+  "source_commit": "df46620e3435a561fef35d073eaafe103c287d3f",
+  "file": "crates/consensus/src/hints_v3.rs",
+  "mutants": [
+    {
+      "id": "hints_v3-000",
+      "name": "crates/consensus/src/hints_v3.rs:47:9: replace Store::add -> u32 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace Store::add -> u32 with 0\n@@ -39,17 +39,17 @@\n             replicas: replicas.iter().map(|&d| d % modulus).collect(),\n             hints: 0,\n             lease: false,\n             paused: false,\n         }\n     }\n \n     fn add(&self, digest: u32, hash: u32) -> u32 {\n-        ((u64::from(digest) + u64::from(hash % self.modulus)) % u64::from(self.modulus)) as u32\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A write with `hash` reaches the primary and every replica but `lagging`, which\n     /// falls behind; a hint is stored for it, up to `capacity`.\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n         assert!(lagging < self.replicas.len(), \"no replica {lagging}\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n"
+      }
+    },
+    {
+      "id": "hints_v3-001",
+      "name": "crates/consensus/src/hints_v3.rs:47:9: replace Store::add -> u32 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace Store::add -> u32 with 1\n@@ -39,17 +39,17 @@\n             replicas: replicas.iter().map(|&d| d % modulus).collect(),\n             hints: 0,\n             lease: false,\n             paused: false,\n         }\n     }\n \n     fn add(&self, digest: u32, hash: u32) -> u32 {\n-        ((u64::from(digest) + u64::from(hash % self.modulus)) % u64::from(self.modulus)) as u32\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A write with `hash` reaches the primary and every replica but `lagging`, which\n     /// falls behind; a hint is stored for it, up to `capacity`.\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n         assert!(lagging < self.replicas.len(), \"no replica {lagging}\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n"
+      }
+    },
+    {
+      "id": "hints_v3-002",
+      "name": "crates/consensus/src/hints_v3.rs:47:63: replace % with / in Store::add",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace % with / in Store::add\n@@ -39,17 +39,17 @@\n             replicas: replicas.iter().map(|&d| d % modulus).collect(),\n             hints: 0,\n             lease: false,\n             paused: false,\n         }\n     }\n \n     fn add(&self, digest: u32, hash: u32) -> u32 {\n-        ((u64::from(digest) + u64::from(hash % self.modulus)) % u64::from(self.modulus)) as u32\n+        ((u64::from(digest) + u64::from(hash % self.modulus)) / /* ~ changed by cargo-mutants ~ */ u64::from(self.modulus)) as u32\n     }\n \n     /// A write with `hash` reaches the primary and every replica but `lagging`, which\n     /// falls behind; a hint is stored for it, up to `capacity`.\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n         assert!(lagging < self.replicas.len(), \"no replica {lagging}\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n"
+      }
+    },
+    {
+      "id": "hints_v3-003",
+      "name": "crates/consensus/src/hints_v3.rs:47:63: replace % with + in Store::add",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace % with + in Store::add\n@@ -39,17 +39,17 @@\n             replicas: replicas.iter().map(|&d| d % modulus).collect(),\n             hints: 0,\n             lease: false,\n             paused: false,\n         }\n     }\n \n     fn add(&self, digest: u32, hash: u32) -> u32 {\n-        ((u64::from(digest) + u64::from(hash % self.modulus)) % u64::from(self.modulus)) as u32\n+        ((u64::from(digest) + u64::from(hash % self.modulus)) + /* ~ changed by cargo-mutants ~ */ u64::from(self.modulus)) as u32\n     }\n \n     /// A write with `hash` reaches the primary and every replica but `lagging`, which\n     /// falls behind; a hint is stored for it, up to `capacity`.\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n         assert!(lagging < self.replicas.len(), \"no replica {lagging}\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n"
+      }
+    },
+    {
+      "id": "hints_v3-004",
+      "name": "crates/consensus/src/hints_v3.rs:47:29: replace + with - in Store::add",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace + with - in Store::add\n@@ -39,17 +39,17 @@\n             replicas: replicas.iter().map(|&d| d % modulus).collect(),\n             hints: 0,\n             lease: false,\n             paused: false,\n         }\n     }\n \n     fn add(&self, digest: u32, hash: u32) -> u32 {\n-        ((u64::from(digest) + u64::from(hash % self.modulus)) % u64::from(self.modulus)) as u32\n+        ((u64::from(digest) - /* ~ changed by cargo-mutants ~ */ u64::from(hash % self.modulus)) % u64::from(self.modulus)) as u32\n     }\n \n     /// A write with `hash` reaches the primary and every replica but `lagging`, which\n     /// falls behind; a hint is stored for it, up to `capacity`.\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n         assert!(lagging < self.replicas.len(), \"no replica {lagging}\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n"
+      }
+    },
+    {
+      "id": "hints_v3-005",
+      "name": "crates/consensus/src/hints_v3.rs:47:29: replace + with * in Store::add",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace + with * in Store::add\n@@ -39,17 +39,17 @@\n             replicas: replicas.iter().map(|&d| d % modulus).collect(),\n             hints: 0,\n             lease: false,\n             paused: false,\n         }\n     }\n \n     fn add(&self, digest: u32, hash: u32) -> u32 {\n-        ((u64::from(digest) + u64::from(hash % self.modulus)) % u64::from(self.modulus)) as u32\n+        ((u64::from(digest) * /* ~ changed by cargo-mutants ~ */ u64::from(hash % self.modulus)) % u64::from(self.modulus)) as u32\n     }\n \n     /// A write with `hash` reaches the primary and every replica but `lagging`, which\n     /// falls behind; a hint is stored for it, up to `capacity`.\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n         assert!(lagging < self.replicas.len(), \"no replica {lagging}\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n"
+      }
+    },
+    {
+      "id": "hints_v3-006",
+      "name": "crates/consensus/src/hints_v3.rs:47:46: replace % with / in Store::add",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace % with / in Store::add\n@@ -39,17 +39,17 @@\n             replicas: replicas.iter().map(|&d| d % modulus).collect(),\n             hints: 0,\n             lease: false,\n             paused: false,\n         }\n     }\n \n     fn add(&self, digest: u32, hash: u32) -> u32 {\n-        ((u64::from(digest) + u64::from(hash % self.modulus)) % u64::from(self.modulus)) as u32\n+        ((u64::from(digest) + u64::from(hash / /* ~ changed by cargo-mutants ~ */ self.modulus)) % u64::from(self.modulus)) as u32\n     }\n \n     /// A write with `hash` reaches the primary and every replica but `lagging`, which\n     /// falls behind; a hint is stored for it, up to `capacity`.\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n         assert!(lagging < self.replicas.len(), \"no replica {lagging}\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n"
+      }
+    },
+    {
+      "id": "hints_v3-007",
+      "name": "crates/consensus/src/hints_v3.rs:47:46: replace % with + in Store::add",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace % with + in Store::add\n@@ -39,17 +39,17 @@\n             replicas: replicas.iter().map(|&d| d % modulus).collect(),\n             hints: 0,\n             lease: false,\n             paused: false,\n         }\n     }\n \n     fn add(&self, digest: u32, hash: u32) -> u32 {\n-        ((u64::from(digest) + u64::from(hash % self.modulus)) % u64::from(self.modulus)) as u32\n+        ((u64::from(digest) + u64::from(hash + /* ~ changed by cargo-mutants ~ */ self.modulus)) % u64::from(self.modulus)) as u32\n     }\n \n     /// A write with `hash` reaches the primary and every replica but `lagging`, which\n     /// falls behind; a hint is stored for it, up to `capacity`.\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n         assert!(lagging < self.replicas.len(), \"no replica {lagging}\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n"
+      }
+    },
+    {
+      "id": "hints_v3-008",
+      "name": "crates/consensus/src/hints_v3.rs:53:9: replace Store::write with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace Store::write with ()\n@@ -45,26 +45,17 @@\n \n     fn add(&self, digest: u32, hash: u32) -> u32 {\n         ((u64::from(digest) + u64::from(hash % self.modulus)) % u64::from(self.modulus)) as u32\n     }\n \n     /// A write with `hash` reaches the primary and every replica but `lagging`, which\n     /// falls behind; a hint is stored for it, up to `capacity`.\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n-        assert!(lagging < self.replicas.len(), \"no replica {lagging}\");\n-        self.primary = self.add(self.primary, hash);\n-        for i in 0..self.replicas.len() {\n-            if i != lagging {\n-                self.replicas[i] = self.add(self.replicas[i], hash);\n-            }\n-        }\n-        if self.hints < self.capacity {\n-            self.hints += 1;\n-        }\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Replica `replica` applies a write with `hash`.\n     pub fn deliver(&mut self, replica: usize, hash: u32) {\n         let digest = self.add(self.replicas[replica], hash);\n         self.replicas[replica] = digest;\n     }\n \n"
+      }
+    },
+    {
+      "id": "hints_v3-009",
+      "name": "crates/consensus/src/hints_v3.rs:56:18: replace != with == in Store::write",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace != with == in Store::write\n@@ -48,17 +48,17 @@\n     }\n \n     /// A write with `hash` reaches the primary and every replica but `lagging`, which\n     /// falls behind; a hint is stored for it, up to `capacity`.\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n         assert!(lagging < self.replicas.len(), \"no replica {lagging}\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n-            if i != lagging {\n+            if i == /* ~ changed by cargo-mutants ~ */ lagging {\n                 self.replicas[i] = self.add(self.replicas[i], hash);\n             }\n         }\n         if self.hints < self.capacity {\n             self.hints += 1;\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "hints_v3-010",
+      "name": "crates/consensus/src/hints_v3.rs:60:23: replace < with == in Store::write",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace < with == in Store::write\n@@ -52,17 +52,17 @@\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n         assert!(lagging < self.replicas.len(), \"no replica {lagging}\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n             if i != lagging {\n                 self.replicas[i] = self.add(self.replicas[i], hash);\n             }\n         }\n-        if self.hints < self.capacity {\n+        if self.hints == /* ~ changed by cargo-mutants ~ */ self.capacity {\n             self.hints += 1;\n         }\n     }\n \n     /// Replica `replica` applies a write with `hash`.\n     pub fn deliver(&mut self, replica: usize, hash: u32) {\n         let digest = self.add(self.replicas[replica], hash);\n         self.replicas[replica] = digest;\n"
+      }
+    },
+    {
+      "id": "hints_v3-011",
+      "name": "crates/consensus/src/hints_v3.rs:60:23: replace < with > in Store::write",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace < with > in Store::write\n@@ -52,17 +52,17 @@\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n         assert!(lagging < self.replicas.len(), \"no replica {lagging}\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n             if i != lagging {\n                 self.replicas[i] = self.add(self.replicas[i], hash);\n             }\n         }\n-        if self.hints < self.capacity {\n+        if self.hints > /* ~ changed by cargo-mutants ~ */ self.capacity {\n             self.hints += 1;\n         }\n     }\n \n     /// Replica `replica` applies a write with `hash`.\n     pub fn deliver(&mut self, replica: usize, hash: u32) {\n         let digest = self.add(self.replicas[replica], hash);\n         self.replicas[replica] = digest;\n"
+      }
+    },
+    {
+      "id": "hints_v3-012",
+      "name": "crates/consensus/src/hints_v3.rs:60:23: replace < with <= in Store::write",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace < with <= in Store::write\n@@ -52,17 +52,17 @@\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n         assert!(lagging < self.replicas.len(), \"no replica {lagging}\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n             if i != lagging {\n                 self.replicas[i] = self.add(self.replicas[i], hash);\n             }\n         }\n-        if self.hints < self.capacity {\n+        if self.hints <= /* ~ changed by cargo-mutants ~ */ self.capacity {\n             self.hints += 1;\n         }\n     }\n \n     /// Replica `replica` applies a write with `hash`.\n     pub fn deliver(&mut self, replica: usize, hash: u32) {\n         let digest = self.add(self.replicas[replica], hash);\n         self.replicas[replica] = digest;\n"
+      }
+    },
+    {
+      "id": "hints_v3-013",
+      "name": "crates/consensus/src/hints_v3.rs:61:24: replace += with -= in Store::write",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace += with -= in Store::write\n@@ -53,17 +53,17 @@\n         assert!(lagging < self.replicas.len(), \"no replica {lagging}\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n             if i != lagging {\n                 self.replicas[i] = self.add(self.replicas[i], hash);\n             }\n         }\n         if self.hints < self.capacity {\n-            self.hints += 1;\n+            self.hints -= /* ~ changed by cargo-mutants ~ */ 1;\n         }\n     }\n \n     /// Replica `replica` applies a write with `hash`.\n     pub fn deliver(&mut self, replica: usize, hash: u32) {\n         let digest = self.add(self.replicas[replica], hash);\n         self.replicas[replica] = digest;\n     }\n"
+      }
+    },
+    {
+      "id": "hints_v3-014",
+      "name": "crates/consensus/src/hints_v3.rs:61:24: replace += with *= in Store::write",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace += with *= in Store::write\n@@ -53,17 +53,17 @@\n         assert!(lagging < self.replicas.len(), \"no replica {lagging}\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n             if i != lagging {\n                 self.replicas[i] = self.add(self.replicas[i], hash);\n             }\n         }\n         if self.hints < self.capacity {\n-            self.hints += 1;\n+            self.hints *= /* ~ changed by cargo-mutants ~ */ 1;\n         }\n     }\n \n     /// Replica `replica` applies a write with `hash`.\n     pub fn deliver(&mut self, replica: usize, hash: u32) {\n         let digest = self.add(self.replicas[replica], hash);\n         self.replicas[replica] = digest;\n     }\n"
+      }
+    },
+    {
+      "id": "hints_v3-015",
+      "name": "crates/consensus/src/hints_v3.rs:67:9: replace Store::deliver with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace Store::deliver with ()\n@@ -59,18 +59,17 @@\n         }\n         if self.hints < self.capacity {\n             self.hints += 1;\n         }\n     }\n \n     /// Replica `replica` applies a write with `hash`.\n     pub fn deliver(&mut self, replica: usize, hash: u32) {\n-        let digest = self.add(self.replicas[replica], hash);\n-        self.replicas[replica] = digest;\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn renew_lease(&mut self) {\n         self.lease = true;\n     }\n \n     pub fn expire_lease(&mut self) {\n         self.lease = false;\n"
+      }
+    },
+    {
+      "id": "hints_v3-016",
+      "name": "crates/consensus/src/hints_v3.rs:72:9: replace Store::renew_lease with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace Store::renew_lease with ()\n@@ -64,17 +64,17 @@\n \n     /// Replica `replica` applies a write with `hash`.\n     pub fn deliver(&mut self, replica: usize, hash: u32) {\n         let digest = self.add(self.replicas[replica], hash);\n         self.replicas[replica] = digest;\n     }\n \n     pub fn renew_lease(&mut self) {\n-        self.lease = true;\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn expire_lease(&mut self) {\n         self.lease = false;\n     }\n \n     pub fn pause(&mut self) {\n         self.paused = true;\n"
+      }
+    },
+    {
+      "id": "hints_v3-017",
+      "name": "crates/consensus/src/hints_v3.rs:76:9: replace Store::expire_lease with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace Store::expire_lease with ()\n@@ -68,17 +68,17 @@\n         self.replicas[replica] = digest;\n     }\n \n     pub fn renew_lease(&mut self) {\n         self.lease = true;\n     }\n \n     pub fn expire_lease(&mut self) {\n-        self.lease = false;\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn pause(&mut self) {\n         self.paused = true;\n     }\n \n     pub fn resume(&mut self) {\n         self.paused = false;\n"
+      }
+    },
+    {
+      "id": "hints_v3-018",
+      "name": "crates/consensus/src/hints_v3.rs:80:9: replace Store::pause with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace Store::pause with ()\n@@ -72,17 +72,17 @@\n         self.lease = true;\n     }\n \n     pub fn expire_lease(&mut self) {\n         self.lease = false;\n     }\n \n     pub fn pause(&mut self) {\n-        self.paused = true;\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn resume(&mut self) {\n         self.paused = false;\n     }\n \n     /// Takes the step, or refuses and changes nothing.\n     pub fn truncate_hints(&mut self) -> Result<(), Refusal> {\n"
+      }
+    },
+    {
+      "id": "hints_v3-019",
+      "name": "crates/consensus/src/hints_v3.rs:84:9: replace Store::resume with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace Store::resume with ()\n@@ -76,17 +76,17 @@\n         self.lease = false;\n     }\n \n     pub fn pause(&mut self) {\n         self.paused = true;\n     }\n \n     pub fn resume(&mut self) {\n-        self.paused = false;\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Takes the step, or refuses and changes nothing.\n     pub fn truncate_hints(&mut self) -> Result<(), Refusal> {\n         if self.hints == 0 {\n             return Err(Refusal::NoHints);\n         }\n         if !self.lease {\n"
+      }
+    },
+    {
+      "id": "hints_v3-020",
+      "name": "crates/consensus/src/hints_v3.rs:89:9: replace Store::truncate_hints -> Result<(), Refusal> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace Store::truncate_hints -> Result<(), Refusal> with Ok(())\n@@ -81,31 +81,17 @@\n     }\n \n     pub fn resume(&mut self) {\n         self.paused = false;\n     }\n \n     /// Takes the step, or refuses and changes nothing.\n     pub fn truncate_hints(&mut self) -> Result<(), Refusal> {\n-        if self.hints == 0 {\n-            return Err(Refusal::NoHints);\n-        }\n-        if !self.lease {\n-            return Err(Refusal::NoLease);\n-        }\n-        if self.paused {\n-            return Err(Refusal::Paused);\n-        }\n-        if self.replicas.iter().any(|&d| d != self.primary) {\n-            return Err(Refusal::OutOfSync);\n-        }\n-        self.hints = 0;\n-        self.lease = false;\n-        Ok(())\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn primary_digest(&self) -> u32 {\n         self.primary\n     }\n \n     pub fn replica_digest(&self, replica: usize) -> u32 {\n         self.replicas[replica]\n"
+      }
+    },
+    {
+      "id": "hints_v3-021",
+      "name": "crates/consensus/src/hints_v3.rs:89:23: replace == with != in Store::truncate_hints",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace == with != in Store::truncate_hints\n@@ -81,17 +81,17 @@\n     }\n \n     pub fn resume(&mut self) {\n         self.paused = false;\n     }\n \n     /// Takes the step, or refuses and changes nothing.\n     pub fn truncate_hints(&mut self) -> Result<(), Refusal> {\n-        if self.hints == 0 {\n+        if self.hints != /* ~ changed by cargo-mutants ~ */ 0 {\n             return Err(Refusal::NoHints);\n         }\n         if !self.lease {\n             return Err(Refusal::NoLease);\n         }\n         if self.paused {\n             return Err(Refusal::Paused);\n         }\n"
+      }
+    },
+    {
+      "id": "hints_v3-022",
+      "name": "crates/consensus/src/hints_v3.rs:92:12: delete ! in Store::truncate_hints",
+      "genre": "UnaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ delete ! in Store::truncate_hints\n@@ -84,17 +84,17 @@\n         self.paused = false;\n     }\n \n     /// Takes the step, or refuses and changes nothing.\n     pub fn truncate_hints(&mut self) -> Result<(), Refusal> {\n         if self.hints == 0 {\n             return Err(Refusal::NoHints);\n         }\n-        if !self.lease {\n+        if  /* ~ changed by cargo-mutants ~ */self.lease {\n             return Err(Refusal::NoLease);\n         }\n         if self.paused {\n             return Err(Refusal::Paused);\n         }\n         if self.replicas.iter().any(|&d| d != self.primary) {\n             return Err(Refusal::OutOfSync);\n         }\n"
+      }
+    },
+    {
+      "id": "hints_v3-023",
+      "name": "crates/consensus/src/hints_v3.rs:98:44: replace != with == in Store::truncate_hints",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace != with == in Store::truncate_hints\n@@ -90,17 +90,17 @@\n             return Err(Refusal::NoHints);\n         }\n         if !self.lease {\n             return Err(Refusal::NoLease);\n         }\n         if self.paused {\n             return Err(Refusal::Paused);\n         }\n-        if self.replicas.iter().any(|&d| d != self.primary) {\n+        if self.replicas.iter().any(|&d| d == /* ~ changed by cargo-mutants ~ */ self.primary) {\n             return Err(Refusal::OutOfSync);\n         }\n         self.hints = 0;\n         self.lease = false;\n         Ok(())\n     }\n \n     pub fn primary_digest(&self) -> u32 {\n"
+      }
+    },
+    {
+      "id": "hints_v3-024",
+      "name": "crates/consensus/src/hints_v3.rs:107:9: replace Store::primary_digest -> u32 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace Store::primary_digest -> u32 with 0\n@@ -99,17 +99,17 @@\n             return Err(Refusal::OutOfSync);\n         }\n         self.hints = 0;\n         self.lease = false;\n         Ok(())\n     }\n \n     pub fn primary_digest(&self) -> u32 {\n-        self.primary\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn replica_digest(&self, replica: usize) -> u32 {\n         self.replicas[replica]\n     }\n \n     pub fn stored_hints(&self) -> usize {\n         self.hints\n"
+      }
+    },
+    {
+      "id": "hints_v3-025",
+      "name": "crates/consensus/src/hints_v3.rs:107:9: replace Store::primary_digest -> u32 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace Store::primary_digest -> u32 with 1\n@@ -99,17 +99,17 @@\n             return Err(Refusal::OutOfSync);\n         }\n         self.hints = 0;\n         self.lease = false;\n         Ok(())\n     }\n \n     pub fn primary_digest(&self) -> u32 {\n-        self.primary\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn replica_digest(&self, replica: usize) -> u32 {\n         self.replicas[replica]\n     }\n \n     pub fn stored_hints(&self) -> usize {\n         self.hints\n"
+      }
+    },
+    {
+      "id": "hints_v3-026",
+      "name": "crates/consensus/src/hints_v3.rs:111:9: replace Store::replica_digest -> u32 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace Store::replica_digest -> u32 with 0\n@@ -103,17 +103,17 @@\n         Ok(())\n     }\n \n     pub fn primary_digest(&self) -> u32 {\n         self.primary\n     }\n \n     pub fn replica_digest(&self, replica: usize) -> u32 {\n-        self.replicas[replica]\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn stored_hints(&self) -> usize {\n         self.hints\n     }\n \n     pub fn has_lease(&self) -> bool {\n         self.lease\n"
+      }
+    },
+    {
+      "id": "hints_v3-027",
+      "name": "crates/consensus/src/hints_v3.rs:111:9: replace Store::replica_digest -> u32 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace Store::replica_digest -> u32 with 1\n@@ -103,17 +103,17 @@\n         Ok(())\n     }\n \n     pub fn primary_digest(&self) -> u32 {\n         self.primary\n     }\n \n     pub fn replica_digest(&self, replica: usize) -> u32 {\n-        self.replicas[replica]\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn stored_hints(&self) -> usize {\n         self.hints\n     }\n \n     pub fn has_lease(&self) -> bool {\n         self.lease\n"
+      }
+    },
+    {
+      "id": "hints_v3-028",
+      "name": "crates/consensus/src/hints_v3.rs:115:9: replace Store::stored_hints -> usize with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace Store::stored_hints -> usize with 0\n@@ -107,17 +107,17 @@\n         self.primary\n     }\n \n     pub fn replica_digest(&self, replica: usize) -> u32 {\n         self.replicas[replica]\n     }\n \n     pub fn stored_hints(&self) -> usize {\n-        self.hints\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn has_lease(&self) -> bool {\n         self.lease\n     }\n \n     pub fn is_paused(&self) -> bool {\n         self.paused\n"
+      }
+    },
+    {
+      "id": "hints_v3-029",
+      "name": "crates/consensus/src/hints_v3.rs:115:9: replace Store::stored_hints -> usize with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace Store::stored_hints -> usize with 1\n@@ -107,17 +107,17 @@\n         self.primary\n     }\n \n     pub fn replica_digest(&self, replica: usize) -> u32 {\n         self.replicas[replica]\n     }\n \n     pub fn stored_hints(&self) -> usize {\n-        self.hints\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn has_lease(&self) -> bool {\n         self.lease\n     }\n \n     pub fn is_paused(&self) -> bool {\n         self.paused\n"
+      }
+    },
+    {
+      "id": "hints_v3-030",
+      "name": "crates/consensus/src/hints_v3.rs:119:9: replace Store::has_lease -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace Store::has_lease -> bool with true\n@@ -111,17 +111,17 @@\n         self.replicas[replica]\n     }\n \n     pub fn stored_hints(&self) -> usize {\n         self.hints\n     }\n \n     pub fn has_lease(&self) -> bool {\n-        self.lease\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn is_paused(&self) -> bool {\n         self.paused\n     }\n }\n \n #[cfg(test)]\n"
+      }
+    },
+    {
+      "id": "hints_v3-031",
+      "name": "crates/consensus/src/hints_v3.rs:119:9: replace Store::has_lease -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace Store::has_lease -> bool with false\n@@ -111,17 +111,17 @@\n         self.replicas[replica]\n     }\n \n     pub fn stored_hints(&self) -> usize {\n         self.hints\n     }\n \n     pub fn has_lease(&self) -> bool {\n-        self.lease\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn is_paused(&self) -> bool {\n         self.paused\n     }\n }\n \n #[cfg(test)]\n"
+      }
+    },
+    {
+      "id": "hints_v3-032",
+      "name": "crates/consensus/src/hints_v3.rs:123:9: replace Store::is_paused -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace Store::is_paused -> bool with true\n@@ -115,17 +115,17 @@\n         self.hints\n     }\n \n     pub fn has_lease(&self) -> bool {\n         self.lease\n     }\n \n     pub fn is_paused(&self) -> bool {\n-        self.paused\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n #[cfg(test)]\n mod tests {\n     use super::*;\n \n     const R: usize = 4;\n"
+      }
+    },
+    {
+      "id": "hints_v3-033",
+      "name": "crates/consensus/src/hints_v3.rs:123:9: replace Store::is_paused -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/hints_v3.rs\n+++ replace Store::is_paused -> bool with false\n@@ -115,17 +115,17 @@\n         self.hints\n     }\n \n     pub fn has_lease(&self) -> bool {\n         self.lease\n     }\n \n     pub fn is_paused(&self) -> bool {\n-        self.paused\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n #[cfg(test)]\n mod tests {\n     use super::*;\n \n     const R: usize = 4;\n"
+      }
+    }
+  ]
+}

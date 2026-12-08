@@ -1,0 +1,13 @@
+**Argument.** The mutation changes the first guard of `stabilize` from "every report equals `reports[0]`" to "every report differs from `reports[0]`". The quantifier ranges over `Replica = 0..R`, which always includes replica 0, and `reports[0] != reports[0]` is false. So the mutated guard is unsatisfiable and `stabilize` can never fire in any state.
+
+In the original, `stabilize` is reachable in model `small`: five `report(r, 5)` steps, two `execute` steps, then `stabilize` succeeds (agreed hash 5 > 0, log 2 >= WINDOW, no view change). That step moves from (all reports 5, log 2) to (all reports 0, log 0) in one transition. No other single action can do this, since `report` changes one replica and `compact` drops one log entry.
+
+The difference is therefore in the mutated behaviour itself, not in any harness or driver:
+
+- **Transition relation:** the original has a one-step checkpoint transition that the mutant lacks entirely.
+- **User-visible result:** `stabilize()` returns `Ok(())` and truncates the log in the original; under the mutant it must always refuse with `Disagree`, including the single-replica case.
+- **Tests that distinguish them:** `stabilize_succeeds_and_resets`, `stabilize_at_full_log`, `single_replica_agrees_with_itself`, `stabilize_twice_refuses_empty_hash`, and the final step of `refusals_follow_spec_order`. The first four compare an `Ok(())` expectation against the mutant's refusal.
+
+The `bounded` invariant alone would not catch it, because the set of reachable states is unchanged (all-zero reports with log 0 is reachable through `report` and `compact`). That does not make the mutant equivalent, since the enabled actions and the outcome of `stabilize` both differ observably.
+
+real

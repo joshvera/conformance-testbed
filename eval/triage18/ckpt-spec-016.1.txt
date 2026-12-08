@@ -1,0 +1,11 @@
+**Argument.** The mutation relaxes the second guard of `stabilize` from `self.reports[0] > 0` to `self.reports[0] >= 0`.
+
+- **The guard becomes vacuous.** Reports start as `r -> r` and are only ever overwritten with a `Hash` in `0..V` or reset to 0, so `reports[0] >= 0` always holds. The "agreed hash is not the empty state's" condition is effectively deleted.
+- **A state where the two differ is reachable.** From `init`, call `report(r, 0)` for each replica (0 is a valid `Hash`), then `execute` twice. This gives all reports 0, `log = 2 = WINDOW`, `view_change = false`.
+- **Behaviour differs in that state.** The original refuses `stabilize` there (the implementation returns `Err(Refusal::EmptyHash)` and changes nothing). The mutant allows it and moves to `log = 0`.
+- **No other action masks the difference.** The step from `log = 2` to `log = 0` with reports unchanged cannot be produced any other way, since `compact` drops only one entry. The transition relation therefore genuinely differs, and so does the accept/refuse outcome a user sees.
+- **It is not a harness artefact.** The difference comes from the mutated guard itself. The existing tests `refuses_empty_hash`, `refusals_follow_spec_order` and `stabilize_twice_refuses_empty_hash` target exactly this behaviour.
+
+The `bounded` invariant still holds under the mutant, but that does not make it equivalent: the enabledness of `stabilize` and the resulting log truncation are observable.
+
+real

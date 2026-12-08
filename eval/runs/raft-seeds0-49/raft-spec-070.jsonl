@@ -1,0 +1,753 @@
+{"family":"actions","gen_seconds":0.266810292,"kind":"family","model":"three","witnesses":6}
+{"family":"guards","gen_seconds":1.3863489580000001,"kind":"family","model":"three","witnesses":14}
+{"family":"writes","gen_seconds":7.555748708,"kind":"family","model":"three","witnesses":51}
+{"family":"conditions","gen_seconds":1.956780792,"kind":"family","model":"three","witnesses":20}
+{"family":"guards","group":"guards","id":"State::client_request#71c16592635f","kind":"witness","length":0,"result":{"outcome":"pass"},"seconds":0.044829875}
+{"family":"guards","group":"guards","id":"State::observe_term#875533bc93d9","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.048622917}
+{"family":"guards","group":"guards","id":"State::grant_vote#d04c7c824717","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.04888675}
+{"family":"guards","group":"guards","id":"State::replicate#dfba1623a586","kind":"witness","length":0,"result":{"outcome":"pass"},"seconds":0.00101575}
+{"family":"actions","group":"actions","id":"State::observe_term#d383fc94b6c0","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.05313575}
+{"family":"guards","group":"guards","id":"State::grant_vote#ac34164ec119","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.053309542}
+{"family":"actions","group":"actions","id":"State::campaign#9a31b1e3da67","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.05392775}
+{"family":"guards","group":"guards","id":"State::grant_vote#465461f3d396","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.056234708}
+{"family":"actions","group":"actions","id":"State::grant_vote#47ae4cad7d08","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.056689458}
+{"family":"guards","group":"guards","id":"State::become_leader#47642e7ff189","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.057662958}
+{"family":"actions","group":"actions","id":"State::client_request#d8e4b751e92a","kind":"witness","length":5,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.060396959}
+{"family":"guards","group":"guards","id":"State::campaign#d6d3e05d0008","kind":"witness","length":4,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.060989792}
+{"family":"guards","group":"guards","id":"State::client_request#b4d4fd33a34f","kind":"witness","length":6,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.016438}
+{"family":"actions","group":"actions","id":"State::become_leader#7ee89c67e17b","kind":"witness","length":4,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.06239625}
+{"family":"guards","group":"guards","id":"State::replicate#8a2c83a44563","kind":"witness","length":4,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.013876125}
+{"family":"actions","group":"actions","id":"State::replicate#11b10825a1ad","kind":"witness","length":5,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.063575208}
+{"family":"guards","group":"guards","id":"State::become_leader#bf29938dba0a","kind":"witness","length":4,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.0639785}
+{"family":"guards","group":"guards","id":"State::campaign#4fbb295ac34e","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.06469525}
+{"family":"guards","group":"guards","id":"State::replicate#4cd261c67697","kind":"witness","length":5,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.014590791}
+{"family":"writes","group":"writes:old value kept","id":"State::campaign#bd030f451ad8","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.008402375}
+{"family":"writes","group":"writes:its initial value","id":"State::campaign#44d14230b83b","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.012381916}
+{"family":"guards","group":"guards","id":"State::grant_vote#460e7e2e9133","kind":"witness","length":6,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.065901208}
+{"family":"writes","group":"writes:old value kept","id":"State::campaign#6305a41c06cb","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.00571675}
+{"family":"writes","group":"writes:old value kept","id":"State::campaign#35b064add6e8","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.005840792}
+{"family":"writes","group":"writes:old value kept once set","id":"State::campaign#33c20edb3703","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.011048792}
+{"family":"writes","group":"writes:old value kept","id":"State::campaign#10c8d9da9b76","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.006280708}
+{"family":"writes","group":"writes:its initial value","id":"State::campaign#279967b75e02","kind":"witness","length":7,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.017146083}
+{"family":"writes","group":"writes:old value kept","id":"State::observe_term#10c6339e86de","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.005660458}
+{"family":"writes","group":"writes:left side only","id":"State::campaign#326c284427a0","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.006606125}
+{"family":"writes","group":"writes:always the first branch","id":"State::campaign#ae68bd94b5bb","kind":"witness","length":7,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.017658667}
+{"family":"writes","group":"writes:its initial value","id":"State::campaign#279968b75e02","kind":"witness","length":7,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.017960625}
+{"family":"writes","group":"writes:old value kept once set","id":"State::campaign#9f27c26b07e4","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.010848042}
+{"family":"writes","group":"writes:its initial value","id":"State::campaign#09c5488c666e","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.011295542}
+{"family":"writes","group":"writes:old value kept","id":"State::grant_vote#b7415ead30ea","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.006184708}
+{"family":"writes","group":"writes:old value kept","id":"State::campaign#ee7c002b3812","kind":"witness","length":6,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.016997958}
+{"family":"writes","group":"writes:old value kept once set","id":"State::campaign#2c3d5db99404","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":0.018244542}
+{"family":"writes","group":"writes:old value kept once set","id":"State::campaign#04bbd8c0e7aa","kind":"witness","length":6,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.017675292}
+{"family":"writes","group":"writes:old value kept","id":"State::observe_term#5490355ac6bd","kind":"witness","length":6,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.013075583}
+{"family":"writes","group":"writes:old value kept","id":"State::grant_vote#ab9ac5ed6a36","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.012930708}
+{"family":"writes","group":"writes:old value kept","id":"State::become_leader#9dc24c0429c6","kind":"witness","length":4,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.006957166}
+{"family":"writes","group":"writes:old value kept once set","id":"State::observe_term#e83c30be3413","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":0.016145791}
+{"family":"writes","group":"writes:old value kept","id":"State::observe_term#5490365ac6bd","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":0.018920292}
+{"family":"writes","group":"writes:old value kept once set","id":"State::observe_term#e83c31be3413","kind":"witness","length":6,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.016211291}
+{"family":"writes","group":"writes:old value kept once set","id":"State::observe_term#895ce1ff8ff9","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":0.022066667}
+{"family":"writes","group":"writes:old value kept once set","id":"State::observe_term#91fee2ffa1cf","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":0.021904958}
+{"family":"writes","group":"writes:left side only","id":"State::grant_vote#c93dbb16b639","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.0151265}
+{"family":"writes","group":"writes:old value kept","id":"State::observe_term#ffd57d03f395","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":0.023967833}
+{"family":"writes","group":"writes:old value kept","id":"State::become_leader#b948d18e3a71","kind":"witness","length":4,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.016808791}
+{"family":"writes","group":"writes:old value kept once set","id":"State::grant_vote#fe2175f4dc01","kind":"witness","length":5,"result":{"outcome":"pass"},"seconds":0.022356208}
+{"family":"writes","group":"writes:old value kept once set","id":"State::become_leader#cf432307de72","kind":"witness","length":4,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.01830275}
+{"family":"writes","group":"writes:old value kept once set","id":"State::client_request#a718f5e25b0c","kind":"witness","length":6,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.016891208}
+{"family":"conditions","group":"conditions","id":"State::grant_vote#d83098edf867","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.012200375}
+{"family":"conditions","group":"conditions","id":"State::grant_vote#ecbc10962766","kind":"witness","length":4,"result":{"outcome":"pass"},"seconds":0.014057459}
+{"family":"conditions","group":"conditions","id":"State::grant_vote#0c895b41eb66","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.013411542}
+{"family":"writes","group":"writes:>=","id":"State::replicate#0564c01bb7bf","kind":"witness","length":5,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.017362208}
+{"family":"conditions","group":"conditions","id":"State::become_leader#f1660a18b35f","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.002380208}
+{"family":"conditions","group":"conditions","id":"State::grant_vote#8f17be3ec977","kind":"witness","length":6,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.015609625}
+{"family":"conditions","group":"conditions","id":"State::grant_vote#5fc06307af4c","kind":"witness","length":6,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.015928459}
+{"family":"conditions","group":"conditions","id":"State::become_leader#fc11a1517ebf","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.006766917}
+{"family":"conditions","group":"conditions","id":"State::grant_vote#c2c0624b987c","kind":"witness","length":3,"result":{"outcome":"pass"},"seconds":0.014407625}
+{"family":"writes","group":"writes:old value kept once set","id":"State::replicate#9bb4f72a7db6","kind":"witness","length":6,"result":{"outcome":"pass"},"seconds":0.024524583}
+{"family":"conditions","group":"conditions","id":"State::grant_vote#ea0378a49c13","kind":"witness","length":9,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.016579}
+{"family":"conditions","group":"conditions","id":"State::become_leader#638718d8128a","kind":"witness","length":4,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.006531167}
+{"family":"conditions","group":"conditions","id":"State::grant_vote#358608399450","kind":"witness","length":13,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.017988542}
+{"family":"conditions","group":"conditions","id":"State::become_leader#b328a76dede7","kind":"witness","length":4,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.00628375}
+{"family":"conditions","group":"conditions","id":"State::grant_vote#c6ac66db0941","kind":"witness","length":9,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.016287291}
+{"family":"conditions","group":"conditions","id":"State::become_leader#f1660b18b35f","kind":"witness","length":4,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.012444042}
+{"family":"conditions","group":"conditions","id":"State::grant_vote#dddd33a91577","kind":"witness","length":15,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.016478709}
+{"family":"conditions","group":"conditions","id":"State::become_leader#fc11a0517ebf","kind":"witness","length":4,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.015980084}
+{"family":"writes","group":"writes:always the else branch","id":"State::replicate#b6f1159b6513","kind":"witness","length":7,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s2\"] after step 6, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.030442834}
+{"family":"writes","group":"writes:<","id":"State::replicate#85622ff5e145","kind":"witness","length":7,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s2\"] after step 6, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.028141875}
+{"family":"conditions","group":"conditions","id":"State::become_leader#5614d1d7044a","kind":"witness","length":4,"result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.013216334}
+{"kind":"corpus_walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s3\",\"s2\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.051528333,"steps":60,"walk_seed":1002}
+{"kind":"corpus_walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.057905541,"steps":60,"walk_seed":1040}
+{"kind":"corpus_walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s3\",\"s1\"] after step 5, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.05871725,"steps":60,"walk_seed":1021}
+{"kind":"corpus_walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s2\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.059259291,"steps":60,"walk_seed":1080}
+{"kind":"corpus_walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.059656333,"steps":60,"walk_seed":1035}
+{"kind":"corpus_walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s3\",\"s1\"] after step 6, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.06780575,"steps":60,"walk_seed":1020}
+{"kind":"corpus_walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s2\",\"s3\"] after step 9, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.082572041,"steps":60,"walk_seed":1081}
+{"kind":"corpus_walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s2\",\"s1\"] after step 9, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.090031167,"steps":60,"walk_seed":1000}
+{"kind":"corpus_walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s2\",\"s1\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.032887916,"steps":60,"walk_seed":1069}
+{"kind":"corpus_walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 14, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Fol"},"seconds":0.101880792,"steps":60,"walk_seed":1011}
+{"kind":"corpus_walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s2\"] after step 14, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Fol"},"seconds":0.115670583,"steps":60,"walk_seed":1072}
+{"kind":"corpus_walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s2\",\"s3\"] after step 8, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.0610215,"steps":60,"walk_seed":1061}
+{"kind":"corpus_walk","result":{"outcome":"pass"},"seconds":0.122468541,"steps":60,"walk_seed":1060}
+{"kind":"corpus_walk","result":{"outcome":"pass"},"seconds":0.139226667,"steps":60,"walk_seed":1004}
+{"kind":"corpus_walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s2\",\"s3\"] after step 21, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Fol"},"seconds":0.150510625,"steps":60,"walk_seed":1033}
+{"kind":"corpus_walk","result":{"outcome":"pass"},"seconds":0.092253542,"steps":60,"walk_seed":1071}
+{"kind":"corpus_walk","result":{"outcome":"pass"},"seconds":0.10215325,"steps":60,"walk_seed":1055}
+{"kind":"corpus_walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s3\",\"s2\"] after step 23, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Fol"},"seconds":0.15876075,"steps":60,"walk_seed":1049}
+{"kind":"corpus_walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 21, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Fol"},"seconds":0.159273875,"steps":60,"walk_seed":1082}
+{"kind":"corpus_walk","result":{"outcome":"pass"},"seconds":0.164633416,"steps":60,"walk_seed":1025}
+{"kind":"corpus_walk","result":{"outcome":"pass"},"seconds":0.10460525,"steps":60,"walk_seed":1084}
+{"kind":"corpus_walk","result":{"outcome":"pass"},"seconds":0.141944166,"steps":60,"walk_seed":1085}
+{"error":false,"killed":true,"kind":"corpus","name":"actions/R1","walks":[1000]}
+{"error":false,"killed":true,"kind":"corpus","name":"actions/R2","walks":[1020]}
+{"error":false,"killed":true,"kind":"corpus","name":"actions/R3","walks":[1040]}
+{"error":false,"killed":false,"kind":"corpus","name":"actions/R4","walks":[1060]}
+{"error":false,"killed":true,"kind":"corpus","name":"actions/R5","walks":[1080]}
+{"error":false,"killed":true,"kind":"corpus","name":"guards/R1","walks":[1000,1002]}
+{"error":false,"killed":true,"kind":"corpus","name":"guards/R2","walks":[1020]}
+{"error":false,"killed":true,"kind":"corpus","name":"guards/R3","walks":[1040]}
+{"error":false,"killed":false,"kind":"corpus","name":"guards/R4","walks":[1060]}
+{"error":false,"killed":true,"kind":"corpus","name":"guards/R5","walks":[1082]}
+{"error":false,"killed":true,"kind":"corpus","name":"writes/R1","walks":[1011]}
+{"error":false,"killed":true,"kind":"corpus","name":"writes/R2","walks":[1033,1021]}
+{"error":false,"killed":true,"kind":"corpus","name":"writes/R3","walks":[1049]}
+{"error":false,"killed":true,"kind":"corpus","name":"writes/R4","walks":[1072]}
+{"error":false,"killed":true,"kind":"corpus","name":"writes/R5","walks":[1082,1081]}
+{"error":false,"killed":true,"kind":"corpus","name":"conditions/R1","walks":[1004,1000]}
+{"error":false,"killed":true,"kind":"corpus","name":"conditions/R2","walks":[1035,1021,1025]}
+{"error":false,"killed":true,"kind":"corpus","name":"conditions/R3","walks":[1055,1049]}
+{"error":false,"killed":true,"kind":"corpus","name":"conditions/R4","walks":[1071,1069,1061]}
+{"error":false,"killed":true,"kind":"corpus","name":"conditions/R5","walks":[1084,1080,1085]}
+{"index":0,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s2\",\"s1\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.046617042,"seed":10,"walk_seed":10000000}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":10,"walk_seed":10000000}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.078102458,"seed":9,"walk_seed":9000000}
+{"index":0,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s2\",\"s3\"] after step 8, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.083047791,"seed":1,"walk_seed":1000000}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.087821916,"seed":3,"walk_seed":3000000}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.095102584,"seed":5,"walk_seed":5000000}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":10,"walk_seed":10000001}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":1,"walk_seed":1000000}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.11544,"seed":12,"walk_seed":12000000}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":10,"walk_seed":10000002}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":1,"walk_seed":1000001}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.128498542,"seed":14,"walk_seed":14000000}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.130157958,"seed":2,"walk_seed":2000000}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.137783125,"seed":4,"walk_seed":4000000}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.13787925,"seed":7,"walk_seed":7000000}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":10,"walk_seed":10000003}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.147381625,"seed":11,"walk_seed":11000000}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.150159417,"seed":0,"walk_seed":0}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.150280125,"seed":13,"walk_seed":13000000}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":1,"walk_seed":1000002}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.156344125,"seed":6,"walk_seed":6000000}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.157588875,"seed":8,"walk_seed":8000000}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.159998,"seed":15,"walk_seed":15000000}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":10,"walk_seed":10000004}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":1,"walk_seed":1000003}
+{"index":1,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s2\",\"s3\"] after step 6, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.043216417,"seed":7,"walk_seed":7000001}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":10,"walk_seed":10000005}
+{"index":1,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s3\",\"s1\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.029597417,"seed":8,"walk_seed":8000001}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":1,"walk_seed":1000004}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.126058292,"seed":9,"walk_seed":9000001}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000000}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":10,"walk_seed":10000006}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":8,"walk_seed":8000000}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.104954958,"seed":12,"walk_seed":12000001}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":1,"walk_seed":1000005}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000001}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":10,"walk_seed":10000007}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":8,"walk_seed":8000001}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.099616709,"seed":0,"walk_seed":1}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.112348334,"seed":4,"walk_seed":4000001}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":1,"walk_seed":1000006}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000002}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":10,"walk_seed":10000008}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":8,"walk_seed":8000002}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.13726425,"seed":2,"walk_seed":2000001}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.1238395,"seed":11,"walk_seed":11000001}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.053841875,"seed":12,"walk_seed":12000002}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.188419666,"seed":3,"walk_seed":3000001}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":1,"walk_seed":1000007}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000003}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":10,"walk_seed":10000009}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.185790083,"seed":5,"walk_seed":5000001}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.153297333,"seed":14,"walk_seed":14000001}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":8,"walk_seed":8000003}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.1289595,"seed":15,"walk_seed":15000001}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.146019958,"seed":13,"walk_seed":13000001}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":1,"walk_seed":1000008}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000004}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":8,"walk_seed":8000004}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.161194208,"seed":6,"walk_seed":6000001}
+{"index":9,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"{\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Follower\"]],\"term\":[[\"s1\",0],[\"s2\",0],[\"s3\",0]],\"vote\":[[\"s1\",\"None\"],[\"s2\",\""},"seed":1,"walk_seed":1000009}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000005}
+{"index":2,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s2\",\"s1\"] after step 11, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Fol"},"seconds":0.082509083,"seed":0,"walk_seed":2}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":8,"walk_seed":8000005}
+{"index":0,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 7, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.060550417,"seed":16,"walk_seed":16000000}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000006}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":0,"walk_seed":0}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":8,"walk_seed":8000006}
+{"index":0,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::observe_term [\"s1\",{\"from\":\"s2\",\"last_index\":1,\"last_term\":2,\"term\":3}]: S1: StaleTerm"},"seed":16,"walk_seed":16000000}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.161664125,"seed":9,"walk_seed":9000002}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.094683583,"seed":3,"walk_seed":3000002}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000007}
+{"index":2,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s2\"] after step 8, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.057837875,"seed":6,"walk_seed":6000002}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":0,"walk_seed":1}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":8,"walk_seed":8000007}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000008}
+{"index":2,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::campaign [\"s1\"]: S1 is at the model's last term"},"seed":0,"walk_seed":2}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":6,"walk_seed":6000000}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.152820458,"seed":4,"walk_seed":4000002}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":8,"walk_seed":8000008}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.139825042,"seed":14,"walk_seed":14000002}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":7,"walk_seed":7000009}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":6,"walk_seed":6000001}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.1063585,"seed":17,"walk_seed":17000000}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":8,"walk_seed":8000009}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.145646084,"seed":13,"walk_seed":13000002}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.164954708,"seed":5,"walk_seed":5000002}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.159556125,"seed":15,"walk_seed":15000002}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.18799525,"seed":2,"walk_seed":2000002}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":6,"walk_seed":6000002}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.188281916,"seed":11,"walk_seed":11000002}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.193294042,"seed":12,"walk_seed":12000003}
+{"index":0,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.036918459,"seed":21,"walk_seed":21000000}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":6,"walk_seed":6000003}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":21,"walk_seed":21000000}
+{"index":3,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s2\",\"s1\"] after step 9, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.053445792,"seed":5,"walk_seed":5000003}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.134278291,"seed":9,"walk_seed":9000003}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":6,"walk_seed":6000004}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.151752708,"seed":3,"walk_seed":3000003}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":21,"walk_seed":21000001}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000000}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.161885375,"seed":18,"walk_seed":18000000}
+{"index":5,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::observe_term [\"s3\",{\"from\":\"s2\",\"last_index\":0,\"last_term\":0,\"term\":2}]: S3: StaleTerm"},"seed":6,"walk_seed":6000005}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.077076292,"seed":11,"walk_seed":11000003}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.142859958,"seed":4,"walk_seed":4000003}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":21,"walk_seed":21000002}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.118631916,"seed":17,"walk_seed":17000001}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000001}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.1280535,"seed":20,"walk_seed":20000000}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":21,"walk_seed":21000003}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000002}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.161369625,"seed":14,"walk_seed":14000003}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.1467125,"seed":13,"walk_seed":13000003}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":21,"walk_seed":21000004}
+{"index":4,"kind":"walk","result":{"outcome":"pass"},"seconds":0.102219209,"seed":9,"walk_seed":9000004}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000003}
+{"index":4,"kind":"walk","result":{"outcome":"pass"},"seconds":0.085785667,"seed":3,"walk_seed":3000004}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.206706666,"seed":19,"walk_seed":19000000}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.166216625,"seed":15,"walk_seed":15000003}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.085514458,"seed":22,"walk_seed":22000000}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.164986583,"seed":2,"walk_seed":2000003}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000004}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":21,"walk_seed":21000005}
+{"index":4,"kind":"walk","result":{"outcome":"pass"},"seconds":0.092679917,"seed":4,"walk_seed":4000004}
+{"index":5,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s2\",\"s1\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.03062625,"seed":3,"walk_seed":3000005}
+{"index":4,"kind":"walk","result":{"outcome":"pass"},"seconds":0.177740125,"seed":12,"walk_seed":12000004}
+{"index":4,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s2\",\"s1\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.027684958,"seed":2,"walk_seed":2000004}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000005}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":21,"walk_seed":21000006}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":3,"walk_seed":3000000}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.142680209,"seed":18,"walk_seed":18000001}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000000}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":21,"walk_seed":21000007}
+{"index":5,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s3\",\"s1\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.034070667,"seed":12,"walk_seed":12000005}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.129505833,"seed":17,"walk_seed":17000002}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000006}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":3,"walk_seed":3000001}
+{"index":4,"kind":"walk","result":{"outcome":"pass"},"seconds":0.110658833,"seed":14,"walk_seed":14000004}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.140564167,"seed":20,"walk_seed":20000001}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000001}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.088697042,"seed":22,"walk_seed":22000001}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":21,"walk_seed":21000008}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":12,"walk_seed":12000000}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000007}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":3,"walk_seed":3000002}
+{"index":5,"kind":"walk","result":{"outcome":"pass"},"seconds":0.080522042,"seed":4,"walk_seed":4000005}
+{"index":5,"kind":"walk","result":{"outcome":"pass"},"seconds":0.120032625,"seed":9,"walk_seed":9000005}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000002}
+{"index":4,"kind":"walk","result":{"outcome":"pass"},"seconds":0.143722083,"seed":13,"walk_seed":13000004}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":12,"walk_seed":12000001}
+{"index":4,"kind":"walk","result":{"outcome":"pass"},"seconds":0.196847458,"seed":11,"walk_seed":11000004}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000008}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":21,"walk_seed":21000009}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.132896375,"seed":19,"walk_seed":19000001}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":3,"walk_seed":3000003}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":12,"walk_seed":12000002}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000003}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":5,"walk_seed":5000009}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":3,"walk_seed":3000004}
+{"index":6,"kind":"walk","result":{"outcome":"pass"},"seconds":0.070370833,"seed":4,"walk_seed":4000006}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":12,"walk_seed":12000003}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000004}
+{"index":4,"kind":"walk","result":{"outcome":"pass"},"seconds":0.179332709,"seed":15,"walk_seed":15000004}
+{"index":6,"kind":"walk","result":{"outcome":"pass"},"seconds":0.073850375,"seed":9,"walk_seed":9000006}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":3,"walk_seed":3000005}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.108083834,"seed":22,"walk_seed":22000002}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.132005625,"seed":17,"walk_seed":17000003}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":12,"walk_seed":12000004}
+{"index":0,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s2\"] after step 9, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.08579,"seed":23,"walk_seed":23000000}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000005}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":3,"walk_seed":3000006}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.146525584,"seed":20,"walk_seed":20000002}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.179764541,"seed":18,"walk_seed":18000002}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":12,"walk_seed":12000005}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000006}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":23,"walk_seed":23000000}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":3,"walk_seed":3000007}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":23,"walk_seed":23000001}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000007}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":12,"walk_seed":12000006}
+{"index":4,"kind":"walk","result":{"outcome":"pass"},"seconds":0.072728958,"seed":17,"walk_seed":17000004}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":3,"walk_seed":3000008}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.145912166,"seed":19,"walk_seed":19000002}
+{"index":5,"kind":"walk","result":{"outcome":"pass"},"seconds":0.169782417,"seed":11,"walk_seed":11000005}
+{"index":5,"kind":"walk","result":{"outcome":"pass"},"seconds":0.211292833,"seed":14,"walk_seed":14000005}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":12,"walk_seed":12000007}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000008}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.144596708,"seed":24,"walk_seed":24000000}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":23,"walk_seed":23000002}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":3,"walk_seed":3000009}
+{"index":5,"kind":"walk","result":{"outcome":"pass"},"seconds":0.187763,"seed":13,"walk_seed":13000005}
+{"index":5,"kind":"walk","result":{"outcome":"pass"},"seconds":0.130462584,"seed":15,"walk_seed":15000005}
+{"index":7,"kind":"walk","result":{"outcome":"pass"},"seconds":0.133097208,"seed":9,"walk_seed":9000007}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":12,"walk_seed":12000008}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":2,"walk_seed":2000009}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":23,"walk_seed":23000003}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":12,"walk_seed":12000009}
+{"index":4,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::campaign [\"s1\"]: S1 is at the model's last term"},"seed":23,"walk_seed":23000004}
+{"index":6,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s3\",\"s2\"] after step 9, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.063028,"seed":11,"walk_seed":11000006}
+{"index":7,"kind":"walk","result":{"outcome":"pass"},"seconds":0.180327584,"seed":4,"walk_seed":4000007}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.130449583,"seed":20,"walk_seed":20000003}
+{"index":0,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s3\",\"s2\"] after step 7, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.054420459,"seed":26,"walk_seed":26000000}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":11,"walk_seed":11000000}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.184715,"seed":22,"walk_seed":22000003}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.085653125,"seed":25,"walk_seed":25000000}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.170100333,"seed":18,"walk_seed":18000003}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":26,"walk_seed":26000000}
+{"index":6,"kind":"walk","result":{"outcome":"pass"},"seconds":0.099948542,"seed":13,"walk_seed":13000006}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":11,"walk_seed":11000001}
+{"index":5,"kind":"walk","result":{"outcome":"pass"},"seconds":0.146232666,"seed":17,"walk_seed":17000005}
+{"index":6,"kind":"walk","result":{"outcome":"pass"},"seconds":0.129460542,"seed":14,"walk_seed":14000006}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.155588042,"seed":19,"walk_seed":19000003}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":26,"walk_seed":26000001}
+{"index":7,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.0274465,"seed":13,"walk_seed":13000007}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":11,"walk_seed":11000002}
+{"index":4,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s3\",\"s2\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.037615542,"seed":18,"walk_seed":18000004}
+{"index":4,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s3\",\"s2\"] after step 7, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.061390333,"seed":22,"walk_seed":22000004}
+{"index":6,"kind":"walk","result":{"outcome":"pass"},"seconds":0.143193833,"seed":15,"walk_seed":15000006}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":11,"walk_seed":11000003}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":26,"walk_seed":26000002}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":13,"walk_seed":13000000}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":18,"walk_seed":18000000}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":22,"walk_seed":22000000}
+{"index":4,"kind":"walk","result":{"outcome":"pass"},"seconds":0.115642541,"seed":20,"walk_seed":20000004}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.188929083,"seed":24,"walk_seed":24000001}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.140274875,"seed":27,"walk_seed":27000000}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":26,"walk_seed":26000003}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":11,"walk_seed":11000004}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.137892292,"seed":28,"walk_seed":28000000}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":13,"walk_seed":13000001}
+{"index":8,"kind":"walk","result":{"outcome":"pass"},"seconds":0.178767291,"seed":9,"walk_seed":9000008}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":22,"walk_seed":22000001}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":18,"walk_seed":18000001}
+{"index":7,"kind":"walk","result":{"outcome":"pass"},"seconds":0.081601666,"seed":14,"walk_seed":14000007}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":11,"walk_seed":11000005}
+{"index":8,"kind":"walk","result":{"outcome":"pass"},"seconds":0.161351458,"seed":4,"walk_seed":4000008}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":26,"walk_seed":26000004}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":22,"walk_seed":22000002}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":13,"walk_seed":13000002}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":18,"walk_seed":18000002}
+{"index":5,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::observe_term [\"s1\",{\"from\":\"s3\",\"last_index\":0,\"last_term\":0,\"term\":2}]: S1: StaleTerm"},"seed":26,"walk_seed":26000005}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":11,"walk_seed":11000006}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":22,"walk_seed":22000003}
+{"index":9,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s3\",\"s1\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.0321145,"seed":4,"walk_seed":4000009}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":13,"walk_seed":13000003}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":18,"walk_seed":18000003}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.173099791,"seed":25,"walk_seed":25000001}
+{"index":4,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::observe_term [\"s2\",{\"from\":\"s3\",\"last_index\":0,\"last_term\":0,\"term\":2}]: S2: StaleTerm"},"seed":22,"walk_seed":22000004}
+{"index":8,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s2\"] after step 10, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Fol"},"seconds":0.071846167,"seed":14,"walk_seed":14000008}
+{"index":9,"kind":"walk","result":{"outcome":"pass"},"seconds":0.080307625,"seed":9,"walk_seed":9000009}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":11,"walk_seed":11000007}
+{"index":5,"kind":"walk","result":{"outcome":"pass"},"seconds":0.101386167,"seed":20,"walk_seed":20000005}
+{"index":4,"kind":"walk","result":{"outcome":"pass"},"seconds":0.148735041,"seed":19,"walk_seed":19000004}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":4,"walk_seed":4000000}
+{"index":4,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::replicate [\"s3\",\"s2\"]: S2: StaleTerm"},"seed":18,"walk_seed":18000004}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":13,"walk_seed":13000004}
+{"index":0,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s3\",\"s2\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.040392667,"seed":29,"walk_seed":29000000}
+{"index":7,"kind":"walk","result":{"outcome":"pass"},"seconds":0.129298875,"seed":15,"walk_seed":15000007}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":14,"walk_seed":14000000}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":11,"walk_seed":11000008}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":4,"walk_seed":4000001}
+{"index":0,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::observe_term [\"s2\",{\"from\":\"s3\",\"last_index\":0,\"last_term\":0,\"term\":1}]: S2: StaleTerm"},"seed":29,"walk_seed":29000000}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":13,"walk_seed":13000005}
+{"index":6,"kind":"walk","result":{"outcome":"pass"},"seconds":0.192799625,"seed":17,"walk_seed":17000006}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":14,"walk_seed":14000001}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":11,"walk_seed":11000009}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":4,"walk_seed":4000002}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":13,"walk_seed":13000006}
+{"index":0,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s3\",\"s1\"] after step 7, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.057549792,"seed":31,"walk_seed":31000000}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.1525765,"seed":27,"walk_seed":27000001}
+{"index":8,"kind":"walk","result":{"outcome":"pass"},"seconds":0.071049584,"seed":15,"walk_seed":15000008}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.172573708,"seed":24,"walk_seed":24000002}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":14,"walk_seed":14000002}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":13,"walk_seed":13000007}
+{"index":6,"kind":"walk","result":{"outcome":"pass"},"seconds":0.084638583,"seed":20,"walk_seed":20000006}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":4,"walk_seed":4000003}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":31,"walk_seed":31000000}
+{"index":5,"kind":"walk","result":{"outcome":"pass"},"seconds":0.086621375,"seed":19,"walk_seed":19000005}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.190310667,"seed":28,"walk_seed":28000001}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":14,"walk_seed":14000003}
+{"index":3,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s2\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.031744667,"seed":24,"walk_seed":24000003}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":4,"walk_seed":4000004}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":13,"walk_seed":13000008}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":31,"walk_seed":31000001}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.140684042,"seed":25,"walk_seed":25000002}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.136125,"seed":30,"walk_seed":30000000}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":14,"walk_seed":14000004}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":4,"walk_seed":4000005}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":31,"walk_seed":31000002}
+{"index":9,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::campaign [\"s1\"]: S1 is at the model's last term"},"seed":13,"walk_seed":13000009}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":24,"walk_seed":24000000}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":4,"walk_seed":4000006}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":14,"walk_seed":14000005}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":31,"walk_seed":31000003}
+{"index":7,"kind":"walk","result":{"outcome":"pass"},"seconds":0.079105667,"seed":20,"walk_seed":20000007}
+{"index":1,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s2\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.034126167,"seed":30,"walk_seed":30000001}
+{"index":10,"kind":"walk","result":{"outcome":"pass"},"seconds":0.168161875,"seed":9,"walk_seed":9000010}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":24,"walk_seed":24000001}
+{"index":6,"kind":"walk","result":{"outcome":"pass"},"seconds":0.088229,"seed":19,"walk_seed":19000006}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":14,"walk_seed":14000006}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":4,"walk_seed":4000007}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":31,"walk_seed":31000004}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":30,"walk_seed":30000000}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":24,"walk_seed":24000002}
+{"index":7,"kind":"walk","result":{"outcome":"pass"},"seconds":0.169453375,"seed":17,"walk_seed":17000007}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.148619166,"seed":27,"walk_seed":27000002}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":14,"walk_seed":14000007}
+{"index":9,"kind":"walk","result":{"outcome":"pass"},"seconds":0.134148792,"seed":15,"walk_seed":15000009}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.161868583,"seed":33,"walk_seed":33000000}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":31,"walk_seed":31000005}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":4,"walk_seed":4000008}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":30,"walk_seed":30000001}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":24,"walk_seed":24000003}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.201670125,"seed":32,"walk_seed":32000000}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":14,"walk_seed":14000008}
+{"index":9,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::observe_term [\"s1\",{\"from\":\"s2\",\"last_index\":0,\"last_term\":0,\"term\":2}]: S1: StaleTerm"},"seed":4,"walk_seed":4000009}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":31,"walk_seed":31000006}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":30,"walk_seed":30000002}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":24,"walk_seed":24000004}
+{"index":7,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::observe_term [\"s2\",{\"from\":\"s3\",\"last_index\":0,\"last_term\":0,\"term\":2}]: S2: StaleTerm"},"seed":31,"walk_seed":31000007}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":14,"walk_seed":14000009}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.167743833,"seed":28,"walk_seed":28000002}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":30,"walk_seed":30000003}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":24,"walk_seed":24000005}
+{"index":11,"kind":"walk","result":{"outcome":"pass"},"seconds":0.119959667,"seed":9,"walk_seed":9000011}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.162759208,"seed":25,"walk_seed":25000003}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.163978958,"seed":34,"walk_seed":34000000}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":30,"walk_seed":30000004}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":24,"walk_seed":24000006}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.115592333,"seed":27,"walk_seed":27000003}
+{"index":8,"kind":"walk","result":{"outcome":"pass"},"seconds":0.166138959,"seed":20,"walk_seed":20000008}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":30,"walk_seed":30000005}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.119014083,"seed":33,"walk_seed":33000001}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":24,"walk_seed":24000007}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.118489959,"seed":32,"walk_seed":32000001}
+{"index":7,"kind":"walk","result":{"outcome":"pass"},"seconds":0.180504541,"seed":19,"walk_seed":19000007}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":30,"walk_seed":30000006}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":24,"walk_seed":24000008}
+{"index":8,"kind":"walk","result":{"outcome":"pass"},"seconds":0.169945791,"seed":17,"walk_seed":17000008}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":30,"walk_seed":30000007}
+{"index":1,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s2\",\"s3\"] after step 10, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Fol"},"seconds":0.091605792,"seed":34,"walk_seed":34000001}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":24,"walk_seed":24000009}
+{"index":4,"kind":"walk","result":{"outcome":"pass"},"seconds":0.082831708,"seed":27,"walk_seed":27000004}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":30,"walk_seed":30000008}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":34,"walk_seed":34000000}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.183901667,"seed":35,"walk_seed":35000000}
+{"index":2,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s2\"] after step 11, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Fol"},"seconds":0.088908041,"seed":33,"walk_seed":33000002}
+{"index":9,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 10, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Fol"},"seconds":0.099356541,"seed":20,"walk_seed":20000009}
+{"index":12,"kind":"walk","result":{"outcome":"pass"},"seconds":0.144756417,"seed":9,"walk_seed":9000012}
+{"index":2,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s3\",\"s1\"] after step 13, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Fol"},"seconds":0.084491875,"seed":32,"walk_seed":32000002}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.172935625,"seed":36,"walk_seed":36000000}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.172856083,"seed":37,"walk_seed":37000000}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":30,"walk_seed":30000009}
+{"index":5,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s2\",\"s1\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.034978958,"seed":27,"walk_seed":27000005}
+{"index":1,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::observe_term [\"s3\",{\"from\":\"s2\",\"last_index\":0,\"last_term\":0,\"term\":3}]: S3: StaleTerm"},"seed":34,"walk_seed":34000001}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.18255475,"seed":28,"walk_seed":28000003}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":33,"walk_seed":33000000}
+{"index":4,"kind":"walk","result":{"outcome":"pass"},"seconds":0.169620417,"seed":25,"walk_seed":25000004}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":20,"walk_seed":20000000}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":32,"walk_seed":32000000}
+{"index":13,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s2\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.033912458,"seed":9,"walk_seed":9000013}
+{"index":10,"kind":"walk","result":{"outcome":"pass"},"seconds":0.257173917,"seed":15,"walk_seed":15000010}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":27,"walk_seed":27000000}
+{"index":9,"kind":"walk","result":{"outcome":"pass"},"seconds":0.1060595,"seed":17,"walk_seed":17000009}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":33,"walk_seed":33000001}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":20,"walk_seed":20000001}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":32,"walk_seed":32000001}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000000}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":27,"walk_seed":27000001}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":33,"walk_seed":33000002}
+{"index":8,"kind":"walk","result":{"outcome":"pass"},"seconds":0.157221666,"seed":19,"walk_seed":19000008}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":20,"walk_seed":20000002}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000001}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":32,"walk_seed":32000002}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":27,"walk_seed":27000002}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":33,"walk_seed":33000003}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.141949958,"seed":38,"walk_seed":38000000}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":20,"walk_seed":20000003}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000002}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":32,"walk_seed":32000003}
+{"index":9,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s3\",\"s2\"] after step 5, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.037577375,"seed":19,"walk_seed":19000009}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":27,"walk_seed":27000003}
+{"index":5,"kind":"walk","result":{"outcome":"pass"},"seconds":0.102557041,"seed":25,"walk_seed":25000005}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":33,"walk_seed":33000004}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.140119583,"seed":35,"walk_seed":35000001}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":20,"walk_seed":20000004}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":32,"walk_seed":32000004}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000003}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.137824792,"seed":36,"walk_seed":36000001}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.130450333,"seed":40,"walk_seed":40000000}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":27,"walk_seed":27000004}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":19,"walk_seed":19000000}
+{"index":4,"kind":"walk","result":{"outcome":"pass"},"seconds":0.135612458,"seed":28,"walk_seed":28000004}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":33,"walk_seed":33000005}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":20,"walk_seed":20000005}
+{"index":10,"kind":"walk","result":{"outcome":"pass"},"seconds":0.116468417,"seed":17,"walk_seed":17000010}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.157853625,"seed":37,"walk_seed":37000001}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":32,"walk_seed":32000005}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000004}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":19,"walk_seed":19000001}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.170501584,"seed":39,"walk_seed":39000000}
+{"index":6,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::observe_term [\"s3\",{\"from\":\"s2\",\"last_index\":0,\"last_term\":0,\"term\":1}]: S3: StaleTerm"},"seed":33,"walk_seed":33000006}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":27,"walk_seed":27000005}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":20,"walk_seed":20000006}
+{"index":5,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.031211167,"seed":28,"walk_seed":28000005}
+{"index":11,"kind":"walk","result":{"outcome":"pass"},"seconds":0.158116875,"seed":15,"walk_seed":15000011}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":32,"walk_seed":32000006}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000005}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":27,"walk_seed":27000006}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":19,"walk_seed":19000002}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":20,"walk_seed":20000007}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":28,"walk_seed":28000000}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000006}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":32,"walk_seed":32000007}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":19,"walk_seed":19000003}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":20,"walk_seed":20000008}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":27,"walk_seed":27000007}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":28,"walk_seed":28000001}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.100968208,"seed":40,"walk_seed":40000001}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000007}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":32,"walk_seed":32000008}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.148344834,"seed":38,"walk_seed":38000001}
+{"index":6,"kind":"walk","result":{"outcome":"pass"},"seconds":0.123614542,"seed":25,"walk_seed":25000006}
+{"index":0,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 10, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Fol"},"seconds":0.077945375,"seed":41,"walk_seed":41000000}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":27,"walk_seed":27000008}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":20,"walk_seed":20000009}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":19,"walk_seed":19000004}
+{"index":2,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s2\",\"s3\"] after step 17, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Fol"},"seconds":0.1347685,"seed":35,"walk_seed":35000002}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":28,"walk_seed":28000002}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":32,"walk_seed":32000009}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000008}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":19,"walk_seed":19000005}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":41,"walk_seed":41000000}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":27,"walk_seed":27000009}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.1247365,"seed":37,"walk_seed":37000002}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":9,"walk_seed":9000009}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":35,"walk_seed":35000000}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":28,"walk_seed":28000003}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":19,"walk_seed":19000006}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":41,"walk_seed":41000001}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.079701291,"seed":40,"walk_seed":40000002}
+{"index":12,"kind":"walk","result":{"outcome":"pass"},"seconds":0.131656708,"seed":15,"walk_seed":15000012}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":28,"walk_seed":28000004}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":35,"walk_seed":35000001}
+{"index":0,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s2\",\"s1\"] after step 7, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.054715083,"seed":43,"walk_seed":43000000}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.187933125,"seed":36,"walk_seed":36000002}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.0861715,"seed":38,"walk_seed":38000002}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":19,"walk_seed":19000007}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":41,"walk_seed":41000002}
+{"index":5,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::observe_term [\"s3\",{\"from\":\"s2\",\"last_index\":2,\"last_term\":1,\"term\":2}]: S3: StaleTerm"},"seed":28,"walk_seed":28000005}
+{"index":2,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::campaign [\"s3\"]: S3 is at the model's last term"},"seed":35,"walk_seed":35000002}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":43,"walk_seed":43000000}
+{"index":11,"kind":"walk","result":{"outcome":"pass"},"seconds":0.199920375,"seed":17,"walk_seed":17000011}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.188468125,"seed":39,"walk_seed":39000001}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":19,"walk_seed":19000008}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":41,"walk_seed":41000003}
+{"index":0,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s3\",\"s1\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.037616333,"seed":46,"walk_seed":46000000}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":43,"walk_seed":43000001}
+{"index":9,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"{\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Follower\"]],\"term\":[[\"s1\",0],[\"s2\",0],[\"s3\",0]],\"vote\":[[\"s1\",\"None\"],[\"s2\",\""},"seed":19,"walk_seed":19000009}
+{"index":12,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s3\",\"s1\"] after step 7, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.038817584,"seed":17,"walk_seed":17000012}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.102796333,"seed":45,"walk_seed":45000000}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":41,"walk_seed":41000004}
+{"index":0,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::campaign [\"s1\"]: S1 is at the model's last term"},"seed":46,"walk_seed":46000000}
+{"index":0,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s2\"] after step 7, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.064977625,"seed":47,"walk_seed":47000000}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":43,"walk_seed":43000002}
+{"index":7,"kind":"walk","result":{"outcome":"pass"},"seconds":0.176732167,"seed":25,"walk_seed":25000007}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":17,"walk_seed":17000000}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":41,"walk_seed":41000005}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.155075417,"seed":44,"walk_seed":44000000}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":47,"walk_seed":47000000}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":43,"walk_seed":43000003}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":17,"walk_seed":17000001}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.167299375,"seed":37,"walk_seed":37000003}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":41,"walk_seed":41000006}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.198007625,"seed":42,"walk_seed":42000000}
+{"index":0,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s3\",\"s1\"] after step 8, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.055536584,"seed":49,"walk_seed":49000000}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":43,"walk_seed":43000004}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":47,"walk_seed":47000001}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.1080265,"seed":39,"walk_seed":39000002}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.079841542,"seed":45,"walk_seed":45000001}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.158834458,"seed":40,"walk_seed":40000003}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":17,"walk_seed":17000002}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.158508084,"seed":36,"walk_seed":36000003}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":41,"walk_seed":41000007}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":49,"walk_seed":49000000}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":43,"walk_seed":43000005}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":47,"walk_seed":47000002}
+{"index":13,"kind":"walk","result":{"outcome":"pass"},"seconds":0.178962292,"seed":15,"walk_seed":15000013}
+{"index":8,"kind":"walk","result":{"outcome":"pass"},"seconds":0.078164708,"seed":25,"walk_seed":25000008}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":17,"walk_seed":17000003}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.1786895,"seed":38,"walk_seed":38000003}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":41,"walk_seed":41000008}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":49,"walk_seed":49000001}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":43,"walk_seed":43000006}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":47,"walk_seed":47000003}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":17,"walk_seed":17000004}
+{"index":3,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s2\"] after step 8, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.069205042,"seed":39,"walk_seed":39000003}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":49,"walk_seed":49000002}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":41,"walk_seed":41000009}
+{"index":0,"kind":"walk","result":{"outcome":"pass"},"seconds":0.157015042,"seed":48,"walk_seed":48000000}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":47,"walk_seed":47000004}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":43,"walk_seed":43000007}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":17,"walk_seed":17000005}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":49,"walk_seed":49000003}
+{"index":4,"kind":"walk","result":{"outcome":"pass"},"seconds":0.090789167,"seed":40,"walk_seed":40000004}
+{"index":5,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::campaign [\"s3\"]: S3 is at the model's last term"},"seed":47,"walk_seed":47000005}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":39,"walk_seed":39000000}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":43,"walk_seed":43000008}
+{"index":14,"kind":"walk","result":{"outcome":"pass"},"seconds":0.07829075,"seed":15,"walk_seed":15000014}
+{"index":9,"kind":"walk","result":{"outcome":"pass"},"seconds":0.078921625,"seed":25,"walk_seed":25000009}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":17,"walk_seed":17000006}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":49,"walk_seed":49000004}
+{"index":9,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"{\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Follower\"]],\"term\":[[\"s1\",0],[\"s2\",0],[\"s3\",0]],\"vote\":[[\"s1\",\"None\"],[\"s2\",\""},"seed":43,"walk_seed":43000009}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":39,"walk_seed":39000001}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.1511325,"seed":42,"walk_seed":42000001}
+{"index":4,"kind":"walk","result":{"outcome":"pass"},"seconds":0.098758375,"seed":38,"walk_seed":38000004}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.172087458,"seed":44,"walk_seed":44000001}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":17,"walk_seed":17000007}
+{"index":4,"kind":"walk","result":{"outcome":"pass"},"seconds":0.129552083,"seed":36,"walk_seed":36000004}
+{"index":4,"kind":"walk","result":{"outcome":"pass"},"seconds":0.167312334,"seed":37,"walk_seed":37000004}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":49,"walk_seed":49000005}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":39,"walk_seed":39000002}
+{"index":5,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s2\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.027729291,"seed":36,"walk_seed":36000005}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":17,"walk_seed":17000008}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":39,"walk_seed":39000003}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":49,"walk_seed":49000006}
+{"index":10,"kind":"walk","result":{"outcome":"pass"},"seconds":0.089265125,"seed":25,"walk_seed":25000010}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":17,"walk_seed":17000009}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.196604916,"seed":45,"walk_seed":45000002}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":36,"walk_seed":36000000}
+{"index":4,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::campaign [\"s2\"]: S2 is at the model's last term"},"seed":39,"walk_seed":39000004}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":49,"walk_seed":49000007}
+{"index":2,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s2\",\"s3\"] after step 8, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.082981125,"seed":42,"walk_seed":42000002}
+{"index":5,"kind":"walk","result":{"outcome":"pass"},"seconds":0.131686667,"seed":40,"walk_seed":40000005}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":36,"walk_seed":36000001}
+{"index":5,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s2\",\"s3\"] after step 10, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Fol"},"seconds":0.098818416,"seed":38,"walk_seed":38000005}
+{"index":1,"kind":"walk","result":{"outcome":"pass"},"seconds":0.162240208,"seed":48,"walk_seed":48000001}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":49,"walk_seed":49000008}
+{"index":15,"kind":"walk","result":{"outcome":"pass"},"seconds":0.136782333,"seed":15,"walk_seed":15000015}
+{"index":5,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s2\",\"s3\"] after step 9, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.094581208,"seed":37,"walk_seed":37000005}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":42,"walk_seed":42000000}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":36,"walk_seed":36000002}
+{"index":6,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s3\",\"s2\"] after step 4, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.0285435,"seed":40,"walk_seed":40000006}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":38,"walk_seed":38000000}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":49,"walk_seed":49000009}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":37,"walk_seed":37000000}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.130035792,"seed":44,"walk_seed":44000002}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":42,"walk_seed":42000001}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":36,"walk_seed":36000003}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":40,"walk_seed":40000000}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.0840195,"seed":45,"walk_seed":45000003}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":38,"walk_seed":38000001}
+{"index":2,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::observe_term [\"s3\",{\"from\":\"s2\",\"last_index\":0,\"last_term\":0,\"term\":2}]: S3: StaleTerm"},"seed":42,"walk_seed":42000002}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":37,"walk_seed":37000001}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":40,"walk_seed":40000001}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":36,"walk_seed":36000004}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":38,"walk_seed":38000002}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":37,"walk_seed":37000002}
+{"index":16,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s3\",\"s2\"] after step 15, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Fol"},"seconds":0.084748917,"seed":15,"walk_seed":15000016}
+{"index":5,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::replicate [\"s1\",\"s2\"]: S2: StaleTerm"},"seed":36,"walk_seed":36000005}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":40,"walk_seed":40000002}
+{"index":11,"kind":"walk","result":{"outcome":"pass"},"seconds":0.134375625,"seed":25,"walk_seed":25000011}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":38,"walk_seed":38000003}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":37,"walk_seed":37000003}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":40,"walk_seed":40000003}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":15,"walk_seed":15000000}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":38,"walk_seed":38000004}
+{"index":2,"kind":"walk","result":{"outcome":"pass"},"seconds":0.122174834,"seed":48,"walk_seed":48000002}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":37,"walk_seed":37000004}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":40,"walk_seed":40000004}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":15,"walk_seed":15000001}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":38,"walk_seed":38000005}
+{"index":4,"kind":"walk","result":{"outcome":"pass"},"seconds":0.104381375,"seed":45,"walk_seed":45000004}
+{"index":12,"kind":"walk","result":{"outcome":"pass"},"seconds":0.060354291,"seed":25,"walk_seed":25000012}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":37,"walk_seed":37000005}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":40,"walk_seed":40000005}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.132812542,"seed":44,"walk_seed":44000003}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":15,"walk_seed":15000002}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":38,"walk_seed":38000006}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":37,"walk_seed":37000006}
+{"index":6,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"{\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Follower\"]],\"term\":[[\"s1\",0],[\"s2\",0],[\"s3\",0]],\"vote\":[[\"s1\",\"None\"],[\"s2\",\""},"seed":40,"walk_seed":40000006}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":15,"walk_seed":15000003}
+{"index":7,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::campaign [\"s1\"]: S1 is at the model's last term"},"seed":38,"walk_seed":38000007}
+{"index":5,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s3\"] after step 8, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.049177125,"seed":45,"walk_seed":45000005}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":37,"walk_seed":37000007}
+{"index":4,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s2\",\"s1\"] after step 8, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.049519916,"seed":44,"walk_seed":44000004}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":15,"walk_seed":15000004}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":45,"walk_seed":45000000}
+{"index":13,"kind":"walk","result":{"outcome":"pass"},"seconds":0.074467,"seed":25,"walk_seed":25000013}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":37,"walk_seed":37000008}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":44,"walk_seed":44000000}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":15,"walk_seed":15000005}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":45,"walk_seed":45000001}
+{"index":3,"kind":"walk","result":{"outcome":"pass"},"seconds":0.124763917,"seed":48,"walk_seed":48000003}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":37,"walk_seed":37000009}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":44,"walk_seed":44000001}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":15,"walk_seed":15000006}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":45,"walk_seed":45000002}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":44,"walk_seed":44000002}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":15,"walk_seed":15000007}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":45,"walk_seed":45000003}
+{"index":4,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s2\",\"s3\"] after step 9, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.053278167,"seed":48,"walk_seed":48000004}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":15,"walk_seed":15000008}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":45,"walk_seed":45000004}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":44,"walk_seed":44000003}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":48,"walk_seed":48000000}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":15,"walk_seed":15000009}
+{"index":4,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::campaign [\"s1\"]: S1 is at the model's last term"},"seed":44,"walk_seed":44000004}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":45,"walk_seed":45000005}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":48,"walk_seed":48000001}
+{"index":14,"kind":"walk","result":{"outcome":"pass"},"seconds":0.129244,"seed":25,"walk_seed":25000014}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":45,"walk_seed":45000006}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":48,"walk_seed":48000002}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":45,"walk_seed":45000007}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":48,"walk_seed":48000003}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":45,"walk_seed":45000008}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":48,"walk_seed":48000004}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":45,"walk_seed":45000009}
+{"index":5,"kind":"plain_walk","result":{"at":0,"outcome":"fail","signature":"refused State::campaign [\"s2\"]: S2 is at the model's last term"},"seed":48,"walk_seed":48000005}
+{"index":15,"kind":"walk","result":{"outcome":"pass"},"seconds":0.080335584,"seed":25,"walk_seed":25000015}
+{"index":16,"kind":"walk","result":{"outcome":"pass"},"seconds":0.054144042,"seed":25,"walk_seed":25000016}
+{"index":17,"kind":"walk","result":{"outcome":"pass"},"seconds":0.043408667,"seed":25,"walk_seed":25000017}
+{"index":18,"kind":"walk","result":{"at":0,"outcome":"fail","signature":"took State::replicate [\"s1\",\"s2\"] after step 7, which the model refuses: {\"behavior\":[{\"action\":null,\"args\":[],\"line\":1,\"state\":{\"granted\":[],\"lead\":[[\"s1\",\"None\"],[\"s2\",\"None\"],[\"s3\",\"None\"]],\"log\":[[\"s1\",[]],[\"s2\",[]],[\"s3\",[]]],\"requests\":[],\"role\":[[\"s1\",\"Follower\"],[\"s2\",\"Follower\"],[\"s3\",\"Foll"},"seconds":0.029176166,"seed":25,"walk_seed":25000018}
+{"index":0,"kind":"plain_walk","result":{"outcome":"pass"},"seed":25,"walk_seed":25000000}
+{"index":1,"kind":"plain_walk","result":{"outcome":"pass"},"seed":25,"walk_seed":25000001}
+{"index":2,"kind":"plain_walk","result":{"outcome":"pass"},"seed":25,"walk_seed":25000002}
+{"index":3,"kind":"plain_walk","result":{"outcome":"pass"},"seed":25,"walk_seed":25000003}
+{"index":4,"kind":"plain_walk","result":{"outcome":"pass"},"seed":25,"walk_seed":25000004}
+{"index":5,"kind":"plain_walk","result":{"outcome":"pass"},"seed":25,"walk_seed":25000005}
+{"index":6,"kind":"plain_walk","result":{"outcome":"pass"},"seed":25,"walk_seed":25000006}
+{"index":7,"kind":"plain_walk","result":{"outcome":"pass"},"seed":25,"walk_seed":25000007}
+{"index":8,"kind":"plain_walk","result":{"outcome":"pass"},"seed":25,"walk_seed":25000008}
+{"index":9,"kind":"plain_walk","result":{"outcome":"pass"},"seed":25,"walk_seed":25000009}
+{"kind":"done","walk_limit":78}
+{"detail":{"seconds":15.2500015},"id":"raft-spec-070","kind":"end","status":"finished"}

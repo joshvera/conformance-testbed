@@ -1,0 +1,12 @@
+**Argument.** The mutant changes the agreement check from "any report differs from `reports[0]`" to "any report equals `reports[0]`". Since `reports[0]` is always in the iteration and always equals itself, the mutated condition is unconditionally true (the vector is non-empty by the constructor's assert). So the mutated `stabilize` always returns `Err(Refusal::Disagree)` and never mutates state.
+
+This is a difference a user observes directly through the public API, with no harness involvement:
+
+- State with all reports equal to a non-zero hash, `log >= window`, no view change (e.g. `[5,5,5,5,5]`, log 2): the spec enables `stabilize` and the original returns `Ok(())`, zeroing the log and reports. The mutant returns `Err(Disagree)` and leaves the state unchanged. This state is reachable in the spec model `small` via five `report` actions and two `execute` actions from `init`.
+- State with all reports 0: the original returns `Err(EmptyHash)`, the mutant `Err(Disagree)`. Likewise `ShortLog` and `ViewChange` are never reported.
+
+So the spec's `stabilize` transition can never be taken in the mutant, and the refusal reason is wrong in every agreed state. The divergence is in the mutated behaviour itself (return value plus post-state of `stabilize`), not in a driver or harness artefact.
+
+The existing tests would catch it as well: `stabilize_succeeds_and_resets`, `stabilize_at_full_log`, `refuses_empty_hash`, `refuses_short_log`, `refuses_view_change`, `refusals_follow_spec_order`, `stabilize_twice_refuses_empty_hash` and `single_replica_agrees_with_itself` all assert results the mutant cannot produce. I did not run them; this follows from reading the code.
+
+real

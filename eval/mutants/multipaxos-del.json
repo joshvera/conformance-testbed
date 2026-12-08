@@ -1,0 +1,212 @@
+{
+  "protocol": "multipaxos",
+  "tool": "cargo xtask eval del-freeze (crates/xtask/src/delmut.rs)",
+  "source_commit": "701b8d0c82b4637e2d1ee3c1afa3b50405e8fb96",
+  "file": "crates/consensus/src/multipaxos.rs",
+  "mutants": [
+    {
+      "id": "multipaxos-del-000",
+      "name": "line 130: delete assignment `inst.status = Status::Preparing` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 3750,
+        "end": 3782,
+        "text": "inst.status = Status::Preparing;"
+      }
+    },
+    {
+      "id": "multipaxos-del-001",
+      "name": "line 141: delete assignment `self.leader = Some(self.id.clone())` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 4161,
+        "end": 4197,
+        "text": "self.leader = Some(self.id.clone());"
+      }
+    },
+    {
+      "id": "multipaxos-del-002",
+      "name": "line 142: delete assignment `self.bal_prepared = 0` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 4206,
+        "end": 4228,
+        "text": "self.bal_prepared = 0;"
+      }
+    },
+    {
+      "id": "multipaxos-del-003",
+      "name": "line 143: delete assignment `self.bal_max_known = b` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 4237,
+        "end": 4260,
+        "text": "self.bal_max_known = b;"
+      }
+    },
+    {
+      "id": "multipaxos-del-004",
+      "name": "line 162: delete assignment `self.leader = Some(m.src.clone())` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 4812,
+        "end": 4846,
+        "text": "self.leader = Some(m.src.clone());"
+      }
+    },
+    {
+      "id": "multipaxos-del-005",
+      "name": "line 163: delete assignment `self.bal_max_known = m.bal` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 4855,
+        "end": 4882,
+        "text": "self.bal_max_known = m.bal;"
+      }
+    },
+    {
+      "id": "multipaxos-del-006",
+      "name": "line 203: delete assignment `inst.status = Status::Accepting` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 6257,
+        "end": 6289,
+        "text": "inst.status = Status::Accepting;"
+      }
+    },
+    {
+      "id": "multipaxos-del-007",
+      "name": "line 205: delete assignment `inst.cmd = peak` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 6316,
+        "end": 6332,
+        "text": "inst.cmd = peak;"
+      }
+    },
+    {
+      "id": "multipaxos-del-008",
+      "name": "line 207: delete call `accepts.push(Accept { src: self.id.clone(), bal: self.bal_max_known, slot: i ...` (.push)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 6399,
+        "end": 6610,
+        "text": "accepts.push(Accept {\n                    src: self.id.clone(),\n                    bal: self.bal_max_known,\n                    slot: i as i64 + 1,\n                    cmd: inst.cmd.clone(),\n                });"
+      }
+    },
+    {
+      "id": "multipaxos-del-009",
+      "name": "line 215: delete assignment `self.bal_prepared = self.bal_max_known` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 6643,
+        "end": 6682,
+        "text": "self.bal_prepared = self.bal_max_known;"
+      }
+    },
+    {
+      "id": "multipaxos-del-010",
+      "name": "line 230: delete assignment `self.insts[i] = Inst { status: Status::Accepting, cmd: Some(c.clone()), voted...` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 7295,
+        "end": 7501,
+        "text": "self.insts[i] = Inst {\n            status: Status::Accepting,\n            cmd: Some(c.clone()),\n            voted: Vote {\n                bal,\n                cmd: Some(c.clone()),\n            },\n        };"
+      }
+    },
+    {
+      "id": "multipaxos-del-011",
+      "name": "line 260: delete assignment `self.leader = Some(m.src.clone())` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 8183,
+        "end": 8217,
+        "text": "self.leader = Some(m.src.clone());"
+      }
+    },
+    {
+      "id": "multipaxos-del-012",
+      "name": "line 261: delete assignment `self.bal_max_known = m.bal` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 8226,
+        "end": 8253,
+        "text": "self.bal_max_known = m.bal;"
+      }
+    },
+    {
+      "id": "multipaxos-del-013",
+      "name": "line 266: delete assignment `self.insts[(m.slot - 1) as usize] = Inst { status: Status::Accepting, cmd: m....` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 8355,
+        "end": 8504,
+        "text": "self.insts[(m.slot - 1) as usize] = Inst {\n            status: Status::Accepting,\n            cmd: m.cmd.clone(),\n            voted: vote,\n        };"
+      }
+    },
+    {
+      "id": "multipaxos-del-014",
+      "name": "line 286: delete assignment `inst.status = Status::Committed` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 8954,
+        "end": 8986,
+        "text": "inst.status = Status::Committed;"
+      }
+    },
+    {
+      "id": "multipaxos-del-015",
+      "name": "line 290: delete assignment `self.kvalue = Some(w)` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 9143,
+        "end": 9165,
+        "text": "self.kvalue = Some(w);"
+      }
+    },
+    {
+      "id": "multipaxos-del-016",
+      "name": "line 341: delete assignment `self.insts[(s - 1) as usize].cmd = voted.cmd` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 10668,
+        "end": 10713,
+        "text": "self.insts[(s - 1) as usize].cmd = voted.cmd;"
+      }
+    }
+  ]
+}

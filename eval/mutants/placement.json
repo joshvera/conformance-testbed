@@ -1,0 +1,378 @@
+{
+  "protocol": "placement",
+  "tool": "cargo-mutants 27.1.0",
+  "source_commit": "df46620e3435a561fef35d073eaafe103c287d3f",
+  "file": "crates/consensus/src/placement.rs",
+  "mutants": [
+    {
+      "id": "placement-000",
+      "name": "crates/consensus/src/placement.rs:60:9: replace Placement::migrate with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace Placement::migrate with ()\n@@ -52,17 +52,17 @@\n             credits: 0,\n             generation: 0,\n             gens,\n         }\n     }\n \n     /// Swaps the nodes of shards `i` and `j`. Panics if either is out of range.\n     pub fn migrate(&mut self, i: usize, j: usize) {\n-        self.place.swap(i, j);\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn begin_move(&mut self) {\n         self.inflight = (self.inflight + 1).min(MAX_INFLIGHT);\n     }\n \n     pub fn end_move(&mut self) {\n         self.inflight = self.inflight.saturating_sub(1);\n"
+      }
+    },
+    {
+      "id": "placement-001",
+      "name": "crates/consensus/src/placement.rs:64:9: replace Placement::begin_move with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace Placement::begin_move with ()\n@@ -56,17 +56,17 @@\n     }\n \n     /// Swaps the nodes of shards `i` and `j`. Panics if either is out of range.\n     pub fn migrate(&mut self, i: usize, j: usize) {\n         self.place.swap(i, j);\n     }\n \n     pub fn begin_move(&mut self) {\n-        self.inflight = (self.inflight + 1).min(MAX_INFLIGHT);\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn end_move(&mut self) {\n         self.inflight = self.inflight.saturating_sub(1);\n     }\n \n     pub fn drain(&mut self) {\n         self.draining = true;\n"
+      }
+    },
+    {
+      "id": "placement-002",
+      "name": "crates/consensus/src/placement.rs:64:40: replace + with - in Placement::begin_move",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace + with - in Placement::begin_move\n@@ -56,17 +56,17 @@\n     }\n \n     /// Swaps the nodes of shards `i` and `j`. Panics if either is out of range.\n     pub fn migrate(&mut self, i: usize, j: usize) {\n         self.place.swap(i, j);\n     }\n \n     pub fn begin_move(&mut self) {\n-        self.inflight = (self.inflight + 1).min(MAX_INFLIGHT);\n+        self.inflight = (self.inflight - /* ~ changed by cargo-mutants ~ */ 1).min(MAX_INFLIGHT);\n     }\n \n     pub fn end_move(&mut self) {\n         self.inflight = self.inflight.saturating_sub(1);\n     }\n \n     pub fn drain(&mut self) {\n         self.draining = true;\n"
+      }
+    },
+    {
+      "id": "placement-003",
+      "name": "crates/consensus/src/placement.rs:64:40: replace + with * in Placement::begin_move",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace + with * in Placement::begin_move\n@@ -56,17 +56,17 @@\n     }\n \n     /// Swaps the nodes of shards `i` and `j`. Panics if either is out of range.\n     pub fn migrate(&mut self, i: usize, j: usize) {\n         self.place.swap(i, j);\n     }\n \n     pub fn begin_move(&mut self) {\n-        self.inflight = (self.inflight + 1).min(MAX_INFLIGHT);\n+        self.inflight = (self.inflight * /* ~ changed by cargo-mutants ~ */ 1).min(MAX_INFLIGHT);\n     }\n \n     pub fn end_move(&mut self) {\n         self.inflight = self.inflight.saturating_sub(1);\n     }\n \n     pub fn drain(&mut self) {\n         self.draining = true;\n"
+      }
+    },
+    {
+      "id": "placement-004",
+      "name": "crates/consensus/src/placement.rs:68:9: replace Placement::end_move with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace Placement::end_move with ()\n@@ -60,17 +60,17 @@\n         self.place.swap(i, j);\n     }\n \n     pub fn begin_move(&mut self) {\n         self.inflight = (self.inflight + 1).min(MAX_INFLIGHT);\n     }\n \n     pub fn end_move(&mut self) {\n-        self.inflight = self.inflight.saturating_sub(1);\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn drain(&mut self) {\n         self.draining = true;\n     }\n \n     pub fn undrain(&mut self) {\n         self.draining = false;\n"
+      }
+    },
+    {
+      "id": "placement-005",
+      "name": "crates/consensus/src/placement.rs:72:9: replace Placement::drain with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace Placement::drain with ()\n@@ -64,17 +64,17 @@\n         self.inflight = (self.inflight + 1).min(MAX_INFLIGHT);\n     }\n \n     pub fn end_move(&mut self) {\n         self.inflight = self.inflight.saturating_sub(1);\n     }\n \n     pub fn drain(&mut self) {\n-        self.draining = true;\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn undrain(&mut self) {\n         self.draining = false;\n     }\n \n     pub fn refill(&mut self) {\n         self.credits = (self.credits + 1).min(MAX_CREDITS);\n"
+      }
+    },
+    {
+      "id": "placement-006",
+      "name": "crates/consensus/src/placement.rs:76:9: replace Placement::undrain with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace Placement::undrain with ()\n@@ -68,17 +68,17 @@\n         self.inflight = self.inflight.saturating_sub(1);\n     }\n \n     pub fn drain(&mut self) {\n         self.draining = true;\n     }\n \n     pub fn undrain(&mut self) {\n-        self.draining = false;\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn refill(&mut self) {\n         self.credits = (self.credits + 1).min(MAX_CREDITS);\n     }\n \n     pub fn charge(&mut self) {\n         self.credits = self.credits.saturating_sub(1);\n"
+      }
+    },
+    {
+      "id": "placement-007",
+      "name": "crates/consensus/src/placement.rs:80:9: replace Placement::refill with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace Placement::refill with ()\n@@ -72,17 +72,17 @@\n         self.draining = true;\n     }\n \n     pub fn undrain(&mut self) {\n         self.draining = false;\n     }\n \n     pub fn refill(&mut self) {\n-        self.credits = (self.credits + 1).min(MAX_CREDITS);\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn charge(&mut self) {\n         self.credits = self.credits.saturating_sub(1);\n     }\n \n     /// Takes the step, or refuses and changes nothing.\n     pub fn rebalance(&mut self) -> Result<(), Refusal> {\n"
+      }
+    },
+    {
+      "id": "placement-008",
+      "name": "crates/consensus/src/placement.rs:80:38: replace + with - in Placement::refill",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace + with - in Placement::refill\n@@ -72,17 +72,17 @@\n         self.draining = true;\n     }\n \n     pub fn undrain(&mut self) {\n         self.draining = false;\n     }\n \n     pub fn refill(&mut self) {\n-        self.credits = (self.credits + 1).min(MAX_CREDITS);\n+        self.credits = (self.credits - /* ~ changed by cargo-mutants ~ */ 1).min(MAX_CREDITS);\n     }\n \n     pub fn charge(&mut self) {\n         self.credits = self.credits.saturating_sub(1);\n     }\n \n     /// Takes the step, or refuses and changes nothing.\n     pub fn rebalance(&mut self) -> Result<(), Refusal> {\n"
+      }
+    },
+    {
+      "id": "placement-009",
+      "name": "crates/consensus/src/placement.rs:80:38: replace + with * in Placement::refill",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace + with * in Placement::refill\n@@ -72,17 +72,17 @@\n         self.draining = true;\n     }\n \n     pub fn undrain(&mut self) {\n         self.draining = false;\n     }\n \n     pub fn refill(&mut self) {\n-        self.credits = (self.credits + 1).min(MAX_CREDITS);\n+        self.credits = (self.credits * /* ~ changed by cargo-mutants ~ */ 1).min(MAX_CREDITS);\n     }\n \n     pub fn charge(&mut self) {\n         self.credits = self.credits.saturating_sub(1);\n     }\n \n     /// Takes the step, or refuses and changes nothing.\n     pub fn rebalance(&mut self) -> Result<(), Refusal> {\n"
+      }
+    },
+    {
+      "id": "placement-010",
+      "name": "crates/consensus/src/placement.rs:84:9: replace Placement::charge with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace Placement::charge with ()\n@@ -76,17 +76,17 @@\n         self.draining = false;\n     }\n \n     pub fn refill(&mut self) {\n         self.credits = (self.credits + 1).min(MAX_CREDITS);\n     }\n \n     pub fn charge(&mut self) {\n-        self.credits = self.credits.saturating_sub(1);\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Takes the step, or refuses and changes nothing.\n     pub fn rebalance(&mut self) -> Result<(), Refusal> {\n         if !self.place.iter().enumerate().all(|(s, &n)| n as usize == s) {\n             return Err(Refusal::Unbalanced);\n         }\n         if self.inflight != 0 {\n"
+      }
+    },
+    {
+      "id": "placement-011",
+      "name": "crates/consensus/src/placement.rs:89:9: replace Placement::rebalance -> Result<(), Refusal> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace Placement::rebalance -> Result<(), Refusal> with Ok(())\n@@ -81,31 +81,17 @@\n     }\n \n     pub fn charge(&mut self) {\n         self.credits = self.credits.saturating_sub(1);\n     }\n \n     /// Takes the step, or refuses and changes nothing.\n     pub fn rebalance(&mut self) -> Result<(), Refusal> {\n-        if !self.place.iter().enumerate().all(|(s, &n)| n as usize == s) {\n-            return Err(Refusal::Unbalanced);\n-        }\n-        if self.inflight != 0 {\n-            return Err(Refusal::MovesInFlight);\n-        }\n-        if self.draining {\n-            return Err(Refusal::Draining);\n-        }\n-        if self.credits < REBALANCE_COST {\n-            return Err(Refusal::NoCredits);\n-        }\n-        self.credits -= REBALANCE_COST;\n-        self.generation = if self.generation + 1 < self.gens { self.generation + 1 } else { 0 };\n-        Ok(())\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn node_of(&self, shard: usize) -> u32 {\n         self.place[shard]\n     }\n \n     pub fn moves_in_flight(&self) -> u32 {\n         self.inflight\n"
+      }
+    },
+    {
+      "id": "placement-012",
+      "name": "crates/consensus/src/placement.rs:89:12: delete ! in Placement::rebalance",
+      "genre": "UnaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ delete ! in Placement::rebalance\n@@ -81,17 +81,17 @@\n     }\n \n     pub fn charge(&mut self) {\n         self.credits = self.credits.saturating_sub(1);\n     }\n \n     /// Takes the step, or refuses and changes nothing.\n     pub fn rebalance(&mut self) -> Result<(), Refusal> {\n-        if !self.place.iter().enumerate().all(|(s, &n)| n as usize == s) {\n+        if  /* ~ changed by cargo-mutants ~ */self.place.iter().enumerate().all(|(s, &n)| n as usize == s) {\n             return Err(Refusal::Unbalanced);\n         }\n         if self.inflight != 0 {\n             return Err(Refusal::MovesInFlight);\n         }\n         if self.draining {\n             return Err(Refusal::Draining);\n         }\n"
+      }
+    },
+    {
+      "id": "placement-013",
+      "name": "crates/consensus/src/placement.rs:89:68: replace == with != in Placement::rebalance",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace == with != in Placement::rebalance\n@@ -81,17 +81,17 @@\n     }\n \n     pub fn charge(&mut self) {\n         self.credits = self.credits.saturating_sub(1);\n     }\n \n     /// Takes the step, or refuses and changes nothing.\n     pub fn rebalance(&mut self) -> Result<(), Refusal> {\n-        if !self.place.iter().enumerate().all(|(s, &n)| n as usize == s) {\n+        if !self.place.iter().enumerate().all(|(s, &n)| n as usize != /* ~ changed by cargo-mutants ~ */ s) {\n             return Err(Refusal::Unbalanced);\n         }\n         if self.inflight != 0 {\n             return Err(Refusal::MovesInFlight);\n         }\n         if self.draining {\n             return Err(Refusal::Draining);\n         }\n"
+      }
+    },
+    {
+      "id": "placement-014",
+      "name": "crates/consensus/src/placement.rs:92:26: replace != with == in Placement::rebalance",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace != with == in Placement::rebalance\n@@ -84,17 +84,17 @@\n         self.credits = self.credits.saturating_sub(1);\n     }\n \n     /// Takes the step, or refuses and changes nothing.\n     pub fn rebalance(&mut self) -> Result<(), Refusal> {\n         if !self.place.iter().enumerate().all(|(s, &n)| n as usize == s) {\n             return Err(Refusal::Unbalanced);\n         }\n-        if self.inflight != 0 {\n+        if self.inflight == /* ~ changed by cargo-mutants ~ */ 0 {\n             return Err(Refusal::MovesInFlight);\n         }\n         if self.draining {\n             return Err(Refusal::Draining);\n         }\n         if self.credits < REBALANCE_COST {\n             return Err(Refusal::NoCredits);\n         }\n"
+      }
+    },
+    {
+      "id": "placement-015",
+      "name": "crates/consensus/src/placement.rs:98:25: replace < with == in Placement::rebalance",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace < with == in Placement::rebalance\n@@ -90,17 +90,17 @@\n             return Err(Refusal::Unbalanced);\n         }\n         if self.inflight != 0 {\n             return Err(Refusal::MovesInFlight);\n         }\n         if self.draining {\n             return Err(Refusal::Draining);\n         }\n-        if self.credits < REBALANCE_COST {\n+        if self.credits == /* ~ changed by cargo-mutants ~ */ REBALANCE_COST {\n             return Err(Refusal::NoCredits);\n         }\n         self.credits -= REBALANCE_COST;\n         self.generation = if self.generation + 1 < self.gens { self.generation + 1 } else { 0 };\n         Ok(())\n     }\n \n     pub fn node_of(&self, shard: usize) -> u32 {\n"
+      }
+    },
+    {
+      "id": "placement-016",
+      "name": "crates/consensus/src/placement.rs:98:25: replace < with > in Placement::rebalance",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace < with > in Placement::rebalance\n@@ -90,17 +90,17 @@\n             return Err(Refusal::Unbalanced);\n         }\n         if self.inflight != 0 {\n             return Err(Refusal::MovesInFlight);\n         }\n         if self.draining {\n             return Err(Refusal::Draining);\n         }\n-        if self.credits < REBALANCE_COST {\n+        if self.credits > /* ~ changed by cargo-mutants ~ */ REBALANCE_COST {\n             return Err(Refusal::NoCredits);\n         }\n         self.credits -= REBALANCE_COST;\n         self.generation = if self.generation + 1 < self.gens { self.generation + 1 } else { 0 };\n         Ok(())\n     }\n \n     pub fn node_of(&self, shard: usize) -> u32 {\n"
+      }
+    },
+    {
+      "id": "placement-017",
+      "name": "crates/consensus/src/placement.rs:98:25: replace < with <= in Placement::rebalance",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace < with <= in Placement::rebalance\n@@ -90,17 +90,17 @@\n             return Err(Refusal::Unbalanced);\n         }\n         if self.inflight != 0 {\n             return Err(Refusal::MovesInFlight);\n         }\n         if self.draining {\n             return Err(Refusal::Draining);\n         }\n-        if self.credits < REBALANCE_COST {\n+        if self.credits <= /* ~ changed by cargo-mutants ~ */ REBALANCE_COST {\n             return Err(Refusal::NoCredits);\n         }\n         self.credits -= REBALANCE_COST;\n         self.generation = if self.generation + 1 < self.gens { self.generation + 1 } else { 0 };\n         Ok(())\n     }\n \n     pub fn node_of(&self, shard: usize) -> u32 {\n"
+      }
+    },
+    {
+      "id": "placement-018",
+      "name": "crates/consensus/src/placement.rs:101:22: replace -= with += in Placement::rebalance",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace -= with += in Placement::rebalance\n@@ -93,17 +93,17 @@\n             return Err(Refusal::MovesInFlight);\n         }\n         if self.draining {\n             return Err(Refusal::Draining);\n         }\n         if self.credits < REBALANCE_COST {\n             return Err(Refusal::NoCredits);\n         }\n-        self.credits -= REBALANCE_COST;\n+        self.credits += /* ~ changed by cargo-mutants ~ */ REBALANCE_COST;\n         self.generation = if self.generation + 1 < self.gens { self.generation + 1 } else { 0 };\n         Ok(())\n     }\n \n     pub fn node_of(&self, shard: usize) -> u32 {\n         self.place[shard]\n     }\n \n"
+      }
+    },
+    {
+      "id": "placement-019",
+      "name": "crates/consensus/src/placement.rs:101:22: replace -= with /= in Placement::rebalance",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace -= with /= in Placement::rebalance\n@@ -93,17 +93,17 @@\n             return Err(Refusal::MovesInFlight);\n         }\n         if self.draining {\n             return Err(Refusal::Draining);\n         }\n         if self.credits < REBALANCE_COST {\n             return Err(Refusal::NoCredits);\n         }\n-        self.credits -= REBALANCE_COST;\n+        self.credits /= /* ~ changed by cargo-mutants ~ */ REBALANCE_COST;\n         self.generation = if self.generation + 1 < self.gens { self.generation + 1 } else { 0 };\n         Ok(())\n     }\n \n     pub fn node_of(&self, shard: usize) -> u32 {\n         self.place[shard]\n     }\n \n"
+      }
+    },
+    {
+      "id": "placement-020",
+      "name": "crates/consensus/src/placement.rs:102:50: replace < with == in Placement::rebalance",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace < with == in Placement::rebalance\n@@ -94,17 +94,17 @@\n         }\n         if self.draining {\n             return Err(Refusal::Draining);\n         }\n         if self.credits < REBALANCE_COST {\n             return Err(Refusal::NoCredits);\n         }\n         self.credits -= REBALANCE_COST;\n-        self.generation = if self.generation + 1 < self.gens { self.generation + 1 } else { 0 };\n+        self.generation = if self.generation + 1 == /* ~ changed by cargo-mutants ~ */ self.gens { self.generation + 1 } else { 0 };\n         Ok(())\n     }\n \n     pub fn node_of(&self, shard: usize) -> u32 {\n         self.place[shard]\n     }\n \n     pub fn moves_in_flight(&self) -> u32 {\n"
+      }
+    },
+    {
+      "id": "placement-021",
+      "name": "crates/consensus/src/placement.rs:102:50: replace < with > in Placement::rebalance",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace < with > in Placement::rebalance\n@@ -94,17 +94,17 @@\n         }\n         if self.draining {\n             return Err(Refusal::Draining);\n         }\n         if self.credits < REBALANCE_COST {\n             return Err(Refusal::NoCredits);\n         }\n         self.credits -= REBALANCE_COST;\n-        self.generation = if self.generation + 1 < self.gens { self.generation + 1 } else { 0 };\n+        self.generation = if self.generation + 1 > /* ~ changed by cargo-mutants ~ */ self.gens { self.generation + 1 } else { 0 };\n         Ok(())\n     }\n \n     pub fn node_of(&self, shard: usize) -> u32 {\n         self.place[shard]\n     }\n \n     pub fn moves_in_flight(&self) -> u32 {\n"
+      }
+    },
+    {
+      "id": "placement-022",
+      "name": "crates/consensus/src/placement.rs:102:50: replace < with <= in Placement::rebalance",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace < with <= in Placement::rebalance\n@@ -94,17 +94,17 @@\n         }\n         if self.draining {\n             return Err(Refusal::Draining);\n         }\n         if self.credits < REBALANCE_COST {\n             return Err(Refusal::NoCredits);\n         }\n         self.credits -= REBALANCE_COST;\n-        self.generation = if self.generation + 1 < self.gens { self.generation + 1 } else { 0 };\n+        self.generation = if self.generation + 1 <= /* ~ changed by cargo-mutants ~ */ self.gens { self.generation + 1 } else { 0 };\n         Ok(())\n     }\n \n     pub fn node_of(&self, shard: usize) -> u32 {\n         self.place[shard]\n     }\n \n     pub fn moves_in_flight(&self) -> u32 {\n"
+      }
+    },
+    {
+      "id": "placement-023",
+      "name": "crates/consensus/src/placement.rs:102:46: replace + with - in Placement::rebalance",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace + with - in Placement::rebalance\n@@ -94,17 +94,17 @@\n         }\n         if self.draining {\n             return Err(Refusal::Draining);\n         }\n         if self.credits < REBALANCE_COST {\n             return Err(Refusal::NoCredits);\n         }\n         self.credits -= REBALANCE_COST;\n-        self.generation = if self.generation + 1 < self.gens { self.generation + 1 } else { 0 };\n+        self.generation = if self.generation - /* ~ changed by cargo-mutants ~ */ 1 < self.gens { self.generation + 1 } else { 0 };\n         Ok(())\n     }\n \n     pub fn node_of(&self, shard: usize) -> u32 {\n         self.place[shard]\n     }\n \n     pub fn moves_in_flight(&self) -> u32 {\n"
+      }
+    },
+    {
+      "id": "placement-024",
+      "name": "crates/consensus/src/placement.rs:102:46: replace + with * in Placement::rebalance",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace + with * in Placement::rebalance\n@@ -94,17 +94,17 @@\n         }\n         if self.draining {\n             return Err(Refusal::Draining);\n         }\n         if self.credits < REBALANCE_COST {\n             return Err(Refusal::NoCredits);\n         }\n         self.credits -= REBALANCE_COST;\n-        self.generation = if self.generation + 1 < self.gens { self.generation + 1 } else { 0 };\n+        self.generation = if self.generation * /* ~ changed by cargo-mutants ~ */ 1 < self.gens { self.generation + 1 } else { 0 };\n         Ok(())\n     }\n \n     pub fn node_of(&self, shard: usize) -> u32 {\n         self.place[shard]\n     }\n \n     pub fn moves_in_flight(&self) -> u32 {\n"
+      }
+    },
+    {
+      "id": "placement-025",
+      "name": "crates/consensus/src/placement.rs:102:80: replace + with - in Placement::rebalance",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace + with - in Placement::rebalance\n@@ -94,17 +94,17 @@\n         }\n         if self.draining {\n             return Err(Refusal::Draining);\n         }\n         if self.credits < REBALANCE_COST {\n             return Err(Refusal::NoCredits);\n         }\n         self.credits -= REBALANCE_COST;\n-        self.generation = if self.generation + 1 < self.gens { self.generation + 1 } else { 0 };\n+        self.generation = if self.generation + 1 < self.gens { self.generation - /* ~ changed by cargo-mutants ~ */ 1 } else { 0 };\n         Ok(())\n     }\n \n     pub fn node_of(&self, shard: usize) -> u32 {\n         self.place[shard]\n     }\n \n     pub fn moves_in_flight(&self) -> u32 {\n"
+      }
+    },
+    {
+      "id": "placement-026",
+      "name": "crates/consensus/src/placement.rs:102:80: replace + with * in Placement::rebalance",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace + with * in Placement::rebalance\n@@ -94,17 +94,17 @@\n         }\n         if self.draining {\n             return Err(Refusal::Draining);\n         }\n         if self.credits < REBALANCE_COST {\n             return Err(Refusal::NoCredits);\n         }\n         self.credits -= REBALANCE_COST;\n-        self.generation = if self.generation + 1 < self.gens { self.generation + 1 } else { 0 };\n+        self.generation = if self.generation + 1 < self.gens { self.generation * /* ~ changed by cargo-mutants ~ */ 1 } else { 0 };\n         Ok(())\n     }\n \n     pub fn node_of(&self, shard: usize) -> u32 {\n         self.place[shard]\n     }\n \n     pub fn moves_in_flight(&self) -> u32 {\n"
+      }
+    },
+    {
+      "id": "placement-027",
+      "name": "crates/consensus/src/placement.rs:107:9: replace Placement::node_of -> u32 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace Placement::node_of -> u32 with 0\n@@ -99,17 +99,17 @@\n             return Err(Refusal::NoCredits);\n         }\n         self.credits -= REBALANCE_COST;\n         self.generation = if self.generation + 1 < self.gens { self.generation + 1 } else { 0 };\n         Ok(())\n     }\n \n     pub fn node_of(&self, shard: usize) -> u32 {\n-        self.place[shard]\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn moves_in_flight(&self) -> u32 {\n         self.inflight\n     }\n \n     pub fn is_draining(&self) -> bool {\n         self.draining\n"
+      }
+    },
+    {
+      "id": "placement-028",
+      "name": "crates/consensus/src/placement.rs:107:9: replace Placement::node_of -> u32 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace Placement::node_of -> u32 with 1\n@@ -99,17 +99,17 @@\n             return Err(Refusal::NoCredits);\n         }\n         self.credits -= REBALANCE_COST;\n         self.generation = if self.generation + 1 < self.gens { self.generation + 1 } else { 0 };\n         Ok(())\n     }\n \n     pub fn node_of(&self, shard: usize) -> u32 {\n-        self.place[shard]\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn moves_in_flight(&self) -> u32 {\n         self.inflight\n     }\n \n     pub fn is_draining(&self) -> bool {\n         self.draining\n"
+      }
+    },
+    {
+      "id": "placement-029",
+      "name": "crates/consensus/src/placement.rs:111:9: replace Placement::moves_in_flight -> u32 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace Placement::moves_in_flight -> u32 with 0\n@@ -103,17 +103,17 @@\n         Ok(())\n     }\n \n     pub fn node_of(&self, shard: usize) -> u32 {\n         self.place[shard]\n     }\n \n     pub fn moves_in_flight(&self) -> u32 {\n-        self.inflight\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn is_draining(&self) -> bool {\n         self.draining\n     }\n \n     pub fn credits(&self) -> u32 {\n         self.credits\n"
+      }
+    },
+    {
+      "id": "placement-030",
+      "name": "crates/consensus/src/placement.rs:111:9: replace Placement::moves_in_flight -> u32 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace Placement::moves_in_flight -> u32 with 1\n@@ -103,17 +103,17 @@\n         Ok(())\n     }\n \n     pub fn node_of(&self, shard: usize) -> u32 {\n         self.place[shard]\n     }\n \n     pub fn moves_in_flight(&self) -> u32 {\n-        self.inflight\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn is_draining(&self) -> bool {\n         self.draining\n     }\n \n     pub fn credits(&self) -> u32 {\n         self.credits\n"
+      }
+    },
+    {
+      "id": "placement-031",
+      "name": "crates/consensus/src/placement.rs:115:9: replace Placement::is_draining -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace Placement::is_draining -> bool with true\n@@ -107,17 +107,17 @@\n         self.place[shard]\n     }\n \n     pub fn moves_in_flight(&self) -> u32 {\n         self.inflight\n     }\n \n     pub fn is_draining(&self) -> bool {\n-        self.draining\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn credits(&self) -> u32 {\n         self.credits\n     }\n \n     pub fn generation(&self) -> u32 {\n         self.generation\n"
+      }
+    },
+    {
+      "id": "placement-032",
+      "name": "crates/consensus/src/placement.rs:115:9: replace Placement::is_draining -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace Placement::is_draining -> bool with false\n@@ -107,17 +107,17 @@\n         self.place[shard]\n     }\n \n     pub fn moves_in_flight(&self) -> u32 {\n         self.inflight\n     }\n \n     pub fn is_draining(&self) -> bool {\n-        self.draining\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn credits(&self) -> u32 {\n         self.credits\n     }\n \n     pub fn generation(&self) -> u32 {\n         self.generation\n"
+      }
+    },
+    {
+      "id": "placement-033",
+      "name": "crates/consensus/src/placement.rs:119:9: replace Placement::credits -> u32 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace Placement::credits -> u32 with 0\n@@ -111,17 +111,17 @@\n         self.inflight\n     }\n \n     pub fn is_draining(&self) -> bool {\n         self.draining\n     }\n \n     pub fn credits(&self) -> u32 {\n-        self.credits\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn generation(&self) -> u32 {\n         self.generation\n     }\n }\n \n #[cfg(test)]\n"
+      }
+    },
+    {
+      "id": "placement-034",
+      "name": "crates/consensus/src/placement.rs:119:9: replace Placement::credits -> u32 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace Placement::credits -> u32 with 1\n@@ -111,17 +111,17 @@\n         self.inflight\n     }\n \n     pub fn is_draining(&self) -> bool {\n         self.draining\n     }\n \n     pub fn credits(&self) -> u32 {\n-        self.credits\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn generation(&self) -> u32 {\n         self.generation\n     }\n }\n \n #[cfg(test)]\n"
+      }
+    },
+    {
+      "id": "placement-035",
+      "name": "crates/consensus/src/placement.rs:123:9: replace Placement::generation -> u32 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace Placement::generation -> u32 with 0\n@@ -115,17 +115,17 @@\n         self.draining\n     }\n \n     pub fn credits(&self) -> u32 {\n         self.credits\n     }\n \n     pub fn generation(&self) -> u32 {\n-        self.generation\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n #[cfg(test)]\n mod tests {\n     use super::*;\n \n     const K: usize = 6;\n"
+      }
+    },
+    {
+      "id": "placement-036",
+      "name": "crates/consensus/src/placement.rs:123:9: replace Placement::generation -> u32 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/placement.rs\n+++ replace Placement::generation -> u32 with 1\n@@ -115,17 +115,17 @@\n         self.draining\n     }\n \n     pub fn credits(&self) -> u32 {\n         self.credits\n     }\n \n     pub fn generation(&self) -> u32 {\n-        self.generation\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n #[cfg(test)]\n mod tests {\n     use super::*;\n \n     const K: usize = 6;\n"
+      }
+    }
+  ]
+}

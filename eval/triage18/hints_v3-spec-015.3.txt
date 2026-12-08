@@ -1,0 +1,15 @@
+**Argument**
+
+The mutant deletes the `require self.pending > 0` guard from the spec's `truncate_hints`, so the action becomes enabled in states where it was previously disabled.
+
+1. **Such a state is reachable.** From `init`, deliver the missing hash to each of the five replicas so every `diff[r] == 0`, then `renew`. No `write` has happened, so the state is `pending = 0, lease = true, paused = false`, all in sync. The same state also recurs after any successful truncate followed by `renew`.
+
+2. **The two specs disagree there.** The original spec says `truncate_hints` is disabled. The mutated spec says it is enabled and yields `pending = 0, lease = false`.
+
+3. **The disagreement is observable through the API.** The implementation's `truncate_hints()` returns `Err(Refusal::NoHints)` and leaves `has_lease() == true`. Under the mutated spec the conforming outcome is `Ok(())` with the lease dropped. A conformance check of the kind the walk already makes (`result.is_ok() == enabled`) fails in this state. So does the directed assertion at the end of `truncate_clears_hints_and_lease` after a `renew`, and the first assertion in `refusals_follow_spec_order_and_change_nothing` loses its justification, because `NoHints` no longer corresponds to any `require`.
+
+4. **Why it is not equivalent.** The union `next` relation is unchanged: the new truncate step from a `pending = 0` state lands on exactly the state `expire` produces, so the reachable states and the `bounded` invariant are identical. A pure state-graph or invariant check would therefore miss the mutant. But the API exposes per-action enabledness (Ok versus Err, and which refusal), not just the union relation, so a user-visible behaviour does differ.
+
+5. **Why it is not a harness artefact.** The failure comes from the mutated guard itself, the accept/refuse decision of `truncate_hints`, not from the driver or test scaffolding.
+
+real

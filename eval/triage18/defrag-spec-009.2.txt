@@ -1,0 +1,15 @@
+**Argument.** The mutation changes the run-wrap guard in `checkpoint` from `run + 1 < RUNS` to `run + 1 <= RUNS`, so the run number cycles through `0..=RUNS` (modulo `RUNS + 1`) instead of `0..RUNS-1` (modulo `RUNS`).
+
+The difference is reachable and observable in model `small` (K = 7, RUNS = 3):
+
+1. From `init` the map is the reversal `[6,5,4,3,2,1,0]`, with `frozen = false`.
+2. `relocate(0,6)`, `relocate(1,5)`, `relocate(2,4)` sort the map, so the sorted, unfrozen branch of `checkpoint` is live.
+3. Three successive `checkpoint` calls give `run` = 1, 2, 0 in the original but 1, 2, 3 in the mutant; the fourth gives 1 versus 0.
+
+After the third checkpoint the two disagree on `run`, which is plain state exposed through `run()`. The mutant's value 3 also breaks the documented "modulo RUNS" contract and the bound `run < RUNS`.
+
+The existing test `checkpoint_sorts_from_init_and_wraps_run` follows exactly this trace and expects `[1, 2, 0, 1]`, where the mutant yields `[1, 2, 3, 0]`. I did not run it; this is by reading the code.
+
+The divergence comes from the mutated transition itself, not from any harness or driver artefact, and it is not masked, since no later step re-normalises `run`. So the mutant is neither equivalent nor not_behavioural.
+
+real

@@ -1,0 +1,15 @@
+**Argument.** The mutant drops the `require self.reports[0] > 0` guard from `stabilize`, so the step becomes enabled when every replica agrees on the empty hash (0).
+
+- **The affected state is reachable.** From `init`, call `report(r, 0)` for each of replicas 1..4 (replica 0 already reports 0), then `execute` twice. This gives `reports = all 0`, `log = 2 = WINDOW`, `view_change = false`. The same holds with `log = 3`.
+
+- **The original refuses there.** Agreement holds, but `reports[0] > 0` fails, so `stabilize` is disabled. The only log-changing steps are `execute` and `compact`, which move the log by at most one, so the successors have `log` in {1, 2, 3}.
+
+- **The mutant accepts there.** `stabilize` fires and produces `reports = all 0`, `log = 0`. That is a one-step transition from `log = 2` (or 3) to `log = 0` with reports unchanged, which no action in the original can produce.
+
+- **This is observable.** The transition relation differs on a reachable state, and the enabledness of `stabilize` differs. The implementation returns `Err(Refusal::EmptyHash)` and changes nothing, while the mutated spec says the step succeeds and truncates the log. The tests `refuses_empty_hash`, `refusals_follow_spec_order` and `stabilize_twice_refuses_empty_hash` exercise exactly this disagreement.
+
+- **It is not a harness artefact.** The difference comes from the removed guard itself, not from the driver.
+
+The set of reachable states and the `bounded` invariant are unchanged, so the invariant alone would not catch it. But the difference in step behaviour is real and user-visible: a checkpoint of the empty state is made stable and the log is truncated.
+
+real

@@ -1,0 +1,16 @@
+**Argument.** The mutation changes the epoch wrap condition in `sweep` from `epoch + 1 < EPOCHS` to `epoch + 1 <= EPOCHS`, so the epoch cycles through `0..=EPOCHS` (period `EPOCHS + 1`) instead of `0..EPOCHS` (period `EPOCHS`).
+
+This difference is reachable and observable in model `small` (`R = 4`, `V = 8`, `EPOCHS = 2`):
+
+1. From `init`, `diff[r] = r + 1`. Apply `deliver(r, V - (r + 1))` for each replica, so every `diff[r] == 0`.
+2. `renew` sets `lease = true`; `paused` is already false.
+3. First `sweep`: epoch goes 0 → 1 under both versions (`1 < 2` and `1 <= 2`).
+4. Second `sweep`: the original gives `2 < 2` false, so epoch wraps to 0; the mutant gives `2 <= 2` true, so epoch becomes 2.
+
+The epoch is user-observable (`Store::epoch()` and the `epoch` field of the abstraction). After this trace the original side reports 0 while the mutated side reports 2, a value the original can never produce.
+
+The divergence comes from the mutated transition itself, not from the harness or driver: the guard, the hint drop and the driver are untouched, and the trace uses only ordinary `next` actions. The existing tests would exercise it directly (`sweep_advances_epoch_without_pending_hints_and_wraps` does exactly two successful sweeps, and `random_walks_refine_spec` asserts that successful sweeps occur and compares the epoch after every step).
+
+So the mutant is neither equivalent nor a harness artefact.
+
+real

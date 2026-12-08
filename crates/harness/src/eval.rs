@@ -61,6 +61,20 @@ impl Family {
 pub enum Mode {
     Measure,
     Mutant,
+    /// Times replays on the clean tree (run 3c's replay times, eval/RULE.md v4, item 14):
+    /// each frozen family and each corpus, one after another, `repeat` times. No walks.
+    Time,
+}
+
+/// A saved corpus of walks replayed as tests (run 3c's R, eval/RULE.md v4, item 14): walk
+/// seeds of the walk model, each walked with `steps` and `weights` and replayed strictly.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Corpus {
+    pub name: String,
+    pub walks: Vec<u64>,
+    pub steps: u32,
+    #[serde(default)]
+    pub weights: Vec<(String, u32)>,
 }
 
 /// What one eval process does. Written by `cargo xtask eval`.
@@ -91,6 +105,37 @@ pub struct Plan {
     /// model, for a spec mutant) instead of reading the clean run's.
     #[serde(default)]
     pub regenerate: bool,
+    /// Walk weights, `(action, weight)`, passed to `spock walk --weight` (unlisted actions
+    /// weigh 1). Empty: uniform walks.
+    #[serde(default)]
+    pub weights: Vec<(String, u32)>,
+    /// Walks per seed in `mutant` mode, overriding `walks` plus the killers' extra walks.
+    #[serde(default)]
+    pub walk_limit: Option<u32>,
+    /// Whether `mutant` mode also runs the plain walks tier (no probes, not strict).
+    #[serde(default = "yes")]
+    pub plain: bool,
+    /// The model the families are generated from, overriding the target's own.
+    #[serde(default)]
+    pub model: Option<String>,
+    /// The model walks run on, overriding the target's own.
+    #[serde(default)]
+    pub walk_model: Option<String>,
+    /// Run 3c's S60 arm (eval/RULE.md v4, item 4): the walk model's actions in declaration
+    /// order. When set, each walk draws its own mask, weights and length from its walk seed
+    /// ([`swarm`]), and `weights` and `steps` are ignored.
+    #[serde(default)]
+    pub swarm: Vec<String>,
+    /// Corpora `mutant` mode replays (once, after the families) and `time` mode times.
+    #[serde(default)]
+    pub corpora: Vec<Corpus>,
+    /// How many times `time` mode replays each family and corpus.
+    #[serde(default)]
+    pub repeat: Option<u32>,
+}
+
+fn yes() -> bool {
+    true
 }
 
 impl Plan {
@@ -293,7 +338,11 @@ fn case_witness(id: String, group: String, case: &Value) -> Result<Frozen, Strin
 /// each reached goal of that family as a witness named `ACTION#ID` by its goal's id. Writes
 /// are grouped by their wrong version (`writes:old value kept`, ...), the operator the rule
 /// counts. Other goals (unreachable, or cut off by a budget the hook set) have no case.
-fn generate<T: Target>(s: &Subject<T>, family: Family) -> Result<FrozenFamily, String> {
+fn generate<T: Target>(
+    s: &Subject<T>,
+    model: &str,
+    family: Family,
+) -> Result<FrozenFamily, String> {
     let extra: Vec<&str> = s
         .cover_args
         .iter()
@@ -303,13 +352,13 @@ fn generate<T: Target>(s: &Subject<T>, family: Family) -> Result<FrozenFamily, S
     let dir = std::env::temp_dir().join(format!(
         "spock-eval-{}-{}-{}",
         std::process::id(),
-        s.model,
+        model,
         family.name()
     ));
     let _ = std::fs::remove_dir_all(&dir);
     let started = Instant::now();
     let out = Command::new(crate::spock())
-        .args(["check", "--cover", family.name(), "--model", s.model])
+        .args(["check", "--cover", family.name(), "--model", model])
         .args(&extra)
         .arg("--cases")
         .arg(&dir)
@@ -362,7 +411,7 @@ fn generate<T: Target>(s: &Subject<T>, family: Family) -> Result<FrozenFamily, S
     let _ = std::fs::remove_dir_all(&dir);
     Ok(FrozenFamily {
         family,
-        model: s.model.to_string(),
+        model: model.to_string(),
         gen_seconds,
         witnesses,
     })
@@ -483,6 +532,77 @@ pub fn walk_seed(seed: u64, k: u32) -> u64 {
     seed * 1_000_000 + u64::from(k)
 }
 
+/// The most walks one seed may take: walk seeds `seed × 1,000,000 + k` stay below the next
+/// seed's and, for eval seeds, clear of the calibration seeds 1000 to 1099 (eval/RULE.md v4,
+/// item 4).
+pub const MAX_WALKS: u32 = 999;
+
+/// SplitMix64 (Steele, Lea, Flood 2014), the generator run 3c draws from.
+pub struct SplitMix64(pub u64);
+
+impl SplitMix64 {
+    pub fn next_u64(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+
+    /// A draw in [0, 1): the top 53 bits over 2^53.
+    pub fn draw(&mut self) -> f64 {
+        (self.next_u64() >> 11) as f64 / (1u64 << 53) as f64
+    }
+}
+
+/// One S60 walk's weights and length (eval/RULE.md v4, item 4), from its walk seed: a mask
+/// draw per action in order (in when under 1/2), repeated as a round until some action is in;
+/// then a weight draw v per included action in order, weight round(16^v); then a length draw
+/// w, length 30 + floor(271 w). Excluded actions weigh 0.
+pub fn swarm(actions: &[String], walk_seed: u64) -> (Vec<(String, u32)>, u32) {
+    let mut rng = SplitMix64(walk_seed);
+    let mask: Vec<bool> = loop {
+        let m: Vec<bool> = actions.iter().map(|_| rng.draw() < 0.5).collect();
+        if m.iter().any(|&b| b) {
+            break m;
+        }
+    };
+    let weights = actions
+        .iter()
+        .zip(&mask)
+        .map(|(a, &in_)| {
+            let w = if in_ {
+                16f64.powf(rng.draw()).round() as u32
+            } else {
+                0
+            };
+            (a.clone(), w)
+        })
+        .collect();
+    let steps = 30 + (271.0 * rng.draw()).floor() as u32;
+    (weights, steps)
+}
+
+/// The inputs of one walk of `plan`'s arm.
+fn walk_inputs<T: Target>(
+    s: &Subject<T>,
+    plan: &Plan,
+    walk_seed: u64,
+) -> Result<(Vec<Input>, Vec<usize>), String> {
+    if plan.swarm.is_empty() {
+        crate::shrink::walk_weighted(
+            &s.spec,
+            walk_model(s, plan),
+            walk_seed,
+            plan.steps,
+            &plan.weights,
+        )
+    } else {
+        let (weights, steps) = swarm(&plan.swarm, walk_seed);
+        crate::shrink::walk_weighted(&s.spec, walk_model(s, plan), walk_seed, steps, &weights)
+    }
+}
+
 /// Walks seed `seed` up to `limit` walks, stopping at the first that kills.
 fn walk_seed_run<T: Target>(
     s: &Subject<T>,
@@ -493,10 +613,10 @@ fn walk_seed_run<T: Target>(
 ) {
     // Probes already checked from a state: a pass there is a pass in any walk of this seed.
     let mut seen = HashSet::new();
-    for k in 0..limit {
+    for k in 0..limit.min(MAX_WALKS) {
         let started = Instant::now();
         let walk_seed = walk_seed(seed, k);
-        let outcome = match crate::shrink::walk(&s.spec, s.walk_model, walk_seed, plan.steps) {
+        let outcome = match walk_inputs(s, plan, walk_seed) {
             Err(message) => Outcome::Error { message },
             Ok((inputs, _ambiguous)) => {
                 let w = Witness {
@@ -504,7 +624,7 @@ fn walk_seed_run<T: Target>(
                     inputs,
                     probe: None,
                 };
-                replay_one(s, s.walk_model, &w, &mut seen)
+                replay_one(s, walk_model(s, plan), &w, &mut seen)
             }
         };
         eprintln!("seed {seed} walk {k:<3} {outcome:?}");
@@ -533,7 +653,7 @@ fn plain_seed_run<T: Target>(
 ) {
     for k in 0..plan.walks {
         let walk_seed = walk_seed(seed, k);
-        let outcome = match crate::shrink::walk(&s.spec, s.walk_model, walk_seed, plan.steps) {
+        let outcome = match walk_inputs(s, plan, walk_seed) {
             Err(message) => Outcome::Error { message },
             Ok((inputs, _ambiguous)) => {
                 let w = Witness {
@@ -541,7 +661,7 @@ fn plain_seed_run<T: Target>(
                     inputs,
                     probe: None,
                 };
-                replay_with(s, s.walk_model, &w, &mut HashSet::new(), false)
+                replay_with(s, walk_model(s, plan), &w, &mut HashSet::new(), false)
             }
         };
         let stop = outcome.kills() || matches!(outcome, Outcome::Error { .. });
@@ -558,10 +678,156 @@ fn plain_seed_run<T: Target>(
     }
 }
 
+/// One corpus walk's inputs, as a witness named by its walk seed.
+fn corpus_walk<T: Target>(
+    s: &Subject<T>,
+    plan: &Plan,
+    c: &Corpus,
+    seed: u64,
+) -> Result<Witness, String> {
+    let (inputs, _ambiguous) =
+        crate::shrink::walk_weighted(&s.spec, walk_model(s, plan), seed, c.steps, &c.weights)?;
+    Ok(Witness {
+        action: format!("walk {seed}"),
+        inputs,
+        probe: None,
+    })
+}
+
+/// A corpus walk: its walk seed, steps and weights.
+type CorpusWalk = (u64, u32, Vec<(String, u32)>);
+
+/// `mutant` mode's corpora: each distinct walk of any corpus replayed once, on every core; a
+/// corpus kills when one of its walks does. One `corpus` record per corpus.
+fn replay_corpora<T: Target>(s: &Subject<T>, plan: &Plan, sink: &std::sync::Mutex<Sink>) {
+    let walks: Vec<(u64, &Corpus)> = {
+        let mut seen = HashSet::new();
+        plan.corpora
+            .iter()
+            .flat_map(|c| c.walks.iter().map(move |&w| (w, c)))
+            .filter(|(w, c)| seen.insert((*w, c.steps, c.weights.clone())))
+            .collect()
+    };
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let outcomes: std::sync::Mutex<std::collections::HashMap<CorpusWalk, Outcome>> =
+        Default::default();
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
+    std::thread::scope(|scope| {
+        for _ in 0..threads {
+            scope.spawn(|| {
+                loop {
+                    let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let Some(&(seed, c)) = walks.get(i) else {
+                        break;
+                    };
+                    let started = Instant::now();
+                    let outcome = match corpus_walk(s, plan, c, seed) {
+                        Ok(w) => replay_one(s, walk_model(s, plan), &w, &mut HashSet::new()),
+                        Err(message) => Outcome::Error { message },
+                    };
+                    sink.lock().unwrap().emit(json!({
+                        "kind": "corpus_walk",
+                        "walk_seed": seed,
+                        "steps": c.steps,
+                        "seconds": started.elapsed().as_secs_f64(),
+                        "result": outcome,
+                    }));
+                    outcomes
+                        .lock()
+                        .unwrap()
+                        .insert((seed, c.steps, c.weights.clone()), outcome);
+                }
+            });
+        }
+    });
+    let outcomes = outcomes.into_inner().unwrap();
+    for c in &plan.corpora {
+        let results: Vec<&Outcome> = c
+            .walks
+            .iter()
+            .map(|&w| &outcomes[&(w, c.steps, c.weights.clone())])
+            .collect();
+        sink.lock().unwrap().emit(json!({
+            "kind": "corpus",
+            "name": c.name,
+            "walks": c.walks,
+            "killed": results.iter().any(|o| o.kills()),
+            "error": results.iter().any(|o| matches!(o, Outcome::Error { .. })),
+        }));
+    }
+}
+
+/// `time` mode: each frozen family and each corpus replayed in full, one witness at a time,
+/// `repeat` times. A corpus's walks are walked before its clock starts: a saved corpus is
+/// replayed from its saved inputs.
+fn time_replays<T: Target>(s: &Subject<T>, plan: &Plan, sink: &mut Sink) {
+    let repeat = plan.repeat.unwrap_or(1);
+    let families: Vec<FrozenFamily> = plan
+        .families
+        .iter()
+        .filter_map(|&f| {
+            let text = std::fs::read_to_string(family_path(&plan.witnesses, f)).ok()?;
+            serde_json::from_str(&text).ok()
+        })
+        .collect();
+    let corpora: Vec<(&Corpus, Result<Vec<Witness>, String>)> = plan
+        .corpora
+        .iter()
+        .map(|c| {
+            let walks = c
+                .walks
+                .iter()
+                .map(|&w| corpus_walk(s, plan, c, w))
+                .collect();
+            (c, walks)
+        })
+        .collect();
+    for round in 0..repeat {
+        for f in &families {
+            let started = Instant::now();
+            let killed = replay_family(s, f, false, sink);
+            sink.emit(json!({
+                "kind": "family_done",
+                "round": round,
+                "family": f.family,
+                "killed": killed,
+                "seconds": started.elapsed().as_secs_f64(),
+            }));
+        }
+        for (c, walks) in &corpora {
+            let walks = match walks {
+                Ok(w) => w,
+                Err(message) => {
+                    sink.emit(json!({"kind": "corpus_done", "round": round, "name": c.name, "error": message}));
+                    continue;
+                }
+            };
+            let started = Instant::now();
+            let mut seen = HashSet::new();
+            let killed = walks
+                .iter()
+                .map(|w| replay_one(s, walk_model(s, plan), w, &mut seen))
+                .fold(false, |k, o| k | o.kills());
+            sink.emit(json!({
+                "kind": "corpus_done",
+                "round": round,
+                "name": c.name,
+                "walks": c.walks.len(),
+                "killed": killed,
+                "seconds": started.elapsed().as_secs_f64(),
+            }));
+        }
+    }
+    sink.emit(json!({"kind": "done"}));
+}
+
 /// The eval process's whole job, per its plan.
 pub fn run<T: Target>(s: &Subject<T>, plan: &Plan) {
     let mut sink = Sink::open(&plan.out);
     std::fs::create_dir_all(&plan.witnesses).expect("create the witnesses directory");
+    if plan.mode == Mode::Time {
+        return time_replays(s, plan, &mut sink);
+    }
     let mut killers = vec![];
     if plan.mode == Mode::Mutant {
         let families: Vec<FrozenFamily> = plan
@@ -571,7 +837,7 @@ pub fn run<T: Target>(s: &Subject<T>, plan: &Plan) {
                 // A family the clean run couldn't generate has no witnesses to replay; its
                 // `family` record in measure says why.
                 if plan.regenerate {
-                    return match generate(s, family) {
+                    return match generate(s, plan.model.as_deref().unwrap_or(s.model), family) {
                         Ok(f) => {
                             sink.emit(json!({
                                 "kind": "family",
@@ -600,11 +866,12 @@ pub fn run<T: Target>(s: &Subject<T>, plan: &Plan) {
             .collect();
         let locked = std::sync::Mutex::new(sink);
         killers = replay_families_parallel(s, &families, &locked);
+        replay_corpora(s, plan, &locked);
         sink = locked.into_inner().unwrap();
     }
     for &family in plan.families.iter().filter(|_| plan.mode == Mode::Measure) {
         let frozen = match plan.mode {
-            Mode::Measure => match generate(s, family) {
+            Mode::Measure => match generate(s, plan.model.as_deref().unwrap_or(s.model), family) {
                 Ok(f) => {
                     std::fs::write(
                         family_path(&plan.witnesses, family),
@@ -625,7 +892,7 @@ pub fn run<T: Target>(s: &Subject<T>, plan: &Plan) {
                     continue;
                 }
             },
-            Mode::Mutant => unreachable!("mutant mode replays families in parallel"),
+            Mode::Mutant | Mode::Time => unreachable!("only measure generates here"),
         };
         let started = Instant::now();
         let killed = replay_family(s, &frozen, false, &mut sink);
@@ -646,12 +913,12 @@ pub fn run<T: Target>(s: &Subject<T>, plan: &Plan) {
         .map(|(_, n)| *n)
         .max()
         .unwrap_or(0);
-    let limit = plan.walks + extra;
+    let limit = plan.walk_limit.unwrap_or(plan.walks + extra);
     // Seeds are independent. `measure` walks them one at a time unless told otherwise, so each
     // walk's time is its own; `mutant` only needs verdicts, so it walks them on every core.
     let threads = match plan.mode {
         Mode::Measure => plan.measure_threads.unwrap_or(1).max(1),
-        Mode::Mutant => std::thread::available_parallelism().map_or(1, |n| n.get()),
+        Mode::Mutant | Mode::Time => std::thread::available_parallelism().map_or(1, |n| n.get()),
     };
     let sink = std::sync::Mutex::new(sink);
     let next = std::sync::atomic::AtomicUsize::new(0);
@@ -664,7 +931,7 @@ pub fn run<T: Target>(s: &Subject<T>, plan: &Plan) {
                         break;
                     };
                     walk_seed_run(s, plan, seed, limit, &sink);
-                    if plan.mode == Mode::Mutant {
+                    if plan.mode == Mode::Mutant && plan.plain {
                         plain_seed_run(s, plan, seed, &sink);
                     }
                 }
@@ -674,4 +941,34 @@ pub fn run<T: Target>(s: &Subject<T>, plan: &Plan) {
     sink.lock()
         .unwrap()
         .emit(json!({"kind": "done", "walk_limit": limit}));
+}
+
+/// The model walks run on: the plan's, or else the target's.
+fn walk_model<'a, T: Target>(s: &'a Subject<'_, T>, plan: &'a Plan) -> &'a str {
+    plan.walk_model.as_deref().unwrap_or(s.walk_model)
+}
+
+#[cfg(test)]
+mod swarm_tests {
+    use super::*;
+
+    #[test]
+    fn splitmix64_matches_the_reference() {
+        // Reference outputs for seed 1234567 (Vigna's splitmix64.c).
+        let mut r = SplitMix64(1234567);
+        assert_eq!(r.next_u64(), 6457827717110365317);
+        assert_eq!(r.next_u64(), 3203168211198807973);
+    }
+
+    #[test]
+    fn swarm_draws_are_in_range_and_never_empty() {
+        let actions: Vec<String> = ["a", "b", "c"].iter().map(|s| s.to_string()).collect();
+        for seed in 0..2000 {
+            let (w, steps) = swarm(&actions, seed);
+            assert!((30..=300).contains(&steps));
+            assert!(w.iter().any(|(_, n)| *n > 0));
+            assert!(w.iter().all(|(_, n)| *n <= 16));
+            assert_eq!(swarm(&actions, seed), (w, steps));
+        }
+    }
 }

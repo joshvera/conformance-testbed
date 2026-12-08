@@ -1,0 +1,10 @@
+**Argument.** The mutation tightens the `stabilize` guard in the spec from `self.log >= WINDOW` to `self.log > WINDOW`, so the two versions disagree exactly when `log == WINDOW`.
+
+- **The boundary state is reachable.** In model `small` (`WINDOW = 2`, `LOG = 3`), start from `init`, issue `report(r, 5)` for each of the five replicas, then `execute` twice. This gives all reports equal to 5, `log = 2`, and `view_change = false`.
+- **The behaviour differs there.** The original spec enables `stabilize` in that state, moving to all reports 0 and `log = 0`. The mutant refuses it. No other single action can produce that transition, since `report` changes one replica at a time and `compact` drops only one log entry, so the transition relation genuinely differs.
+- **The difference is user-visible.** The implementation refuses only when `self.log < self.window`, so at `log == 2` it returns `Ok(())` and resets the state, where the mutated spec demands a refusal (`ShortLog`). The tests `stabilize_succeeds_and_resets`, `refuses_view_change` (which expects `ViewChange`, not `ShortLog`, at `log == WINDOW`), `refusals_follow_spec_order`, `stabilize_twice_refuses_empty_hash` and `single_replica_agrees_with_itself` all exercise exactly this boundary.
+- **It is not a harness artefact.** The divergence comes from the mutated guard itself, not from the driver. The mutant is not vacuous either: `log = 3 > WINDOW` still enables `stabilize`, so the action stays live and only the boundary case changes.
+
+The `bounded` invariant alone would not distinguish the two, but the enabledness and outcome of `stabilize` at `log == WINDOW` does.
+
+real

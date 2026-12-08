@@ -1,0 +1,14 @@
+**Argument.** The mutation removes `self.log = 0` from the success path of `stabilize`, so the log is no longer truncated when a checkpoint becomes stable. The spec's `stabilize` yields `Self { ..self, log: 0, reports: all 0 }`, so the post-state differs whenever the step succeeds.
+
+The step can only succeed with `log >= WINDOW`, and in model `small` `WINDOW = 2`, so the log is always non-zero at that point. Every successful `stabilize` therefore leaves `log` at 2 or 3 in the mutant where the spec and original leave it at 0.
+
+This is directly observable through the public API:
+
+- `log_len()` returns the old length instead of 0 right after a successful `stabilize`.
+- Later behaviour diverges as well. After new matching non-zero reports, a second `stabilize` succeeds immediately in the mutant, while the original refuses with `Refusal::ShortLog` until `WINDOW` more `execute` calls have happened.
+
+A concrete witness, reachable in the spec from `init`: report hash 5 for all five replicas, `execute` twice, then `stabilize`. The spec and original give `log == 0`; the mutant gives `log == 2`.
+
+The difference comes from the mutated state transition itself, not from any harness or driver artefact. The existing tests `stabilize_succeeds_and_resets` and `stabilize_at_full_log` would catch it by reading the code (I did not run them). The `bounded` invariant alone would not, since the log still stays within `0..=LOG`.
+
+real

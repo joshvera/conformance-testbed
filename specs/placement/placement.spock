@@ -1,0 +1,97 @@
+// Shard placement with a rebalance commit. K shards sit on K nodes, one each; the map from
+// shard to node is a permutation. `migrate(i, j)` swaps the nodes of shards i and j.
+// Moves in flight are counted (`begin_move`, `end_move`, capped at 2), a drain flag blocks
+// rebalancing, and the rebalancer spends credits that `refill` adds and `charge` takes
+// (0 to 3).
+//
+// `rebalance` commits a balanced layout: every shard on its preferred node (node = shard),
+// no move in flight, not draining, and at least 2 credits. It spends 2 credits and bumps the
+// layout generation (modulo GENS).
+//
+// Depth: the preferred layout is 1 of K! permutations, uniform in the swap arguments. It is
+// the first require, so every other require's unique-cause goal needs it.
+
+const K: Int;
+const GENS: Int;
+type Shard = 0..K;
+
+struct State {
+    place: Map<Shard, Int>,
+    inflight: Int,
+    draining: Bool,
+    credits: Int,
+    gen: Int,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            place: { s -> if s + 1 < K { s + 1 } else { 0 } for s: Shard },
+            inflight: 0,
+            draining: false,
+            credits: 0,
+            gen: 0,
+        }
+    }
+
+    action migrate(self, i: Shard, j: Shard) -> State {
+        Self { ..self, place: self.place.update(i, self.place[j]).update(j, self.place[i]) }
+    }
+
+    action begin_move(self) -> State {
+        Self { ..self, inflight: if self.inflight < 2 { self.inflight + 1 } else { 2 } }
+    }
+
+    action end_move(self) -> State {
+        Self { ..self, inflight: if self.inflight > 0 { self.inflight - 1 } else { 0 } }
+    }
+
+    action drain(self) -> State {
+        Self { ..self, draining: true }
+    }
+
+    action undrain(self) -> State {
+        Self { ..self, draining: false }
+    }
+
+    action refill(self) -> State {
+        Self { ..self, credits: if self.credits < 3 { self.credits + 1 } else { 3 } }
+    }
+
+    action charge(self) -> State {
+        Self { ..self, credits: if self.credits > 0 { self.credits - 1 } else { 0 } }
+    }
+
+    action rebalance(self) -> State {
+        require all s: Shard { self.place[s] == s };
+        require self.inflight == 0;
+        require !self.draining;
+        require self.credits >= 2;
+        Self { ..self, credits: self.credits - 2, gen: if self.gen + 1 < GENS { self.gen + 1 } else { 0 } }
+    }
+
+    action next(self) -> State {
+        any {
+            any i: Shard, j: Shard { self.migrate(i, j) },
+            self.begin_move(),
+            self.end_move(),
+            self.drain(),
+            self.undrain(),
+            self.refill(),
+            self.charge(),
+            self.rebalance(),
+        }
+    }
+
+    fn permutation(self) -> Bool {
+        all n: Shard { exists s: Shard { self.place[s] == n } }
+    }
+}
+
+model small {
+    const K = 6;
+    const GENS = 2;
+    init = State::init;
+    next = State::next;
+    invariants = [State::permutation];
+}

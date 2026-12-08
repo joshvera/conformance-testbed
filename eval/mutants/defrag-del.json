@@ -1,0 +1,92 @@
+{
+  "protocol": "defrag",
+  "tool": "cargo xtask eval del-freeze (crates/xtask/src/delmut.rs)",
+  "source_commit": "df46620e3435a561fef35d073eaafe103c287d3f",
+  "file": "crates/consensus/src/defrag.rs",
+  "mutants": [
+    {
+      "id": "defrag-del-000",
+      "name": "line 30: delete assignment `seen[b] = true` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 1118,
+        "end": 1133,
+        "text": "seen[b] = true;"
+      }
+    },
+    {
+      "id": "defrag-del-001",
+      "name": "line 42: delete assignment `self.dirty += 1` (+=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 1537,
+        "end": 1553,
+        "text": "self.dirty += 1;"
+      }
+    },
+    {
+      "id": "defrag-del-002",
+      "name": "line 44: delete assignment `self.dirty = self.dirty_cap` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 1583,
+        "end": 1611,
+        "text": "self.dirty = self.dirty_cap;"
+      }
+    },
+    {
+      "id": "defrag-del-003",
+      "name": "line 51: delete assignment `self.dirty = 0` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 1808,
+        "end": 1823,
+        "text": "self.dirty = 0;"
+      }
+    },
+    {
+      "id": "defrag-del-004",
+      "name": "line 52: delete assignment `self.run = if self.run + 1 < self.runs { self.run + 1 } else { 0 }` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 1836,
+        "end": 1903,
+        "text": "self.run = if self.run + 1 < self.runs { self.run + 1 } else { 0 };"
+      }
+    },
+    {
+      "id": "defrag-del-005",
+      "name": "line 57: delete assignment `self.frozen = true` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 1960,
+        "end": 1979,
+        "text": "self.frozen = true;"
+      }
+    },
+    {
+      "id": "defrag-del-006",
+      "name": "line 61: delete assignment `self.frozen = false` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2024,
+        "end": 2044,
+        "text": "self.frozen = false;"
+      }
+    }
+  ]
+}

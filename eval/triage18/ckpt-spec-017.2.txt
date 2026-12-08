@@ -1,0 +1,10 @@
+**Argument.** The mutation negates the third guard of `stabilize` in the spec, so the mutated spec enables the step exactly when `log < WINDOW` instead of `log >= WINDOW`. In the `small` model (WINDOW = 2, LOG = 3) both sides of the guard are reachable, so the change is not masked.
+
+- **State where the original allows it and the mutant refuses:** all reports agree on 5, `log = 2`, no view change. This is reachable by five `report(r, 5)` steps and two `execute` steps. The original takes `stabilize` to (all reports 0, `log = 0`); the mutant refuses. No other action can produce that transition in one step, since `report` changes one replica and `compact` changes the log by one.
+- **State where the mutant allows it and the original refuses:** all reports agree on 5, `log = 0`. The mutant resets every report to 0 in a single step; the original refuses (the implementation returns `Err(ShortLog)` and changes nothing).
+
+The earlier guards (agreement, non-empty hash) pass in both witnesses and the later one (`!view_change`) is true, so the mutated require is the unique cause of the difference. The difference is in the modelled behaviour itself — which states permit stabilisation and what a user sees (`Ok` with reset versus `ShortLog` refusal) — not in any harness or driver. Conformance tests such as `stabilize_succeeds_and_resets`, `stabilize_at_full_log` and `refuses_short_log` sit on exactly these states.
+
+The `bounded` invariant would not catch it, because the log stays in 0..LOG either way, but the transition relation is observably different.
+
+real

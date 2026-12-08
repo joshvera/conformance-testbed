@@ -1,0 +1,14 @@
+**Argument.** The diff changes the spec's `checkpoint` wrap condition from `run + 1 < RUNS` to `run + 1 <= RUNS`, so the run number is no longer taken modulo RUNS but modulo RUNS + 1.
+
+- **Original:** with `RUNS = 3`, successive successful checkpoints give `run` = 0 → 1 → 2 → 0, so `run` stays in `0..RUNS`.
+- **Mutant:** at `run = 2`, `2 + 1 <= 3` holds, so `run` becomes 3; only at `run = 3` does `4 <= 3` fail and wrap to 0. The cycle is 0 → 1 → 2 → 3 → 0.
+
+**The difference is reachable in model `small`.** From `init` (slot i holds 6 − i), three relocates — `relocate(0,6)`, `relocate(1,5)`, `relocate(2,4)` — sort the map (slot 3 already holds block 3), and the map is not frozen. Three checkpoints then leave `run = 3` under the mutant and `run = 0` under the original. `run` is observable state (the implementation exposes it as `run()`), so the two disagree on a concrete seven-step trace.
+
+**Why it is not equivalent.** That trace is a counterexample, and the mutant also contradicts the spec's stated intent ("advances the run number (modulo RUNS)").
+
+**Why it is not not_behavioural.** The divergence comes from the mutated transition itself, not from any harness or driver artefact. The implementation's own test `checkpoint_sorts_from_init_and_wraps_run` expects `[1, 2, 0, 1]`, where the mutated rule gives `[1, 2, 3, 0]`.
+
+**Detection caveat.** The only model invariant, `permutation`, does not constrain `run`, and a random walk rarely reaches the sorted branch (1 in K! states). That makes the mutant hard to detect, but it does not make it equivalent.
+
+real

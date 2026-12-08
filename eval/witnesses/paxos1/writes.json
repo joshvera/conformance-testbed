@@ -1,0 +1,827 @@
+{
+  "family": "writes",
+  "model": "one_acceptor_walk",
+  "gen_seconds": 0.203361667,
+  "witnesses": [
+    {
+      "id": "State::phase1a#315bd61c1f22",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase1a#eb4e40786977",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1a",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase1a#939733539c60",
+      "group": "writes:left side only",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase1a#1dbafeb95814",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1a",
+          "args": [
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase1b#16ccf19c11db",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1a",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        },
+        {
+          "action": "State::phase2b",
+          "args": [
+            "a1",
+            {
+              "bal": 0,
+              "val": "v1"
+            }
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase1b#cc803e5c8704",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1a",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        },
+        {
+          "action": "State::phase2b",
+          "args": [
+            "a1",
+            {
+              "bal": 0,
+              "val": "v1"
+            }
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase1b#b699438c3d61",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase1b#614d3799d0c4",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1a",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase1b#72ecae70da84",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase1b#91d6ca896146",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1a",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase1b#98f2fa27021e",
+      "group": "writes:left side only",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase1b#190c8a915feb",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1a",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase2a#a03f78946afd",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase2a#687536c5f62c",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1a",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            1
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            1,
+            "v1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase2a#f3d980fef454",
+      "group": "writes:left side only",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase2a#1429c9a2d428",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1a",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            1
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            1,
+            "v1"
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase2b#737faf3eec98",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        },
+        {
+          "action": "State::phase2b",
+          "args": [
+            "a1",
+            {
+              "bal": 0,
+              "val": "v1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase2b#e2c036249860",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1a",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        },
+        {
+          "action": "State::phase2b",
+          "args": [
+            "a1",
+            {
+              "bal": 0,
+              "val": "v1"
+            }
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            1
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            1,
+            "v1"
+          ]
+        },
+        {
+          "action": "State::phase2b",
+          "args": [
+            "a1",
+            {
+              "bal": 1,
+              "val": "v1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase2b#209f568885f6",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        },
+        {
+          "action": "State::phase2b",
+          "args": [
+            "a1",
+            {
+              "bal": 0,
+              "val": "v1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase2b#9b4f085b400f",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        },
+        {
+          "action": "State::phase2b",
+          "args": [
+            "a1",
+            {
+              "bal": 0,
+              "val": "v1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase2b#e10c49fa60b3",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1a",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        },
+        {
+          "action": "State::phase2b",
+          "args": [
+            "a1",
+            {
+              "bal": 0,
+              "val": "v1"
+            }
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            1
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            1,
+            "v1"
+          ]
+        },
+        {
+          "action": "State::phase2b",
+          "args": [
+            "a1",
+            {
+              "bal": 1,
+              "val": "v1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase2b#6be52ed9b4c5",
+      "group": "writes:left side only",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        },
+        {
+          "action": "State::phase2b",
+          "args": [
+            "a1",
+            {
+              "bal": 0,
+              "val": "v1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::phase2b#d12b177843fe",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::phase1a",
+          "args": [
+            0
+          ]
+        },
+        {
+          "action": "State::phase1a",
+          "args": [
+            1
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            0
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            0,
+            "v1"
+          ]
+        },
+        {
+          "action": "State::phase2b",
+          "args": [
+            "a1",
+            {
+              "bal": 0,
+              "val": "v1"
+            }
+          ]
+        },
+        {
+          "action": "State::phase1b",
+          "args": [
+            "a1",
+            1
+          ]
+        },
+        {
+          "action": "State::phase2a",
+          "args": [
+            1,
+            "v1"
+          ]
+        },
+        {
+          "action": "State::phase2b",
+          "args": [
+            "a1",
+            {
+              "bal": 1,
+              "val": "v1"
+            }
+          ]
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

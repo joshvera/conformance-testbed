@@ -1,0 +1,10 @@
+**Argument.** The mutation removes the guard `require self.reports[0] > 0` from `stabilize` in the spec, so the mutated `stabilize` is enabled in states where every replica reports the empty hash 0.
+
+- **The affected state is reachable.** In model `small`, from `init`, take `report(r, 0)` for r = 1..4 (replica 0 already reports 0), then `execute` twice. This gives `reports = all 0`, `log = 2 = WINDOW`, `view_change = false`.
+- **The original refuses there.** The second `require` fails, so `stabilize` is disabled. The implementation matches: it returns `Err(Refusal::EmptyHash)` and changes nothing.
+- **The mutant accepts there.** `stabilize` fires and produces `reports = all 0`, `log = 0`.
+- **The difference is observable.** The step takes `log` from 2 (or 3) straight to 0 with reports unchanged. No single original action does this: `compact` drops only one entry, and the original `stabilize` requires a non-zero agreed hash. So the mutant adds new transitions and new traces, and the enabledness of `stabilize` changes.
+
+The set of reachable states and the `bounded` invariant are unchanged, so the model's invariant check alone would not catch it. But the difference lies in the mutated behaviour itself, not in any harness or driver: a user sees a checkpoint of the empty state stabilize and the log truncate where it must be refused. The existing tests `refuses_empty_hash`, `refusals_follow_spec_order` and `stabilize_twice_refuses_empty_hash` pin exactly this behaviour.
+
+real

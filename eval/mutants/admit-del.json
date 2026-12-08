@@ -1,0 +1,56 @@
+{
+  "protocol": "admit",
+  "tool": "cargo xtask eval del-freeze (crates/xtask/src/delmut.rs)",
+  "source_commit": "df46620e3435a561fef35d073eaafe103c287d3f",
+  "file": "crates/consensus/src/admit.rs",
+  "mutants": [
+    {
+      "id": "admit-del-000",
+      "name": "line 97: delete assignment `self.tokens += 1` (+=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2695,
+        "end": 2712,
+        "text": "self.tokens += 1;"
+      }
+    },
+    {
+      "id": "admit-del-001",
+      "name": "line 101: delete assignment `*b = b.after_tick(&limits)` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2807,
+        "end": 2834,
+        "text": "*b = b.after_tick(&limits);"
+      }
+    },
+    {
+      "id": "admit-del-002",
+      "name": "line 173: delete assignment `self.tokens -= 1` (-=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 5146,
+        "end": 5163,
+        "text": "self.tokens -= 1;"
+      }
+    },
+    {
+      "id": "admit-del-003",
+      "name": "line 175: delete assignment `self.breakers[backend] = match outcome { Outcome::Ok => b.after_ok(&self.limi...` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 5212,
+        "end": 5373,
+        "text": "self.breakers[backend] = match outcome {\n            Outcome::Ok => b.after_ok(&self.limits),\n            Outcome::Fail => b.after_fail(&self.limits),\n        };"
+      }
+    }
+  ]
+}

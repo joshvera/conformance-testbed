@@ -1,0 +1,17 @@
+**Argument.**
+
+Original: `generation' = generation + 1 if generation + 1 < gens else 0`, so generation stays in `0..gens` and wraps modulo GENS, matching the spec's `gen: if self.gen + 1 < GENS { self.gen + 1 } else { 0 }`.
+
+Mutant: `generation' = generation + 1 if generation + 1 <= gens else 0`, so generation can reach the value `gens` itself, and the cycle has period `gens + 1` instead of `gens`.
+
+Concrete witness in the spec's `small` model (K = 6, GENS = 2), using only public API calls that correspond to spec actions:
+
+1. Start from a balanced layout (reachable from `init` by five `migrate` swaps), with `inflight = 0` and not draining.
+2. `refill`, `refill`, `rebalance` → generation 0 → 1 (both versions agree: 1 < 2 and 1 <= 2).
+3. `refill`, `refill`, `rebalance` → the original computes 1 + 1 < 2, which is false, so generation becomes 0. The mutant computes 2 <= 2, which is true, so generation becomes 2.
+
+After step 3, `generation()` returns 2 under the mutant and 0 under the original and the spec. The value 2 is outside the spec's range for `gen` under GENS = 2, so this is a divergence from the spec's `rebalance` post-state, visible through the public accessor `generation()`.
+
+The difference comes from the mutated arithmetic itself, not from any harness or driver artefact: the trace is a legal spec trace, with every `require` of `rebalance` satisfied at both commits. The existing tests would also catch it by reasoning from the code (I did not run them): `rebalance_spends_credits_and_wraps_generation` expects 0 after the second commit, `generation_with_more_gens` expects `[1, 2, 0, 1]` where the mutant gives `[1, 2, 3, 0]`, and the random walk asserts `generation() < GENS`.
+
+real

@@ -1,0 +1,588 @@
+{
+  "protocol": "admit",
+  "tool": "cargo-mutants 27.1.0",
+  "source_commit": "df46620e3435a561fef35d073eaafe103c287d3f",
+  "file": "crates/consensus/src/admit.rs",
+  "mutants": [
+    {
+      "id": "admit-000",
+      "name": "crates/consensus/src/admit.rs:45:9: replace Breaker::with -> Breaker with Default::default()",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace Breaker::with -> Breaker with Default::default()\n@@ -37,17 +37,17 @@\n     mode: Mode,\n     count: u32,\n }\n \n impl Breaker {\n     const CLOSED: Breaker = Breaker { mode: Mode::Closed, count: 0 };\n \n     fn with(mode: Mode, count: u32) -> Breaker {\n-        Breaker { mode, count }\n+        Default::default() /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn after_ok(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Closed => Breaker::CLOSED,\n             Mode::HalfOpen if self.count + 1 == limits.probes => Breaker::CLOSED,\n             Mode::HalfOpen => Breaker::with(Mode::HalfOpen, self.count + 1),\n             Mode::Open => self,\n"
+      }
+    },
+    {
+      "id": "admit-001",
+      "name": "crates/consensus/src/admit.rs:49:9: replace Breaker::after_ok -> Breaker with Default::default()",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace Breaker::after_ok -> Breaker with Default::default()\n@@ -41,22 +41,17 @@\n impl Breaker {\n     const CLOSED: Breaker = Breaker { mode: Mode::Closed, count: 0 };\n \n     fn with(mode: Mode, count: u32) -> Breaker {\n         Breaker { mode, count }\n     }\n \n     fn after_ok(self, limits: &Limits) -> Breaker {\n-        match self.mode {\n-            Mode::Closed => Breaker::CLOSED,\n-            Mode::HalfOpen if self.count + 1 == limits.probes => Breaker::CLOSED,\n-            Mode::HalfOpen => Breaker::with(Mode::HalfOpen, self.count + 1),\n-            Mode::Open => self,\n-        }\n+        Default::default() /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn after_fail(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Closed if self.count + 1 == limits.fails => Breaker::with(Mode::Open, 0),\n             Mode::Closed => Breaker::with(Mode::Closed, self.count + 1),\n             Mode::HalfOpen => Breaker::with(Mode::Open, 0),\n             Mode::Open => self,\n"
+      }
+    },
+    {
+      "id": "admit-002",
+      "name": "crates/consensus/src/admit.rs:51:31: replace match guard self.count + 1 == limits.probes with true in Breaker::after_ok",
+      "genre": "MatchArmGuard",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace match guard self.count + 1 == limits.probes with true in Breaker::after_ok\n@@ -43,17 +43,17 @@\n \n     fn with(mode: Mode, count: u32) -> Breaker {\n         Breaker { mode, count }\n     }\n \n     fn after_ok(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Closed => Breaker::CLOSED,\n-            Mode::HalfOpen if self.count + 1 == limits.probes => Breaker::CLOSED,\n+            Mode::HalfOpen if true /* ~ changed by cargo-mutants ~ */ => Breaker::CLOSED,\n             Mode::HalfOpen => Breaker::with(Mode::HalfOpen, self.count + 1),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_fail(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Closed if self.count + 1 == limits.fails => Breaker::with(Mode::Open, 0),\n"
+      }
+    },
+    {
+      "id": "admit-003",
+      "name": "crates/consensus/src/admit.rs:51:31: replace match guard self.count + 1 == limits.probes with false in Breaker::after_ok",
+      "genre": "MatchArmGuard",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace match guard self.count + 1 == limits.probes with false in Breaker::after_ok\n@@ -43,17 +43,17 @@\n \n     fn with(mode: Mode, count: u32) -> Breaker {\n         Breaker { mode, count }\n     }\n \n     fn after_ok(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Closed => Breaker::CLOSED,\n-            Mode::HalfOpen if self.count + 1 == limits.probes => Breaker::CLOSED,\n+            Mode::HalfOpen if false /* ~ changed by cargo-mutants ~ */ => Breaker::CLOSED,\n             Mode::HalfOpen => Breaker::with(Mode::HalfOpen, self.count + 1),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_fail(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Closed if self.count + 1 == limits.fails => Breaker::with(Mode::Open, 0),\n"
+      }
+    },
+    {
+      "id": "admit-004",
+      "name": "crates/consensus/src/admit.rs:51:46: replace == with != in Breaker::after_ok",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace == with != in Breaker::after_ok\n@@ -43,17 +43,17 @@\n \n     fn with(mode: Mode, count: u32) -> Breaker {\n         Breaker { mode, count }\n     }\n \n     fn after_ok(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Closed => Breaker::CLOSED,\n-            Mode::HalfOpen if self.count + 1 == limits.probes => Breaker::CLOSED,\n+            Mode::HalfOpen if self.count + 1 != /* ~ changed by cargo-mutants ~ */ limits.probes => Breaker::CLOSED,\n             Mode::HalfOpen => Breaker::with(Mode::HalfOpen, self.count + 1),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_fail(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Closed if self.count + 1 == limits.fails => Breaker::with(Mode::Open, 0),\n"
+      }
+    },
+    {
+      "id": "admit-005",
+      "name": "crates/consensus/src/admit.rs:51:42: replace + with - in Breaker::after_ok",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace + with - in Breaker::after_ok\n@@ -43,17 +43,17 @@\n \n     fn with(mode: Mode, count: u32) -> Breaker {\n         Breaker { mode, count }\n     }\n \n     fn after_ok(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Closed => Breaker::CLOSED,\n-            Mode::HalfOpen if self.count + 1 == limits.probes => Breaker::CLOSED,\n+            Mode::HalfOpen if self.count - /* ~ changed by cargo-mutants ~ */ 1 == limits.probes => Breaker::CLOSED,\n             Mode::HalfOpen => Breaker::with(Mode::HalfOpen, self.count + 1),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_fail(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Closed if self.count + 1 == limits.fails => Breaker::with(Mode::Open, 0),\n"
+      }
+    },
+    {
+      "id": "admit-006",
+      "name": "crates/consensus/src/admit.rs:51:42: replace + with * in Breaker::after_ok",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace + with * in Breaker::after_ok\n@@ -43,17 +43,17 @@\n \n     fn with(mode: Mode, count: u32) -> Breaker {\n         Breaker { mode, count }\n     }\n \n     fn after_ok(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Closed => Breaker::CLOSED,\n-            Mode::HalfOpen if self.count + 1 == limits.probes => Breaker::CLOSED,\n+            Mode::HalfOpen if self.count * /* ~ changed by cargo-mutants ~ */ 1 == limits.probes => Breaker::CLOSED,\n             Mode::HalfOpen => Breaker::with(Mode::HalfOpen, self.count + 1),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_fail(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Closed if self.count + 1 == limits.fails => Breaker::with(Mode::Open, 0),\n"
+      }
+    },
+    {
+      "id": "admit-007",
+      "name": "crates/consensus/src/admit.rs:52:72: replace + with - in Breaker::after_ok",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace + with - in Breaker::after_ok\n@@ -44,17 +44,17 @@\n     fn with(mode: Mode, count: u32) -> Breaker {\n         Breaker { mode, count }\n     }\n \n     fn after_ok(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Closed => Breaker::CLOSED,\n             Mode::HalfOpen if self.count + 1 == limits.probes => Breaker::CLOSED,\n-            Mode::HalfOpen => Breaker::with(Mode::HalfOpen, self.count + 1),\n+            Mode::HalfOpen => Breaker::with(Mode::HalfOpen, self.count - /* ~ changed by cargo-mutants ~ */ 1),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_fail(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Closed if self.count + 1 == limits.fails => Breaker::with(Mode::Open, 0),\n             Mode::Closed => Breaker::with(Mode::Closed, self.count + 1),\n"
+      }
+    },
+    {
+      "id": "admit-008",
+      "name": "crates/consensus/src/admit.rs:52:72: replace + with * in Breaker::after_ok",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace + with * in Breaker::after_ok\n@@ -44,17 +44,17 @@\n     fn with(mode: Mode, count: u32) -> Breaker {\n         Breaker { mode, count }\n     }\n \n     fn after_ok(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Closed => Breaker::CLOSED,\n             Mode::HalfOpen if self.count + 1 == limits.probes => Breaker::CLOSED,\n-            Mode::HalfOpen => Breaker::with(Mode::HalfOpen, self.count + 1),\n+            Mode::HalfOpen => Breaker::with(Mode::HalfOpen, self.count * /* ~ changed by cargo-mutants ~ */ 1),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_fail(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Closed if self.count + 1 == limits.fails => Breaker::with(Mode::Open, 0),\n             Mode::Closed => Breaker::with(Mode::Closed, self.count + 1),\n"
+      }
+    },
+    {
+      "id": "admit-009",
+      "name": "crates/consensus/src/admit.rs:58:9: replace Breaker::after_fail -> Breaker with Default::default()",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace Breaker::after_fail -> Breaker with Default::default()\n@@ -50,22 +50,17 @@\n             Mode::Closed => Breaker::CLOSED,\n             Mode::HalfOpen if self.count + 1 == limits.probes => Breaker::CLOSED,\n             Mode::HalfOpen => Breaker::with(Mode::HalfOpen, self.count + 1),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_fail(self, limits: &Limits) -> Breaker {\n-        match self.mode {\n-            Mode::Closed if self.count + 1 == limits.fails => Breaker::with(Mode::Open, 0),\n-            Mode::Closed => Breaker::with(Mode::Closed, self.count + 1),\n-            Mode::HalfOpen => Breaker::with(Mode::Open, 0),\n-            Mode::Open => self,\n-        }\n+        Default::default() /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn after_tick(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Open if self.count + 1 == limits.cool => Breaker::with(Mode::HalfOpen, 0),\n             Mode::Open => Breaker::with(Mode::Open, self.count + 1),\n             _ => self,\n         }\n"
+      }
+    },
+    {
+      "id": "admit-010",
+      "name": "crates/consensus/src/admit.rs:59:29: replace match guard self.count + 1 == limits.fails with true in Breaker::after_fail",
+      "genre": "MatchArmGuard",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace match guard self.count + 1 == limits.fails with true in Breaker::after_fail\n@@ -51,17 +51,17 @@\n             Mode::HalfOpen if self.count + 1 == limits.probes => Breaker::CLOSED,\n             Mode::HalfOpen => Breaker::with(Mode::HalfOpen, self.count + 1),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_fail(self, limits: &Limits) -> Breaker {\n         match self.mode {\n-            Mode::Closed if self.count + 1 == limits.fails => Breaker::with(Mode::Open, 0),\n+            Mode::Closed if true /* ~ changed by cargo-mutants ~ */ => Breaker::with(Mode::Open, 0),\n             Mode::Closed => Breaker::with(Mode::Closed, self.count + 1),\n             Mode::HalfOpen => Breaker::with(Mode::Open, 0),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_tick(self, limits: &Limits) -> Breaker {\n         match self.mode {\n"
+      }
+    },
+    {
+      "id": "admit-011",
+      "name": "crates/consensus/src/admit.rs:59:29: replace match guard self.count + 1 == limits.fails with false in Breaker::after_fail",
+      "genre": "MatchArmGuard",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace match guard self.count + 1 == limits.fails with false in Breaker::after_fail\n@@ -51,17 +51,17 @@\n             Mode::HalfOpen if self.count + 1 == limits.probes => Breaker::CLOSED,\n             Mode::HalfOpen => Breaker::with(Mode::HalfOpen, self.count + 1),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_fail(self, limits: &Limits) -> Breaker {\n         match self.mode {\n-            Mode::Closed if self.count + 1 == limits.fails => Breaker::with(Mode::Open, 0),\n+            Mode::Closed if false /* ~ changed by cargo-mutants ~ */ => Breaker::with(Mode::Open, 0),\n             Mode::Closed => Breaker::with(Mode::Closed, self.count + 1),\n             Mode::HalfOpen => Breaker::with(Mode::Open, 0),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_tick(self, limits: &Limits) -> Breaker {\n         match self.mode {\n"
+      }
+    },
+    {
+      "id": "admit-012",
+      "name": "crates/consensus/src/admit.rs:59:44: replace == with != in Breaker::after_fail",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace == with != in Breaker::after_fail\n@@ -51,17 +51,17 @@\n             Mode::HalfOpen if self.count + 1 == limits.probes => Breaker::CLOSED,\n             Mode::HalfOpen => Breaker::with(Mode::HalfOpen, self.count + 1),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_fail(self, limits: &Limits) -> Breaker {\n         match self.mode {\n-            Mode::Closed if self.count + 1 == limits.fails => Breaker::with(Mode::Open, 0),\n+            Mode::Closed if self.count + 1 != /* ~ changed by cargo-mutants ~ */ limits.fails => Breaker::with(Mode::Open, 0),\n             Mode::Closed => Breaker::with(Mode::Closed, self.count + 1),\n             Mode::HalfOpen => Breaker::with(Mode::Open, 0),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_tick(self, limits: &Limits) -> Breaker {\n         match self.mode {\n"
+      }
+    },
+    {
+      "id": "admit-013",
+      "name": "crates/consensus/src/admit.rs:59:40: replace + with - in Breaker::after_fail",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace + with - in Breaker::after_fail\n@@ -51,17 +51,17 @@\n             Mode::HalfOpen if self.count + 1 == limits.probes => Breaker::CLOSED,\n             Mode::HalfOpen => Breaker::with(Mode::HalfOpen, self.count + 1),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_fail(self, limits: &Limits) -> Breaker {\n         match self.mode {\n-            Mode::Closed if self.count + 1 == limits.fails => Breaker::with(Mode::Open, 0),\n+            Mode::Closed if self.count - /* ~ changed by cargo-mutants ~ */ 1 == limits.fails => Breaker::with(Mode::Open, 0),\n             Mode::Closed => Breaker::with(Mode::Closed, self.count + 1),\n             Mode::HalfOpen => Breaker::with(Mode::Open, 0),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_tick(self, limits: &Limits) -> Breaker {\n         match self.mode {\n"
+      }
+    },
+    {
+      "id": "admit-014",
+      "name": "crates/consensus/src/admit.rs:59:40: replace + with * in Breaker::after_fail",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace + with * in Breaker::after_fail\n@@ -51,17 +51,17 @@\n             Mode::HalfOpen if self.count + 1 == limits.probes => Breaker::CLOSED,\n             Mode::HalfOpen => Breaker::with(Mode::HalfOpen, self.count + 1),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_fail(self, limits: &Limits) -> Breaker {\n         match self.mode {\n-            Mode::Closed if self.count + 1 == limits.fails => Breaker::with(Mode::Open, 0),\n+            Mode::Closed if self.count * /* ~ changed by cargo-mutants ~ */ 1 == limits.fails => Breaker::with(Mode::Open, 0),\n             Mode::Closed => Breaker::with(Mode::Closed, self.count + 1),\n             Mode::HalfOpen => Breaker::with(Mode::Open, 0),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_tick(self, limits: &Limits) -> Breaker {\n         match self.mode {\n"
+      }
+    },
+    {
+      "id": "admit-015",
+      "name": "crates/consensus/src/admit.rs:60:68: replace + with - in Breaker::after_fail",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace + with - in Breaker::after_fail\n@@ -52,17 +52,17 @@\n             Mode::HalfOpen => Breaker::with(Mode::HalfOpen, self.count + 1),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_fail(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Closed if self.count + 1 == limits.fails => Breaker::with(Mode::Open, 0),\n-            Mode::Closed => Breaker::with(Mode::Closed, self.count + 1),\n+            Mode::Closed => Breaker::with(Mode::Closed, self.count - /* ~ changed by cargo-mutants ~ */ 1),\n             Mode::HalfOpen => Breaker::with(Mode::Open, 0),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_tick(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Open if self.count + 1 == limits.cool => Breaker::with(Mode::HalfOpen, 0),\n"
+      }
+    },
+    {
+      "id": "admit-016",
+      "name": "crates/consensus/src/admit.rs:60:68: replace + with * in Breaker::after_fail",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace + with * in Breaker::after_fail\n@@ -52,17 +52,17 @@\n             Mode::HalfOpen => Breaker::with(Mode::HalfOpen, self.count + 1),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_fail(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Closed if self.count + 1 == limits.fails => Breaker::with(Mode::Open, 0),\n-            Mode::Closed => Breaker::with(Mode::Closed, self.count + 1),\n+            Mode::Closed => Breaker::with(Mode::Closed, self.count * /* ~ changed by cargo-mutants ~ */ 1),\n             Mode::HalfOpen => Breaker::with(Mode::Open, 0),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_tick(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Open if self.count + 1 == limits.cool => Breaker::with(Mode::HalfOpen, 0),\n"
+      }
+    },
+    {
+      "id": "admit-017",
+      "name": "crates/consensus/src/admit.rs:67:9: replace Breaker::after_tick -> Breaker with Default::default()",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace Breaker::after_tick -> Breaker with Default::default()\n@@ -59,21 +59,17 @@\n             Mode::Closed if self.count + 1 == limits.fails => Breaker::with(Mode::Open, 0),\n             Mode::Closed => Breaker::with(Mode::Closed, self.count + 1),\n             Mode::HalfOpen => Breaker::with(Mode::Open, 0),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_tick(self, limits: &Limits) -> Breaker {\n-        match self.mode {\n-            Mode::Open if self.count + 1 == limits.cool => Breaker::with(Mode::HalfOpen, 0),\n-            Mode::Open => Breaker::with(Mode::Open, self.count + 1),\n-            _ => self,\n-        }\n+        Default::default() /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n /// Which outcome a call had; selects `after_ok` or `after_fail`.\n #[derive(Clone, Copy)]\n enum Outcome {\n     Ok,\n     Fail,\n"
+      }
+    },
+    {
+      "id": "admit-018",
+      "name": "crates/consensus/src/admit.rs:69:13: delete match arm Mode::Open in Breaker::after_tick",
+      "genre": "MatchArm",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ delete match arm Mode::Open in Breaker::after_tick\n@@ -61,17 +61,17 @@\n             Mode::HalfOpen => Breaker::with(Mode::Open, 0),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_tick(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Open if self.count + 1 == limits.cool => Breaker::with(Mode::HalfOpen, 0),\n-            Mode::Open => Breaker::with(Mode::Open, self.count + 1),\n+             /* ~ changed by cargo-mutants ~ */\n             _ => self,\n         }\n     }\n }\n \n /// Which outcome a call had; selects `after_ok` or `after_fail`.\n #[derive(Clone, Copy)]\n enum Outcome {\n"
+      }
+    },
+    {
+      "id": "admit-019",
+      "name": "crates/consensus/src/admit.rs:68:27: replace match guard self.count + 1 == limits.cool with true in Breaker::after_tick",
+      "genre": "MatchArmGuard",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace match guard self.count + 1 == limits.cool with true in Breaker::after_tick\n@@ -60,17 +60,17 @@\n             Mode::Closed => Breaker::with(Mode::Closed, self.count + 1),\n             Mode::HalfOpen => Breaker::with(Mode::Open, 0),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_tick(self, limits: &Limits) -> Breaker {\n         match self.mode {\n-            Mode::Open if self.count + 1 == limits.cool => Breaker::with(Mode::HalfOpen, 0),\n+            Mode::Open if true /* ~ changed by cargo-mutants ~ */ => Breaker::with(Mode::HalfOpen, 0),\n             Mode::Open => Breaker::with(Mode::Open, self.count + 1),\n             _ => self,\n         }\n     }\n }\n \n /// Which outcome a call had; selects `after_ok` or `after_fail`.\n #[derive(Clone, Copy)]\n"
+      }
+    },
+    {
+      "id": "admit-020",
+      "name": "crates/consensus/src/admit.rs:68:27: replace match guard self.count + 1 == limits.cool with false in Breaker::after_tick",
+      "genre": "MatchArmGuard",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace match guard self.count + 1 == limits.cool with false in Breaker::after_tick\n@@ -60,17 +60,17 @@\n             Mode::Closed => Breaker::with(Mode::Closed, self.count + 1),\n             Mode::HalfOpen => Breaker::with(Mode::Open, 0),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_tick(self, limits: &Limits) -> Breaker {\n         match self.mode {\n-            Mode::Open if self.count + 1 == limits.cool => Breaker::with(Mode::HalfOpen, 0),\n+            Mode::Open if false /* ~ changed by cargo-mutants ~ */ => Breaker::with(Mode::HalfOpen, 0),\n             Mode::Open => Breaker::with(Mode::Open, self.count + 1),\n             _ => self,\n         }\n     }\n }\n \n /// Which outcome a call had; selects `after_ok` or `after_fail`.\n #[derive(Clone, Copy)]\n"
+      }
+    },
+    {
+      "id": "admit-021",
+      "name": "crates/consensus/src/admit.rs:68:42: replace == with != in Breaker::after_tick",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace == with != in Breaker::after_tick\n@@ -60,17 +60,17 @@\n             Mode::Closed => Breaker::with(Mode::Closed, self.count + 1),\n             Mode::HalfOpen => Breaker::with(Mode::Open, 0),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_tick(self, limits: &Limits) -> Breaker {\n         match self.mode {\n-            Mode::Open if self.count + 1 == limits.cool => Breaker::with(Mode::HalfOpen, 0),\n+            Mode::Open if self.count + 1 != /* ~ changed by cargo-mutants ~ */ limits.cool => Breaker::with(Mode::HalfOpen, 0),\n             Mode::Open => Breaker::with(Mode::Open, self.count + 1),\n             _ => self,\n         }\n     }\n }\n \n /// Which outcome a call had; selects `after_ok` or `after_fail`.\n #[derive(Clone, Copy)]\n"
+      }
+    },
+    {
+      "id": "admit-022",
+      "name": "crates/consensus/src/admit.rs:68:38: replace + with - in Breaker::after_tick",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace + with - in Breaker::after_tick\n@@ -60,17 +60,17 @@\n             Mode::Closed => Breaker::with(Mode::Closed, self.count + 1),\n             Mode::HalfOpen => Breaker::with(Mode::Open, 0),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_tick(self, limits: &Limits) -> Breaker {\n         match self.mode {\n-            Mode::Open if self.count + 1 == limits.cool => Breaker::with(Mode::HalfOpen, 0),\n+            Mode::Open if self.count - /* ~ changed by cargo-mutants ~ */ 1 == limits.cool => Breaker::with(Mode::HalfOpen, 0),\n             Mode::Open => Breaker::with(Mode::Open, self.count + 1),\n             _ => self,\n         }\n     }\n }\n \n /// Which outcome a call had; selects `after_ok` or `after_fail`.\n #[derive(Clone, Copy)]\n"
+      }
+    },
+    {
+      "id": "admit-023",
+      "name": "crates/consensus/src/admit.rs:68:38: replace + with * in Breaker::after_tick",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace + with * in Breaker::after_tick\n@@ -60,17 +60,17 @@\n             Mode::Closed => Breaker::with(Mode::Closed, self.count + 1),\n             Mode::HalfOpen => Breaker::with(Mode::Open, 0),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_tick(self, limits: &Limits) -> Breaker {\n         match self.mode {\n-            Mode::Open if self.count + 1 == limits.cool => Breaker::with(Mode::HalfOpen, 0),\n+            Mode::Open if self.count * /* ~ changed by cargo-mutants ~ */ 1 == limits.cool => Breaker::with(Mode::HalfOpen, 0),\n             Mode::Open => Breaker::with(Mode::Open, self.count + 1),\n             _ => self,\n         }\n     }\n }\n \n /// Which outcome a call had; selects `after_ok` or `after_fail`.\n #[derive(Clone, Copy)]\n"
+      }
+    },
+    {
+      "id": "admit-024",
+      "name": "crates/consensus/src/admit.rs:69:64: replace + with - in Breaker::after_tick",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace + with - in Breaker::after_tick\n@@ -61,17 +61,17 @@\n             Mode::HalfOpen => Breaker::with(Mode::Open, 0),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_tick(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Open if self.count + 1 == limits.cool => Breaker::with(Mode::HalfOpen, 0),\n-            Mode::Open => Breaker::with(Mode::Open, self.count + 1),\n+            Mode::Open => Breaker::with(Mode::Open, self.count - /* ~ changed by cargo-mutants ~ */ 1),\n             _ => self,\n         }\n     }\n }\n \n /// Which outcome a call had; selects `after_ok` or `after_fail`.\n #[derive(Clone, Copy)]\n enum Outcome {\n"
+      }
+    },
+    {
+      "id": "admit-025",
+      "name": "crates/consensus/src/admit.rs:69:64: replace + with * in Breaker::after_tick",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace + with * in Breaker::after_tick\n@@ -61,17 +61,17 @@\n             Mode::HalfOpen => Breaker::with(Mode::Open, 0),\n             Mode::Open => self,\n         }\n     }\n \n     fn after_tick(self, limits: &Limits) -> Breaker {\n         match self.mode {\n             Mode::Open if self.count + 1 == limits.cool => Breaker::with(Mode::HalfOpen, 0),\n-            Mode::Open => Breaker::with(Mode::Open, self.count + 1),\n+            Mode::Open => Breaker::with(Mode::Open, self.count * /* ~ changed by cargo-mutants ~ */ 1),\n             _ => self,\n         }\n     }\n }\n \n /// Which outcome a call had; selects `after_ok` or `after_fail`.\n #[derive(Clone, Copy)]\n enum Outcome {\n"
+      }
+    },
+    {
+      "id": "admit-026",
+      "name": "crates/consensus/src/admit.rs:96:9: replace Admission::tick with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace Admission::tick with ()\n@@ -88,23 +88,17 @@\n \n impl Admission {\n     /// A full bucket and `backends` closed breakers with count 0.\n     pub fn new(limits: Limits, backends: usize) -> Admission {\n         Admission { limits, tokens: limits.bucket, breakers: vec![Breaker::CLOSED; backends] }\n     }\n \n     pub fn tick(&mut self) {\n-        if self.tokens < self.limits.bucket {\n-            self.tokens += 1;\n-        }\n-        let limits = self.limits;\n-        for b in &mut self.breakers {\n-            *b = b.after_tick(&limits);\n-        }\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Each takes the step, or refuses and changes nothing.\n     ///\n     /// # Panics\n     /// The per-backend actions and accessors panic if `backend` is out of range.\n     pub fn call_ok(&mut self, backend: usize) -> Result<(), Refusal> {\n         self.call(backend, Mode::Closed, Refusal::NotClosed, Outcome::Ok)\n"
+      }
+    },
+    {
+      "id": "admit-027",
+      "name": "crates/consensus/src/admit.rs:96:24: replace < with == in Admission::tick",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace < with == in Admission::tick\n@@ -88,17 +88,17 @@\n \n impl Admission {\n     /// A full bucket and `backends` closed breakers with count 0.\n     pub fn new(limits: Limits, backends: usize) -> Admission {\n         Admission { limits, tokens: limits.bucket, breakers: vec![Breaker::CLOSED; backends] }\n     }\n \n     pub fn tick(&mut self) {\n-        if self.tokens < self.limits.bucket {\n+        if self.tokens == /* ~ changed by cargo-mutants ~ */ self.limits.bucket {\n             self.tokens += 1;\n         }\n         let limits = self.limits;\n         for b in &mut self.breakers {\n             *b = b.after_tick(&limits);\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-028",
+      "name": "crates/consensus/src/admit.rs:96:24: replace < with > in Admission::tick",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace < with > in Admission::tick\n@@ -88,17 +88,17 @@\n \n impl Admission {\n     /// A full bucket and `backends` closed breakers with count 0.\n     pub fn new(limits: Limits, backends: usize) -> Admission {\n         Admission { limits, tokens: limits.bucket, breakers: vec![Breaker::CLOSED; backends] }\n     }\n \n     pub fn tick(&mut self) {\n-        if self.tokens < self.limits.bucket {\n+        if self.tokens > /* ~ changed by cargo-mutants ~ */ self.limits.bucket {\n             self.tokens += 1;\n         }\n         let limits = self.limits;\n         for b in &mut self.breakers {\n             *b = b.after_tick(&limits);\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-029",
+      "name": "crates/consensus/src/admit.rs:96:24: replace < with <= in Admission::tick",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace < with <= in Admission::tick\n@@ -88,17 +88,17 @@\n \n impl Admission {\n     /// A full bucket and `backends` closed breakers with count 0.\n     pub fn new(limits: Limits, backends: usize) -> Admission {\n         Admission { limits, tokens: limits.bucket, breakers: vec![Breaker::CLOSED; backends] }\n     }\n \n     pub fn tick(&mut self) {\n-        if self.tokens < self.limits.bucket {\n+        if self.tokens <= /* ~ changed by cargo-mutants ~ */ self.limits.bucket {\n             self.tokens += 1;\n         }\n         let limits = self.limits;\n         for b in &mut self.breakers {\n             *b = b.after_tick(&limits);\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-030",
+      "name": "crates/consensus/src/admit.rs:97:25: replace += with -= in Admission::tick",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace += with -= in Admission::tick\n@@ -89,17 +89,17 @@\n impl Admission {\n     /// A full bucket and `backends` closed breakers with count 0.\n     pub fn new(limits: Limits, backends: usize) -> Admission {\n         Admission { limits, tokens: limits.bucket, breakers: vec![Breaker::CLOSED; backends] }\n     }\n \n     pub fn tick(&mut self) {\n         if self.tokens < self.limits.bucket {\n-            self.tokens += 1;\n+            self.tokens -= /* ~ changed by cargo-mutants ~ */ 1;\n         }\n         let limits = self.limits;\n         for b in &mut self.breakers {\n             *b = b.after_tick(&limits);\n         }\n     }\n \n     /// Each takes the step, or refuses and changes nothing.\n"
+      }
+    },
+    {
+      "id": "admit-031",
+      "name": "crates/consensus/src/admit.rs:97:25: replace += with *= in Admission::tick",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace += with *= in Admission::tick\n@@ -89,17 +89,17 @@\n impl Admission {\n     /// A full bucket and `backends` closed breakers with count 0.\n     pub fn new(limits: Limits, backends: usize) -> Admission {\n         Admission { limits, tokens: limits.bucket, breakers: vec![Breaker::CLOSED; backends] }\n     }\n \n     pub fn tick(&mut self) {\n         if self.tokens < self.limits.bucket {\n-            self.tokens += 1;\n+            self.tokens *= /* ~ changed by cargo-mutants ~ */ 1;\n         }\n         let limits = self.limits;\n         for b in &mut self.breakers {\n             *b = b.after_tick(&limits);\n         }\n     }\n \n     /// Each takes the step, or refuses and changes nothing.\n"
+      }
+    },
+    {
+      "id": "admit-032",
+      "name": "crates/consensus/src/admit.rs:110:9: replace Admission::call_ok -> Result<(), Refusal> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace Admission::call_ok -> Result<(), Refusal> with Ok(())\n@@ -102,17 +102,17 @@\n         }\n     }\n \n     /// Each takes the step, or refuses and changes nothing.\n     ///\n     /// # Panics\n     /// The per-backend actions and accessors panic if `backend` is out of range.\n     pub fn call_ok(&mut self, backend: usize) -> Result<(), Refusal> {\n-        self.call(backend, Mode::Closed, Refusal::NotClosed, Outcome::Ok)\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn call_fail(&mut self, backend: usize) -> Result<(), Refusal> {\n         self.call(backend, Mode::Closed, Refusal::NotClosed, Outcome::Fail)\n     }\n \n     pub fn probe_ok(&mut self, backend: usize) -> Result<(), Refusal> {\n         self.call(backend, Mode::HalfOpen, Refusal::NotHalfOpen, Outcome::Ok)\n"
+      }
+    },
+    {
+      "id": "admit-033",
+      "name": "crates/consensus/src/admit.rs:114:9: replace Admission::call_fail -> Result<(), Refusal> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace Admission::call_fail -> Result<(), Refusal> with Ok(())\n@@ -106,17 +106,17 @@\n     ///\n     /// # Panics\n     /// The per-backend actions and accessors panic if `backend` is out of range.\n     pub fn call_ok(&mut self, backend: usize) -> Result<(), Refusal> {\n         self.call(backend, Mode::Closed, Refusal::NotClosed, Outcome::Ok)\n     }\n \n     pub fn call_fail(&mut self, backend: usize) -> Result<(), Refusal> {\n-        self.call(backend, Mode::Closed, Refusal::NotClosed, Outcome::Fail)\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn probe_ok(&mut self, backend: usize) -> Result<(), Refusal> {\n         self.call(backend, Mode::HalfOpen, Refusal::NotHalfOpen, Outcome::Ok)\n     }\n \n     pub fn probe_fail(&mut self, backend: usize) -> Result<(), Refusal> {\n         self.call(backend, Mode::HalfOpen, Refusal::NotHalfOpen, Outcome::Fail)\n"
+      }
+    },
+    {
+      "id": "admit-034",
+      "name": "crates/consensus/src/admit.rs:118:9: replace Admission::probe_ok -> Result<(), Refusal> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace Admission::probe_ok -> Result<(), Refusal> with Ok(())\n@@ -110,17 +110,17 @@\n         self.call(backend, Mode::Closed, Refusal::NotClosed, Outcome::Ok)\n     }\n \n     pub fn call_fail(&mut self, backend: usize) -> Result<(), Refusal> {\n         self.call(backend, Mode::Closed, Refusal::NotClosed, Outcome::Fail)\n     }\n \n     pub fn probe_ok(&mut self, backend: usize) -> Result<(), Refusal> {\n-        self.call(backend, Mode::HalfOpen, Refusal::NotHalfOpen, Outcome::Ok)\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn probe_fail(&mut self, backend: usize) -> Result<(), Refusal> {\n         self.call(backend, Mode::HalfOpen, Refusal::NotHalfOpen, Outcome::Fail)\n     }\n \n     /// A primary call sent to the secondary, which succeeded there. Refused with `NoHedge`\n     /// unless the primary is open and the secondary is closed or half-open (or if there is\n"
+      }
+    },
+    {
+      "id": "admit-035",
+      "name": "crates/consensus/src/admit.rs:122:9: replace Admission::probe_fail -> Result<(), Refusal> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace Admission::probe_fail -> Result<(), Refusal> with Ok(())\n@@ -114,17 +114,17 @@\n         self.call(backend, Mode::Closed, Refusal::NotClosed, Outcome::Fail)\n     }\n \n     pub fn probe_ok(&mut self, backend: usize) -> Result<(), Refusal> {\n         self.call(backend, Mode::HalfOpen, Refusal::NotHalfOpen, Outcome::Ok)\n     }\n \n     pub fn probe_fail(&mut self, backend: usize) -> Result<(), Refusal> {\n-        self.call(backend, Mode::HalfOpen, Refusal::NotHalfOpen, Outcome::Fail)\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A primary call sent to the secondary, which succeeded there. Refused with `NoHedge`\n     /// unless the primary is open and the secondary is closed or half-open (or if there is\n     /// no secondary).\n     pub fn hedge(&mut self) -> Result<(), Refusal> {\n         self.require_token()?;\n         let hedgeable = self.breakers.len() > SECONDARY\n"
+      }
+    },
+    {
+      "id": "admit-036",
+      "name": "crates/consensus/src/admit.rs:129:9: replace Admission::hedge -> Result<(), Refusal> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace Admission::hedge -> Result<(), Refusal> with Ok(())\n@@ -121,25 +121,17 @@\n     pub fn probe_fail(&mut self, backend: usize) -> Result<(), Refusal> {\n         self.call(backend, Mode::HalfOpen, Refusal::NotHalfOpen, Outcome::Fail)\n     }\n \n     /// A primary call sent to the secondary, which succeeded there. Refused with `NoHedge`\n     /// unless the primary is open and the secondary is closed or half-open (or if there is\n     /// no secondary).\n     pub fn hedge(&mut self) -> Result<(), Refusal> {\n-        self.require_token()?;\n-        let hedgeable = self.breakers.len() > SECONDARY\n-            && self.breakers[PRIMARY].mode == Mode::Open\n-            && matches!(self.breakers[SECONDARY].mode, Mode::Closed | Mode::HalfOpen);\n-        if !hedgeable {\n-            return Err(Refusal::NoHedge);\n-        }\n-        self.spend(SECONDARY, Outcome::Ok);\n-        Ok(())\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn tokens(&self) -> u32 {\n         self.tokens\n     }\n \n     pub fn mode(&self, backend: usize) -> Mode {\n         self.breakers[backend].mode\n"
+      }
+    },
+    {
+      "id": "admit-037",
+      "name": "crates/consensus/src/admit.rs:132:13: replace && with || in Admission::hedge",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace && with || in Admission::hedge\n@@ -124,17 +124,17 @@\n \n     /// A primary call sent to the secondary, which succeeded there. Refused with `NoHedge`\n     /// unless the primary is open and the secondary is closed or half-open (or if there is\n     /// no secondary).\n     pub fn hedge(&mut self) -> Result<(), Refusal> {\n         self.require_token()?;\n         let hedgeable = self.breakers.len() > SECONDARY\n             && self.breakers[PRIMARY].mode == Mode::Open\n-            && matches!(self.breakers[SECONDARY].mode, Mode::Closed | Mode::HalfOpen);\n+            || /* ~ changed by cargo-mutants ~ */ matches!(self.breakers[SECONDARY].mode, Mode::Closed | Mode::HalfOpen);\n         if !hedgeable {\n             return Err(Refusal::NoHedge);\n         }\n         self.spend(SECONDARY, Outcome::Ok);\n         Ok(())\n     }\n \n     pub fn tokens(&self) -> u32 {\n"
+      }
+    },
+    {
+      "id": "admit-038",
+      "name": "crates/consensus/src/admit.rs:131:13: replace && with || in Admission::hedge",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace && with || in Admission::hedge\n@@ -123,17 +123,17 @@\n     }\n \n     /// A primary call sent to the secondary, which succeeded there. Refused with `NoHedge`\n     /// unless the primary is open and the secondary is closed or half-open (or if there is\n     /// no secondary).\n     pub fn hedge(&mut self) -> Result<(), Refusal> {\n         self.require_token()?;\n         let hedgeable = self.breakers.len() > SECONDARY\n-            && self.breakers[PRIMARY].mode == Mode::Open\n+            || /* ~ changed by cargo-mutants ~ */ self.breakers[PRIMARY].mode == Mode::Open\n             && matches!(self.breakers[SECONDARY].mode, Mode::Closed | Mode::HalfOpen);\n         if !hedgeable {\n             return Err(Refusal::NoHedge);\n         }\n         self.spend(SECONDARY, Outcome::Ok);\n         Ok(())\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-039",
+      "name": "crates/consensus/src/admit.rs:130:45: replace > with == in Admission::hedge",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace > with == in Admission::hedge\n@@ -122,17 +122,17 @@\n         self.call(backend, Mode::HalfOpen, Refusal::NotHalfOpen, Outcome::Fail)\n     }\n \n     /// A primary call sent to the secondary, which succeeded there. Refused with `NoHedge`\n     /// unless the primary is open and the secondary is closed or half-open (or if there is\n     /// no secondary).\n     pub fn hedge(&mut self) -> Result<(), Refusal> {\n         self.require_token()?;\n-        let hedgeable = self.breakers.len() > SECONDARY\n+        let hedgeable = self.breakers.len() == /* ~ changed by cargo-mutants ~ */ SECONDARY\n             && self.breakers[PRIMARY].mode == Mode::Open\n             && matches!(self.breakers[SECONDARY].mode, Mode::Closed | Mode::HalfOpen);\n         if !hedgeable {\n             return Err(Refusal::NoHedge);\n         }\n         self.spend(SECONDARY, Outcome::Ok);\n         Ok(())\n     }\n"
+      }
+    },
+    {
+      "id": "admit-040",
+      "name": "crates/consensus/src/admit.rs:130:45: replace > with < in Admission::hedge",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace > with < in Admission::hedge\n@@ -122,17 +122,17 @@\n         self.call(backend, Mode::HalfOpen, Refusal::NotHalfOpen, Outcome::Fail)\n     }\n \n     /// A primary call sent to the secondary, which succeeded there. Refused with `NoHedge`\n     /// unless the primary is open and the secondary is closed or half-open (or if there is\n     /// no secondary).\n     pub fn hedge(&mut self) -> Result<(), Refusal> {\n         self.require_token()?;\n-        let hedgeable = self.breakers.len() > SECONDARY\n+        let hedgeable = self.breakers.len() < /* ~ changed by cargo-mutants ~ */ SECONDARY\n             && self.breakers[PRIMARY].mode == Mode::Open\n             && matches!(self.breakers[SECONDARY].mode, Mode::Closed | Mode::HalfOpen);\n         if !hedgeable {\n             return Err(Refusal::NoHedge);\n         }\n         self.spend(SECONDARY, Outcome::Ok);\n         Ok(())\n     }\n"
+      }
+    },
+    {
+      "id": "admit-041",
+      "name": "crates/consensus/src/admit.rs:130:45: replace > with >= in Admission::hedge",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace > with >= in Admission::hedge\n@@ -122,17 +122,17 @@\n         self.call(backend, Mode::HalfOpen, Refusal::NotHalfOpen, Outcome::Fail)\n     }\n \n     /// A primary call sent to the secondary, which succeeded there. Refused with `NoHedge`\n     /// unless the primary is open and the secondary is closed or half-open (or if there is\n     /// no secondary).\n     pub fn hedge(&mut self) -> Result<(), Refusal> {\n         self.require_token()?;\n-        let hedgeable = self.breakers.len() > SECONDARY\n+        let hedgeable = self.breakers.len() >= /* ~ changed by cargo-mutants ~ */ SECONDARY\n             && self.breakers[PRIMARY].mode == Mode::Open\n             && matches!(self.breakers[SECONDARY].mode, Mode::Closed | Mode::HalfOpen);\n         if !hedgeable {\n             return Err(Refusal::NoHedge);\n         }\n         self.spend(SECONDARY, Outcome::Ok);\n         Ok(())\n     }\n"
+      }
+    },
+    {
+      "id": "admit-042",
+      "name": "crates/consensus/src/admit.rs:131:44: replace == with != in Admission::hedge",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace == with != in Admission::hedge\n@@ -123,17 +123,17 @@\n     }\n \n     /// A primary call sent to the secondary, which succeeded there. Refused with `NoHedge`\n     /// unless the primary is open and the secondary is closed or half-open (or if there is\n     /// no secondary).\n     pub fn hedge(&mut self) -> Result<(), Refusal> {\n         self.require_token()?;\n         let hedgeable = self.breakers.len() > SECONDARY\n-            && self.breakers[PRIMARY].mode == Mode::Open\n+            && self.breakers[PRIMARY].mode != /* ~ changed by cargo-mutants ~ */ Mode::Open\n             && matches!(self.breakers[SECONDARY].mode, Mode::Closed | Mode::HalfOpen);\n         if !hedgeable {\n             return Err(Refusal::NoHedge);\n         }\n         self.spend(SECONDARY, Outcome::Ok);\n         Ok(())\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-043",
+      "name": "crates/consensus/src/admit.rs:133:12: delete ! in Admission::hedge",
+      "genre": "UnaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ delete ! in Admission::hedge\n@@ -125,17 +125,17 @@\n     /// A primary call sent to the secondary, which succeeded there. Refused with `NoHedge`\n     /// unless the primary is open and the secondary is closed or half-open (or if there is\n     /// no secondary).\n     pub fn hedge(&mut self) -> Result<(), Refusal> {\n         self.require_token()?;\n         let hedgeable = self.breakers.len() > SECONDARY\n             && self.breakers[PRIMARY].mode == Mode::Open\n             && matches!(self.breakers[SECONDARY].mode, Mode::Closed | Mode::HalfOpen);\n-        if !hedgeable {\n+        if  /* ~ changed by cargo-mutants ~ */hedgeable {\n             return Err(Refusal::NoHedge);\n         }\n         self.spend(SECONDARY, Outcome::Ok);\n         Ok(())\n     }\n \n     pub fn tokens(&self) -> u32 {\n         self.tokens\n"
+      }
+    },
+    {
+      "id": "admit-044",
+      "name": "crates/consensus/src/admit.rs:141:9: replace Admission::tokens -> u32 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace Admission::tokens -> u32 with 0\n@@ -133,17 +133,17 @@\n         if !hedgeable {\n             return Err(Refusal::NoHedge);\n         }\n         self.spend(SECONDARY, Outcome::Ok);\n         Ok(())\n     }\n \n     pub fn tokens(&self) -> u32 {\n-        self.tokens\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn mode(&self, backend: usize) -> Mode {\n         self.breakers[backend].mode\n     }\n \n     pub fn count(&self, backend: usize) -> u32 {\n         self.breakers[backend].count\n"
+      }
+    },
+    {
+      "id": "admit-045",
+      "name": "crates/consensus/src/admit.rs:141:9: replace Admission::tokens -> u32 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace Admission::tokens -> u32 with 1\n@@ -133,17 +133,17 @@\n         if !hedgeable {\n             return Err(Refusal::NoHedge);\n         }\n         self.spend(SECONDARY, Outcome::Ok);\n         Ok(())\n     }\n \n     pub fn tokens(&self) -> u32 {\n-        self.tokens\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn mode(&self, backend: usize) -> Mode {\n         self.breakers[backend].mode\n     }\n \n     pub fn count(&self, backend: usize) -> u32 {\n         self.breakers[backend].count\n"
+      }
+    },
+    {
+      "id": "admit-046",
+      "name": "crates/consensus/src/admit.rs:145:9: replace Admission::mode -> Mode with Default::default()",
+      "genre": "FnValue",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace Admission::mode -> Mode with Default::default()\n@@ -137,17 +137,17 @@\n         Ok(())\n     }\n \n     pub fn tokens(&self) -> u32 {\n         self.tokens\n     }\n \n     pub fn mode(&self, backend: usize) -> Mode {\n-        self.breakers[backend].mode\n+        Default::default() /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn count(&self, backend: usize) -> u32 {\n         self.breakers[backend].count\n     }\n \n     fn require_token(&self) -> Result<(), Refusal> {\n         if self.tokens > 0 { Ok(()) } else { Err(Refusal::NoToken) }\n"
+      }
+    },
+    {
+      "id": "admit-047",
+      "name": "crates/consensus/src/admit.rs:149:9: replace Admission::count -> u32 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace Admission::count -> u32 with 0\n@@ -141,17 +141,17 @@\n         self.tokens\n     }\n \n     pub fn mode(&self, backend: usize) -> Mode {\n         self.breakers[backend].mode\n     }\n \n     pub fn count(&self, backend: usize) -> u32 {\n-        self.breakers[backend].count\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn require_token(&self) -> Result<(), Refusal> {\n         if self.tokens > 0 { Ok(()) } else { Err(Refusal::NoToken) }\n     }\n \n     fn call(\n         &mut self,\n"
+      }
+    },
+    {
+      "id": "admit-048",
+      "name": "crates/consensus/src/admit.rs:149:9: replace Admission::count -> u32 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace Admission::count -> u32 with 1\n@@ -141,17 +141,17 @@\n         self.tokens\n     }\n \n     pub fn mode(&self, backend: usize) -> Mode {\n         self.breakers[backend].mode\n     }\n \n     pub fn count(&self, backend: usize) -> u32 {\n-        self.breakers[backend].count\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn require_token(&self) -> Result<(), Refusal> {\n         if self.tokens > 0 { Ok(()) } else { Err(Refusal::NoToken) }\n     }\n \n     fn call(\n         &mut self,\n"
+      }
+    },
+    {
+      "id": "admit-049",
+      "name": "crates/consensus/src/admit.rs:153:9: replace Admission::require_token -> Result<(), Refusal> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace Admission::require_token -> Result<(), Refusal> with Ok(())\n@@ -145,17 +145,17 @@\n         self.breakers[backend].mode\n     }\n \n     pub fn count(&self, backend: usize) -> u32 {\n         self.breakers[backend].count\n     }\n \n     fn require_token(&self) -> Result<(), Refusal> {\n-        if self.tokens > 0 { Ok(()) } else { Err(Refusal::NoToken) }\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn call(\n         &mut self,\n         backend: usize,\n         mode: Mode,\n         refusal: Refusal,\n         outcome: Outcome,\n"
+      }
+    },
+    {
+      "id": "admit-050",
+      "name": "crates/consensus/src/admit.rs:153:24: replace > with == in Admission::require_token",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace > with == in Admission::require_token\n@@ -145,17 +145,17 @@\n         self.breakers[backend].mode\n     }\n \n     pub fn count(&self, backend: usize) -> u32 {\n         self.breakers[backend].count\n     }\n \n     fn require_token(&self) -> Result<(), Refusal> {\n-        if self.tokens > 0 { Ok(()) } else { Err(Refusal::NoToken) }\n+        if self.tokens == /* ~ changed by cargo-mutants ~ */ 0 { Ok(()) } else { Err(Refusal::NoToken) }\n     }\n \n     fn call(\n         &mut self,\n         backend: usize,\n         mode: Mode,\n         refusal: Refusal,\n         outcome: Outcome,\n"
+      }
+    },
+    {
+      "id": "admit-051",
+      "name": "crates/consensus/src/admit.rs:153:24: replace > with < in Admission::require_token",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace > with < in Admission::require_token\n@@ -145,17 +145,17 @@\n         self.breakers[backend].mode\n     }\n \n     pub fn count(&self, backend: usize) -> u32 {\n         self.breakers[backend].count\n     }\n \n     fn require_token(&self) -> Result<(), Refusal> {\n-        if self.tokens > 0 { Ok(()) } else { Err(Refusal::NoToken) }\n+        if self.tokens < /* ~ changed by cargo-mutants ~ */ 0 { Ok(()) } else { Err(Refusal::NoToken) }\n     }\n \n     fn call(\n         &mut self,\n         backend: usize,\n         mode: Mode,\n         refusal: Refusal,\n         outcome: Outcome,\n"
+      }
+    },
+    {
+      "id": "admit-052",
+      "name": "crates/consensus/src/admit.rs:153:24: replace > with >= in Admission::require_token",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace > with >= in Admission::require_token\n@@ -145,17 +145,17 @@\n         self.breakers[backend].mode\n     }\n \n     pub fn count(&self, backend: usize) -> u32 {\n         self.breakers[backend].count\n     }\n \n     fn require_token(&self) -> Result<(), Refusal> {\n-        if self.tokens > 0 { Ok(()) } else { Err(Refusal::NoToken) }\n+        if self.tokens >= /* ~ changed by cargo-mutants ~ */ 0 { Ok(()) } else { Err(Refusal::NoToken) }\n     }\n \n     fn call(\n         &mut self,\n         backend: usize,\n         mode: Mode,\n         refusal: Refusal,\n         outcome: Outcome,\n"
+      }
+    },
+    {
+      "id": "admit-053",
+      "name": "crates/consensus/src/admit.rs:163:9: replace Admission::call -> Result<(), Refusal> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace Admission::call -> Result<(), Refusal> with Ok(())\n@@ -155,23 +155,17 @@\n \n     fn call(\n         &mut self,\n         backend: usize,\n         mode: Mode,\n         refusal: Refusal,\n         outcome: Outcome,\n     ) -> Result<(), Refusal> {\n-        assert!(backend < self.breakers.len(), \"backend {backend} out of range\");\n-        self.require_token()?;\n-        if self.breakers[backend].mode != mode {\n-            return Err(refusal);\n-        }\n-        self.spend(backend, outcome);\n-        Ok(())\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     fn spend(&mut self, backend: usize, outcome: Outcome) {\n         self.tokens -= 1;\n         let b = self.breakers[backend];\n         self.breakers[backend] = match outcome {\n             Outcome::Ok => b.after_ok(&self.limits),\n             Outcome::Fail => b.after_fail(&self.limits),\n"
+      }
+    },
+    {
+      "id": "admit-054",
+      "name": "crates/consensus/src/admit.rs:165:40: replace != with == in Admission::call",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace != with == in Admission::call\n@@ -157,17 +157,17 @@\n         &mut self,\n         backend: usize,\n         mode: Mode,\n         refusal: Refusal,\n         outcome: Outcome,\n     ) -> Result<(), Refusal> {\n         assert!(backend < self.breakers.len(), \"backend {backend} out of range\");\n         self.require_token()?;\n-        if self.breakers[backend].mode != mode {\n+        if self.breakers[backend].mode == /* ~ changed by cargo-mutants ~ */ mode {\n             return Err(refusal);\n         }\n         self.spend(backend, outcome);\n         Ok(())\n     }\n \n     fn spend(&mut self, backend: usize, outcome: Outcome) {\n         self.tokens -= 1;\n"
+      }
+    },
+    {
+      "id": "admit-055",
+      "name": "crates/consensus/src/admit.rs:173:9: replace Admission::spend with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace Admission::spend with ()\n@@ -165,22 +165,17 @@\n         if self.breakers[backend].mode != mode {\n             return Err(refusal);\n         }\n         self.spend(backend, outcome);\n         Ok(())\n     }\n \n     fn spend(&mut self, backend: usize, outcome: Outcome) {\n-        self.tokens -= 1;\n-        let b = self.breakers[backend];\n-        self.breakers[backend] = match outcome {\n-            Outcome::Ok => b.after_ok(&self.limits),\n-            Outcome::Fail => b.after_fail(&self.limits),\n-        };\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n #[cfg(test)]\n mod tests {\n     use super::*;\n \n     /// Model `deep`.\n"
+      }
+    },
+    {
+      "id": "admit-056",
+      "name": "crates/consensus/src/admit.rs:173:21: replace -= with += in Admission::spend",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace -= with += in Admission::spend\n@@ -165,17 +165,17 @@\n         if self.breakers[backend].mode != mode {\n             return Err(refusal);\n         }\n         self.spend(backend, outcome);\n         Ok(())\n     }\n \n     fn spend(&mut self, backend: usize, outcome: Outcome) {\n-        self.tokens -= 1;\n+        self.tokens += /* ~ changed by cargo-mutants ~ */ 1;\n         let b = self.breakers[backend];\n         self.breakers[backend] = match outcome {\n             Outcome::Ok => b.after_ok(&self.limits),\n             Outcome::Fail => b.after_fail(&self.limits),\n         };\n     }\n }\n \n"
+      }
+    },
+    {
+      "id": "admit-057",
+      "name": "crates/consensus/src/admit.rs:173:21: replace -= with /= in Admission::spend",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/admit.rs\n+++ replace -= with /= in Admission::spend\n@@ -165,17 +165,17 @@\n         if self.breakers[backend].mode != mode {\n             return Err(refusal);\n         }\n         self.spend(backend, outcome);\n         Ok(())\n     }\n \n     fn spend(&mut self, backend: usize, outcome: Outcome) {\n-        self.tokens -= 1;\n+        self.tokens /= /* ~ changed by cargo-mutants ~ */ 1;\n         let b = self.breakers[backend];\n         self.breakers[backend] = match outcome {\n             Outcome::Ok => b.after_ok(&self.limits),\n             Outcome::Fail => b.after_fail(&self.limits),\n         };\n     }\n }\n \n"
+      }
+    }
+  ]
+}

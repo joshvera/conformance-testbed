@@ -1,0 +1,228 @@
+{
+  "protocol": "ckpt",
+  "tool": "cargo-mutants 27.1.0",
+  "source_commit": "df46620e3435a561fef35d073eaafe103c287d3f",
+  "file": "crates/consensus/src/ckpt.rs",
+  "mutants": [
+    {
+      "id": "ckpt-000",
+      "name": "crates/consensus/src/ckpt.rs:45:9: replace Checkpoints::report with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ckpt.rs\n+++ replace Checkpoints::report with ()\n@@ -37,17 +37,17 @@\n             log_cap,\n             window,\n             view_change: false,\n         }\n     }\n \n     /// Overwrites replica `replica`'s last report with `hash`.\n     pub fn report(&mut self, replica: usize, hash: u32) {\n-        self.reports[replica] = hash;\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Appends one entry to the log, capped at `log_cap`.\n     pub fn execute(&mut self) {\n         self.log = if self.log < self.log_cap { self.log + 1 } else { self.log_cap };\n     }\n \n     /// Drops one entry from the log, floored at 0.\n"
+      }
+    },
+    {
+      "id": "ckpt-001",
+      "name": "crates/consensus/src/ckpt.rs:50:9: replace Checkpoints::execute with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ckpt.rs\n+++ replace Checkpoints::execute with ()\n@@ -42,17 +42,17 @@\n \n     /// Overwrites replica `replica`'s last report with `hash`.\n     pub fn report(&mut self, replica: usize, hash: u32) {\n         self.reports[replica] = hash;\n     }\n \n     /// Appends one entry to the log, capped at `log_cap`.\n     pub fn execute(&mut self) {\n-        self.log = if self.log < self.log_cap { self.log + 1 } else { self.log_cap };\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Drops one entry from the log, floored at 0.\n     pub fn compact(&mut self) {\n         self.log = self.log.saturating_sub(1);\n     }\n \n     /// Starts a view change.\n"
+      }
+    },
+    {
+      "id": "ckpt-002",
+      "name": "crates/consensus/src/ckpt.rs:50:32: replace < with == in Checkpoints::execute",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ckpt.rs\n+++ replace < with == in Checkpoints::execute\n@@ -42,17 +42,17 @@\n \n     /// Overwrites replica `replica`'s last report with `hash`.\n     pub fn report(&mut self, replica: usize, hash: u32) {\n         self.reports[replica] = hash;\n     }\n \n     /// Appends one entry to the log, capped at `log_cap`.\n     pub fn execute(&mut self) {\n-        self.log = if self.log < self.log_cap { self.log + 1 } else { self.log_cap };\n+        self.log = if self.log == /* ~ changed by cargo-mutants ~ */ self.log_cap { self.log + 1 } else { self.log_cap };\n     }\n \n     /// Drops one entry from the log, floored at 0.\n     pub fn compact(&mut self) {\n         self.log = self.log.saturating_sub(1);\n     }\n \n     /// Starts a view change.\n"
+      }
+    },
+    {
+      "id": "ckpt-003",
+      "name": "crates/consensus/src/ckpt.rs:50:32: replace < with > in Checkpoints::execute",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ckpt.rs\n+++ replace < with > in Checkpoints::execute\n@@ -42,17 +42,17 @@\n \n     /// Overwrites replica `replica`'s last report with `hash`.\n     pub fn report(&mut self, replica: usize, hash: u32) {\n         self.reports[replica] = hash;\n     }\n \n     /// Appends one entry to the log, capped at `log_cap`.\n     pub fn execute(&mut self) {\n-        self.log = if self.log < self.log_cap { self.log + 1 } else { self.log_cap };\n+        self.log = if self.log > /* ~ changed by cargo-mutants ~ */ self.log_cap { self.log + 1 } else { self.log_cap };\n     }\n \n     /// Drops one entry from the log, floored at 0.\n     pub fn compact(&mut self) {\n         self.log = self.log.saturating_sub(1);\n     }\n \n     /// Starts a view change.\n"
+      }
+    },
+    {
+      "id": "ckpt-004",
+      "name": "crates/consensus/src/ckpt.rs:50:32: replace < with <= in Checkpoints::execute",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ckpt.rs\n+++ replace < with <= in Checkpoints::execute\n@@ -42,17 +42,17 @@\n \n     /// Overwrites replica `replica`'s last report with `hash`.\n     pub fn report(&mut self, replica: usize, hash: u32) {\n         self.reports[replica] = hash;\n     }\n \n     /// Appends one entry to the log, capped at `log_cap`.\n     pub fn execute(&mut self) {\n-        self.log = if self.log < self.log_cap { self.log + 1 } else { self.log_cap };\n+        self.log = if self.log <= /* ~ changed by cargo-mutants ~ */ self.log_cap { self.log + 1 } else { self.log_cap };\n     }\n \n     /// Drops one entry from the log, floored at 0.\n     pub fn compact(&mut self) {\n         self.log = self.log.saturating_sub(1);\n     }\n \n     /// Starts a view change.\n"
+      }
+    },
+    {
+      "id": "ckpt-005",
+      "name": "crates/consensus/src/ckpt.rs:50:58: replace + with - in Checkpoints::execute",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ckpt.rs\n+++ replace + with - in Checkpoints::execute\n@@ -42,17 +42,17 @@\n \n     /// Overwrites replica `replica`'s last report with `hash`.\n     pub fn report(&mut self, replica: usize, hash: u32) {\n         self.reports[replica] = hash;\n     }\n \n     /// Appends one entry to the log, capped at `log_cap`.\n     pub fn execute(&mut self) {\n-        self.log = if self.log < self.log_cap { self.log + 1 } else { self.log_cap };\n+        self.log = if self.log < self.log_cap { self.log - /* ~ changed by cargo-mutants ~ */ 1 } else { self.log_cap };\n     }\n \n     /// Drops one entry from the log, floored at 0.\n     pub fn compact(&mut self) {\n         self.log = self.log.saturating_sub(1);\n     }\n \n     /// Starts a view change.\n"
+      }
+    },
+    {
+      "id": "ckpt-006",
+      "name": "crates/consensus/src/ckpt.rs:50:58: replace + with * in Checkpoints::execute",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ckpt.rs\n+++ replace + with * in Checkpoints::execute\n@@ -42,17 +42,17 @@\n \n     /// Overwrites replica `replica`'s last report with `hash`.\n     pub fn report(&mut self, replica: usize, hash: u32) {\n         self.reports[replica] = hash;\n     }\n \n     /// Appends one entry to the log, capped at `log_cap`.\n     pub fn execute(&mut self) {\n-        self.log = if self.log < self.log_cap { self.log + 1 } else { self.log_cap };\n+        self.log = if self.log < self.log_cap { self.log * /* ~ changed by cargo-mutants ~ */ 1 } else { self.log_cap };\n     }\n \n     /// Drops one entry from the log, floored at 0.\n     pub fn compact(&mut self) {\n         self.log = self.log.saturating_sub(1);\n     }\n \n     /// Starts a view change.\n"
+      }
+    },
+    {
+      "id": "ckpt-007",
+      "name": "crates/consensus/src/ckpt.rs:55:9: replace Checkpoints::compact with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ckpt.rs\n+++ replace Checkpoints::compact with ()\n@@ -47,17 +47,17 @@\n \n     /// Appends one entry to the log, capped at `log_cap`.\n     pub fn execute(&mut self) {\n         self.log = if self.log < self.log_cap { self.log + 1 } else { self.log_cap };\n     }\n \n     /// Drops one entry from the log, floored at 0.\n     pub fn compact(&mut self) {\n-        self.log = self.log.saturating_sub(1);\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Starts a view change.\n     pub fn suspect(&mut self) {\n         self.view_change = true;\n     }\n \n     /// Finishes a view change.\n"
+      }
+    },
+    {
+      "id": "ckpt-008",
+      "name": "crates/consensus/src/ckpt.rs:60:9: replace Checkpoints::suspect with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ckpt.rs\n+++ replace Checkpoints::suspect with ()\n@@ -52,17 +52,17 @@\n \n     /// Drops one entry from the log, floored at 0.\n     pub fn compact(&mut self) {\n         self.log = self.log.saturating_sub(1);\n     }\n \n     /// Starts a view change.\n     pub fn suspect(&mut self) {\n-        self.view_change = true;\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Finishes a view change.\n     pub fn install(&mut self) {\n         self.view_change = false;\n     }\n \n     /// Takes the step, or refuses and changes nothing.\n"
+      }
+    },
+    {
+      "id": "ckpt-009",
+      "name": "crates/consensus/src/ckpt.rs:65:9: replace Checkpoints::install with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ckpt.rs\n+++ replace Checkpoints::install with ()\n@@ -57,17 +57,17 @@\n \n     /// Starts a view change.\n     pub fn suspect(&mut self) {\n         self.view_change = true;\n     }\n \n     /// Finishes a view change.\n     pub fn install(&mut self) {\n-        self.view_change = false;\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Takes the step, or refuses and changes nothing.\n     pub fn stabilize(&mut self) -> Result<(), Refusal> {\n         let first = self.reports[0];\n         if self.reports.iter().any(|&h| h != first) {\n             return Err(Refusal::Disagree);\n         }\n"
+      }
+    },
+    {
+      "id": "ckpt-010",
+      "name": "crates/consensus/src/ckpt.rs:70:9: replace Checkpoints::stabilize -> Result<(), Refusal> with Ok(())",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ckpt.rs\n+++ replace Checkpoints::stabilize -> Result<(), Refusal> with Ok(())\n@@ -62,32 +62,17 @@\n \n     /// Finishes a view change.\n     pub fn install(&mut self) {\n         self.view_change = false;\n     }\n \n     /// Takes the step, or refuses and changes nothing.\n     pub fn stabilize(&mut self) -> Result<(), Refusal> {\n-        let first = self.reports[0];\n-        if self.reports.iter().any(|&h| h != first) {\n-            return Err(Refusal::Disagree);\n-        }\n-        if first == 0 {\n-            return Err(Refusal::EmptyHash);\n-        }\n-        if self.log < self.window {\n-            return Err(Refusal::ShortLog);\n-        }\n-        if self.view_change {\n-            return Err(Refusal::ViewChange);\n-        }\n-        self.log = 0;\n-        self.reports.iter_mut().for_each(|h| *h = 0);\n-        Ok(())\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn report_of(&self, replica: usize) -> u32 {\n         self.reports[replica]\n     }\n \n     pub fn log_len(&self) -> u32 {\n         self.log\n"
+      }
+    },
+    {
+      "id": "ckpt-011",
+      "name": "crates/consensus/src/ckpt.rs:71:43: replace != with == in Checkpoints::stabilize",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ckpt.rs\n+++ replace != with == in Checkpoints::stabilize\n@@ -63,17 +63,17 @@\n     /// Finishes a view change.\n     pub fn install(&mut self) {\n         self.view_change = false;\n     }\n \n     /// Takes the step, or refuses and changes nothing.\n     pub fn stabilize(&mut self) -> Result<(), Refusal> {\n         let first = self.reports[0];\n-        if self.reports.iter().any(|&h| h != first) {\n+        if self.reports.iter().any(|&h| h == /* ~ changed by cargo-mutants ~ */ first) {\n             return Err(Refusal::Disagree);\n         }\n         if first == 0 {\n             return Err(Refusal::EmptyHash);\n         }\n         if self.log < self.window {\n             return Err(Refusal::ShortLog);\n         }\n"
+      }
+    },
+    {
+      "id": "ckpt-012",
+      "name": "crates/consensus/src/ckpt.rs:74:18: replace == with != in Checkpoints::stabilize",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ckpt.rs\n+++ replace == with != in Checkpoints::stabilize\n@@ -66,17 +66,17 @@\n     }\n \n     /// Takes the step, or refuses and changes nothing.\n     pub fn stabilize(&mut self) -> Result<(), Refusal> {\n         let first = self.reports[0];\n         if self.reports.iter().any(|&h| h != first) {\n             return Err(Refusal::Disagree);\n         }\n-        if first == 0 {\n+        if first != /* ~ changed by cargo-mutants ~ */ 0 {\n             return Err(Refusal::EmptyHash);\n         }\n         if self.log < self.window {\n             return Err(Refusal::ShortLog);\n         }\n         if self.view_change {\n             return Err(Refusal::ViewChange);\n         }\n"
+      }
+    },
+    {
+      "id": "ckpt-013",
+      "name": "crates/consensus/src/ckpt.rs:77:21: replace < with == in Checkpoints::stabilize",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ckpt.rs\n+++ replace < with == in Checkpoints::stabilize\n@@ -69,17 +69,17 @@\n     pub fn stabilize(&mut self) -> Result<(), Refusal> {\n         let first = self.reports[0];\n         if self.reports.iter().any(|&h| h != first) {\n             return Err(Refusal::Disagree);\n         }\n         if first == 0 {\n             return Err(Refusal::EmptyHash);\n         }\n-        if self.log < self.window {\n+        if self.log == /* ~ changed by cargo-mutants ~ */ self.window {\n             return Err(Refusal::ShortLog);\n         }\n         if self.view_change {\n             return Err(Refusal::ViewChange);\n         }\n         self.log = 0;\n         self.reports.iter_mut().for_each(|h| *h = 0);\n         Ok(())\n"
+      }
+    },
+    {
+      "id": "ckpt-014",
+      "name": "crates/consensus/src/ckpt.rs:77:21: replace < with > in Checkpoints::stabilize",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ckpt.rs\n+++ replace < with > in Checkpoints::stabilize\n@@ -69,17 +69,17 @@\n     pub fn stabilize(&mut self) -> Result<(), Refusal> {\n         let first = self.reports[0];\n         if self.reports.iter().any(|&h| h != first) {\n             return Err(Refusal::Disagree);\n         }\n         if first == 0 {\n             return Err(Refusal::EmptyHash);\n         }\n-        if self.log < self.window {\n+        if self.log > /* ~ changed by cargo-mutants ~ */ self.window {\n             return Err(Refusal::ShortLog);\n         }\n         if self.view_change {\n             return Err(Refusal::ViewChange);\n         }\n         self.log = 0;\n         self.reports.iter_mut().for_each(|h| *h = 0);\n         Ok(())\n"
+      }
+    },
+    {
+      "id": "ckpt-015",
+      "name": "crates/consensus/src/ckpt.rs:77:21: replace < with <= in Checkpoints::stabilize",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ckpt.rs\n+++ replace < with <= in Checkpoints::stabilize\n@@ -69,17 +69,17 @@\n     pub fn stabilize(&mut self) -> Result<(), Refusal> {\n         let first = self.reports[0];\n         if self.reports.iter().any(|&h| h != first) {\n             return Err(Refusal::Disagree);\n         }\n         if first == 0 {\n             return Err(Refusal::EmptyHash);\n         }\n-        if self.log < self.window {\n+        if self.log <= /* ~ changed by cargo-mutants ~ */ self.window {\n             return Err(Refusal::ShortLog);\n         }\n         if self.view_change {\n             return Err(Refusal::ViewChange);\n         }\n         self.log = 0;\n         self.reports.iter_mut().for_each(|h| *h = 0);\n         Ok(())\n"
+      }
+    },
+    {
+      "id": "ckpt-016",
+      "name": "crates/consensus/src/ckpt.rs:89:9: replace Checkpoints::report_of -> u32 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ckpt.rs\n+++ replace Checkpoints::report_of -> u32 with 0\n@@ -81,17 +81,17 @@\n             return Err(Refusal::ViewChange);\n         }\n         self.log = 0;\n         self.reports.iter_mut().for_each(|h| *h = 0);\n         Ok(())\n     }\n \n     pub fn report_of(&self, replica: usize) -> u32 {\n-        self.reports[replica]\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn log_len(&self) -> u32 {\n         self.log\n     }\n \n     pub fn in_view_change(&self) -> bool {\n         self.view_change\n"
+      }
+    },
+    {
+      "id": "ckpt-017",
+      "name": "crates/consensus/src/ckpt.rs:89:9: replace Checkpoints::report_of -> u32 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ckpt.rs\n+++ replace Checkpoints::report_of -> u32 with 1\n@@ -81,17 +81,17 @@\n             return Err(Refusal::ViewChange);\n         }\n         self.log = 0;\n         self.reports.iter_mut().for_each(|h| *h = 0);\n         Ok(())\n     }\n \n     pub fn report_of(&self, replica: usize) -> u32 {\n-        self.reports[replica]\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn log_len(&self) -> u32 {\n         self.log\n     }\n \n     pub fn in_view_change(&self) -> bool {\n         self.view_change\n"
+      }
+    },
+    {
+      "id": "ckpt-018",
+      "name": "crates/consensus/src/ckpt.rs:93:9: replace Checkpoints::log_len -> u32 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ckpt.rs\n+++ replace Checkpoints::log_len -> u32 with 0\n@@ -85,17 +85,17 @@\n         Ok(())\n     }\n \n     pub fn report_of(&self, replica: usize) -> u32 {\n         self.reports[replica]\n     }\n \n     pub fn log_len(&self) -> u32 {\n-        self.log\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn in_view_change(&self) -> bool {\n         self.view_change\n     }\n }\n \n #[cfg(test)]\n"
+      }
+    },
+    {
+      "id": "ckpt-019",
+      "name": "crates/consensus/src/ckpt.rs:93:9: replace Checkpoints::log_len -> u32 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ckpt.rs\n+++ replace Checkpoints::log_len -> u32 with 1\n@@ -85,17 +85,17 @@\n         Ok(())\n     }\n \n     pub fn report_of(&self, replica: usize) -> u32 {\n         self.reports[replica]\n     }\n \n     pub fn log_len(&self) -> u32 {\n-        self.log\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn in_view_change(&self) -> bool {\n         self.view_change\n     }\n }\n \n #[cfg(test)]\n"
+      }
+    },
+    {
+      "id": "ckpt-020",
+      "name": "crates/consensus/src/ckpt.rs:97:9: replace Checkpoints::in_view_change -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ckpt.rs\n+++ replace Checkpoints::in_view_change -> bool with true\n@@ -89,17 +89,17 @@\n         self.reports[replica]\n     }\n \n     pub fn log_len(&self) -> u32 {\n         self.log\n     }\n \n     pub fn in_view_change(&self) -> bool {\n-        self.view_change\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n #[cfg(test)]\n mod tests {\n     use super::*;\n \n     // Model `small`.\n"
+      }
+    },
+    {
+      "id": "ckpt-021",
+      "name": "crates/consensus/src/ckpt.rs:97:9: replace Checkpoints::in_view_change -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/ckpt.rs\n+++ replace Checkpoints::in_view_change -> bool with false\n@@ -89,17 +89,17 @@\n         self.reports[replica]\n     }\n \n     pub fn log_len(&self) -> u32 {\n         self.log\n     }\n \n     pub fn in_view_change(&self) -> bool {\n-        self.view_change\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n #[cfg(test)]\n mod tests {\n     use super::*;\n \n     // Model `small`.\n"
+      }
+    }
+  ]
+}

@@ -1,0 +1,771 @@
+{
+ "rubric": "eval/lint-rubric.md",
+ "raters": "three fresh claude-fable-5-2 agents, Dec 7 2026",
+ "goals": [
+  {
+   "n": 1,
+   "target": "paxos",
+   "family": "guards",
+   "goal": "e5999956623e",
+   "labels": [
+    "intended",
+    "intended",
+    "intended"
+   ],
+   "reasons": [
+    "The require restates the domain next draws b from (any b in self.phase1a), and the spec's own comment says environment-decided 'message was sent' requires get no goal, so it is a defensive guard meant never to fail.",
+    "The spec's own comment says requires the environment decides (a message was sent) get no goal, and next draws b only from self.phase1a, so this require is a defensive restatement meant never to fail.",
+    "The require is the environment's 'message was sent' guard, next only draws b from self.phase1a, and the spec's own comment says such requires get no goal because a probe breaking one is not a valid test."
+   ],
+   "majority": "intended"
+  },
+  {
+   "n": 2,
+   "target": "paxos",
+   "family": "guards",
+   "goal": "bafaae43e0ba",
+   "labels": [
+    "intended",
+    "intended",
+    "intended"
+   ],
+   "reasons": [
+    "Same defensive message-was-sent require: next only delivers m from self.phase2a and the spec comment says such environment requires get no goal.",
+    "Same as phase1b: the comment on coverage goals says message-was-sent requires get no goal, and next draws m only from self.phase2a, so the failing branch is deliberately unreachable.",
+    "Same defensive delivery guard for phase2b: next draws m from self.phase2a and the spec comment says environment-decided 'message was sent' requires get no goal."
+   ],
+   "majority": "intended"
+  },
+  {
+   "n": 3,
+   "target": "two_phase",
+   "family": "writes",
+   "goal": "7a6f8bdc2302",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "The guard requires rm_state[rm] == Working, the initial value, so 'keep old once set' never applies and the mutant always writes Aborted in every model.",
+    "The guard requires rm_state[rm] == Working, the initial value, so the old value is never 'set' when the write happens and keeping it once set can never differ in any model.",
+    "The action requires rm_state[rm] == Working, the initial value, so the slot is never already set and keeping the old value once set always equals the real write, for any RM set."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 4,
+   "target": "two_phase",
+   "family": "writes",
+   "goal": "0908339f089b",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "The guard requires rm_state[rm] == Working (the initial value), so the keep-old-when-set mutant is identical to the original in every model.",
+    "rm_prepare requires rm_state[rm] == Working (the initial value), so a keep-old-once-set version always performs the write and never differs, whatever RM is.",
+    "rm_prepare requires rm_state[rm] == Working (the initial value), so the 'once set' case never arises and the mutant is equivalent in every model."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 5,
+   "target": "two_phase",
+   "family": "writes",
+   "goal": "88a0fbef9c11",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "The guard requires tm_state == Init, its initial value, so the field is never 'set' when tm_abort runs and the mutant cannot differ.",
+    "tm_abort requires tm_state == Init, the initial value, so the old value is never set at this write and the wrong version is identical in every model.",
+    "tm_abort requires tm_state == Init, the initial value, so the old value is never a set one and the mutant cannot differ in any model."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 6,
+   "target": "two_phase",
+   "family": "writes",
+   "goal": "dc9ca9c0ca9d",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "The guard requires tm_state == Init, its initial value, so the field is never 'set' when tm_commit runs and the mutant cannot differ.",
+    "tm_commit requires tm_state == Init, the initial value, so keeping the old value once set never applies and the mutant equals the original in every model.",
+    "tm_commit requires tm_state == Init, the initial value, so the old value is never a set one and the mutant cannot differ in any model."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 7,
+   "target": "kvs",
+   "family": "writes",
+   "goal": "f8b0029d2993",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "The guard requires snapshot_store[t][k] == None, the initial value, so the old value is never set when add writes Some(v).",
+    "add requires snapshot_store[t][k] == None, the initial value of that path, so the old value is never set and keep-old-when-set cannot differ for any constants.",
+    "add requires snapshot_store[t][k] == None, the initial value of that cell, so the keep-once-set mutant never keeps anything and equals the original whatever the constants."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 8,
+   "target": "kvs",
+   "family": "writes",
+   "goal": "e50b0d51202b",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "open_tx requires t closed, and the tx_lifecycle invariant makes a closed transaction's snapshot the initial empty store, so the old value is never set in any model.",
+    "open_tx requires t not in tx and the tx_lifecycle invariant makes a closed transaction's snapshot equal empty_store (its initial value), so the old snapshot is never set at this write in any model.",
+    "open_tx requires t not open and the tx_lifecycle invariant keeps a closed transaction's snapshot at empty_store(), its initial value, so the old snapshot is never set and the mutant never differs."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 9,
+   "target": "inbox",
+   "family": "writes",
+   "goal": "7bb49b2ba087",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "Dropping r >= cursor only changes rows below the cursor, which the acked_was_applied invariant already fixes at 1, so the mutant writes the same map in every model.",
+    "Dropping r >= self.cursor only changes rows below the cursor, which the acked_was_applied invariant already holds at 1, so the written map is the same in every model.",
+    "Dropping r >= self.cursor only changes rows below the cursor, and acked_was_applied keeps those at exactly 1, the value the mutant would write, in every model."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 10,
+   "target": "inbox",
+   "family": "writes",
+   "goal": "ea32e7eb856d",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "Dropping r >= cursor only changes rows below the cursor, which the acked_was_applied invariant already fixes at 1, so the mutant writes the same map in every model.",
+    "Rows below the cursor always have applied == 1 (acked_was_applied invariant), so setting them to 1 again when the lower bound is left out never changes the write, whatever the constants.",
+    "Dropping r >= self.cursor only rewrites rows below the cursor to 1, which the acked_was_applied invariant already guarantees they hold, so the result is identical for any constants."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 11,
+   "target": "inbox",
+   "family": "writes",
+   "goal": "b30705b39ad7",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "In min, a < b versus a <= b differ only when a == b, where both branches return the same value: an equivalent mutant in every model.",
+    "min with a <= b instead of a < b differs only when a == b, where both branches return the same value, so the mutant is equivalent in every model.",
+    "min with <= instead of < returns the same number when a == b, so this is an equivalent mutant that can never write a different value."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 12,
+   "target": "abp",
+   "family": "writes",
+   "goal": "7d59ce03ad10",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "With q read as its initial [] the slices need i <= 0 and i + 1 <= 0, which never both hold, so the wrong version has no defined value in any state of any model.",
+    "With ack_q read as its initial empty sequence the slice q.slice(i+1, 0) is out of range whenever the guard i < ack_q.len() holds, so the wrong version is undefined in every enabled state and never yields a differing write.",
+    "The guard needs a non-empty ack_q, and with the initial empty queue the slice(i + 1, 0) is undefined in every enabled state, so the wrong version never yields a defined differing value."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 13,
+   "target": "abp",
+   "family": "writes",
+   "goal": "db98f0f6f960",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "With q read as its initial [] the slices need i + 1 <= 0, which never holds, so the wrong version has no defined value in any state of any model.",
+    "Replacing msg_q by [] makes the slices undefined in every state where i < msg_q.len() holds, so the wrong version never has a value that could differ in any model.",
+    "The guard needs a non-empty msg_q, and with the initial empty queue the slice past its end is undefined wherever the action is enabled, so no defined differing write exists in any model."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 14,
+   "target": "abp",
+   "family": "writes",
+   "goal": "dbcadae125eb",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "The initial ack_q is [], and tail of [] is undefined, so the wrong version never yields a value to differ from in any model.",
+    "The guard requires ack_q non-empty and tail() of the initial empty queue is undefined, so the wrong version has no value in any enabled state of any model.",
+    "Replacing ack_q with its initial empty value makes tail() undefined in every state where rcv_ack is enabled, so the wrong version never has a defined value to differ."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 15,
+   "target": "abp",
+   "family": "writes",
+   "goal": "dbcadbe125eb",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "The initial ack_q is [], and head of [] is undefined, so the wrong version never yields a value to differ from in any model.",
+    "head() of the initial empty ack_q is undefined in every state where rcv_ack is enabled, so the wrong version can never be a differing write.",
+    "Replacing ack_q with its initial empty value makes head() undefined in every state where rcv_ack is enabled, so the wrong version never has a defined value to differ."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 16,
+   "target": "abp",
+   "family": "writes",
+   "goal": "3e38bedf9481",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "The initial msg_q is [], and head of [] is undefined, so the wrong version never yields a value to differ from in any model.",
+    "head() of the initial empty msg_q is undefined wherever rcv_msg is enabled, so the mutant never produces a value to differ, whatever MAX_Q is.",
+    "Replacing msg_q with its initial empty value makes head() undefined wherever rcv_msg is enabled, so the mutant is never defined, for any MAX_Q."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 17,
+   "target": "abp",
+   "family": "writes",
+   "goal": "3e38bfdf9481",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "The initial msg_q is [], and tail of [] is undefined, so the wrong version never yields a value to differ from in any model.",
+    "tail() of the initial empty msg_q is undefined in every state rcv_msg is enabled in, so the wrong version never yields a differing write in any model.",
+    "Replacing msg_q with its initial empty value makes tail() undefined wherever rcv_msg is enabled, so the mutant is never defined, for any MAX_Q."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 18,
+   "target": "ring",
+   "family": "writes",
+   "goal": "da647d3a32d3",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "The initial items is [], and tail of [] is undefined, so the wrong version never yields a value in any model.",
+    "tail() of the initial empty items is undefined in every state where get's guard (items non-empty) holds, so the wrong version never has a value in any model.",
+    "get requires a non-empty items and the initial value is empty, so tail() of the wrong version is undefined in every enabled state, whatever MAX_CAP."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 19,
+   "target": "ring",
+   "family": "writes",
+   "goal": "da647e3a32d3",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "The initial items is [], and head of [] is undefined, so the wrong version never yields a value in any model.",
+    "head() of the initial empty items is undefined wherever get is enabled, so the wrong version can never be a differing write for any MAX_CAP.",
+    "get requires a non-empty items and the initial value is empty, so head() of the wrong version is undefined in every enabled state, whatever MAX_CAP."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 20,
+   "target": "circbuf",
+   "family": "writes",
+   "goal": "cd3ffdbde983",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "The initial contents is [], and tail of [] is undefined, so the wrong version never yields a value in any model.",
+    "tail() of the initial empty contents is undefined in every state where get is enabled, so the mutant never yields a differing state in any model.",
+    "get requires non-empty contents and the initial value is empty, so tail() of the wrong version is undefined in every enabled state, whatever the constants."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 21,
+   "target": "circbuf",
+   "family": "writes",
+   "goal": "ef7161aa2c9e",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "new requires cap == 0, the initial value, so cap is never set when it is written and the mutant is identical in every model.",
+    "new requires cap == 0, the initial value, so cap is never set when it is written and keeping the old value once set cannot differ for any MAX_CAP.",
+    "new requires cap == 0, the initial value, so cap is never already set when written and the keep-once-set mutant equals the original in every model (the implementation's new is likewise a constructor)."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 22,
+   "target": "unrelated",
+   "family": "writes",
+   "goal": "a2cf04f33333",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "called_f is a Bool written with true; once set (non-initial) it is already true, so keeping the old value writes the same thing in every model.",
+    "called_f is a Bool whose only non-initial value is true, which is exactly what f writes, so keeping the old value once set is the same write in every model.",
+    "The only value ever written to called_f is true, so once it is set the old value is already true and keeping it cannot differ in any model."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 23,
+   "target": "unrelated",
+   "family": "writes",
+   "goal": "63ffffa17b7b",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "called_unrelated is a Bool written with true; once set it is already true, so keeping the old value writes the same thing in every model.",
+    "called_unrelated once set is already true, the value written, so the keep-old-when-set version never differs whatever MAX_VAL is.",
+    "The only value ever written to called_unrelated is true, so once it is set the old value equals the written one and the mutant is equivalent."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 24,
+   "target": "memref",
+   "family": "writes",
+   "goal": "363a70252df1",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "create requires !made (and made is a Bool written true), so the old value is never a set value that differs from true in any model.",
+    "create requires !made (the initial value) and the only set value is the true it writes, so the wrong version never differs in any model.",
+    "create requires !made, the initial value, so made is never already set when written and the mutant cannot differ in any model."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 25,
+   "target": "multipaxos",
+   "family": "guards",
+   "goal": "502a94762904",
+   "labels": [
+    "intended",
+    "intended",
+    "intended"
+   ],
+   "reasons": [
+    "A defensive message-was-sent require: next only delivers m drawn from self.accepts (the spec was lifted so next names the message handled), so it is meant never to fail.",
+    "The require restates the domain next draws m from (any m in self.accepts), a defensive guard for the message parameter lifted for tests; the network, not the replica, decides it, and the implementation has no such input.",
+    "m in self.accepts is the defensive 'message was sent' guard of the lifted action; next only draws m from self.accepts, and the header says the message handled is an input a test names."
+   ],
+   "majority": "intended"
+  },
+  {
+   "n": 26,
+   "target": "multipaxos",
+   "family": "guards",
+   "goal": "52934311b456",
+   "labels": [
+    "intended",
+    "intended",
+    "intended"
+   ],
+   "reasons": [
+    "A defensive message-was-sent require: next only delivers m drawn from self.prepares (the spec was lifted so next names the message handled), so it is meant never to fail.",
+    "require m in self.prepares defensively restates next's any m in self.prepares for the lifted message argument; it is the environment's guard and was never meant to fail.",
+    "m in self.prepares is the defensive 'message was sent' guard of the lifted action; next only draws m from self.prepares, so the author meant it never to fail in the model."
+   ],
+   "majority": "intended"
+  },
+  {
+   "n": 27,
+   "target": "multipaxos",
+   "family": "writes",
+   "goal": "f1dd299dcf93",
+   "labels": [
+    "too narrow",
+    "too narrow",
+    "too narrow"
+   ],
+   "reasons": [
+    "A replica with nonzero bal_prepared must lose leadership to a higher ballot and then lead again in a still higher one, which needs three ballots; MAX_BALLOT = 3 (three_ballots) admits it.",
+    "bal_prepared is non-zero at become_leader only when r prepared a ballot, lost leadership to a higher one and leads again, which needs three ballots; MAX_BALLOT = 3 (the three_ballots model) admits it.",
+    "It needs a replica that prepared a ballot, lost leadership to a higher one and then leads again (s1 leads 1 and prepares, s2 leads 2, s1 handles that prepare, s1 leads 3), which takes MAX_BALLOT = 3 as in three_ballots."
+   ],
+   "majority": "too narrow"
+  },
+  {
+   "n": 28,
+   "target": "multipaxos",
+   "family": "writes",
+   "goal": "5cc9f4c3b005",
+   "labels": [
+    "too narrow",
+    "too narrow",
+    "too narrow"
+   ],
+   "reasons": [
+    "Same as keep-old: re-election of a replica that already prepared a ballot needs a third ballot, so MAX_BALLOT = 3 admits it.",
+    "The old bal_prepared is set only if r led and prepared ballot 1, deferred to ballot 2 and then becomes leader with a ballot above 2, so MAX_BALLOT = 3 would reach it and the implementation resets it the same way.",
+    "bal_prepared is non-zero at become_leader only for a replica that prepared ballot 1, saw ballot 2 from another and leads ballot 3, so MAX_BALLOT = 3 (three_ballots) admits it."
+   ],
+   "majority": "too narrow"
+  },
+  {
+   "n": 29,
+   "target": "multipaxos",
+   "family": "writes",
+   "goal": "6ff40cbfa5eb",
+   "labels": [
+    "too narrow",
+    "too narrow",
+    "too narrow"
+   ],
+   "reasons": [
+    "The mutant differs only when a second Put commits after kvalue is already set, which needs two writes; Write = {w1, w2} admits it.",
+    "The mutant differs only when kvalue is already Some(w) and a Put of a different write commits; with Write = {w1} every set value equals the written one, and a second write (Write = {w1, w2}, as in MultiPaxos_MC) admits it.",
+    "Keeping a set kvalue differs only when a second, different Put commits after a first, which needs two writes (Write = {w1, w2}: leader commits Put(w1) in slot 1 then Put(w2) in slot 2), while small has one."
+   ],
+   "majority": "too narrow"
+  },
+  {
+   "n": 30,
+   "target": "multipaxos",
+   "family": "writes",
+   "goal": "bc58b92ac96b",
+   "labels": [
+    "too narrow",
+    "too narrow",
+    "too narrow"
+   ],
+   "reasons": [
+    "The mutant differs only when a follower commits a second, different Put after kvalue is set, which needs two writes; Write = {w1, w2} admits it.",
+    "A follower committing a second, different Put after its kvalue is set needs two writes; Write = {w1, w2} would let the kept-old value differ, and the implementation overwrites it there.",
+    "A follower's set kvalue differs from the written one only when it commits a second, different Put by notice, which needs Write = {w1, w2} (commit Put(w1) then Put(w2)); small has one write."
+   ],
+   "majority": "too narrow"
+  },
+  {
+   "n": 31,
+   "target": "multipaxos",
+   "family": "writes",
+   "goal": "a1725429a5b4",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "Where the guard holds (a commit notice for the ballot the replica voted in), Paxos safety makes the slot's cmd already equal voted.cmd, so keeping the old cmd never differs in any model.",
+    "Wherever a commit notice for (s, voted.bal) exists the command was chosen in that ballot, so by Paxos agreement the slot's cmd (from handle_accept, take_new_request or the prepared peak) already equals voted.cmd and keeping it never differs.",
+    "inst.cmd departs from voted.cmd only when a prepare phase adopts a higher-ballot vote, and the required notice at voted.bal means voted.cmd was chosen there, so by Paxos safety any higher-ballot command is the same and the old cmd always equals voted.cmd."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 32,
+   "target": "multipaxos",
+   "family": "writes",
+   "goal": "a495aa0a9642",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "As with keep-old, the slot's cmd already equals voted.cmd whenever a notice for voted.bal exists, so the mutant never differs in any model.",
+    "The slot's cmd is always already voted.cmd when the notice for the voted ballot exists (a chosen command is the only one any higher ballot's peak can report), so keeping the old value once set is the same write in every model.",
+    "Where the commit-notice guard holds the slot's cmd already equals voted.cmd (the notice at voted.bal means that command was chosen, so any higher-ballot peak adopted into cmd is the same command), so keeping it never differs in any model."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 33,
+   "target": "multipaxos",
+   "family": "writes",
+   "goal": "abd48ea54ca5",
+   "labels": [
+    "too narrow",
+    "too narrow",
+    "too narrow"
+   ],
+   "reasons": [
+    "Dropping the highest-ballot conjunct only matters when the replies report votes for one slot in two ballots, which the spec's own comment says needs MAX_BALLOT = 3 (three_ballots).",
+    "Leaving out the highest-ballot conjunct matters only when the replies report votes for one slot in two ballots with different commands, which the spec's own comment says needs a third ballot: MAX_BALLOT = 3.",
+    "Dropping the highest-ballot conjunct matters only when the replies report votes for one slot in two ballots with different commands, which needs a third ballot to collect them (MAX_BALLOT = 3, as the three_ballots comment says)."
+   ],
+   "majority": "too narrow"
+  },
+  {
+   "n": 34,
+   "target": "multipaxos",
+   "family": "writes",
+   "goal": "7f63976346e7",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "With < the choose needs a reply voting at bc.0 while every reply's ballot is below bc.0, which is unsatisfiable, so the wrong version is undefined wherever it is evaluated in any model.",
+    "With < the choose predicate demands a reply voting in bc.0 and all replies voting strictly below bc.0, a contradiction, so the wrong version is undefined in every state of every model.",
+    "With < no candidate can be both some reply's vote ballot and strictly above every reply's vote ballot, so the choose is empty and the wrong version is undefined wherever it is evaluated, in every model."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 35,
+   "target": "multipaxos",
+   "family": "writes",
+   "goal": "9b82b32d0113",
+   "labels": [
+    "too narrow",
+    "too narrow",
+    "too narrow"
+   ],
+   "reasons": [
+    "Lowest-instead-of-highest vote differs only with votes for a slot in two ballots, which needs MAX_BALLOT = 3 (three_ballots); at two ballots it is equal where defined and undefined when some reply has no vote.",
+    "Choosing the lowest instead of the highest vote differs (and is defined) only when all replies report votes for a slot in different ballots with different commands, e.g. (1, Get) and (2, Put) heard by a ballot-3 leader, which MAX_BALLOT = 3 admits.",
+    "The lowest-vote version is defined and differs when every reply voted in the slot in two ballots with different commands (s1 leads 1 and later votes r1 in slot 1 after s2's ballot 2 chose w1, s3 leads 3 hearing both), which needs MAX_BALLOT = 3."
+   ],
+   "majority": "too narrow"
+  },
+  {
+   "n": 36,
+   "target": "multipaxos",
+   "family": "writes",
+   "goal": "213999cdb805",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "Forcing the else branch changes only the none-voted case, where the choose has no element, so the wrong version is never a defined different value in any model.",
+    "Forcing the else branch changes the result only when no reply voted, and there the choose has no element and is undefined, so the wrong version never yields a differing value in any model.",
+    "Forcing the else branch changes only the none_voted case, where no candidate matches any reply's vote and the choose is undefined, so the wrong version never has a defined differing value in any model."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 37,
+   "target": "multipaxos",
+   "family": "writes",
+   "goal": "a8c489767659",
+   "labels": [
+    "too narrow",
+    "too narrow",
+    "too narrow"
+   ],
+   "reasons": [
+    "Replies of another ballot carry votes that change the peak only when a leader unprepared in ballot 2 sees ballot-3 replies reporting ballot-1 votes; MAX_BALLOT = 3 admits it.",
+    "Counting replies of other ballots changes the peak only when a reply to a higher ballot carries a vote the leader's own ballot's replies lack (leader of ballot 2 unprepared while a ballot-3 reply reports a ballot-1 vote), which needs MAX_BALLOT = 3.",
+    "Replies of other ballots change the peak only if one carries a vote the current ballot's quorum does not report, e.g. s1 votes in ballot 1, promises ballot 2, then s3 leads ballot 3 with s2's empty reply, which needs MAX_BALLOT = 3."
+   ],
+   "majority": "too narrow"
+  },
+  {
+   "n": 38,
+   "target": "multipaxos",
+   "family": "writes",
+   "goal": "aa5d2035a2e3",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "The guard requires bal_prepared == 0, its initial value, so the old value is never set when it is written in any model.",
+    "The action requires n.bal_prepared == 0, its initial value, so the old value is never set at this write and keep-old-when-set is identical in every model.",
+    "The action requires n.bal_prepared == 0, its initial value, so the field is never already set when written and the keep-once-set mutant is equivalent whatever the constants."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 39,
+   "target": "multipaxos",
+   "family": "writes",
+   "goal": "f0fcc5f1d84f",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "The slot chosen has status Empty, and an Empty slot always still holds the initial null instance, so 'keep old once set' never applies in any model.",
+    "The slot written is chosen with status Empty, and an Empty slot always equals the initial null inst (votes and commands are only set together with Accepting, and prepared keeps cmd None when it stays Empty), so the old value is never set.",
+    "The slot written is one whose status is Empty, and an Empty instance always still holds its initial value (any vote or adopted peak makes it Accepting and nothing returns it to Empty), so the old value is never set."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 40,
+   "target": "raft",
+   "family": "guards",
+   "goal": "22ee92aae2fd",
+   "labels": [
+    "intended",
+    "intended",
+    "intended"
+   ],
+   "reasons": [
+    "A defensive message-was-sent require: next only calls grant_vote with m drawn from self.requests (the spec is written so a test names the delivered message).",
+    "require m in self.requests restates next's any m in self.requests for the message argument a test names; it is the network's guard, defensively repeated, and the implementation has no input that breaks it.",
+    "m in self.requests is the defensive 'request was sent' guard; the spec is written so a test names the delivered message and next only draws m from self.requests."
+   ],
+   "majority": "intended"
+  },
+  {
+   "n": 41,
+   "target": "raft",
+   "family": "guards",
+   "goal": "4b3b8d1e25f8",
+   "labels": [
+    "intended",
+    "intended",
+    "intended"
+   ],
+   "reasons": [
+    "A defensive message-was-sent require: next only calls observe_term with m drawn from self.requests (the spec is written so a test names the delivered message).",
+    "The require duplicates the domain next draws m from; it guards the lifted message parameter for the environment and was not meant to be falsifiable by the system.",
+    "m in self.requests is the defensive 'request was sent' guard; the spec is written so a test names the delivered message and next only draws m from self.requests."
+   ],
+   "majority": "intended"
+  },
+  {
+   "n": 42,
+   "target": "raft",
+   "family": "writes",
+   "goal": "3e7a0700a253",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "Only campaign makes a Candidate and it sets lead[i] to None, so lead[i] is never set when become_leader writes it, in any model.",
+    "A Candidate always has lead == None (campaign clears it and every action that sets lead also leaves the Candidate role), so the old lead is never set at this write in any model.",
+    "become_leader requires role Candidate, and campaign sets lead[i] to None while every step that sets lead[i] also makes i a Follower, so lead[i] is always its initial None here and the mutant never differs."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 43,
+   "target": "raft",
+   "family": "writes",
+   "goal": "9ef1d520a194",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "campaign requires role != Leader, so a set (non-Follower) old role is already Candidate and keeping it writes the same value in every model.",
+    "The only set role other than the written Candidate is Leader, which the guard role[i] != Leader excludes, so keeping the old role once set never differs.",
+    "The guard excludes Leader, so the old role is either Follower (initial, so the write happens) or Candidate (equal to the written value), and the mutant cannot differ in any model."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 44,
+   "target": "raft",
+   "family": "writes",
+   "goal": "48c653237ece",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "Forcing the else branch changes only the empty-log case, where log[len - 1] is undefined, so the wrong version never has a defined different value in any model.",
+    "Always taking the else branch differs only for an empty log, where log[len - 1] is undefined, so the wrong version never yields a differing value in any model.",
+    "Always taking the else branch differs only for an empty log, where log[log.len() - 1] is undefined, so the wrong version has no defined differing value in any model."
+   ],
+   "majority": "dead code"
+  },
+  {
+   "n": 45,
+   "target": "raft",
+   "family": "writes",
+   "goal": "fcbaffa13f3e",
+   "labels": [
+    "dead code",
+    "dead code",
+    "dead code"
+   ],
+   "reasons": [
+    "The canVote guard makes vote[i] either None (unset) or already Some(m.from), so keeping a set old value writes the same thing in every model.",
+    "The guard requires vote[i] to be None (initial) or already Some(m.from), so a set old value always equals the written one and the mutant cannot differ whatever the constants.",
+    "The canVote require allows the write only when vote[i] is None (initial, so the write happens) or already Some(m.from) (equal to the written value), so keeping a set vote never differs."
+   ],
+   "majority": "dead code"
+  }
+ ]
+}

@@ -1,0 +1,1144 @@
+[
+ {
+  "target": "paxos",
+  "family": "guards",
+  "goal": {
+   "action": "State::phase1b",
+   "at": {
+    "column": 17,
+    "file": "/home/claude/conformance-testbed/specs/paxos/paxos.spock",
+    "line": 81
+   },
+   "condition": "b in self.phase1a",
+   "form": "unique_cause",
+   "part": null,
+   "require": 1,
+   "family": "guards",
+   "id": "e5999956623e"
+  },
+  "spec": "specs/paxos/paxos.spock",
+  "implementation": "crates/consensus/src/paxos.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "three_acceptors",
+   "three_ballots",
+   "one_acceptor_walk"
+  ],
+  "n": 1
+ },
+ {
+  "target": "paxos",
+  "family": "guards",
+  "goal": {
+   "action": "State::phase2b",
+   "at": {
+    "column": 17,
+    "file": "/home/claude/conformance-testbed/specs/paxos/paxos.spock",
+    "line": 102
+   },
+   "condition": "m in self.phase2a",
+   "form": "unique_cause",
+   "part": null,
+   "require": 1,
+   "family": "guards",
+   "id": "bafaae43e0ba"
+  },
+  "spec": "specs/paxos/paxos.spock",
+  "implementation": "crates/consensus/src/paxos.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "three_acceptors",
+   "three_ballots",
+   "one_acceptor_walk"
+  ],
+  "n": 2
+ },
+ {
+  "target": "two_phase",
+  "family": "writes",
+  "goal": {
+   "action": "State::rm_choose_to_abort",
+   "at": {
+    "column": 59,
+    "file": "/home/claude/conformance-testbed/specs/two_phase/two_phase.spock",
+    "line": 59
+   },
+   "expression": "Aborted",
+   "mutant": 2,
+   "op": "keep-old-when-set",
+   "with": "old value kept once set",
+   "family": "writes",
+   "id": "7a6f8bdc2302"
+  },
+  "spec": "specs/two_phase/two_phase.spock",
+  "implementation": "crates/consensus/src/two_phase.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "three_rms"
+  ],
+  "n": 3
+ },
+ {
+  "target": "two_phase",
+  "family": "writes",
+  "goal": {
+   "action": "State::rm_prepare",
+   "at": {
+    "column": 48,
+    "file": "/home/claude/conformance-testbed/specs/two_phase/two_phase.spock",
+    "line": 52
+   },
+   "expression": "Prepared",
+   "mutant": 2,
+   "op": "keep-old-when-set",
+   "with": "old value kept once set",
+   "family": "writes",
+   "id": "0908339f089b"
+  },
+  "spec": "specs/two_phase/two_phase.spock",
+  "implementation": "crates/consensus/src/two_phase.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "three_rms"
+  ],
+  "n": 4
+ },
+ {
+  "target": "two_phase",
+  "family": "writes",
+  "goal": {
+   "action": "State::tm_abort",
+   "at": {
+    "column": 34,
+    "file": "/home/claude/conformance-testbed/specs/two_phase/two_phase.spock",
+    "line": 45
+   },
+   "expression": "Done { committed: false }",
+   "mutant": 2,
+   "op": "keep-old-when-set",
+   "with": "old value kept once set",
+   "family": "writes",
+   "id": "88a0fbef9c11"
+  },
+  "spec": "specs/two_phase/two_phase.spock",
+  "implementation": "crates/consensus/src/two_phase.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "three_rms"
+  ],
+  "n": 5
+ },
+ {
+  "target": "two_phase",
+  "family": "writes",
+  "goal": {
+   "action": "State::tm_commit",
+   "at": {
+    "column": 34,
+    "file": "/home/claude/conformance-testbed/specs/two_phase/two_phase.spock",
+    "line": 40
+   },
+   "expression": "Done { committed: true }",
+   "mutant": 2,
+   "op": "keep-old-when-set",
+   "with": "old value kept once set",
+   "family": "writes",
+   "id": "dc9ca9c0ca9d"
+  },
+  "spec": "specs/two_phase/two_phase.spock",
+  "implementation": "crates/consensus/src/two_phase.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "three_rms"
+  ],
+  "n": 6
+ },
+ {
+  "target": "kvs",
+  "family": "writes",
+  "goal": {
+   "action": "State::add",
+   "at": {
+    "column": 92,
+    "file": "/home/claude/conformance-testbed/specs/kvs/kvs.spock",
+    "line": 58
+   },
+   "expression": "Some(v)",
+   "mutant": 2,
+   "op": "keep-old-when-set",
+   "with": "old value kept once set",
+   "family": "writes",
+   "id": "f8b0029d2993"
+  },
+  "spec": "specs/kvs/kvs.spock",
+  "implementation": "crates/consensus/src/kvs.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 7
+ },
+ {
+  "target": "kvs",
+  "family": "writes",
+  "goal": {
+   "action": "State::open_tx",
+   "at": {
+    "column": 59,
+    "file": "/home/claude/conformance-testbed/specs/kvs/kvs.spock",
+    "line": 48
+   },
+   "expression": "self.store",
+   "mutant": 4,
+   "op": "keep-old-when-set",
+   "with": "old value kept once set",
+   "family": "writes",
+   "id": "e50b0d51202b"
+  },
+  "spec": "specs/kvs/kvs.spock",
+  "implementation": "crates/consensus/src/kvs.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 8
+ },
+ {
+  "target": "inbox",
+  "family": "writes",
+  "goal": {
+   "action": "State::poll_fails",
+   "at": {
+    "column": 32,
+    "file": "/home/claude/conformance-testbed/specs/inbox/inbox.spock",
+    "line": 74
+   },
+   "expression": "r >= self.cursor",
+   "mutant": 7,
+   "op": "drop-condition",
+   "with": "left out",
+   "family": "writes",
+   "id": "7bb49b2ba087"
+  },
+  "spec": "specs/inbox/inbox.spock",
+  "implementation": "crates/consensus/src/inbox.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 9
+ },
+ {
+  "target": "inbox",
+  "family": "writes",
+  "goal": {
+   "action": "State::poll_ok",
+   "at": {
+    "column": 32,
+    "file": "/home/claude/conformance-testbed/specs/inbox/inbox.spock",
+    "line": 74
+   },
+   "expression": "r >= self.cursor",
+   "mutant": 12,
+   "op": "drop-condition",
+   "with": "left out",
+   "family": "writes",
+   "id": "ea32e7eb856d"
+  },
+  "spec": "specs/inbox/inbox.spock",
+  "implementation": "crates/consensus/src/inbox.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 10
+ },
+ {
+  "target": "inbox",
+  "family": "writes",
+  "goal": {
+   "action": "State::poll_ok",
+   "at": {
+    "column": 36,
+    "file": "/home/claude/conformance-testbed/specs/inbox/inbox.spock",
+    "line": 34
+   },
+   "expression": "a < b",
+   "mutant": 5,
+   "op": "boundary",
+   "with": "<=",
+   "family": "writes",
+   "id": "b30705b39ad7"
+  },
+  "spec": "specs/inbox/inbox.spock",
+  "implementation": "crates/consensus/src/inbox.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 11
+ },
+ {
+  "target": "abp",
+  "family": "writes",
+  "goal": {
+   "action": "State::lose_ack",
+   "at": {
+    "column": 17,
+    "file": "/home/claude/conformance-testbed/specs/abp/abp.spock",
+    "line": 74
+   },
+   "expression": "self.ack_q",
+   "mutant": 1,
+   "op": "read-init",
+   "undefined": true,
+   "with": "its initial value",
+   "family": "writes",
+   "id": "7d59ce03ad10"
+  },
+  "spec": "specs/abp/abp.spock",
+  "implementation": "crates/consensus/src/abp.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 12
+ },
+ {
+  "target": "abp",
+  "family": "writes",
+  "goal": {
+   "action": "State::lose_msg",
+   "at": {
+    "column": 17,
+    "file": "/home/claude/conformance-testbed/specs/abp/abp.spock",
+    "line": 68
+   },
+   "expression": "self.msg_q",
+   "mutant": 1,
+   "op": "read-init",
+   "undefined": true,
+   "with": "its initial value",
+   "family": "writes",
+   "id": "db98f0f6f960"
+  },
+  "spec": "specs/abp/abp.spock",
+  "implementation": "crates/consensus/src/abp.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 13
+ },
+ {
+  "target": "abp",
+  "family": "writes",
+  "goal": {
+   "action": "State::rcv_ack",
+   "at": {
+    "column": 31,
+    "file": "/home/claude/conformance-testbed/specs/abp/abp.spock",
+    "line": 63
+   },
+   "expression": "self.ack_q",
+   "mutant": 5,
+   "op": "read-init",
+   "undefined": true,
+   "with": "its initial value",
+   "family": "writes",
+   "id": "dbcadae125eb"
+  },
+  "spec": "specs/abp/abp.spock",
+  "implementation": "crates/consensus/src/abp.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 14
+ },
+ {
+  "target": "abp",
+  "family": "writes",
+  "goal": {
+   "action": "State::rcv_ack",
+   "at": {
+    "column": 57,
+    "file": "/home/claude/conformance-testbed/specs/abp/abp.spock",
+    "line": 63
+   },
+   "expression": "self.ack_q",
+   "mutant": 6,
+   "op": "read-init",
+   "undefined": true,
+   "with": "its initial value",
+   "family": "writes",
+   "id": "dbcadbe125eb"
+  },
+  "spec": "specs/abp/abp.spock",
+  "implementation": "crates/consensus/src/abp.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 15
+ },
+ {
+  "target": "abp",
+  "family": "writes",
+  "goal": {
+   "action": "State::rcv_msg",
+   "at": {
+    "column": 17,
+    "file": "/home/claude/conformance-testbed/specs/abp/abp.spock",
+    "line": 52
+   },
+   "expression": "self.msg_q",
+   "mutant": 1,
+   "op": "read-init",
+   "undefined": true,
+   "with": "its initial value",
+   "family": "writes",
+   "id": "3e38bedf9481"
+  },
+  "spec": "specs/abp/abp.spock",
+  "implementation": "crates/consensus/src/abp.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 16
+ },
+ {
+  "target": "abp",
+  "family": "writes",
+  "goal": {
+   "action": "State::rcv_msg",
+   "at": {
+    "column": 31,
+    "file": "/home/claude/conformance-testbed/specs/abp/abp.spock",
+    "line": 53
+   },
+   "expression": "self.msg_q",
+   "mutant": 8,
+   "op": "read-init",
+   "undefined": true,
+   "with": "its initial value",
+   "family": "writes",
+   "id": "3e38bfdf9481"
+  },
+  "spec": "specs/abp/abp.spock",
+  "implementation": "crates/consensus/src/abp.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 17
+ },
+ {
+  "target": "ring",
+  "family": "writes",
+  "goal": {
+   "action": "State::get",
+   "at": {
+    "column": 31,
+    "file": "/home/claude/conformance-testbed/specs/ring/ring.spock",
+    "line": 41
+   },
+   "expression": "self.items",
+   "mutant": 5,
+   "op": "read-init",
+   "undefined": true,
+   "with": "its initial value",
+   "family": "writes",
+   "id": "da647d3a32d3"
+  },
+  "spec": "specs/ring/ring.spock",
+  "implementation": "crates/consensus/src/ring.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 18
+ },
+ {
+  "target": "ring",
+  "family": "writes",
+  "goal": {
+   "action": "State::get",
+   "at": {
+    "column": 55,
+    "file": "/home/claude/conformance-testbed/specs/ring/ring.spock",
+    "line": 41
+   },
+   "expression": "self.items",
+   "mutant": 6,
+   "op": "read-init",
+   "undefined": true,
+   "with": "its initial value",
+   "family": "writes",
+   "id": "da647e3a32d3"
+  },
+  "spec": "specs/ring/ring.spock",
+  "implementation": "crates/consensus/src/ring.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 19
+ },
+ {
+  "target": "circbuf",
+  "family": "writes",
+  "goal": {
+   "action": "State::get",
+   "at": {
+    "column": 34,
+    "file": "/home/claude/conformance-testbed/specs/circbuf/circbuf.spock",
+    "line": 44
+   },
+   "expression": "self.contents",
+   "mutant": 5,
+   "op": "read-init",
+   "undefined": true,
+   "with": "its initial value",
+   "family": "writes",
+   "id": "cd3ffdbde983"
+  },
+  "spec": "specs/circbuf/circbuf.spock",
+  "implementation": "crates/consensus/src/circbuf.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 20
+ },
+ {
+  "target": "circbuf",
+  "family": "writes",
+  "goal": {
+   "action": "State::new",
+   "at": {
+    "column": 29,
+    "file": "/home/claude/conformance-testbed/specs/circbuf/circbuf.spock",
+    "line": 33
+   },
+   "expression": "n",
+   "mutant": 2,
+   "op": "keep-old-when-set",
+   "with": "old value kept once set",
+   "family": "writes",
+   "id": "ef7161aa2c9e"
+  },
+  "spec": "specs/circbuf/circbuf.spock",
+  "implementation": "crates/consensus/src/circbuf.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 21
+ },
+ {
+  "target": "unrelated",
+  "family": "writes",
+  "goal": {
+   "action": "State::f",
+   "at": {
+    "column": 34,
+    "file": "/home/claude/conformance-testbed/specs/unrelated/unrelated.spock",
+    "line": 38
+   },
+   "expression": "true",
+   "mutant": 2,
+   "op": "keep-old-when-set",
+   "with": "old value kept once set",
+   "family": "writes",
+   "id": "a2cf04f33333"
+  },
+  "spec": "specs/unrelated/unrelated.spock",
+  "implementation": "crates/consensus/src/unrelated.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 22
+ },
+ {
+  "target": "unrelated",
+  "family": "writes",
+  "goal": {
+   "action": "State::unrelated",
+   "at": {
+    "column": 42,
+    "file": "/home/claude/conformance-testbed/specs/unrelated/unrelated.spock",
+    "line": 43
+   },
+   "expression": "true",
+   "mutant": 2,
+   "op": "keep-old-when-set",
+   "with": "old value kept once set",
+   "family": "writes",
+   "id": "63ffffa17b7b"
+  },
+  "spec": "specs/unrelated/unrelated.spock",
+  "implementation": "crates/consensus/src/unrelated.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 23
+ },
+ {
+  "target": "memref",
+  "family": "writes",
+  "goal": {
+   "action": "State::create",
+   "at": {
+    "column": 30,
+    "file": "/home/claude/conformance-testbed/specs/memref/memref.spock",
+    "line": 38
+   },
+   "expression": "true",
+   "mutant": 2,
+   "op": "keep-old-when-set",
+   "with": "old value kept once set",
+   "family": "writes",
+   "id": "363a70252df1"
+  },
+  "spec": "specs/memref/memref.spock",
+  "implementation": "crates/consensus/src/memref.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 24
+ },
+ {
+  "target": "multipaxos",
+  "family": "guards",
+  "goal": {
+   "action": "State::handle_accept",
+   "at": {
+    "column": 17,
+    "file": "/home/claude/conformance-testbed/specs/multipaxos/multipaxos.spock",
+    "line": 371
+   },
+   "condition": "m in self.accepts",
+   "form": "unique_cause",
+   "part": null,
+   "require": 1,
+   "family": "guards",
+   "id": "502a94762904"
+  },
+  "spec": "specs/multipaxos/multipaxos.spock",
+  "implementation": "crates/consensus/src/multipaxos.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 25
+ },
+ {
+  "target": "multipaxos",
+  "family": "guards",
+  "goal": {
+   "action": "State::handle_prepare",
+   "at": {
+    "column": 17,
+    "file": "/home/claude/conformance-testbed/specs/multipaxos/multipaxos.spock",
+    "line": 310
+   },
+   "condition": "m in self.prepares",
+   "form": "unique_cause",
+   "part": null,
+   "require": 1,
+   "family": "guards",
+   "id": "52934311b456"
+  },
+  "spec": "specs/multipaxos/multipaxos.spock",
+  "implementation": "crates/consensus/src/multipaxos.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 26
+ },
+ {
+  "target": "multipaxos",
+  "family": "writes",
+  "goal": {
+   "action": "State::become_leader",
+   "at": {
+    "column": 27,
+    "file": "/home/claude/conformance-testbed/specs/multipaxos/multipaxos.spock",
+    "line": 295
+   },
+   "expression": "0",
+   "mutant": 4,
+   "op": "keep-old",
+   "with": "old value kept",
+   "family": "writes",
+   "id": "f1dd299dcf93"
+  },
+  "spec": "specs/multipaxos/multipaxos.spock",
+  "implementation": "crates/consensus/src/multipaxos.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 27
+ },
+ {
+  "target": "multipaxos",
+  "family": "writes",
+  "goal": {
+   "action": "State::become_leader",
+   "at": {
+    "column": 27,
+    "file": "/home/claude/conformance-testbed/specs/multipaxos/multipaxos.spock",
+    "line": 295
+   },
+   "expression": "0",
+   "mutant": 5,
+   "op": "keep-old-when-set",
+   "with": "old value kept once set",
+   "family": "writes",
+   "id": "5cc9f4c3b005"
+  },
+  "spec": "specs/multipaxos/multipaxos.spock",
+  "implementation": "crates/consensus/src/multipaxos.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 28
+ },
+ {
+  "target": "multipaxos",
+  "family": "writes",
+  "goal": {
+   "action": "State::handle_accept_replies",
+   "at": {
+    "column": 25,
+    "file": "/home/claude/conformance-testbed/specs/multipaxos/multipaxos.spock",
+    "line": 406
+   },
+   "expression": "written(c, n.kvalue)",
+   "mutant": 17,
+   "op": "keep-old-when-set",
+   "with": "old value kept once set",
+   "family": "writes",
+   "id": "6ff40cbfa5eb"
+  },
+  "spec": "specs/multipaxos/multipaxos.spock",
+  "implementation": "crates/consensus/src/multipaxos.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 29
+ },
+ {
+  "target": "multipaxos",
+  "family": "writes",
+  "goal": {
+   "action": "State::handle_commit_notice",
+   "at": {
+    "column": 25,
+    "file": "/home/claude/conformance-testbed/specs/multipaxos/multipaxos.spock",
+    "line": 428
+   },
+   "expression": "written(voted.cmd, n.kvalue)",
+   "mutant": 13,
+   "op": "keep-old-when-set",
+   "with": "old value kept once set",
+   "family": "writes",
+   "id": "bc58b92ac96b"
+  },
+  "spec": "specs/multipaxos/multipaxos.spock",
+  "implementation": "crates/consensus/src/multipaxos.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 30
+ },
+ {
+  "target": "multipaxos",
+  "family": "writes",
+  "goal": {
+   "action": "State::handle_commit_notice",
+   "at": {
+    "column": 87,
+    "file": "/home/claude/conformance-testbed/specs/multipaxos/multipaxos.spock",
+    "line": 426
+   },
+   "expression": "voted.cmd",
+   "mutant": 8,
+   "op": "keep-old",
+   "with": "old value kept",
+   "family": "writes",
+   "id": "a1725429a5b4"
+  },
+  "spec": "specs/multipaxos/multipaxos.spock",
+  "implementation": "crates/consensus/src/multipaxos.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 31
+ },
+ {
+  "target": "multipaxos",
+  "family": "writes",
+  "goal": {
+   "action": "State::handle_commit_notice",
+   "at": {
+    "column": 87,
+    "file": "/home/claude/conformance-testbed/specs/multipaxos/multipaxos.spock",
+    "line": 426
+   },
+   "expression": "voted.cmd",
+   "mutant": 9,
+   "op": "keep-old-when-set",
+   "with": "old value kept once set",
+   "family": "writes",
+   "id": "a495aa0a9642"
+  },
+  "spec": "specs/multipaxos/multipaxos.spock",
+  "implementation": "crates/consensus/src/multipaxos.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 32
+ },
+ {
+  "target": "multipaxos",
+  "family": "writes",
+  "goal": {
+   "action": "State::handle_prepare_replies",
+   "at": {
+    "column": 20,
+    "file": "/home/claude/conformance-testbed/specs/multipaxos/multipaxos.spock",
+    "line": 193
+   },
+   "expression": "all pr in prs { pr.votes[s].bal <= bc.0 }",
+   "mutant": 8,
+   "op": "drop-condition",
+   "with": "left out",
+   "family": "writes",
+   "id": "abd48ea54ca5"
+  },
+  "spec": "specs/multipaxos/multipaxos.spock",
+  "implementation": "crates/consensus/src/multipaxos.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 33
+ },
+ {
+  "target": "multipaxos",
+  "family": "writes",
+  "goal": {
+   "action": "State::handle_prepare_replies",
+   "at": {
+    "column": 36,
+    "file": "/home/claude/conformance-testbed/specs/multipaxos/multipaxos.spock",
+    "line": 193
+   },
+   "expression": "pr.votes[s].bal <= bc.0",
+   "mutant": 10,
+   "op": "boundary",
+   "undefined": true,
+   "with": "<",
+   "family": "writes",
+   "id": "7f63976346e7"
+  },
+  "spec": "specs/multipaxos/multipaxos.spock",
+  "implementation": "crates/consensus/src/multipaxos.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 34
+ },
+ {
+  "target": "multipaxos",
+  "family": "writes",
+  "goal": {
+   "action": "State::handle_prepare_replies",
+   "at": {
+    "column": 36,
+    "file": "/home/claude/conformance-testbed/specs/multipaxos/multipaxos.spock",
+    "line": 193
+   },
+   "expression": "pr.votes[s].bal <= bc.0",
+   "mutant": 11,
+   "op": "flip",
+   "undefined": true,
+   "with": ">=",
+   "family": "writes",
+   "id": "9b82b32d0113"
+  },
+  "spec": "specs/multipaxos/multipaxos.spock",
+  "implementation": "crates/consensus/src/multipaxos.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 35
+ },
+ {
+  "target": "multipaxos",
+  "family": "writes",
+  "goal": {
+   "action": "State::handle_prepare_replies",
+   "at": {
+    "column": 5,
+    "file": "/home/claude/conformance-testbed/specs/multipaxos/multipaxos.spock",
+    "line": 187
+   },
+   "expression": "if none_voted {\n        None\n    } else {\n        let candidates = { (b, c) for b: Ballot, c: Command };\n        let bc = choose bc in candidates {\n            any pr in prs { pr.votes[s] == Vote { bal: bc.0, cmd: Some(bc.1) } }\n                && all pr in prs { pr.votes[s].bal <= bc.0 }\n        };\n        Some(bc.1)\n    }",
+   "mutant": 7,
+   "op": "branch",
+   "undefined": true,
+   "with": "always the else branch",
+   "family": "writes",
+   "id": "213999cdb805"
+  },
+  "spec": "specs/multipaxos/multipaxos.spock",
+  "implementation": "crates/consensus/src/multipaxos.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 36
+ },
+ {
+  "target": "multipaxos",
+  "family": "writes",
+  "goal": {
+   "action": "State::handle_prepare_replies",
+   "at": {
+    "column": 56,
+    "file": "/home/claude/conformance-testbed/specs/multipaxos/multipaxos.spock",
+    "line": 329
+   },
+   "expression": "m.bal == n.bal_max_known",
+   "mutant": 2,
+   "op": "drop-filter",
+   "with": "left out",
+   "family": "writes",
+   "id": "a8c489767659"
+  },
+  "spec": "specs/multipaxos/multipaxos.spock",
+  "implementation": "crates/consensus/src/multipaxos.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 37
+ },
+ {
+  "target": "multipaxos",
+  "family": "writes",
+  "goal": {
+   "action": "State::handle_prepare_replies",
+   "at": {
+    "column": 65,
+    "file": "/home/claude/conformance-testbed/specs/multipaxos/multipaxos.spock",
+    "line": 338
+   },
+   "expression": "n.bal_max_known",
+   "mutant": 27,
+   "op": "keep-old-when-set",
+   "with": "old value kept once set",
+   "family": "writes",
+   "id": "aa5d2035a2e3"
+  },
+  "spec": "specs/multipaxos/multipaxos.spock",
+  "implementation": "crates/consensus/src/multipaxos.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 38
+ },
+ {
+  "target": "multipaxos",
+  "family": "writes",
+  "goal": {
+   "action": "State::take_new_request",
+   "at": {
+    "column": 21,
+    "file": "/home/claude/conformance-testbed/specs/multipaxos/multipaxos.spock",
+    "line": 358
+   },
+   "expression": "Inst { status: Accepting, cmd: Some(c), voted: vote }",
+   "mutant": 7,
+   "op": "keep-old-when-set",
+   "with": "old value kept once set",
+   "family": "writes",
+   "id": "f0fcc5f1d84f"
+  },
+  "spec": "specs/multipaxos/multipaxos.spock",
+  "implementation": "crates/consensus/src/multipaxos.rs",
+  "repository": "conformance-testbed",
+  "models": [
+   "small"
+  ],
+  "n": 39
+ },
+ {
+  "target": "raft",
+  "family": "guards",
+  "goal": {
+   "action": "State::grant_vote",
+   "at": {
+    "column": 17,
+    "file": "/home/claude/raft-vote-testbed/specs/raft_vote.spock",
+    "line": 103
+   },
+   "condition": "m in self.requests",
+   "form": "unique_cause",
+   "part": null,
+   "require": 1,
+   "family": "guards",
+   "id": "22ee92aae2fd"
+  },
+  "spec": "specs/raft_vote.spock",
+  "implementation": "crates/raft/src/lib.rs",
+  "repository": "raft-vote-testbed",
+  "models": [
+   "three"
+  ],
+  "n": 40
+ },
+ {
+  "target": "raft",
+  "family": "guards",
+  "goal": {
+   "action": "State::observe_term",
+   "at": {
+    "column": 17,
+    "file": "/home/claude/raft-vote-testbed/specs/raft_vote.spock",
+    "line": 90
+   },
+   "condition": "m in self.requests",
+   "form": "unique_cause",
+   "part": null,
+   "require": 1,
+   "family": "guards",
+   "id": "4b3b8d1e25f8"
+  },
+  "spec": "specs/raft_vote.spock",
+  "implementation": "crates/raft/src/lib.rs",
+  "repository": "raft-vote-testbed",
+  "models": [
+   "three"
+  ],
+  "n": 41
+ },
+ {
+  "target": "raft",
+  "family": "writes",
+  "goal": {
+   "action": "State::become_leader",
+   "at": {
+    "column": 85,
+    "file": "/home/claude/raft-vote-testbed/specs/raft_vote.spock",
+    "line": 122
+   },
+   "expression": "Some(i)",
+   "mutant": 4,
+   "op": "keep-old-when-set",
+   "with": "old value kept once set",
+   "family": "writes",
+   "id": "3e7a0700a253"
+  },
+  "spec": "specs/raft_vote.spock",
+  "implementation": "crates/raft/src/lib.rs",
+  "repository": "raft-vote-testbed",
+  "models": [
+   "three"
+  ],
+  "n": 42
+ },
+ {
+  "target": "raft",
+  "family": "writes",
+  "goal": {
+   "action": "State::campaign",
+   "at": {
+    "column": 39,
+    "file": "/home/claude/raft-vote-testbed/specs/raft_vote.spock",
+    "line": 81
+   },
+   "expression": "Candidate",
+   "mutant": 9,
+   "op": "keep-old-when-set",
+   "with": "old value kept once set",
+   "family": "writes",
+   "id": "9ef1d520a194"
+  },
+  "spec": "specs/raft_vote.spock",
+  "implementation": "crates/raft/src/lib.rs",
+  "repository": "raft-vote-testbed",
+  "models": [
+   "three"
+  ],
+  "n": 43
+ },
+ {
+  "target": "raft",
+  "family": "writes",
+  "goal": {
+   "action": "State::campaign",
+   "at": {
+    "column": 5,
+    "file": "/home/claude/raft-vote-testbed/specs/raft_vote.spock",
+    "line": 50
+   },
+   "expression": "if log.is_empty() { 0 } else { log[log.len() - 1] }",
+   "mutant": 4,
+   "op": "branch",
+   "undefined": true,
+   "with": "always the else branch",
+   "family": "writes",
+   "id": "48c653237ece"
+  },
+  "spec": "specs/raft_vote.spock",
+  "implementation": "crates/raft/src/lib.rs",
+  "repository": "raft-vote-testbed",
+  "models": [
+   "three"
+  ],
+  "n": 44
+ },
+ {
+  "target": "raft",
+  "family": "writes",
+  "goal": {
+   "action": "State::grant_vote",
+   "at": {
+    "column": 39,
+    "file": "/home/claude/raft-vote-testbed/specs/raft_vote.spock",
+    "line": 111
+   },
+   "expression": "Some(m.from)",
+   "mutant": 2,
+   "op": "keep-old-when-set",
+   "with": "old value kept once set",
+   "family": "writes",
+   "id": "fcbaffa13f3e"
+  },
+  "spec": "specs/raft_vote.spock",
+  "implementation": "crates/raft/src/lib.rs",
+  "repository": "raft-vote-testbed",
+  "models": [
+   "three"
+  ],
+  "n": 45
+ }
+]

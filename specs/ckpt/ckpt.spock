@@ -1,0 +1,85 @@
+// Stable checkpoints, as in PBFT. Each of R replicas reports the hash of its state at the
+// current checkpoint sequence number (`report(r, h)`, overwriting its last report). The
+// primary makes the checkpoint stable when every report agrees, the agreed hash is not the
+// empty state's (0), the log holds at least WINDOW entries since it, and no
+// view change is under way. Making it stable truncates the log and resets every report to the empty hash.
+//
+// - `execute` appends to the log (capped at LOG) and `compact` drops one entry, so the log
+//   length wanders over 0..LOG.
+// - `suspect` starts a view change and `install` finishes one.
+//
+// Depth: agreement is a coincidence of R hashes, V^-(R-1) of the states, uniform in the
+// report arguments. It is the first require, so every other require's unique-cause goal
+// needs it.
+
+const R: Int;
+const V: Int;
+const LOG: Int;
+const WINDOW: Int;
+type Replica = 0..R;
+type Hash = 0..V;
+
+struct State {
+    reports: Map<Replica, Int>,
+    log: Int,
+    view_change: Bool,
+}
+
+impl State {
+    action init() -> State {
+        State { reports: { r -> r for r: Replica }, log: 0, view_change: false }
+    }
+
+    action report(self, r: Replica, h: Hash) -> State {
+        Self { ..self, reports: self.reports.update(r, h) }
+    }
+
+    action execute(self) -> State {
+        Self { ..self, log: if self.log < LOG { self.log + 1 } else { LOG } }
+    }
+
+    action compact(self) -> State {
+        Self { ..self, log: if self.log > 0 { self.log - 1 } else { 0 } }
+    }
+
+    action suspect(self) -> State {
+        Self { ..self, view_change: true }
+    }
+
+    action install(self) -> State {
+        Self { ..self, view_change: false }
+    }
+
+    action stabilize(self) -> State {
+        require all r: Replica { self.reports[r] == self.reports[0] };
+        require self.reports[0] > 0;
+        require self.log >= WINDOW;
+        require !self.view_change;
+        Self { ..self, log: 0, reports: { r -> 0 for r: Replica } }
+    }
+
+    action next(self) -> State {
+        any {
+            any r: Replica, h: Hash { self.report(r, h) },
+            self.execute(),
+            self.compact(),
+            self.suspect(),
+            self.install(),
+            self.stabilize(),
+        }
+    }
+
+    fn bounded(self) -> Bool {
+        self.log >= 0 && self.log <= LOG
+    }
+}
+
+model small {
+    const R = 5;
+    const V = 8;
+    const LOG = 3;
+    const WINDOW = 2;
+    init = State::init;
+    next = State::next;
+    invariants = [State::bounded];
+}
