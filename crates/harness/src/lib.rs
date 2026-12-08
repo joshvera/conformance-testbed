@@ -52,9 +52,10 @@ pub struct Witness {
     pub probe: Option<Input>,
 }
 
-/// What `spock check --cover actions` gave: a witness per reachable action, and the actions
-/// no behavior takes. Only the eval reads it (`eval::Family::Actions`, with the spock build
-/// its rule pins): the fork's trunk dropped action goals on Dec 8 (branch `exp/actions`).
+/// The action search's shortest witness per reachable action (`coverage.actions` of any
+/// `--cover` report), and the actions no behavior takes. The witnesses are no goals: the
+/// fork's trunk dropped action goals and `--cover actions` on Dec 8 (branch `exp/actions`)
+/// but keeps the witnesses (the default walk's goal-path weights read them).
 #[derive(Clone, Debug)]
 pub struct Cover {
     /// The model's initial state, which only configures a driver (which acceptors, say);
@@ -210,11 +211,11 @@ fn hidden_of(coverage: &Value) -> Option<Vec<String>> {
         })
 }
 
-/// Runs `spock check --cover actions --json` and keeps each witness's inputs, dropping the
-/// states the model predicts. Needs a spock with action goals: the eval's pinned build, or
-/// branch `exp/actions`.
+/// Runs `spock check --cover guards --json` and keeps each action witness's inputs, dropping
+/// the states the model predicts. Every spock with `--cover guards` reports these witnesses,
+/// the eval's pinned build included.
 pub fn cover(spec: &Path, model: &str) -> Result<Cover, String> {
-    let report = check_json(spec, &["--cover", "actions", "--model", model])?;
+    let report = check_json(spec, &["--cover", "guards", "--model", model])?;
     let coverage = report
         .get("coverage")
         .ok_or_else(|| format!("no coverage in {report}"))?;
