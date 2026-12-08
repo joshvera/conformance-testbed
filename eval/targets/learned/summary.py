@@ -36,7 +36,7 @@ for arm, v in res.items():
     print(f"{arm[:58]:58} {n:6} {r:6} {100*r/n:6.2f} {1000*r/st:7.3f} {s:6} {100*s/n:6.2f} {1000*s/st:7.3f}")
 if "d60" in res:
     base = res["d60"]["counts"]; n0 = res["d60"]["walks"]
-    common = [g for g in base if base[g] >= 0.3 * n0 and not g.startswith("action:")]
+    common = [g for g in base if base[g] >= 0.3 * n0 and g in label]  # family goals only
     for arm, v in res.items():
         lost = [g for g in common if v["counts"].get(g, 0) < 0.25 * v["walks"]]
         if lost:

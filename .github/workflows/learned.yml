@@ -1,0 +1,78 @@
+# Learned walk weights, section 6 (eval/targets/learned/s6.py): the no-regress run of learned
+# weights against W60 on every existing target, one job per target.
+#
+# A push that changes eval/targets/learned/dispatch.json ({"spock_ref": ..., "raft_ref": ...})
+# starts it. Download the `s6-*` artifacts into eval/targets/learned/s6/ and run
+# `python3 eval/targets/learned/s6.py report eval/targets/learned/s6`.
+name: Learned weights
+
+on:
+  push:
+    branches-ignore: [main]
+    paths: [eval/targets/learned/dispatch.json]
+
+jobs:
+  spock:
+    runs-on: ubuntu-24.04
+    outputs:
+      raft_ref: ${{ steps.c.outputs.raft_ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: testbed
+      - id: c
+        run: |
+          echo "spock_ref=$(jq -r .spock_ref testbed/eval/targets/learned/dispatch.json)" >> "$GITHUB_OUTPUT"
+          echo "raft_ref=$(jq -r .raft_ref testbed/eval/targets/learned/dispatch.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: joshvera/spock
+          ref: ${{ steps.c.outputs.spock_ref }}
+          path: spock
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: spock
+          key: spock-${{ steps.c.outputs.spock_ref }}
+      - run: cargo build --release --locked -p spock-cli
+        working-directory: spock
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spock
+          path: spock/target/release/spock
+          retention-days: 7
+
+  s6:
+    needs: spock
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [abp, circbuf, inbox, kvs, memref, multipaxos, paxos, paxos1, raft, ring,
+                 two_phase, unrelated, admit, admit_deep, buddy, ckpt, defrag, ebr, ebr_deep,
+                 hints, locks, locks_deep, lsm, placement, sweep]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: conformance-testbed
+      - uses: actions/checkout@v4
+        with:
+          repository: joshvera/raft-vote-testbed
+          ref: ${{ needs.spock.outputs.raft_ref }}
+          path: raft-vote-testbed
+      - uses: actions/download-artifact@v4
+        with:
+          name: spock
+          path: bin
+      - run: chmod +x bin/spock && echo "SPOCK_BIN=$PWD/bin/spock" >> "$GITHUB_ENV"
+      - working-directory: conformance-testbed
+        run: |
+          N=4000; [ "${{ matrix.target }}" = multipaxos ] && N=1000
+          python3 -I eval/targets/learned/s6.py run ${{ matrix.target }} \
+            eval/targets/learned/s6/${{ matrix.target }}.json --n $N --raft-root ../raft-vote-testbed
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s6-${{ matrix.target }}
+          path: conformance-testbed/eval/targets/learned/s6/${{ matrix.target }}.json
