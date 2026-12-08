@@ -34,7 +34,10 @@ fn walks_conform_strictly_under_probes() {
     let mut seen = HashSet::new();
     let mut failed = vec![];
     for seed in 0..n {
-        let inputs = harness::shrink::walk(&spec(), &walk_model(), seed, 60)
+        let steps = std::env::var("RAFTRS_STEPS").ok().and_then(|s| s.parse().ok()).unwrap_or(60);
+        let first: u64 = std::env::var("RAFTRS_SEED0").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
+        let seed = first + seed;
+        let inputs = harness::shrink::walk(&spec(), &walk_model(), seed, steps)
             .expect("spock walk")
             .0;
         let w = Witness {
@@ -48,12 +51,17 @@ fn walks_conform_strictly_under_probes() {
             &walk_model(),
             target,
             &w,
-            &probes(&walk_model()),
+            // `RAFTRS_PROBES=0`: the walk alone (its lines and their operations).
+            &if std::env::var("RAFTRS_PROBES").as_deref() == Ok("0") { vec![] } else { probes(&walk_model()) },
             true,
             &mut seen,
         )
         .expect("spock");
-        eprintln!("walk {seed}: {} steps  {verdict}", w.inputs.len());
+        eprintln!(
+            "walk {seed}: {} steps  {verdict}  (op lines so far {})",
+            w.inputs.len(),
+            harness::OP_LINES.load(std::sync::atomic::Ordering::Relaxed)
+        );
         if let Verdict::Fail(f) = &verdict {
             eprintln!("  {}", f.detail);
             failed.push(seed);

@@ -398,6 +398,21 @@ impl Run {
         self.lines.push(Run::line(input, observed));
     }
 
+    /// [`Run::step`], with the interface operations the step did, if known.
+    pub fn step_ops<O: Serialize>(&mut self, input: &Input, observed: &O, ops: Option<Value>) {
+        let mut line = Run::line(input, observed);
+        if let Some(ops) = ops {
+            line["ops"] = ops;
+            OP_LINES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+        self.lines.push(line);
+    }
+
+    /// How many lines say which operations their step did.
+    pub fn op_lines(&self) -> usize {
+        self.lines.iter().filter(|l| l.get("ops").is_some()).count()
+    }
+
     /// The line of a step that took `input` to `observed`.
     fn line<O: Serialize>(input: &Input, observed: &O) -> Value {
         serde_json::json!({ "action": input.action, "args": input.args, "state": observed })
@@ -700,6 +715,9 @@ impl From<RunError> for String {
 
 static UNSUPPORTED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
+/// How many run lines so far said which interface operations their step did (`Target::ops`).
+pub static OP_LINES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
 /// How many inputs (witness steps and probes) drivers in this process said were unsupported.
 pub fn unsupported() -> usize {
     UNSUPPORTED.load(std::sync::atomic::Ordering::Relaxed)
@@ -751,6 +769,11 @@ pub trait Target: Clone {
     /// harness checks ([`views`]). None by default.
     fn views(&self) -> Result<Vec<views::View>, DriverError> {
         Ok(vec![])
+    }
+    /// The interface operations the last input did, as a trace line's `ops` (F0014 §3), if
+    /// the target records them. None by default: the line says nothing of them.
+    fn ops(&self) -> Option<Value> {
+        None
     }
 }
 
@@ -1114,7 +1137,7 @@ fn probing_run<T: Target>(
         if let Some(f) = view_failure(&target, &observed, i, input, false)? {
             return Ok(Verdict::Fail(f));
         }
-        run.step(input, &observed);
+        run.step_ops(input, &observed, target.ops());
         if let Some(fail) = probe(&target, &run, some(i + 1))? {
             return Ok(fail);
         }
@@ -1213,6 +1236,10 @@ pub fn trace(spec: &Path, model: &str, run: &Run) -> Result<Traced, String> {
         .unwrap()
         .write_all(run.jsonl().as_bytes())
         .map_err(|e| e.to_string())?;
+    // `HARNESS_KEEP=path`: the last run checked, for debugging.
+    if let Ok(path) = std::env::var("HARNESS_KEEP") {
+        let _ = std::fs::write(path, run.jsonl());
+    }
     let out = child.wait_with_output().map_err(|e| e.to_string())?;
     let report: Value = serde_json::from_slice(&out.stdout).map_err(|e| {
         format!(

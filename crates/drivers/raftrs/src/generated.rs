@@ -17,6 +17,8 @@ pub struct Observation {
     pub node: Option<Map<Node, Raft>>,
     #[serde(rename = "net", default, skip_serializing_if = "Option::is_none")]
     pub net: Option<std::collections::BTreeSet<Msg>>,
+    #[serde(rename = "disk", default, skip_serializing_if = "Option::is_none")]
+    pub disk: Option<Map<Node, Disk>>,
 }
 
 /// A step of `next`, as a test drives it: the action and its arguments after `self`.
@@ -741,6 +743,26 @@ pub struct Fetch {
     pub aggressive: bool,
 }
 
+/// `Disk`
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct Disk {
+    #[serde(rename = "saved")]
+    pub saved: Saved,
+}
+
+/// `Saved`
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct Saved {
+    #[serde(rename = "term")]
+    pub term: i64,
+    #[serde(rename = "vote")]
+    pub vote: SpockOption<Node>,
+    #[serde(rename = "commit")]
+    pub commit: i64,
+    #[serde(rename = "log")]
+    pub log: Vec<Ent>,
+}
+
 /// `State`
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct State_ {
@@ -748,6 +770,8 @@ pub struct State_ {
     pub node: Map<Node, Raft>,
     #[serde(rename = "net")]
     pub net: std::collections::BTreeSet<Msg>,
+    #[serde(rename = "disk")]
+    pub disk: Map<Node, Disk>,
 }
 
 /// A model's map, as the trace writes one: an array of `[key, value]` pairs.

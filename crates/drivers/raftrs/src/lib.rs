@@ -16,8 +16,8 @@ pub mod generated;
 use std::collections::BTreeMap;
 
 use generated::{
-    Applied, CC, Change, Conf, Data, DriverError, Ent, Fetch, Fwd, Idle, Kind, Map, Msg, Node,
-    Observation, Pend, PrState, Prog, RS, Raft, Role, Snap, SpockOption, State,
+    Applied, CC, Change, Conf, Data, Disk, DriverError, Ent, Fetch, Fwd, Idle, Kind, Map, Msg,
+    Node, Observation, Pend, PrState, Prog, RS, Raft, Role, Saved, Snap, SpockOption, State,
 };
 use raft::eraftpb::{
     ConfChangeSingle, ConfChangeTransition, ConfChangeType, ConfChangeV2, ConfState, Entry,
@@ -29,6 +29,51 @@ use raft::storage::MemStorage;
 use raft::{Error, GetEntriesContext, ProgressState, StateRole, Storage};
 
 const NODES: [Node; 3] = [Node::N1, Node::N2, Node::N3];
+
+/// Seeded faults in the application's storage handling (the implementation's `Storage`
+/// handler, F0014 case study): `$RAFTRS_FAULT` names one of [`FAULTS`], or none.
+pub const FAULTS: [&str; 22] = [
+    "skip_snapshot",
+    "append_drop_last",
+    "append_skip_odd",
+    "append_twice_stale",
+    "append_bump_term",
+    "hs_skip",
+    "hs_no_vote",
+    "hs_term_minus",
+    "hs_old_commit",
+    "commit_skip",
+    "commit_plus",
+    "commit_zero",
+    "compact_minus",
+    "compact_skip",
+    "compact_plus",
+    "restart_fresh",
+    "restart_drop_vote",
+    "restart_truncate",
+    "restart_commit_zero",
+    "restart_term_zero",
+    "conf_skip",
+    "snapshot_then_old",
+];
+
+/// Every entry `store` holds.
+fn all_entries(store: &MemStorage) -> Vec<Entry> {
+    let (Ok(first), Ok(last)) = (store.first_index(), store.last_index()) else {
+        return vec![];
+    };
+    if last < first {
+        return vec![];
+    }
+    store
+        .entries(first, last + 1, None, GetEntriesContext::empty(false))
+        .unwrap_or_default()
+}
+
+fn fault(name: &str) -> bool {
+    static FAULT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    FAULT.get_or_init(|| std::env::var("RAFTRS_FAULT").unwrap_or_default()) == name
+}
 
 /// The model's `PRIO`, as `small` sets it.
 fn priority(n: &Node) -> i64 {
@@ -489,6 +534,9 @@ pub struct RaftRs {
     /// for it before the `Ready` that carried it (0: none). Only n's own pump changes n's log
     /// and commit, so the entry stays true until then.
     restored: BTreeMap<Node, u64>,
+    /// The `Storage` operations the last input did (F0014 §3), as a trace line's `ops`: the
+    /// test target fills it in (`tests/common`), from `saved` before and after the input.
+    pub ops: Vec<serde_json::Value>,
 }
 
 impl Clone for RaftRs {
@@ -497,6 +545,7 @@ impl Clone for RaftRs {
         for a in &self.history {
             generated::dispatch(&mut copy, a).expect("replay an input that ran before");
         }
+        copy.ops = self.ops.clone();
         copy
     }
 }
@@ -509,7 +558,9 @@ fn apply_conf_changes(rn: &mut RawNode<MemStorage>, ents: &[Entry]) -> Result<()
             cc.merge_from_bytes(e.data.as_ref())
                 .map_err(|err| DriverError::Broken(err.to_string()))?;
             // A change the Changer refuses leaves the configuration as it was.
-            if let Ok(cs) = rn.apply_conf_change(&cc) {
+            if let Ok(cs) = rn.apply_conf_change(&cc)
+                && !fault("conf_skip")
+            {
                 rn.mut_store().wl().set_conf_state(cs);
             }
         }
@@ -553,6 +604,7 @@ impl RaftRs {
             unavailable: BTreeMap::new(),
             snap_unavailable: BTreeMap::new(),
             restored: BTreeMap::new(),
+            ops: vec![],
         })
     }
 
@@ -621,17 +673,60 @@ impl RaftRs {
                 applied.clear();
                 applied.push((md.index, md.term));
                 restored = true;
+                let old = all_entries(&store);
+                if !fault("skip_snapshot") {
+                    store
+                        .wl()
+                        .apply_snapshot(rd.snapshot().clone())
+                        .map_err(|e| DriverError::Broken(e.to_string()))?;
+                }
+                if fault("snapshot_then_old") {
+                    let md = rd.snapshot().get_metadata();
+                    let keep: Vec<Entry> = old.into_iter().filter(|e| e.index > md.index).collect();
+                    if keep.first().is_some_and(|e| e.index == md.index + 1) {
+                        let _ = store.wl().append(&keep);
+                    }
+                }
+            }
+            let mut ents: Vec<Entry> = rd.entries().to_vec();
+            if fault("append_drop_last") && ents.len() > 1 {
+                ents.pop();
+            }
+            if fault("append_bump_term") && let Some(e) = ents.last_mut() {
+                e.term += 1;
+            }
+            let skip = fault("append_skip_odd") && ents.first().is_some_and(|e| e.index % 2 == 1 && e.index > 1);
+            if !skip {
                 store
                     .wl()
-                    .apply_snapshot(rd.snapshot().clone())
+                    .append(&ents)
                     .map_err(|e| DriverError::Broken(e.to_string()))?;
             }
-            store
-                .wl()
-                .append(rd.entries())
-                .map_err(|e| DriverError::Broken(e.to_string()))?;
+            if fault("append_twice_stale") && !ents.is_empty() {
+                // Appends the batch again with the first entry's index one lower when it can:
+                // an off-by-one in the application's conflict handling.
+                let first = ents[0].index;
+                let prev = all_entries(&store).into_iter().find(|e| e.index == first - 1);
+                if let Some(p) = prev {
+                    let mut again = vec![p];
+                    again.extend(ents.iter().take(1).cloned());
+                    let _ = store.wl().append(&again);
+                }
+            }
             if let Some(hs) = rd.hs() {
-                store.wl().set_hardstate(hs.clone());
+                let mut hs = hs.clone();
+                if fault("hs_no_vote") {
+                    hs.vote = 0;
+                }
+                if fault("hs_term_minus") && hs.term > 1 {
+                    hs.term -= 1;
+                }
+                if fault("hs_old_commit") {
+                    hs.commit = store.rl().hard_state().commit;
+                }
+                if !fault("hs_skip") {
+                    store.wl().set_hardstate(hs);
+                }
             }
             if persist_async {
                 // The entries are in MemStorage (raft-rs reads them back), not persisted:
@@ -649,7 +744,10 @@ impl RaftRs {
                 rn.advance(rd)
             };
             if let Some(c) = light.commit_index() {
-                store.wl().mut_hard_state().set_commit(c);
+                let c = if fault("commit_plus") { c + 1 } else if fault("commit_zero") { 0 } else { c };
+                if !fault("commit_skip") {
+                    store.wl().mut_hard_state().set_commit(c);
+                }
             }
             out.extend(light.take_messages());
             let committed = light.take_committed_entries();
@@ -758,6 +856,29 @@ impl RaftRs {
         }
         let net: Vec<String> = self.net.values().map(|m| format!("{m:?}")).collect();
         Ok(serde_json::json!({ "nodes": nodes, "wire": net }))
+    }
+
+    /// What n's MemStorage holds: the hard state and the entries (the model's `Storage`
+    /// handler, F0014; a restart reads it back).
+    pub fn saved(&self, n: &Node) -> Result<Saved, DriverError> {
+        let store = self.nodes[n].store();
+        let hs = store.rl().hard_state().clone();
+        let broken = |e: Error| DriverError::Broken(e.to_string());
+        let first = store.first_index().map_err(broken)?;
+        let last = store.last_index().map_err(broken)?;
+        let raw = if last < first {
+            vec![]
+        } else {
+            store
+                .entries(first, last + 1, None, GetEntriesContext::empty(false))
+                .map_err(broken)?
+        };
+        Ok(Saved {
+            term: hs.term as i64,
+            vote: opt(hs.vote)?,
+            commit: hs.commit as i64,
+            log: log_of(first, store.term(first - 1), &raw)?,
+        })
     }
 
     /// Other copies of model fields raft-rs keeps (`harness::views`), each of which must
@@ -1194,7 +1315,26 @@ impl generated::Driver for RaftRs {
     fn restart(&mut self, n: Node) -> Result<Applied, DriverError> {
         self.history
             .push(generated::Action::Restart { n: n.clone() });
-        let store = self.nodes[&n].store().clone();
+        let mut store = self.nodes[&n].store().clone();
+        if fault("restart_fresh") {
+            store = MemStorage::new_with_conf_state(ConfState::from((vec![1, 2, 3], vec![])));
+        }
+        if fault("restart_drop_vote") {
+            store.wl().mut_hard_state().vote = 0;
+        }
+        if fault("restart_commit_zero") {
+            store.wl().mut_hard_state().commit = 0;
+        }
+        if fault("restart_term_zero") {
+            store.wl().mut_hard_state().term = 0;
+        }
+        if fault("restart_truncate") {
+            // Loses the last entry: appending the one before it alone truncates after it.
+            let ents = all_entries(&store);
+            if ents.len() >= 2 {
+                let _ = store.wl().append(&ents[ents.len() - 2..ents.len() - 1]);
+            }
+        }
         // The application persisted what it applied (with the ConfStates of applied conf
         // changes), so raft-rs hands only what comes after.
         let applied = self.nodes[&n].raft.raft_log.applied;
@@ -1296,10 +1436,19 @@ impl generated::Driver for RaftRs {
             return Ok(Applied::Refused("nothing applied to compact".into()));
         }
         let store = rn.mut_store().clone();
-        store
-            .wl()
-            .compact(applied)
-            .map_err(|e| DriverError::Broken(e.to_string()))?;
+        let to = if fault("compact_minus") {
+            applied - 1
+        } else if fault("compact_plus") {
+            (applied + 1).min(store.last_index().unwrap_or(applied))
+        } else {
+            applied
+        };
+        if !fault("compact_skip") {
+            store
+                .wl()
+                .compact(to)
+                .map_err(|e| DriverError::Broken(e.to_string()))?;
+        }
         self.pump(&n)?;
         Ok(Applied::Took)
     }
@@ -1578,9 +1727,14 @@ impl generated::Driver for RaftRs {
             .iter()
             .map(|n| Ok((n.clone(), self.observe_node(n)?)))
             .collect::<Result<Map<_, _>, DriverError>>()?;
+        let disk = NODES
+            .iter()
+            .map(|n| Ok((n.clone(), Disk { saved: self.saved(n)? })))
+            .collect::<Result<Map<_, _>, DriverError>>()?;
         Ok(Observation {
             node: Some(node),
             net: Some(self.net.keys().cloned().collect()),
+            disk: Some(disk),
         })
     }
 }

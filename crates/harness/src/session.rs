@@ -113,6 +113,12 @@ impl<'a> Checker<'a> {
     fn sync(&mut self, run: &Run) -> Result<Option<Traced>, String> {
         while self.pushed < run.lines.len() {
             let line = &run.lines[self.pushed];
+            if let Ok(path) = std::env::var("HARNESS_KEEP") {
+                use std::io::Write;
+                if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+                    let _ = writeln!(f, "{line}");
+                }
+            }
             let answer = self.session().ask(&json!({ "push": line }))?;
             if answer["outcome"]["kind"] != "took" {
                 // A refused line ends the run's questions: each later one would be refused.

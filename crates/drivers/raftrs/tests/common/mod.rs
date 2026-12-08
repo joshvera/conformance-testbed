@@ -10,16 +10,52 @@ use serde_json::Value;
 #[derive(Clone)]
 pub struct Impl(pub RaftRs);
 
+/// The node whose MemStorage an input writes (the model's `self.disk[n]`): its node
+/// argument, a delivered message's receiver, and none for a dropped message.
+fn written(input: &Input) -> Option<Node> {
+    let arg = match input.action.as_str() {
+        "State::drop" => return None,
+        "State::deliver" => &input.args[0]["to"],
+        _ => &input.args[0],
+    };
+    serde_json::from_value(arg.clone()).ok()
+}
+
 impl Target for Impl {
     fn apply(&mut self, input: &Input) -> Result<harness::Applied, harness::DriverError> {
         let action = Action::from_step(&input.action, &input.args).map_err(harness::DriverError::Broken)?;
-        Ok(
-            match dispatch(&mut self.0, &action).map_err(harness::from_generated!(raftrs_driver::generated::DriverError))? {
-                Applied::Took => harness::Applied::Took,
-                Applied::Refused(why) => harness::Applied::Refused(why),
-                Applied::Unsupported(why) => harness::Applied::Unsupported(why),
-            },
-        )
+        let generated = harness::from_generated!(raftrs_driver::generated::DriverError);
+        let node = written(input);
+        // A restart reads n's MemStorage back first (the model's `load`).
+        let loaded = match (&node, input.action.as_str()) {
+            (Some(n), "State::restart") => Some(self.0.saved(n).map_err(generated)?),
+            _ => None,
+        };
+        let applied = match dispatch(&mut self.0, &action).map_err(generated)? {
+            Applied::Took => harness::Applied::Took,
+            Applied::Refused(why) => harness::Applied::Refused(why),
+            Applied::Unsupported(why) => harness::Applied::Unsupported(why),
+        };
+        self.0.ops.clear();
+        if let (harness::Applied::Took, Some(n)) = (&applied, &node) {
+            let on = serde_json::to_value(n).expect("a node");
+            if let Some(d) = loaded {
+                let res = serde_json::to_value(d).expect("what storage holds");
+                self.0.ops.push(serde_json::json!({ "op": "load", "on": on, "res": res }));
+            }
+            let d = self.0.saved(n).map_err(generated)?;
+            let args = serde_json::json!([d.term, d.vote, d.commit, d.log]);
+            self.0.ops.push(serde_json::json!({ "op": "save", "on": on, "args": args }));
+        }
+        Ok(applied)
+    }
+
+    /// The `Storage` operations the last input did; `RAFTRS_OPS=0` leaves them unsaid.
+    fn ops(&self) -> Option<Value> {
+        if std::env::var("RAFTRS_OPS").as_deref() == Ok("0") {
+            return None;
+        }
+        Some(Value::Array(self.0.ops.clone()))
     }
 
     fn observe(&self) -> Result<Value, harness::DriverError> {
