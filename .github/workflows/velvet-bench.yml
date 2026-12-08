@@ -41,6 +41,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: velvet, path: out }
   grind-diag:
+    if: false  # done in 47984899094
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -124,7 +125,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: loom-smt, path: out }
   veil:
-    if: false  # running in 47984062221
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -140,14 +140,20 @@ jobs:
       - name: which solvers
         working-directory: veil
         run: find .lake -type f \( -name z3 -o -name cvc5 \) | head; which z3 cvc5 || true
-      - name: profile Veil examples
+      - name: profile Veil SMT examples through lake build (native cvc5 loaded)
         working-directory: veil
         run: |
-          mkdir -p ../out
-          for f in Examples/Ivy/TwoPhaseCommit.lean Examples/Ivy/Ring.lean Examples/Ivy/PaxosEPR.lean Examples/TLA/EWD840.lean; do
-            ../research/velvet-bench/profile.sh ../out/veil $f
-            echo "---- tail of $f"; tail -60 ../out/veil/$(echo $f | tr / _).prof | cut -c1-300
+          mkdir -p Examples/Prof ../out
+          for n in TwoPhaseCommit Ring PaxosEPR DecentralizedLock; do
+            for mode in trust reconstruct; do
+              opt="set_option profiler true"
+              [ $mode = reconstruct ] && opt="$opt\nset_option veil.smt.trust false"
+              sed "s/^public import Veil$/public import Veil\n$opt/" Examples/Ivy/$n.lean > Examples/Prof/${n}_$mode.lean
+              /usr/bin/time -f "WALL %e s" -o ../out/$n-$mode.time lake build Examples.Prof.${n}_$mode > ../out/$n-$mode.txt 2>&1 || true
+              echo "== $n $mode $(cat ../out/$n-$mode.time)"
+              grep -E "took|error|sorry|✅|❌|proved|unknown" ../out/$n-$mode.txt | grep -vE "took [0-9.]+ms" | cut -c1-200 | head -25
+              sed -n '/cumulative profiling times/,$p' ../out/$n-$mode.txt | sort -t' ' -k2 | grep -E "[0-9.]+s$" | head -20
+            done
           done
-          python3 ../research/velvet-bench/summarize.py ../out/veil | tee ../out/summary-veil.md
       - uses: actions/upload-artifact@v4
         with: { name: veil, path: out }
