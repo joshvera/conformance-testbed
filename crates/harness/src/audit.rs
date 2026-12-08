@@ -50,49 +50,86 @@ pub type Place = (usize, usize, Option<usize>);
 /// Flattens JSON into `path -> value` leaves. Objects get `.k`; arrays `[i]`, except an
 /// array of `[key, value]` pairs (how `spock` writes a map), which gets `.key`.
 pub fn flatten(v: &Value) -> BTreeMap<String, String> {
-    fn pairs(a: &[Value]) -> bool {
-        !a.is_empty()
-            && a.iter().all(|x| {
-                x.as_array()
-                    .is_some_and(|p| p.len() == 2 && !p[0].is_array() && !p[0].is_object())
-            })
-    }
-    fn key(k: &Value) -> String {
-        k.as_str().map_or_else(|| k.to_string(), str::to_string)
-    }
-    fn go(prefix: &str, v: &Value, out: &mut BTreeMap<String, String>) {
-        let join = |k: &str| {
-            if prefix.is_empty() {
-                k.to_string()
-            } else {
-                format!("{prefix}.{k}")
-            }
+    flatten_at("", v)
+}
+
+/// [`flatten`] of `v` as the value at `prefix` of a larger one: its leaves as that one's
+/// flatten names them.
+pub fn flatten_at(prefix: &str, v: &Value) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    go(prefix, v, &mut out);
+    out
+}
+
+/// The value at a path [`flatten`] names, `node.n1.log[3]`: an object's key, a pair list's
+/// key, or an array's index. `None` where no value has that path, as a leaf `.len` doesn't.
+pub fn at<'v>(v: &'v Value, path: &str) -> Option<&'v Value> {
+    let mut cur = v;
+    let mut rest = path;
+    while !rest.is_empty() {
+        if let Some(r) = rest.strip_prefix('[') {
+            let (i, r) = r.split_once(']')?;
+            let a = cur.as_array().filter(|a| !pairs(a))?;
+            cur = a.get(i.parse::<usize>().ok()?)?;
+            rest = r;
+            continue;
+        }
+        let r = if std::ptr::eq(rest, path) {
+            rest
+        } else {
+            rest.strip_prefix('.')?
         };
-        match v {
-            Value::Object(m) if !m.is_empty() => {
-                for (k, x) in m {
-                    go(&join(k), x, out);
-                }
-            }
-            Value::Array(a) if pairs(a) => {
-                for p in a {
-                    go(&join(&key(&p[0])), &p[1], out);
-                }
-            }
-            Value::Array(a) if !a.is_empty() => {
-                for (i, x) in a.iter().enumerate() {
-                    go(&format!("{prefix}[{i}]"), x, out);
-                }
-                out.insert(format!("{prefix}.len"), a.len().to_string());
-            }
-            other => {
-                out.insert(prefix.to_string(), other.to_string());
+        let end = r.find(['.', '[']).unwrap_or(r.len());
+        let (k, r) = r.split_at(end);
+        cur = match cur {
+            Value::Object(m) if !m.is_empty() => m.get(k)?,
+            Value::Array(a) if pairs(a) => &a.iter().find(|p| key(&p[0]) == k)?[1],
+            _ => return None,
+        };
+        rest = r;
+    }
+    Some(cur)
+}
+
+fn pairs(a: &[Value]) -> bool {
+    !a.is_empty()
+        && a.iter().all(|x| {
+            x.as_array()
+                .is_some_and(|p| p.len() == 2 && !p[0].is_array() && !p[0].is_object())
+        })
+}
+fn key(k: &Value) -> String {
+    k.as_str().map_or_else(|| k.to_string(), str::to_string)
+}
+fn go(prefix: &str, v: &Value, out: &mut BTreeMap<String, String>) {
+    let join = |k: &str| {
+        if prefix.is_empty() {
+            k.to_string()
+        } else {
+            format!("{prefix}.{k}")
+        }
+    };
+    match v {
+        Value::Object(m) if !m.is_empty() => {
+            for (k, x) in m {
+                go(&join(k), x, out);
             }
         }
+        Value::Array(a) if pairs(a) => {
+            for p in a {
+                go(&join(&key(&p[0])), &p[1], out);
+            }
+        }
+        Value::Array(a) if !a.is_empty() => {
+            for (i, x) in a.iter().enumerate() {
+                go(&format!("{prefix}[{i}]"), x, out);
+            }
+            out.insert(format!("{prefix}.len"), a.len().to_string());
+        }
+        other => {
+            out.insert(prefix.to_string(), other.to_string());
+        }
     }
-    let mut out = BTreeMap::new();
-    go("", v, &mut out);
-    out
 }
 
 /// The group a leaf is compared in: its first three `.` components, without indices.
@@ -107,7 +144,7 @@ pub fn group(path: &str) -> String {
 }
 
 /// FNV-1a: a hash that is the same in every process and build.
-fn fnv(s: &str) -> u64 {
+pub(crate) fn fnv(s: &str) -> u64 {
     let mut h: u64 = 0xcbf29ce484222325;
     for b in s.bytes() {
         h ^= u64::from(b);
@@ -520,7 +557,10 @@ impl Audit {
 /// `AUDIT_SEEDS`, `AUDIT_WALKS` (default 10 each), `AUDIT_STEPS` (60); `AUDIT_OUT` for the
 /// report (default `AUDIT_DIR/record.json`). `SPOCK_WALK_ARGS` applies to `record`'s walks.
 fn env_num(name: &str, default: u64) -> u64 {
-    std::env::var(name).ok().and_then(|v| v.parse().ok()).unwrap_or(default)
+    std::env::var(name)
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(default)
 }
 
 /// Drives the eval's default tier for the audit: `AUDIT_SEEDS` x `AUDIT_WALKS` walks of
@@ -529,24 +569,37 @@ fn env_num(name: &str, default: u64) -> u64 {
 /// `spock` and saves them; `compare` replays the saved ones. `make` starts the target from
 /// the model's initial state (as JSON).
 pub fn drive<T: Internals>(spec: &Path, model: &str, probes: &[Input], make: &dyn Fn(&Value) -> T) {
-    let mut audit = Audit::from_env().expect("audit").expect("AUDIT_MODE is set");
+    let mut audit = Audit::from_env()
+        .expect("audit")
+        .expect("AUDIT_MODE is set");
     let model = std::env::var("AUDIT_MODEL").unwrap_or_else(|_| model.to_string());
     let dir = std::path::PathBuf::from(std::env::var("AUDIT_DIR").expect("AUDIT_DIR"));
     let init_file = dir.join("init.json");
     let walks: Vec<(String, Vec<Input>)> = if audit.is_record() {
         let out = std::process::Command::new(crate::spock())
-            .args(["walk", "--json", "--steps", "0", "--seed", "0", "--model", &model])
+            .args([
+                "walk", "--json", "--steps", "0", "--seed", "0", "--model", &model,
+            ])
             .arg(spec)
             .output()
             .expect("spock walk");
         let v: Value = serde_json::from_slice(&out.stdout).expect("walk JSON");
         std::fs::write(&init_file, v["trace"][0]["state"].to_string()).expect("save init");
-        let (seeds, per, steps) = (env_num("AUDIT_SEEDS", 10), env_num("AUDIT_WALKS", 10), env_num("AUDIT_STEPS", 60));
+        let (seeds, per, steps) = (
+            env_num("AUDIT_SEEDS", 10),
+            env_num("AUDIT_WALKS", 10),
+            env_num("AUDIT_STEPS", 60),
+        );
         let mut out = vec![];
         for seed in 0..seeds {
             for k in 0..per as u32 {
-                let (inputs, _) = crate::shrink::walk(spec, &model, crate::eval::walk_seed(seed, k), steps as u32)
-                    .expect("spock walk");
+                let (inputs, _) = crate::shrink::walk(
+                    spec,
+                    &model,
+                    crate::eval::walk_seed(seed, k),
+                    steps as u32,
+                )
+                .expect("spock walk");
                 let name = format!("{seed}/{k}");
                 audit.walk(&name, &inputs).expect("save walk");
                 out.push((name, inputs));
@@ -554,9 +607,15 @@ pub fn drive<T: Internals>(spec: &Path, model: &str, probes: &[Input], make: &dy
         }
         out
     } else {
-        Audit::walks().expect("saved walks").into_iter().map(|w| (w.walk, w.inputs)).collect()
+        Audit::walks()
+            .expect("saved walks")
+            .into_iter()
+            .map(|w| (w.walk, w.inputs))
+            .collect()
     };
-    let init: Value = serde_json::from_str(&std::fs::read_to_string(&init_file).expect("init.json")).expect("JSON");
+    let init: Value =
+        serde_json::from_str(&std::fs::read_to_string(&init_file).expect("init.json"))
+            .expect("JSON");
     let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
     let mut last_seed = String::new();
     for (w, (name, inputs)) in walks.iter().enumerate() {
@@ -577,12 +636,15 @@ pub fn drive<T: Internals>(spec: &Path, model: &str, probes: &[Input], make: &dy
                     break;
                 }
             };
-            audit.note((w, i + 1, None), Some(&applied), &t).expect("note");
+            audit
+                .note((w, i + 1, None), Some(&applied), &t)
+                .expect("note");
             probe_all(&mut audit, (w, i + 1), &t, probes, &mut seen);
         }
     }
     if let Some(report) = audit.finish().expect("finish") {
-        let out = std::env::var("AUDIT_OUT").unwrap_or_else(|_| dir.join("record.json").display().to_string());
+        let out = std::env::var("AUDIT_OUT")
+            .unwrap_or_else(|_| dir.join("record.json").display().to_string());
         let mut v = serde_json::to_value(&report).expect("report");
         v["class"] = report.class().into();
         std::fs::write(out, serde_json::to_string_pretty(&v).expect("json")).expect("write report");

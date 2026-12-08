@@ -63,7 +63,20 @@ impl<'a> Checker<'a> {
         if let Some(failed) = self.sync(run)? {
             return Ok(failed);
         }
-        self.ask(json!({ "peek": Run::line(input, observed) }))
+        // Written straight from `observed`: no copy of the state is built per probe.
+        #[derive(serde::Serialize)]
+        struct Line<'l> {
+            action: &'l str,
+            args: &'l Value,
+            state: &'l Value,
+        }
+        let line = Line {
+            action: &input.action,
+            args: &input.args,
+            state: observed,
+        };
+        let line = serde_json::to_string(&line).map_err(|e| e.to_string())?;
+        self.ask_text(format!("{{\"peek\":{line}}}"))
     }
 
     /// Whether the model enables `input`, which the system refused, after `run`.
@@ -126,8 +139,13 @@ impl<'a> Checker<'a> {
 
     /// A question whose answer is a trace report, counted as one `spock trace` call.
     fn ask(&mut self, request: Value) -> Result<Traced, String> {
+        self.ask_text(request.to_string())
+    }
+
+    /// [`Checker::ask`], of a request already written.
+    fn ask_text(&mut self, request: String) -> Result<Traced, String> {
         TRACE_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let answer = self.session().ask(&request)?;
+        let answer = self.session().ask_text(request)?;
         match answer["outcome"]["kind"].as_str() {
             Some("took") => Ok(Traced::Matches { most: 0 }),
             _ => traced(&answer),
@@ -252,12 +270,16 @@ impl Session {
 
     /// The answer to one request.
     fn ask(&mut self, request: &Value) -> Result<Value, String> {
+        self.ask_text(request.to_string())
+    }
+
+    /// [`Session::ask`], of a request already written, without its newline.
+    fn ask_text(&mut self, mut request: String) -> Result<Value, String> {
         let gone = |e: std::io::Error| format!("spock trace --session: {e}");
         // One write: the pipe is unbuffered, and the session wakes for each.
         let stdin = self.stdin.as_mut().expect("an open session");
-        stdin
-            .write_all(format!("{request}\n").as_bytes())
-            .map_err(gone)?;
+        request.push('\n');
+        stdin.write_all(request.as_bytes()).map_err(gone)?;
         let mut line = String::new();
         if self.stdout.read_line(&mut line).map_err(gone)? == 0 {
             return Err("spock trace --session exited".into());

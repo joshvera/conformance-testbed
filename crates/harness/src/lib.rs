@@ -18,8 +18,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 pub mod refusals;
+mod sample;
 mod session;
 
+pub use sample::cap_probes;
 pub use session::use_sessions;
 use session::{Checker, Refused};
 
@@ -856,8 +858,10 @@ pub fn replay_probing<T: Target>(
      -> Result<Option<Verdict>, RunError> {
         let at = run.lines.len() - 1;
         let before = target.observe()?;
-        for input in probes {
-            let key = format!("{}|{}|{}", before, input.action, input.args);
+        // The state's part of each probe's key, written once.
+        let state = before.to_string();
+        for input in sample::probes(probes, &state) {
+            let key = format!("{state}|{}|{}", input.action, input.args);
             if seen.contains(&key) {
                 continue;
             }

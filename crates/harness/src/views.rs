@@ -16,7 +16,7 @@
 
 use serde_json::{Value, json};
 
-use crate::audit::flatten;
+use crate::audit::{at, flatten, flatten_at};
 
 /// Some model fields as one copy of the implementation's state holds them.
 #[derive(Clone, Debug, PartialEq)]
@@ -29,21 +29,23 @@ pub struct View {
 
 /// Where the views disagree with the observation: one `{view, path, observed, view}` per leaf.
 pub fn disagreements(observed: &Value, views: &[View]) -> Vec<Value> {
-    if views.is_empty() {
-        return vec![];
-    }
-    let seen = flatten(observed);
+    // Each field is compared with the part of the observation at its path, flattened there:
+    // the whole observation is flattened only for a path no value has, as `.len`.
+    let mut whole = None;
     let mut out = vec![];
     for v in views {
         for (path, value) in &v.fields {
-            for (leaf, x) in flatten(value) {
-                let full = if leaf.is_empty() {
-                    path.clone()
-                } else if leaf.starts_with('[') || leaf.starts_with('.') {
-                    format!("{path}{leaf}")
-                } else {
-                    format!("{path}.{leaf}")
-                };
+            let sub = at(observed, path);
+            // An equal value has equal leaves: only a field that differs is flattened.
+            if sub == Some(value) {
+                continue;
+            }
+            let here = sub.map(|sub| flatten_at(path, sub));
+            let seen = match &here {
+                Some(here) => here,
+                None => whole.get_or_insert_with(|| flatten(observed)),
+            };
+            for (full, x) in flatten_at(path, value) {
                 if seen.get(&full) != Some(&x) {
                     out.push(json!({
                         "view": v.name, "path": full, "observed": seen.get(&full), "in_view": x,
