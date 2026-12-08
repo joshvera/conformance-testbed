@@ -571,8 +571,6 @@ pub struct Raft {
     pub read_queue: Vec<Pend>,
     #[serde(rename = "postponed")]
     pub postponed: Vec<Fwd>,
-    #[serde(rename = "pending_count")]
-    pub pending_count: i64,
     #[serde(rename = "voters")]
     pub voters: std::collections::BTreeSet<Node>,
     #[serde(rename = "voters_out")]
@@ -601,16 +599,12 @@ pub struct Raft {
     pub gc_consistent: SpockOption<bool>,
     #[serde(rename = "idle")]
     pub idle: Map<Node, Idle>,
-    #[serde(rename = "inflight_bytes")]
-    pub inflight_bytes: i64,
     #[serde(rename = "check_quorum")]
     pub check_quorum: bool,
     #[serde(rename = "skip_bcast")]
     pub skip_bcast: bool,
     #[serde(rename = "priority")]
     pub priority: i64,
-    #[serde(rename = "in_lease")]
-    pub in_lease: bool,
     #[serde(rename = "election_timeout")]
     pub election_timeout: i64,
     #[serde(rename = "heartbeat_timeout")]
@@ -635,6 +629,12 @@ pub struct Raft {
     pub snap_unavailable: bool,
     #[serde(rename = "own")]
     pub own: SpockOption<i64>,
+    #[serde(rename = "pending_count", default, skip_serializing_if = "Option::is_none")]
+    pub pending_count: Option<i64>,
+    #[serde(rename = "inflight_bytes", default, skip_serializing_if = "Option::is_none")]
+    pub inflight_bytes: Option<i64>,
+    #[serde(rename = "in_lease", default, skip_serializing_if = "Option::is_none")]
+    pub in_lease: Option<bool>,
 }
 
 /// `Role`

@@ -1009,7 +1009,7 @@ impl RaftRs {
                     })
                 })
                 .collect::<Result<Vec<_>, DriverError>>()?,
-            pending_count: r.pending_read_count() as i64,
+            pending_count: Some(r.pending_read_count() as i64),
             voters,
             voters_out,
             learners,
@@ -1042,14 +1042,14 @@ impl RaftRs {
                     ))
                 })
                 .collect::<Result<BTreeMap<_, _>, DriverError>>()?),
-            inflight_bytes: r.inflight_buffers_size() as i64,
+            inflight_bytes: Some(r.inflight_buffers_size() as i64),
             check_quorum: r.check_quorum,
             skip_bcast: r
                 .audit_fields()
                 .iter()
                 .any(|(k, v)| k == "skip_bcast_commit" && v == "true"),
             priority: r.priority,
-            in_lease: r.in_lease(),
+            in_lease: Some(r.in_lease()),
             election_timeout: r.election_timeout() as i64,
             heartbeat_timeout: r.heartbeat_timeout() as i64,
             rand_timeout: r.randomized_election_timeout() as i64,

@@ -241,7 +241,7 @@ struct Raft {
     // Postponed MsgReadIndexes, oldest first.
     postponed: Seq<Fwd>,
     // Raft::pending_read_count: the queue and the postponed requests.
-    pending_count: Int,
+    pending_count: Int = self.read_queue.len() + self.postponed.len(),
     // The configuration (ProgressTracker::conf): incoming and outgoing voters (outgoing
     // non-empty while joint), learners, learners_next, auto_leave.
     voters: Set<Node>,
@@ -269,7 +269,7 @@ struct Raft {
     // The Inflights of the members `prs` leaves out, and Raft::inflight_buffers_size after the
     // input (8 bytes per u64 of every progress's buffer capacity).
     idle: Map<Node, Idle>,
-    inflight_bytes: Int,
+    inflight_bytes: Int = 8 * sum_bufs(self, members(self)),
     // Config fields the application can change at run time (Raft::set_check_quorum,
     // Raft::skip_bcast_commit, Raft::set_priority); a restart takes the Config's again.
     check_quorum: Bool,
@@ -277,7 +277,7 @@ struct Raft {
     priority: Int,
     // What the application reads: Raft::in_lease, election_timeout, heartbeat_timeout and
     // randomized_election_timeout (min 3, max 4: always the election timeout).
-    in_lease: Bool,
+    in_lease: Bool = self.role == Leader && self.check_quorum,
     election_timeout: Int,
     heartbeat_timeout: Int,
     rand_timeout: Int,
@@ -525,7 +525,7 @@ fn compacted(log: Seq<Ent>, to: Int) -> Seq<Ent> {
 
 // k gone entries of term t.
 fn gones(k: Int, t: Int) -> Seq<Ent> {
-    if k <= 0 { [] } else { [Ent { term: t, data: Gone }] ++ gones(k - 1, t) }
+    [Ent { term: t, data: Gone } for i in 0..k]
 }
 
 // The log after RaftLog::restore of a snapshot at (index, term).
@@ -547,11 +547,11 @@ fn up_to_date(log: Seq<Ent>, index: Int, term: Int) -> Bool {
 }
 
 fn take(s: Seq<Ent>, k: Int) -> Seq<Ent> {
-    if k <= 0 || s.len() == 0 { [] } else { [s.head()] ++ take(s.tail(), k - 1) }
+    [s[i] for i in 0..s.len() if i < k]
 }
 
 fn skip(s: Seq<Ent>, k: Int) -> Seq<Ent> {
-    if k <= 0 || s.len() == 0 { s } else { skip(s.tail(), k - 1) }
+    [s[i] for i in 0..s.len() if i >= k]
 }
 
 // RaftLog::find_conflict, for entries whose first is at `at`: the first index whose term
@@ -624,7 +624,7 @@ fn free_to(pr: Prog, to: Int) -> Prog {
 }
 
 fn skip_ints(s: Seq<Int>, k: Int) -> Seq<Int> {
-    if k <= 0 || s.len() == 0 { s } else { skip_ints(s.tail(), k - 1) }
+    [s[i] for i in 0..s.len() if i >= k]
 }
 
 fn free_first_one(pr: Prog) -> Prog {
@@ -705,13 +705,7 @@ fn cap_after_reset(r: Raft, p: Node) -> Int {
 }
 
 fn sum_bufs(r: Raft, ps: Set<Node>) -> Int {
-    if ps.len() == 0 {
-        0
-    } else {
-        let p = choose p in ps { true };
-        let b = if p in r.prs.keys() { r.prs[p].buf } else if p in r.idle.keys() { r.idle[p].buf } else { 0 };
-        b + sum_bufs(r, ps - {p})
-    }
+    sum p in ps { if p in r.prs.keys() { r.prs[p].buf } else if p in r.idle.keys() { r.idle[p].buf } else { 0 } }
 }
 
 // Progress::become_probe: after a snapshot, probing resumes past it.
@@ -1165,18 +1159,15 @@ fn first_of_term(log: Seq<Ent>, t: Int, i: Int) -> Int {
 }
 
 fn sizes(ents: Seq<Ent>) -> Int {
-    if ents.len() == 0 { 0 } else { data_size(ents.head().data) + sizes(ents.tail()) }
+    sum e in ents { data_size(e.data) }
 }
 
 fn settle(r0: Raft, me: Node) -> Raft {
     let r = Raft {
         ..r0,
-        pending_count: r0.read_queue.len() + r0.postponed.len(),
         stored: r0.commit,
         stored_conf: conf_of(r0),
         gc_consistent: consistent(r0, me),
-        inflight_bytes: 8 * sum_bufs(r0, members(r0)),
-        in_lease: r0.role == Leader && r0.check_quorum,
         persisted: if PERSIST_ASYNC { r0.persisted } else { r0.log.len() },
         stable: r0.log.len(),
         // A leader's own match is its persisted index; a member the tracker just added
@@ -1934,7 +1925,6 @@ impl State {
                     reads: [],
                     read_queue: [],
                     postponed: [],
-                    pending_count: 0,
                     voters: { v for v: Node },
                     voters_out: {},
                     learners: {},
@@ -1949,11 +1939,9 @@ impl State {
                     groups: { v -> 0 for v: Node },
                     gc_consistent: None,
                     idle: { v -> Idle { cap: MAX_INFLIGHT, buf: 0 } for v: Node },
-                    inflight_bytes: 0,
                     check_quorum: CHECK_QUORUM,
                     skip_bcast: SKIP_BCAST,
                     priority: PRIO[n],
-                    in_lease: false,
                     election_timeout: ELECTION,
                     heartbeat_timeout: HEARTBEAT,
                     rand_timeout: ELECTION,
