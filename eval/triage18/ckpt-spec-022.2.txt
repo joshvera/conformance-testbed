@@ -1,0 +1,14 @@
+**Argument.** The mutation removes `log: 0` from the spec's `stabilize` action, so in the mutated spec a successful stabilize resets the reports but leaves the log untouched instead of truncating it.
+
+This changes observable behaviour, and the difference is reachable in model `small` (R=5, V=8, LOG=3, WINDOW=2):
+
+1. From init, report the same non-zero hash (say 5) for all five replicas, then `execute` twice so `log = 2`.
+2. `stabilize` is enabled in both versions. The original gives `log = 0`; the mutant gives `log = 2`.
+3. The post-state already differs in a directly observable way (`log_len()` returns 0 in the implementation, while the mutated spec says 2).
+4. The difference also propagates: report hash 3 for all replicas and call `stabilize` again. The mutant allows it, since `log = 2 >= WINDOW`. The original refuses, because `log = 0 < WINDOW` — the implementation returns `Err(ShortLog)`.
+
+So the mutant differs in both state and the set of enabled traces, which rules out equivalence. The `bounded` invariant still holds under the mutant (log stays within 0..LOG), so the invariant alone would not catch it, but any conformance check of the implementation against the spec's post-state would. The existing tests `stabilize_succeeds_and_resets` and `stabilize_at_full_log` pin exactly this, asserting `log_len() == 0` after a successful stabilize.
+
+The discrepancy comes from the mutated semantics of `stabilize` itself (the truncation the spec's own header comment describes), not from any harness or driver artefact.
+
+real

@@ -1,0 +1,13 @@
+**Argument.** The mutation changes the third guard of `stabilize` from `log < window` (refuse when the log is too short) to `log > window` (refuse when the log is too long). With all reports agreeing on a non-zero hash and no view change, the two versions differ whenever `log != window`:
+
+- **`log < window`** (e.g. `log = 1`, `WINDOW = 2`): the spec's `require self.log >= WINDOW` fails, so `stabilize` is not enabled. The original returns `Err(ShortLog)` and changes nothing. The mutant skips the guard, returns `Ok(())`, zeroes the log and resets every report to 0. That is a transition the spec forbids.
+- **`log > window`** (e.g. `log = 3 = LOG`, `WINDOW = 2`): the spec enables `stabilize`. The original returns `Ok(())` and resets. The mutant returns `Err(ShortLog)` and leaves the state untouched, refusing a step the spec allows.
+- **`log == window`**: both behave identically, which is the only case where they agree.
+
+Both divergent states are reachable in the `small` model (R=5, V=8, LOG=3, WINDOW=2): report hash 3 from every replica, then `execute` once (log = 1) or three times (log = 3), then `stabilize`.
+
+The difference is visible through the public API alone: the return value of `stabilize`, and afterwards `log_len()` and `report_of()`. It comes from the mutated guard itself, not from any harness or driver artefact.
+
+The existing tests would catch it: `stabilize_at_full_log` (expects `Ok` at log 3, mutant gives `Err(ShortLog)`), `refuses_short_log` (expects `Err(ShortLog)` at log 1, mutant gives `Ok`), and `refusals_follow_spec_order` (expects `ShortLog` at log 0, mutant falls through to `ViewChange`). I did not run them; this is from reading the code.
+
+real

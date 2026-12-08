@@ -1,0 +1,15 @@
+**Argument.** The mutation changes the generation wrap in `rebalance` from `gen + 1 < GENS` to `gen + 1 <= GENS`. With the `small` model (`GENS = 2`) this turns the generation cycle from 0 → 1 → 0 into 0 → 1 → 2 → 0, so the generation takes a value outside `0..GENS`.
+
+The differing state is reachable by a short trace from `init`:
+
+1. Five `migrate` swaps bring the rotated layout to node = shard (the implementation's `sort_layout` does exactly this).
+2. `refill`, `refill`, `rebalance` gives gen 1 in both versions.
+3. `refill`, `refill`, `rebalance` gives gen 0 in the original and gen 2 in the mutant.
+
+Nothing blocks step 3: inflight is 0, draining is false, and credits return to 2 after two refills. The generation is user-observable state (the implementation exposes it as `generation()`), so the two versions disagree on a visible value after the second commit. A third `rebalance` then also differs (1 in the original, 0 in the mutant).
+
+The only declared invariant, `permutation`, does not mention `gen`, so the model checker's invariant would not flag it. That is a matter of whether the mutant is detected, not of whether it is equivalent. The divergence shows up in any trace or state comparison between spec and implementation, for example `rebalance_spends_credits_and_wraps_generation` asserts generation 0 after the second commit, and the random walk asserts `generation() < GENS`.
+
+The difference comes from the mutated transition itself, not from the harness or driver, so it is not a harness artefact either.
+
+real

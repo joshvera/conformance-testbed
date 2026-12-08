@@ -1,0 +1,11 @@
+**Argument.** The mutant deletes the `require !self.view_change` guard from `stabilize` in the spec, so the mutated spec enables `stabilize` during a view change, where the original forbids it.
+
+- **A reachable witness exists.** In model `small`: from `init`, report hash 1 for all five replicas, `execute` twice (log = 2 = WINDOW), then `suspect`. The state is now: all reports 1, log 2, `view_change` true.
+- **The original and the mutant disagree there.** In the original, `stabilize` is disabled in that state. In the mutant, it fires and yields all reports 0, log 0, `view_change` still true.
+- **No other action can mimic that step.** `report` changes one replica only, and `execute`/`compact`/`suspect`/`install` leave reports untouched, so no single original-spec step resets five reports and the log together. The transition relation genuinely differs.
+- **The difference is user-observable.** In that state the implementation returns `Err(Refusal::ViewChange)` and changes nothing, while the mutated spec says the step succeeds and truncates the log and reports. The tests `refuses_view_change` and `refusals_follow_spec_order` exercise exactly this.
+- **It is not a harness artefact.** The disagreement is about the guarded behaviour itself: whether a checkpoint may become stable mid view change.
+
+The `bounded` invariant would not catch this, since the reachable state set is unchanged and the log stays in 0..LOG. That only means the invariant is too weak to detect it, not that behaviour is the same.
+
+real

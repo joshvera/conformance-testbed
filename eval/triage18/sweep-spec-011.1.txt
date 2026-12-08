@@ -1,0 +1,12 @@
+**Argument.** The mutation changes the epoch wrap guard in the spec's `sweep` from `self.epoch + 1 < EPOCHS` to `self.epoch - 1 < EPOCHS`. With `EPOCHS = 2` in model `small`:
+
+- Original: a successful sweep takes epoch 0 → 1 → 0, so the epoch stays in {0, 1}.
+- Mutant: epoch 0 passes (−1 < 2) → 1; epoch 1 passes (0 < 2) → 2; epoch 2 passes (1 < 2) → 3; epoch 3 fails (2 < 2) → 0. The epoch now cycles 0 → 1 → 2 → 3 → 0.
+
+The first divergence is reachable: from `init`, deliver the repairing value to each of the four replicas so every `diff[r]` is 0, then `renew`, then `sweep` twice. The original ends at epoch 0, while the mutant ends at epoch 2.
+
+This difference is observable. `epoch` is part of the spec state and is exposed by the implementation through `epoch()`, which the abstraction function maps directly. The implementation wraps modulo `epochs` and returns 0 after the second sweep, so it disagrees with the mutated spec on that trace. Both `sweep_advances_epoch_without_pending_hints_and_wraps` and the random-walk refinement check exercise exactly this trace shape.
+
+The disagreement comes from the mutated transition semantics itself, not from the harness or driver. The `bounded` invariant would not catch it, since it only constrains `diff`, but refinement on `epoch` does.
+
+real

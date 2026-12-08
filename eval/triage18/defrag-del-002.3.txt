@@ -1,0 +1,10 @@
+**Argument.** The mutant deletes the `else` branch assignment `self.dirty = self.dirty_cap` in `relocate`. That assignment only matters if `dirty > dirty_cap` can hold when the branch is reached, and it cannot:
+
+- `dirty` and `dirty_cap` are private fields, and `dirty_cap` is never changed after `new`.
+- `new` sets `dirty = 0`, so `dirty <= dirty_cap` holds initially for any `u32` cap, including 0.
+- `relocate` increments `dirty` only when `dirty < dirty_cap`, so the result is still `<= dirty_cap`.
+- `checkpoint` only ever sets `dirty` to 0; `freeze`, `thaw` and `Clone` leave it untouched.
+
+So `dirty <= dirty_cap` is an invariant of every reachable state, in both the original and the mutant. The `else` branch is entered only when `dirty >= dirty_cap`, which with the invariant means `dirty == dirty_cap`. There the original assignment writes the value already present, and the mutant's empty branch leaves that same value. The two programs produce identical state after every call sequence, so no observer (`dirty()`, `run()`, `block_at()`, `is_frozen()`, `Debug` output) can tell them apart.
+
+equivalent

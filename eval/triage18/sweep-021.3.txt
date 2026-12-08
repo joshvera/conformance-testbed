@@ -1,0 +1,17 @@
+**Argument.** The mutation changes the epoch wrap condition from `epoch + 1 < epochs` to `epoch + 1 <= epochs`, so the epoch now cycles through `0..=epochs` (period `epochs + 1`) instead of `0..epochs` (period `epochs`).
+
+Concrete trace under model `small` (`EPOCHS = 2`), starting from a synced store with the lease held and not paused:
+
+| Step | Spec / original epoch | Mutant epoch |
+|---|---|---|
+| start | 0 | 0 |
+| after 1st `sweep` | 1 | 1 |
+| after 2nd `sweep` | 0 (`1 + 1 < 2` is false) | 2 (`1 + 1 <= 2` is true) |
+
+The mutant reaches epoch 2, a value the spec can never produce, and it is directly visible through the public `Store::epoch()` accessor, which the abstraction function maps to the spec's `epoch` field. The difference is in the mutated behaviour itself, not in the harness or driver: the abstraction and the transcribed spec are unchanged and correct.
+
+The difference is reachable by ordinary use of the API: sync the replicas with `deliver`, call `renew_lease`, then call `sweep` twice. The existing test `sweep_advances_epoch_without_pending_hints_and_wraps` does exactly this and would fail on its second assertion (expects 0, gets 2); `random_walks_refine_spec` would also diverge on any walk with two successful sweeps. I did not run the tests; this follows from reading the code.
+
+The two versions agree only in the degenerate case `epochs == 0`, which is not the configuration the spec model uses.
+
+real

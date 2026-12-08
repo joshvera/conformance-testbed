@@ -1,0 +1,14 @@
+**Argument.** The diff removes the `require !self.draining` guard from the spec's `rebalance` action (the diff is against `placement.spock`, not the Rust file), so the mutated `rebalance` is enabled in states where the original is not.
+
+Witness state, reachable in both versions: from `init`, sort the layout with five `migrate` swaps, call `refill` twice, then `drain`. This gives `place = identity, inflight = 0, draining = true, credits = 2, gen = 0`.
+
+- **Original:** `rebalance` is disabled here (third require fails), and the implementation returns `Err(Refusal::Draining)` and changes nothing.
+- **Mutant:** `rebalance` is enabled and steps to `credits = 0, gen = 1` with `draining` still true.
+
+This is a difference in the transition relation that a user can observe directly: a rebalance commits during a drain, spending credits and bumping the generation, where the original refuses. So it is not equivalent.
+
+The model's only invariant, `permutation`, does not catch it, since `rebalance` never touches `place`. The set of reachable states is also unchanged, because the original can already reach draining states with any generation by rebalancing and then draining. The difference is only visible by checking whether `rebalance` is enabled, and its outcome, in a draining state. The existing `rebalance_refusal_order` test does exactly that: it expects `Err(Refusal::Draining)` with an unchanged snapshot on a balanced, drained, no-inflight state.
+
+The divergence comes from the mutated guard itself, not from any harness or driver artefact, so it is not not_behavioural.
+
+real

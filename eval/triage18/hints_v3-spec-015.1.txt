@@ -1,0 +1,10 @@
+**Argument.** The mutant removes the `pending > 0` guard from the spec's `truncate_hints`, so the action becomes enabled in states where `pending == 0`, the lease is held, maintenance is not paused and every replica is in sync.
+
+- **Such states are reachable.** From `init` (pending 0), deliver the missing hash to each replica (`deliver(r, V - diff[r])`), then `renew`. No write is needed. The same state recurs after any successful truncate followed by `renew`.
+- **The behaviour differs there.** The original spec refuses the step, and the implementation returns `Err(Refusal::NoHints)` with the lease still held. The mutated spec takes the step and drops the lease (`lease: false`). A caller sees `Ok` versus `NoHints`, and `has_lease()` true versus false afterwards.
+- **The one equivalence argument does not hold at the action level.** With `pending == 0`, the mutated `truncate_hints` produces the same post-state as `expire`, so the unlabelled `next` relation and the `bounded` invariant are unchanged. But the API exposes `truncate_hints` as its own labelled action with a result, so its enabledness is directly observable.
+- **The difference comes from the mutated guard, not the harness.** A per-action conformance check such as `random_walk_matches_spec` (`result.is_ok() == enabled`) would disagree with the mutated spec in exactly this state, which the walk can reach via its sync-all step, then renew, then truncate.
+
+I did not run anything; this is by reading the spec and implementation.
+
+real

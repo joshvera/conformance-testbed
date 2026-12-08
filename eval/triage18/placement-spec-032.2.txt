@@ -1,0 +1,17 @@
+**Argument.** The mutation changes the generation wrap in `rebalance` from `gen + 1 < GENS` to `gen + 1 <= GENS`. With `GENS = 2` in model `small`:
+
+- **Original:** `gen` cycles 0 → 1 → 0, so it stays in `0..GENS`.
+- **Mutant:** `gen` cycles 0 → 1 → 2 → 0, so it reaches the value `GENS` itself.
+
+The difference is reachable from `init`:
+
+1. Call `refill` twice (credits 2).
+2. Apply five `migrate` swaps to turn the rotated layout into the identity (node = shard). `inflight` is 0 and `draining` is false from `init`.
+3. `rebalance` succeeds: `gen` is 1 on both sides.
+4. Call `refill` twice again, then `rebalance`: the original gives `gen = 0`, the mutant gives `gen = 2`.
+
+`gen` is user-visible state, exposed as `generation()` in the implementation. After the second rebalance the two sides disagree on the post-state (0 versus 2), and the disagreement persists until the next rebalance. The model's only invariant, `permutation`, does not look at `gen`, so the invariant alone would not catch it, but any conformance or trace comparison of state does.
+
+The divergence comes from the mutated transition itself, not from the harness or driver, and the witness trace above rules out equivalence. This is by reasoning over the spec; I did not run a model checker.
+
+real

@@ -1,0 +1,16 @@
+**Argument.** The diff removes `require self.log >= WINDOW` from `stabilize` in the spec, so the mutated `stabilize` is enabled in states where the original is not.
+
+Concrete witness in model `small` (R=5, WINDOW=2):
+
+- Take the state with `reports = {r -> 3}`, `log = 0`, `view_change = false`. It is reachable from `init` by five `report(r, 3)` steps.
+- **Original:** `stabilize` is disabled because `log = 0 < WINDOW`. The implementation agrees, returning `Err(Refusal::ShortLog)` and changing nothing.
+- **Mutant:** `stabilize` fires and moves to `reports = {r -> 0}`, `log = 0` in one step.
+- No other original action can make that step: `report` changes only one replica's entry, and the remaining actions leave `reports` untouched. So the transition relation itself differs, not just a guard on an otherwise-available step.
+
+This is observable to a user: a checkpoint becomes stable and all five reports are wiped even though fewer than WINDOW entries have accumulated. In the implementation's terms, `stabilize()` returns `Ok(())` with reset reports where the original behaviour is `Err(ShortLog)` with state unchanged. The existing tests `refuses_short_log` and the `ShortLog` step of `refusals_follow_spec_order` pin exactly this difference.
+
+It is not equivalent on a technicality either. The set of reachable states is the same in both versions (the post-stabilize state is reachable anyway through `report(r, 0)` and `compact`), and the `bounded` invariant holds in both, so the model's invariant check alone would not notice. But the definition turns on observable behaviour, and the acceptance and effect of `stabilize` differ.
+
+The difference comes from the mutated guard itself, not from any harness or driver artefact, so it is not `not_behavioural`.
+
+real

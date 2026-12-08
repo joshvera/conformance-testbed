@@ -1,0 +1,19 @@
+**Argument.** The mutation changes the spec's epoch wrap condition in `sweep` from `epoch + 1 < EPOCHS` to `epoch + 1 <= EPOCHS`, so the epoch cycles through `EPOCHS + 1` values instead of `EPOCHS`.
+
+In model `small` (`EPOCHS = 2`):
+
+- **Original:** the epoch goes 0 → 1 → 0 → 1 …
+- **Mutant:** the epoch goes 0 → 1 → 2 → 0 …
+
+The differing state is reachable by a short trace from `init`:
+
+1. `deliver(r, V - diff[r])` for each of the four replicas, which brings every `diff[r]` to 0.
+2. `renew`, so the lease is held (and `paused` is still false).
+3. `sweep`, which takes the epoch to 1 in both versions.
+4. `sweep` again: the original gives epoch 0, the mutant gives epoch 2.
+
+The epoch is user-observable: the implementation exposes it through `Store::epoch()`, and the abstraction function maps it directly to the spec's `epoch` field. After the trace above the implementation returns 0 where the mutated spec says 2, so the two disagree on a genuine state value. The `bounded` invariant alone would not notice, since it only constrains `diff`, but the refinement check between implementation and spec does.
+
+The divergence comes from the mutated transition itself, not from the harness or driver, and the guard is otherwise unchanged, so this is neither a harness artefact nor an equivalent rewrite.
+
+real

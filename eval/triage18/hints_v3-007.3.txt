@@ -1,0 +1,11 @@
+**Argument.** The mutant replaces `hash % self.modulus` with `hash + self.modulus`, evaluated in `u32` before widening to `u64`.
+
+- **Where the two agree.** If `hash + modulus` does not overflow `u32`, then `(digest + hash + modulus) mod modulus` equals `(digest + hash mod modulus) mod modulus`. So for the spec's domain (`Hash = 1..V`, V = 8) the mutant is indistinguishable, and the existing tests, which only use hashes from 1 to 8, will not kill it.
+
+- **Where they differ.** The public API takes `hash: u32` and `Store::new` takes any positive `modulus`, with no precondition restricting hashes to `1..V`. The original is total over that domain; the mutant is not:
+  - **Debug builds (overflow checks on):** `Store::new(8, 2, &[1,2,3,4,5]).write(0, u32::MAX)` panics with "attempt to add with overflow". The original reduces `u32::MAX % 8 = 7` and returns with primary digest 7. The same holds for `deliver`.
+  - **Release builds (wrapping):** with modulus 8 the wrap subtracts 2^32, which is 0 mod 8, so the results coincide. With a modulus that does not divide 2^32 they diverge. For modulus 3 and hash `u32::MAX`, the original adds `u32::MAX % 3 = 0`, leaving the digest unchanged; the mutant adds `(u32::MAX + 3) wrapping = 2`, shifting the digest by 2. That gives a wrong `primary_digest()`/`replica_digest()` and can flip the `OutOfSync` decision in `truncate_hints`.
+
+The difference comes from the mutated arithmetic itself, reached through the public `write`/`deliver` API, not from the harness or driver. It is observable as a panic or a wrong digest, so the mutant is not equivalent; it merely survives the current suite because no test uses a hash near `u32::MAX` or a modulus that is not a power of two.
+
+real

@@ -1,0 +1,13 @@
+**Argument.** The mutation changes the epoch wrap condition in `Store::sweep` from `epoch + 1 < epochs` to `epoch + 1 <= epochs`, so the epoch now reaches the value `epochs` itself before wrapping to 0, instead of staying in `0..epochs`.
+
+Concrete witness in model `small` (`EPOCHS = 2`), using only the public API:
+
+1. `Store::new(8, 2, 2, &[1,2,3,4])`, bring each replica in sync through `deliver`, then `renew_lease()`.
+2. First `sweep()`: `0 + 1 <= 2`, epoch becomes 1. The original and the spec also give 1.
+3. Second `sweep()`: `1 + 1 <= 2` holds, so epoch becomes 2. The original evaluates `2 < 2` as false and wraps to 0; the spec's `if self.epoch + 1 < EPOCHS { ... } else { 0 }` also gives 0.
+
+The difference is visible through `epoch()`, which the abstraction function maps directly to the spec's `epoch` field, so the mutant's state (epoch 2) is not one the spec's `sweep` action can produce. The cycle becomes 0 → 1 → 2 → 0 instead of 0 → 1 → 0.
+
+This is a divergence in the mutated behaviour itself, not in the harness: the sweep guard, the abstraction and the driver are untouched. I did not run the tests, but by inspection `sweep_advances_epoch_without_pending_hints_and_wraps` would fail on its second `assert_eq!(s.epoch(), 0)`, and `random_walks_refine_spec` would fail on any walk with two successful sweeps.
+
+real

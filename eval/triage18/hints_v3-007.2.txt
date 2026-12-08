@@ -1,0 +1,10 @@
+**Argument.** The mutant replaces `hash % self.modulus` with `hash + self.modulus`, where both operands are `u32` and the sum is formed in `u32` before widening to `u64`.
+
+- **Where the sum does not overflow:** `(digest + hash + modulus) mod modulus` equals `(digest + hash mod modulus) mod modulus`, so the result is identical. This covers the whole spec domain (`Hash = 1..V`, with V = 8) and every value the existing tests use, so the current suite and any spec-conformance walk cannot kill it.
+- **Where the sum overflows (`hash > u32::MAX - modulus`):** behaviour diverges, and this is reachable through the public API, since `write` and `deliver` accept any `u32` hash and `Store::new` accepts any positive modulus.
+  - With overflow checks on (debug or test builds), `s.write(0, u32::MAX)` or `s.deliver(0, u32::MAX)` panics with an arithmetic overflow, where the original returns normally.
+  - With wrapping (release builds), the sum is reduced mod 2^32 first. For a modulus that does not divide 2^32 the digest is wrong: with modulus 3 and hash `u32::MAX`, the original adds 0 (4294967295 mod 3 = 0) but the mutant adds 2 (the sum wraps to 2). For modulus 8 the wrap happens to be harmless in release, but the debug panic remains.
+
+The difference comes from the mutated arithmetic itself, not from the harness or driver, so it is not `not_behavioural`. A user can observe it by calling the public methods with a large hash, for example `Store::new(8, 2, &[0]).deliver(0, u32::MAX)`, so it is not equivalent. It is a real mutant that survives only because the tests never pass hashes beyond V.
+
+real

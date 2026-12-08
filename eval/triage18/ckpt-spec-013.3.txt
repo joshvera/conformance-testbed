@@ -1,0 +1,9 @@
+**Argument.** The mutation changes the first guard of `stabilize` from "every report equals `reports[0]`" to "every report differs from `reports[0]`".
+
+- **The mutated guard is unsatisfiable.** The quantifier ranges over `Replica`, which includes replica 0, and `reports[0] != reports[0]` is always false. So in the mutant `stabilize` is never enabled, in any state.
+- **The original guard is satisfiable in reachable states.** For example, from `init`: `report(r, 3)` for every replica, then `execute` twice, gives agreed non-empty reports, `log = 2 >= WINDOW` and no view change. The original then takes `stabilize` to all reports 0 and `log = 0` in one step.
+- **That difference is observable.** In the original, a user sees the checkpoint become stable (log truncated and reports reset in one atomic step, `Ok(())` in the implementation). In the mutant the same call is always refused, and with `Refusal::Disagree` even when all replicas agree. Tests such as `stabilize_succeeds_and_resets`, `stabilize_at_full_log`, `single_replica_agrees_with_itself` and `refusals_follow_spec_order` exercise exactly this transition.
+- **It is not equivalent, despite the state space matching.** The set of reachable states is the same in both, because `report` and `compact` alone can reach every combination, and the `bounded` invariant holds either way. But the transition relation differs: the one-step `stabilize` transition is gone and the action's enabledness changes.
+- **It is not a harness artefact.** The failure comes directly from the mutated guard, not from the driver or test setup.
+
+real

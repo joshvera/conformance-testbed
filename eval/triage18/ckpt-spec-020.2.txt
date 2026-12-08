@@ -1,0 +1,12 @@
+**Argument.** The mutation turns the fourth guard of `stabilize` from `require !self.view_change` into `require !(!self.view_change)`, which is `require self.view_change`. This inverts the guard rather than restating it, so `stabilize` is now enabled exactly when a view change is under way and disabled when none is.
+
+Both sides of the difference are reachable in model `small` (R=5, V=8, LOG=3, WINDOW=2):
+
+- **No view change:** from `init`, report hash 3 for all five replicas and `execute` twice. The state has all reports agreeing on 3, log 2, and `view_change` false. The original allows `stabilize` (log goes to 0, reports reset to 0); the mutant blocks it.
+- **View change under way:** take the same state and apply `suspect`. The original blocks `stabilize`; the mutant allows it, truncating the log and resetting reports during a view change.
+
+A user sees this directly: the unmutated implementation returns `Ok(())` in the first state and `Err(Refusal::ViewChange)` in the second, and the mutated guard disagrees with it on both. The existing tests `stabilize_succeeds_and_resets`, `refuses_view_change` and `refusals_follow_spec_order` exercise exactly these states.
+
+The `bounded` invariant still holds under the mutation, since the log stays within 0..LOG either way, so the invariant alone would not catch it. The difference is nonetheless in the mutated transition relation itself, not in any harness or driver artefact, so it is neither equivalent nor not_behavioural.
+
+real

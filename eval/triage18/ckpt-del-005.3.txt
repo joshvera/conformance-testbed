@@ -1,0 +1,15 @@
+The mutant removes `self.log = 0;` from the success path of `stabilize`, so a successful stabilization resets the reports but leaves the log length untouched.
+
+**Is the difference observable?** Yes. The success path is only reached when `self.log >= self.window`. In the `small` model `WINDOW = 2`, so at every successful `stabilize` the log is 2 or 3. The original sets it to 0; the mutant leaves it at 2 or 3. The post-states therefore always differ on reachable inputs, and the difference is exposed directly through the public accessor `log_len()`.
+
+**Concrete witness (reachable in the spec's model):** from `init`, report hash 5 for all five replicas, `execute` twice, then `stabilize`.
+- Spec and original: `log == 0` afterwards.
+- Mutant: `log == 2` afterwards.
+
+The divergence also propagates to later behaviour: after re-reporting an agreed non-zero hash, the mutant allows a second `stabilize` immediately (log still ≥ WINDOW), where the spec requires refusal with `ShortLog` until two more `execute` steps occur.
+
+**Does it violate the spec?** Yes. The spec's `stabilize` yields `Self { ..self, log: 0, reports: ... }`; the mutant's post-state has `log` unchanged, which is not a permitted successor state. Note that the `bounded` invariant alone would not catch it (log stays within 0..LOG), but a conformance check of the transition against the spec does.
+
+**Is the failure from the harness?** No. The failure comes from the mutated state update itself, not from any driver or test scaffolding. Existing tests would catch it on the behaviour: `stabilize_succeeds_and_resets` (expects log 0, gets 2) and `stabilize_at_full_log` (expects 0, gets 3).
+
+real

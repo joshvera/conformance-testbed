@@ -1,0 +1,10 @@
+**Argument.** The mutant deletes the only write to `seen`, so `!seen[b]` is always true and the duplicate check in `ExtentMap::new` never fires. Only the range check `b < slots.len()` remains.
+
+- **Observable difference:** `ExtentMap::new(&[0, 0, 1], 3, 3)` panics in the original with "slots must be a permutation of 0..len". In the mutant it returns a map whose slots are `[0, 0, 1]`, readable through `block_at`.
+- **Spec relevance:** that constructed state violates the spec's `permutation` invariant (no slot holds block 2). `relocate` only swaps, so the violation persists through every later step. The documented `# Panics` contract of `new` is also broken.
+- **Not a harness artefact:** the difference is reached through the public API alone (`new` plus `block_at`), with no dependence on the test driver. The existing `new_rejects_non_permutation` test (`#[should_panic]`) would fail because the mutated code itself no longer panics.
+- **Why the spec-driven walk alone misses it:** from the model's `init` state (a valid permutation), the mutant behaves identically, since the removed line only matters for inputs with duplicates. The difference is still real; it just needs a non-permutation input to `new`.
+
+I did not run the code; this is from reading the diff and the implementation.
+
+real

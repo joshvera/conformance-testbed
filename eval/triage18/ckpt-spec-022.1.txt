@@ -1,0 +1,9 @@
+**Argument.** The mutation removes the `log: 0` update from `stabilize` in the spec, so the mutated `stabilize` resets the reports but leaves the log untouched.
+
+- **The changed code is reachable.** In model `small`, from `init`: report hash 5 for each of the five replicas, then `execute` twice. All four requires of `stabilize` now hold (agreement, hash non-zero, `log = 2 >= WINDOW`, no view change).
+- **The post-state differs.** The original gives `log = 0`; the mutant gives `log = 2`. This is a plain state difference, visible through `log_len()` in the implementation, which truncates to 0.
+- **The difference propagates to later behaviour.** After the stabilisation, re-report a non-zero agreed hash on every replica without executing. The original refuses `stabilize` (the log is shorter than `WINDOW`; the implementation returns `ShortLog`), while the mutant allows it.
+- **The invariant does not catch it, but that does not make it equivalent.** `bounded` still holds under the mutant, since the log stays in `0..LOG`. The difference shows up in the transition relation, which is what conformance between the implementation and the spec checks. The existing tests `stabilize_succeeds_and_resets` and `stabilize_at_full_log` assert exactly the `log == 0` post-state that the mutant spec contradicts.
+- **It is not a harness artefact.** The divergence comes from the mutated semantics of `stabilize` itself, not from the driver or test setup.
+
+real

@@ -1,0 +1,12 @@
+**Argument.** The mutation removes the fourth guard of `stabilize`, `require !self.view_change`, so the step becomes enabled while a view change is under way.
+
+- **Witness state.** Take all five reports equal to 3, `log = 2`, `view_change = true`. It is reachable in model `small` from `init` by five `report(r, 3)` steps, two `execute` steps and one `suspect`. The three remaining guards hold: reports agree, 3 > 0, and 2 >= WINDOW.
+- **Original behaviour.** `stabilize` is disabled in that state. The implementation matches this: it returns `Err(Refusal::ViewChange)` and changes nothing.
+- **Mutant behaviour.** `stabilize` fires and yields reports all 0, `log = 0`, `view_change = true`.
+- **No other action masks the difference.** No other single action can produce that transition: `report` changes one replica at a time, and `execute`, `compact`, `suspect` and `install` do not touch reports. So the mutant adds a genuinely new transition to the step relation.
+
+A user observes this directly: a checkpoint is made stable, the log truncated and the reports cleared in the middle of a view change, where the original refuses. This is exactly the case `refuses_view_change` and the fourth stage of `refusals_follow_spec_order` distinguish.
+
+The `bounded` invariant alone would not catch it, because the set of reachable states is unchanged and `log` stays within 0..LOG. That makes the mutant hard to kill by invariant checking, but not equivalent: the difference lies in the enabledness and effect of `stabilize`, which is the mutated behaviour itself rather than anything in the harness or driver.
+
+real

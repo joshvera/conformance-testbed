@@ -1,0 +1,10 @@
+**Argument.** The mutation removes the `require !self.view_change` guard from `stabilize`, so the checkpoint can be made stable while a view change is under way.
+
+- **The guard is reachable as the unique cause.** From `init`: `report(r, 1)` for each of the five replicas, `execute` twice, then `suspect`. Now all reports agree on 1, the hash is non-zero, `log = 2 >= WINDOW`, and `view_change = true`. Every other require passes, so only the removed one decides the outcome.
+- **The outcome differs observably.** The original refuses here and changes nothing. The mutant takes the step, truncating the log to 0 and resetting every report to 0 while `view_change` stays true.
+- **No original step can imitate this.** Every other action changes at most one report, moves the log by one, or flips the flag. With R = 5 and log 2, the jump from (all 1, log 2, view change) to (all 0, log 0, view change) is a new edge in the transition relation, not a stutter or an existing step.
+- **The difference comes from the mutated behaviour, not the harness.** At the implementation level this is `stabilize()` returning `Ok(())` and wiping state instead of returning `Err(Refusal::ViewChange)`. The tests `refuses_view_change` and the `ViewChange` step in `refusals_follow_spec_order` distinguish the two directly.
+
+The `bounded` invariant does not catch it, since the log stays in 0..LOG either way, but the definition turns on observable behaviour, and that differs.
+
+real

@@ -1,0 +1,14 @@
+**Argument.** The mutation weakens the second guard of `stabilize` from `reports[0] > 0` to `reports[0] >= 0`. Reports only ever hold values from `Hash = 0..V` (or the initial `r`), so they are never negative and the mutated guard is always true. The "agreed hash is not the empty state's" condition is effectively deleted.
+
+This changes the transition relation on a reachable state:
+
+1. From `init`, take `report(r, 0)` for each replica `r` (replica 0 already reports 0), so all reports agree on 0.
+2. Take `execute` twice, so `log == 2 == WINDOW`, with `view_change == false`.
+3. Original: `stabilize` is disabled here, because `reports[0] > 0` fails. The log can only leave 2 by `execute` (to 3) or `compact` (to 1).
+4. Mutant: `stabilize` is enabled and produces `log: 0` with all reports 0, a one-step jump from 2 to 0 that the original has no transition for.
+
+The difference is user-observable, not a harness artefact. The implementation returns `Err(Refusal::EmptyHash)` and leaves the state unchanged, which is exactly what `refuses_empty_hash`, `refusals_follow_spec_order` and `stabilize_twice_refuses_empty_hash` check. Under the mutated spec the step succeeds and truncates the log.
+
+The `bounded` invariant still holds in the mutant, so the invariant alone would not catch it, but the enabledness and effect of `stabilize` on agreed-empty states differ. It is therefore not equivalent, and the divergence comes from the mutated guard itself rather than from the driver.
+
+real

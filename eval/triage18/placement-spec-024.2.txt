@@ -1,0 +1,13 @@
+**Argument.** The mutation removes the `require !self.draining` guard from `rebalance` in the spec, so the mutated model lets `rebalance` commit while the system is draining.
+
+1. **The guard is the unique cause in a reachable state.** From `init`: `drain`, `refill` twice, then five `migrate` swaps to sort the layout to node = shard. This reaches the state (identity layout, inflight 0, draining true, credits 2, gen 0). Every other require of `rebalance` holds there, so only the removed guard decides the outcome.
+
+2. **The outcome differs observably in that state.** In the original, `rebalance` is disabled (the implementation returns `Err(Refusal::Draining)` and changes nothing). In the mutant, it steps to credits 0, gen 1.
+
+3. **No other action can mask the difference.** `gen` is changed only by `rebalance`, so the new transition (draining stays true, gen 0 → 1, credits 2 → 0) cannot be reproduced by any other single action in `next`. The transition relation is genuinely larger.
+
+4. **The difference is in the mutated behaviour, not the harness.** A conformance check between spec and implementation disagrees exactly on this step: the mutated spec permits a commit that the implementation refuses, and the existing `rebalance_refusal_order` test pins that refusal.
+
+One caveat: the model's only invariant, `permutation`, does not distinguish the two, and the set of reachable states is the same in both (every combination of layout, inflight, draining, credits and gen is already reachable in the original). The difference is in the transitions, not in an invariant violation, but it is still a user-visible change in when a rebalance commits.
+
+real

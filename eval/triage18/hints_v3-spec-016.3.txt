@@ -1,0 +1,16 @@
+**Argument.** The mutation weakens the first guard of `truncate_hints` from `pending > 0` to `pending >= 0`. Since `pending` only ever takes values 0, 1 or 2, the mutated guard is always true, so the "hints are pending" precondition is removed entirely.
+
+The state where this matters is reachable. From `init` (diffs 1..5, pending 0), five `deliver` steps bring every diff to 0 without touching `pending`, and `renew` then sets the lease. That gives: all diffs 0, `pending == 0`, `lease == true`, `paused == false`.
+
+In that state the two versions disagree in a way a user can see:
+
+- **Original:** `truncate_hints` is disabled. The implementation returns `Err(Refusal::NoHints)` and the lease stays held.
+- **Mutant:** `truncate_hints` is enabled and steps to `pending: 0, lease: false`. A conforming call returns `Ok(())` and `has_lease()` flips to false.
+
+Both the return value and the lease afterwards differ, and both are part of the public API.
+
+One point against "real" is that the extra transition lands on the same state `expire` would produce, so the unlabelled `next` relation, the reachable state set and the `bounded` invariant are all unchanged. A pure invariant check on the model would not notice. But conformance is per action: whether `truncate_hints` itself is enabled is observable through its `Ok`/`Err` result, and the refusal order names `NoHints` as a distinct outcome. So the mutant is not equivalent.
+
+The disagreement comes from the mutated guard itself, not from any driver or harness artefact, so it is not `not_behavioural`. I did not run anything; this is by reading the spec and implementation.
+
+real

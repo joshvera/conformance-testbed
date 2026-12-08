@@ -1,0 +1,9 @@
+**Argument.** The mutant changes the spec's `stabilize` so it only truncates the log and no longer resets every report to the empty hash. That changes the post-state of a reachable step, and the difference is directly observable.
+
+- **Reachability:** in model `small`, from `init`, call `report(r, 3)` for each of the five replicas, then `execute` twice (log = 2 = WINDOW), with no view change. All four `require`s hold, so `stabilize` is enabled.
+- **Immediate divergence:** after `stabilize`, the original gives `reports = [0,0,0,0,0]`, while the mutant leaves `reports = [3,3,3,3,3]`. The implementation exposes this through `report_of(r)`, and `stabilize_succeeds_and_resets` and `single_replica_agrees_with_itself` assert the zeroed reports.
+- **Downstream divergence:** after two more `execute` steps, the mutant allows a second `stabilize` (reports still agree on a non-zero hash), while the original refuses it with `EmptyHash`. So the set of enabled actions differs too, not just a state field.
+
+The `bounded` invariant only constrains `log`, so it would not flag this, but a conformance comparison between spec and implementation states or traces does. The disagreement comes from the mutated transition itself, not from any harness or driver artefact, and there is no equivalence argument because the reports are user-visible and feed the guard of later steps.
+
+real

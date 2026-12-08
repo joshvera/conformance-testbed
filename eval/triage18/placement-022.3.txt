@@ -1,0 +1,17 @@
+**Argument.** The mutation changes the generation wrap condition in `Placement::rebalance` from `generation + 1 < gens` to `generation + 1 <= gens`. The original keeps `generation` in `0..gens`, matching the spec's `gen: if self.gen + 1 < GENS { self.gen + 1 } else { 0 }`. The mutant lets `generation` reach `gens` itself before wrapping, so it cycles through `gens + 1` values instead of `gens`.
+
+Concrete divergence under model `small` (K = 6, GENS = 2), all through public API:
+
+1. Start from a balanced layout (reachable from spec `init` via 5 `migrate` swaps), generation 0.
+2. `refill`, `refill`, `rebalance` → generation 1 in both versions.
+3. `refill`, `refill`, `rebalance` again:
+   - original: `1 + 1 < 2` is false → generation 0 (spec: gen 0)
+   - mutant: `1 + 1 <= 2` is true → generation 2
+
+`generation()` is a public observer, so the user sees 2 where the spec requires 0. The value 2 is also outside the spec's reachable range for `gen` (0..GENS), and it persists: the next rebalance gives `3 <= 2` false → 0, so the mutant has period 3 rather than 2.
+
+The difference comes from the mutated state transition itself, not from any harness or driver artefact: the guards, credit accounting and return value are untouched, and only the committed `generation` value differs. No precondition blocks the path, since the second successful rebalance is reachable in the spec's state space (credits refill to 2, layout stays balanced, no drain or in-flight moves).
+
+The existing tests would detect it: `rebalance_spends_credits_and_wraps_generation` asserts generation 0 after the second rebalance, `generation_with_more_gens` expects `[1, 2, 0, 1]` and would get `[1, 2, 3, 0]`, and the random walk asserts `generation() < GENS`.
+
+real

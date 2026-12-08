@@ -1,0 +1,12 @@
+**Argument.** The mutation negates the third guard of `stabilize`, so the action is enabled exactly when `log < WINDOW` instead of `log >= WINDOW`. In model `small` (WINDOW = 2, LOG = 3), that flips enabledness at every log length:
+
+- **Original allows, mutant forbids:** from reports all equal to 3, log = 2, no view change, the original takes `stabilize` to reports all 0, log = 0. The mutant refuses.
+- **Mutant allows, original forbids:** from reports all equal to 3, log = 0, no view change, the mutant takes `stabilize` to reports all 0, log = 0. The original refuses.
+
+These differences are visible as transitions, not just as guard text. No other single action can stand in for `stabilize`: `report` changes one replica's entry, and with R = 5 a step that resets all five reports at once can only be `stabilize`. So the two transition relations differ on reachable states (every combination of reports, log and view-change flag is reachable through `report`, `execute`, `compact`, `suspect` and `install`).
+
+The `bounded` invariant does not distinguish them, since `stabilize` only ever sets the log to 0, and the reachable state set is the same. But a user observing whether a checkpoint becomes stable sees opposite outcomes. Against the implementation, the disagreement is direct: `stabilize_succeeds_and_resets`, `stabilize_at_full_log` and `refuses_short_log` each exercise a state where the implementation and the mutated spec give opposite answers.
+
+The discrepancy comes from the mutated guard itself, not from any harness or driver artefact, so it is not `not_behavioural`, and it is not equivalent.
+
+real

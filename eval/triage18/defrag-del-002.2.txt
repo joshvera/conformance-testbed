@@ -1,0 +1,15 @@
+**Argument.** The mutant deletes the `self.dirty = self.dirty_cap` assignment in the `else` branch of `relocate`, which only runs when `self.dirty >= self.dirty_cap`.
+
+The invariant `dirty <= dirty_cap` holds in every reachable state of `ExtentMap`:
+
+- **Construction:** `new` sets `dirty = 0`, and `dirty_cap` is a `u32`, so `0 <= dirty_cap` (including the `dirty_cap = 0` case).
+- **`relocate`:** `dirty` is incremented only when `dirty < dirty_cap`, so afterwards `dirty <= dirty_cap` still holds. This is the same in the original and the mutant.
+- **`checkpoint`:** sets `dirty` to 0 or leaves it unchanged.
+- **`freeze` / `thaw`:** do not touch `dirty`.
+- **No other writers:** the fields are private, `dirty_cap` is never changed after construction, there are no other mutating methods, and `Clone` copies a state that already satisfies the invariant.
+
+So whenever the `else` branch is taken, `dirty >= dirty_cap` and `dirty <= dirty_cap` together give `dirty == dirty_cap`. The deleted assignment would have written the value already there, so it was a no-op.
+
+By induction over any sequence of public calls, the original and the mutant go through identical states, and every observer (`dirty()`, `run()`, `block_at()`, `is_frozen()`, `Debug`) returns identical results. No test or user can tell them apart. I did not run the tests; this is by argument alone.
+
+equivalent

@@ -1,0 +1,11 @@
+**Argument.** The mutation tightens the `stabilize` guard in the spec from `log >= WINDOW` to `log > WINDOW`. Under model `small` (`WINDOW = 2`, `LOG = 3`) the two guards differ exactly at `log == 2`, and that boundary is reachable.
+
+- **Witness trace:** from `init`, call `report(r, 5)` for each of the five replicas, then `execute` twice. This gives all reports equal to 5, `log = 2`, `view_change = false`.
+- **Original spec:** `stabilize` is enabled here and steps to all reports 0, `log = 0`.
+- **Mutant spec:** `stabilize` is disabled here. No other single action reaches that successor, since `report` changes one replica and `compact` drops one log entry. The transition relation therefore genuinely differs.
+
+The implementation makes this observable: it refuses only when `self.log < self.window`, so at `log == window` it returns `Ok(())` and resets. Against the mutated spec, that is a step the spec forbids. The existing tests `stabilize_succeeds_and_resets`, `refusals_follow_spec_order`, `stabilize_twice_refuses_empty_hash` and `single_replica_agrees_with_itself` all exercise exactly this boundary, and the spec comment itself says "at least WINDOW entries".
+
+The `bounded` invariant holds either way, and the set of reachable states is unchanged, so an invariant-only check would not see it. But the difference is in whether `stabilize` is accepted or refused at the boundary, which is the mutated behaviour itself and not a harness or driver artefact.
+
+real

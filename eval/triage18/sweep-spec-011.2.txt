@@ -1,0 +1,12 @@
+**Argument.** The mutation changes the epoch wrap guard in the spec's `sweep` from `self.epoch + 1 < EPOCHS` to `self.epoch - 1 < EPOCHS`. In model `small`, `EPOCHS = 2`.
+
+- **Original spec:** epoch 0 → 1 (since 1 < 2), epoch 1 → 0 (since 2 < 2 is false). The epoch cycles 0, 1, 0, 1, …
+- **Mutated spec:** epoch 0 → 1 (−1 < 2), epoch 1 → 2 (0 < 2), epoch 2 → 3 (1 < 2), epoch 3 → 0 (2 < 2 is false). The epoch cycles 0, 1, 2, 3, 0, …
+
+The two agree on the first successful sweep but diverge on the second: the original gives epoch 0, the mutant gives epoch 2.
+
+**Reachability.** A second successful sweep is reachable through `next`: from `init`, deliver `V - diff[r]` to each replica to bring every `diff[r]` to 0, then `renew`, then `sweep` twice. No action is needed in between, because a successful sweep leaves `diff`, `lease` and `paused` untouched, so the guard still holds.
+
+**Observability.** The epoch is part of the spec state and is exposed by the implementation as `Store::epoch()`, which the abstraction function maps directly. The implementation wraps at `epochs = 2` and returns 0 after the second sweep, where the mutated spec says 2. This is a genuine disagreement between the mutated spec and the implementation on a user-visible value, not an artefact of the harness or driver. The `bounded` invariant would not catch it (it only constrains `diff`), but a conformance check on the epoch does — for example the sweep, sweep sequence in `sweep_advances_epoch_without_pending_hints_and_wraps`.
+
+real

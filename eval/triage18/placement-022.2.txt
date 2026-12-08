@@ -1,0 +1,12 @@
+**Argument.** The mutation changes the generation wrap condition in `rebalance` from `generation + 1 < gens` to `generation + 1 <= gens`.
+
+- Original: generation cycles through `0..gens`, i.e. with GENS = 2 it goes 0 → 1 → 0 → 1, matching the spec's `if self.gen + 1 < GENS { self.gen + 1 } else { 0 }`.
+- Mutant: at generation = 1 with gens = 2, `1 + 1 <= 2` is true, so generation becomes 2, a value outside the spec's range `0..GENS`. It then wraps to 0 only on the following rebalance (2 + 1 <= 2 is false), so the cycle becomes 0 → 1 → 2 → 0, period 3 instead of 2.
+
+This state is reachable through the public API under the spec's model (`small`, K = 6, GENS = 2): from a balanced layout, `refill` ×3, `rebalance` (gen = 1, credits = 1), `refill`, `rebalance`. The spec gives gen = 0; the mutant gives `generation() == 2`. The difference is directly observable through `generation()`, a public accessor of state the spec models (`gen`).
+
+The divergence is in the mutated behaviour itself, not in a harness or driver: no panic, overflow or test-infrastructure artefact is involved, just a wrong value for a spec state variable. The existing tests would also catch it (`rebalance_spends_credits_and_wraps_generation` asserts generation 0 after the second rebalance; `generation_with_more_gens` expects `[1, 2, 0, 1]` but would see `[1, 2, 3, 0]`; the random walk asserts `generation() < GENS`).
+
+So the mutant is neither equivalent nor a harness-level failure; it is a genuine off-by-one violation of the spec's modulo-GENS generation update.
+
+real

@@ -1,0 +1,17 @@
+**Argument.** The mutation changes the log-length guard in `stabilize` from `self.log < self.window` to `self.log == self.window`. Under model `small` (WINDOW = 2, LOG = 3), the two guards disagree on three of the four reachable log lengths:
+
+| `log` | Original | Mutant | Spec (`require self.log >= WINDOW`) |
+|---|---|---|---|
+| 0 | refuses `ShortLog` | proceeds | disabled |
+| 1 | refuses `ShortLog` | proceeds | disabled |
+| 2 | proceeds | refuses `ShortLog` | enabled |
+| 3 | proceeds | proceeds | enabled |
+
+Both directions are observable through the public API from a reachable state:
+
+- **Wrongly accepts a short log.** From init, report hash 3 for all five replicas and call `execute` once (log = 1, no view change). The original returns `Err(ShortLog)` and changes nothing. The mutant returns `Ok(())` and resets every report to 0, a transition the spec forbids.
+- **Wrongly refuses at exactly the window.** Same reports with `execute` twice (log = 2). The spec enables `stabilize` and the original returns `Ok(())` with the log truncated. The mutant returns `Err(ShortLog)` and leaves the state untouched.
+
+The difference is in the return value and the resulting state of `stabilize` itself, so it comes from the mutated behaviour, not from the harness or driver. The existing tests `stabilize_succeeds_and_resets` and `refuses_short_log` would each fail on it.
+
+real

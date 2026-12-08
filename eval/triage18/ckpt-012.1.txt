@@ -1,0 +1,16 @@
+**Argument.** The mutation inverts the second guard of `stabilize`, the one implementing the spec's `require self.reports[0] > 0`.
+
+- **Original:** with all reports agreeing on hash `h`, it refuses with `EmptyHash` when `h == 0` and proceeds when `h != 0`.
+- **Mutant:** it refuses with `EmptyHash` when `h != 0` and proceeds when `h == 0`.
+
+This changes behaviour a user can observe through the public API, in both directions:
+
+1. **Legitimate stabilisation is refused.** Take five replicas all reporting 5, log at 2 (= WINDOW), no view change. The spec enables `stabilize` and the original returns `Ok(())`, truncating the log to 0 and resetting reports to 0. The mutant returns `Err(Refusal::EmptyHash)` and leaves the log at 2 and the reports at 5. Both the return value and the state seen through `log_len()` and `report_of()` differ.
+
+2. **Forbidden stabilisation is accepted.** Take all reports 0, log at 2, no view change. The spec disables `stabilize` and the original returns `Err(EmptyHash)` with nothing changed. The mutant returns `Ok(())` and truncates the log to 0, a transition the spec does not allow.
+
+Both states are reachable in model `small` from `init` using `report` and `execute`, so the divergence is in the implementation's behaviour against the spec, not in any harness or driver. In fact the mutant can never stabilise a non-empty checkpoint at all.
+
+I did not run the tests, but by reading them the existing suite would catch this, for example `stabilize_succeeds_and_resets`, `refuses_empty_hash` and `stabilize_twice_refuses_empty_hash`.
+
+real

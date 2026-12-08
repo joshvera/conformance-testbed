@@ -1,0 +1,11 @@
+**Argument.** The mutant replaces `hash % self.modulus` with `hash + self.modulus` inside `Store::add`, still computed in `u32` before widening to `u64`.
+
+- **Where the two agree.** Whenever `hash + modulus` does not overflow `u32`, `(digest + hash + modulus) mod modulus` equals `(digest + hash mod modulus) mod modulus`. That covers every hash in the spec's range `1..V` under model `small` (V = 8), so the existing tests, including the random walk with `w` in `1..=8`, cannot tell the two apart.
+
+- **Where they differ.** `write` and `deliver` are public and accept any `u32` hash, and `Store::new` accepts any positive `u32` modulus. The original's `% self.modulus` exists precisely to make large hashes safe. In the mutant, any `hash > u32::MAX - modulus` overflows the `u32` addition:
+  - With overflow checks on (debug/test builds), `Store::new(8, 2, &[1]).deliver(0, u32::MAX)` panics with "attempt to add with overflow", where the original returns normally with digest `(1 + 7) % 8 = 0`.
+  - With overflow checks off (release), the sum wraps modulo 2^32. For modulus 8 this happens to stay congruent, but for any modulus that does not divide 2^32 the digest is wrong. Example: modulus 3, digest 0, hash `u32::MAX`. The original gives `u32::MAX % 3 = 0`; the mutant wraps to 2, giving digest 2. That is visible through `replica_digest`/`primary_digest` and can flip `truncate_hints` between `Ok` and `OutOfSync`.
+
+The difference comes from the mutated code itself, reached through the public API, not from the harness or driver. So it is neither equivalent nor not_behavioural; the current suite simply never passes a hash near `u32::MAX` or a non-power-of-two modulus. I did not run this; the argument is from reading the code.
+
+real

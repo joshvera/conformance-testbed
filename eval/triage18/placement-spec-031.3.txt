@@ -1,0 +1,22 @@
+**Argument.** The mutation changes the guard of the generation bump in `rebalance` from `gen + 1 < GENS` to `gen - 1 < GENS`, keeping the branches (`gen + 1` or `0`).
+
+Under model `small` (GENS = 2), starting from `gen = 0`:
+
+| gen before | original guard `gen + 1 < 2` | original result | mutant guard `gen - 1 < 2` | mutant result |
+|---|---|---|---|---|
+| 0 | true | 1 | true | 1 |
+| 1 | false | 0 | true | **2** |
+| 2 | (unreachable) | – | true | 3 |
+| 3 | (unreachable) | – | false | 0 |
+
+So the original cycles 0 → 1 → 0, while the mutant cycles 0 → 1 → 2 → 3 → 0. The first divergence is at the second successful `rebalance`.
+
+That state is reachable through ordinary actions: from `init`, five `migrate` swaps sort the layout, two `refill`s give 2 credits, `rebalance` succeeds (gen 1), two more `refill`s, and `rebalance` succeeds again. The original gives `gen = 0`; the mutant gives `gen = 2`, which breaks the stated "modulo GENS" contract (`gen < GENS`).
+
+`gen` is observable state: it is a field of `State`, and the implementation exposes it through `generation()`. A comparison of spec and implementation after the second rebalance sees 2 against 0. The model's only declared invariant (`permutation`) does not mention `gen`, so the invariant check alone would not flag it, but the behaviour itself differs on a reachable trace.
+
+The difference comes from the mutated transition itself, not from a harness or driver artefact: spec `Int` is unbounded, so `gen - 1` at `gen = 0` is simply −1 and nothing fails to evaluate. (If the same mutation were read onto the Rust `u32` code, `generation - 1` at 0 would underflow on the very first rebalance — also a difference in the mutated behaviour.)
+
+I did not run a model checker; this is a hand trace over the four-value `gen` cycle.
+
+real

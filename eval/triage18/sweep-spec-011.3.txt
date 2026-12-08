@@ -1,0 +1,18 @@
+**Argument.** The mutation changes the wrap guard of the epoch in the spec's `sweep` action from `epoch + 1 < EPOCHS` to `epoch - 1 < EPOCHS`. In model `small` (`EPOCHS = 2`), the successful-sweep epoch sequence becomes:
+
+| epoch before | original guard | original next | mutant guard | mutant next |
+|---|---|---|---|---|
+| 0 | 1 < 2 true | 1 | -1 < 2 true | 1 |
+| 1 | 2 < 2 false | 0 | 0 < 2 true | 2 |
+| 2 | (unreachable) | – | 1 < 2 true | 3 |
+| 3 | (unreachable) | – | 2 < 2 false | 0 |
+
+So the original cycles 0 → 1 → 0, while the mutant cycles 0 → 1 → 2 → 3 → 0. The two diverge on the second successful sweep.
+
+That divergence is reachable: from `init`, deliver the repairing value to each replica so every `diff[r]` is 0, `renew`, then `sweep` twice. Nothing un-syncs the replicas between the two sweeps, so both succeed. The original spec ends at epoch 0 and the mutant at epoch 2.
+
+The epoch is user-observable: the implementation exposes it through `epoch()`, and the abstraction function maps it directly to the spec's `epoch`. The implementation wraps to 0 where the mutated spec demands 2, so the refinement check fails on the behaviour itself. The existing test `sweep_advances_epoch_without_pending_hints_and_wraps` exercises exactly this trace.
+
+The failure does not come from the harness: `epoch` is an unbounded `Int`, so no type bound is violated, and the `bounded` invariant only constrains `diff`. The disagreement is purely about the value of the epoch after a sweep.
+
+real

@@ -1,0 +1,9 @@
+**Argument.** The mutation deletes `seen[b] = true`, so `seen` stays all-false and the `!seen[b]` half of the assertion is always true. The constructor still rejects out-of-range blocks (`b < slots.len()`) but no longer rejects duplicates.
+
+- **Observable difference:** `ExtentMap::new(&[0, 0, 1], 3, 3)` panics in the original, as its documented `# Panics` contract says. In the mutant it returns a map with `block_at(0) == 0`, `block_at(1) == 0`, `block_at(2) == 1`. This is reachable through the public API with one call, so the mutant is not equivalent.
+- **Spec relevance:** the map the mutant returns violates the spec's `permutation` invariant (no slot holds block 2). The constructor check is what guarantees every implementation state is a permutation, since `relocate` only swaps. With the check gone, a state outside the spec's state space becomes constructible.
+- **Source of the failure:** the existing test `new_rejects_non_permutation` (`#[should_panic]`) would fail because the mutated code itself no longer panics, not because of any harness or driver artefact. So it is not not_behavioural.
+
+For valid permutation inputs, including the model's `init`, the two versions behave identically, so the random walk and the other tests would not see it. The difference is confined to duplicate-containing inputs, but that is still a real, user-visible behaviour change.
+
+real

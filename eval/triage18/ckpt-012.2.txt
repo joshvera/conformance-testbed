@@ -1,0 +1,11 @@
+**Argument.** The mutation inverts the second guard of `stabilize` from `first == 0` to `first != 0`. This changes what a caller observes through the public API in reachable spec states:
+
+- **Agreed non-empty hash (the spec's enabled case).** Take all reports equal to 5, `log = 2 = WINDOW`, no view change. The spec's `stabilize` is enabled: all four `require`s hold, and the step sets `log` to 0 and every report to 0. The original returns `Ok(())` and resets. The mutant hits `first != 0` and returns `Err(Refusal::EmptyHash)`, leaving the state untouched. That is a step the spec allows which the mutant refuses, with a wrong refusal reason.
+
+- **Agreed empty hash (the spec's disabled case).** Take all reports equal to 0, `log >= WINDOW`, no view change. The spec's `require self.reports[0] > 0` fails, so `stabilize` is not enabled. The original returns `Err(EmptyHash)`. The mutant skips the guard, passes the remaining checks, returns `Ok(())` and truncates the log to 0. That is a transition the spec forbids, and it is visible through `log_len()` and the return value.
+
+Both states are reachable in model `small` from `init` via `report` and `execute` calls (e.g. report hash 5 for every replica, execute twice).
+
+The difference is in the mutated behaviour itself, not in any harness or driver: the return value and the post-state of `stabilize` diverge from the spec directly. The existing tests would catch it too (`stabilize_succeeds_and_resets`, `refuses_empty_hash`, `stabilize_twice_refuses_empty_hash`, `refusals_follow_spec_order`), though I have not run them here.
+
+real

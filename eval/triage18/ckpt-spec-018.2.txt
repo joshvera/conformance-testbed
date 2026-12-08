@@ -1,0 +1,12 @@
+**Argument.** The mutant removes the `require self.log >= WINDOW` guard from `stabilize` in the spec, so the question is whether that changes the transition relation at a reachable state.
+
+- **Reachable witness (model `small`, WINDOW = 2):** from `init`, do `report(r, 3)` for each of the five replicas. The state is now reports all 3, log 0, no view change.
+ - Original: `stabilize` is disabled, because log 0 < 2.
+ - Mutant: `stabilize` is enabled and steps to reports all 0, log 0.
+- **This is a genuinely new transition, not a stutter or a renamed step:** it changes five report entries at once. No other action can do that in one step, since `report` changes one replica and the remaining actions leave reports untouched. The same holds for log 1 (`execute` once first), where the log is also truncated early.
+- **It is observable against the implementation:** in the witness state the implementation returns `Err(Refusal::ShortLog)` and changes nothing, while the mutated spec permits the checkpoint to become stable and resets every report. `refuses_short_log` and the third step of `refusals_follow_spec_order` exercise exactly this state.
+- **Not a harness artefact:** the divergence is in the mutated guard itself, namely whether a checkpoint may become stable with a short log. Nothing in the driver or test scaffolding is involved.
+
+One caveat: the model's only invariant, `bounded`, does not distinguish the two, and the set of reachable states is unchanged (every combination of reports, log and flag is reachable either way). The difference is in which steps are allowed, not which states exist, so a check on invariants alone would miss it. It is still a user-visible behavioural difference.
+
+real
