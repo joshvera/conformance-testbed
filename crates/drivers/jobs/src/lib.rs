@@ -27,7 +27,7 @@ pub enum Mode {
 }
 
 /// A worker the rig drives: each copy of the worker ([`consensus::jobs`],
-/// [`consensus::jobs_v2`]) has the same API and its own bugs.
+/// [`consensus::jobs_v2`], [`consensus::jobs_m`]) has the same API and its own bugs.
 pub trait Queue: Clone {
     fn enqueue(&mut self, job: Job) -> bool;
     /// The worker's next step, by the model's action name; `None` when it does nothing.
@@ -85,9 +85,11 @@ macro_rules! queue {
 }
 
 use consensus::jobs::Event as Event1;
+use consensus::jobs_m::Event as Event3;
 use consensus::jobs_v2::Event as Event2;
 queue!(consensus::jobs::Worker, Event1);
 queue!(consensus::jobs_v2::Worker, Event2);
+queue!(consensus::jobs_m::Worker, Event3);
 
 #[derive(Clone)]
 pub struct Rig<W: Queue = consensus::jobs::Worker> {

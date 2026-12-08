@@ -41,6 +41,9 @@ pub struct Counts {
     pub busy: usize,
     /// The rig can't wait.
     pub unsupported: usize,
+    /// Idle waits where the run could be in more than one state: how often the frontier, not
+    /// the observation, decides.
+    pub several: usize,
 }
 
 /// How a wait ended, as an index into [`WAITS`], in [`Counts`]' order.
@@ -52,9 +55,10 @@ enum Ended {
     Inconclusive,
     Busy,
     Unsupported,
+    Several,
 }
 
-static WAITS: [AtomicUsize; 6] = [const { AtomicUsize::new(0) }; 6];
+static WAITS: [AtomicUsize; 7] = [const { AtomicUsize::new(0) }; 7];
 
 /// How the waits in this process have ended so far. Process-wide: tests that run in parallel
 /// add to the same counts.
@@ -67,6 +71,7 @@ pub fn counts() -> Counts {
         inconclusive: n(Ended::Inconclusive),
         busy: n(Ended::Busy),
         unsupported: n(Ended::Unsupported),
+        several: n(Ended::Several),
     }
 }
 
@@ -166,7 +171,18 @@ fn wait<T: Target>(
                 }
             }
             Waited::Idle => {
+                // What the idle system shows: a line of no step in particular, which narrows
+                // the states it could be in to those that agree with it.
+                let observed = t.target.observe()?;
+                let line = serde_json::json!({"action": null, "args": [], "state": observed});
+                if let Some(failed) = checker.branch_line(&line)? {
+                    let idle = Input { action: "idle".into(), args: serde_json::json!([]) };
+                    return Ok(Some(Verdict::Fail(own_failure(failed, at, idle))));
+                }
                 let owes = checker.owes()?;
+                if owes.candidates > 1 {
+                    count(Ended::Several);
+                }
                 match owes.holds {
                     Holds::All => {
                         count(Ended::Quiescent);

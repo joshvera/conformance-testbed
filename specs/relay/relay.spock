@@ -1,0 +1,82 @@
+// A client's requests to a server over a lossy network (F0009's second rig, PREREG item 1).
+// A test sends requests (`send`); the network may lose one in flight (`lose`, the
+// environment's, hidden); the server receives it (`deliver`, the system's, hidden: the server
+// doesn't log receipt) and replies (`reply`); the client retransmits a lost request once
+// (`retransmit`). The client logs its own fields; the network and the server's inbox aren't
+// logged, so after a send the run could be in several states.
+//
+// The system owes progress on each request: while it is in flight, received, or lost before
+// its one retransmission, some step of the system's on it is enabled, and fairness says one
+// comes. A request lost after its retransmission is given up: nothing is owed.
+type Req;
+
+struct Relay {
+    pending: Set<Req>,
+    done: Set<Req>,
+    retried: Set<Req>,
+    net: Set<Req>,
+    inbox: Set<Req>,
+}
+
+impl Relay {
+    action init() -> Relay {
+        Relay { pending: {}, done: {}, retried: {}, net: {}, inbox: {} }
+    }
+
+    // The test's input.
+    action send(self, k: Req) -> Relay {
+        require !(k in self.pending) && !(k in self.done);
+        Relay { ..self, pending: self.pending | {k}, net: self.net | {k} }
+    }
+
+    // The network's.
+    action lose(self, k: Req) -> Relay {
+        require k in self.net;
+        Relay { ..self, net: self.net - {k} }
+    }
+
+    // The system's: the server's, then the client's.
+    action deliver(self, k: Req) -> Relay {
+        require k in self.net;
+        Relay { ..self, net: self.net - {k}, inbox: self.inbox | {k} }
+    }
+    action reply(self, k: Req) -> Relay {
+        require k in self.inbox && k in self.pending;
+        Relay { ..self, inbox: self.inbox - {k}, pending: self.pending - {k}, done: self.done | {k} }
+    }
+    action retransmit(self, k: Req) -> Relay {
+        require k in self.pending && !(k in self.retried);
+        require !(k in self.net) && !(k in self.inbox);
+        Relay { ..self, retried: self.retried | {k}, net: self.net | {k} }
+    }
+    action progress(self, k: Req) -> Relay {
+        any { self.deliver(k), self.reply(k), self.retransmit(k) }
+    }
+
+    action next(self) -> Relay {
+        any k: Req {
+            any { self.send(k), self.lose(k), self.deliver(k), self.reply(k), self.retransmit(k) }
+        }
+    }
+
+    fn apart(self) -> Bool {
+        (self.pending & self.done).is_empty() && (self.net & self.inbox).is_empty()
+    }
+}
+
+model small {
+    type Req = {a, b};
+    init = Relay::init;
+    next = Relay::next;
+    invariants = [Relay::apart];
+    hidden = [Relay::lose, Relay::deliver];
+    driven = [Relay::send];
+    environment = [Relay::lose];
+    fairness = [all k: Req { weakly_fair(|s: Relay| s.progress(k)) }];
+    deadlock = false;
+}
+
+model wide {
+    ..small;
+    type Req = {a, b, c};
+}

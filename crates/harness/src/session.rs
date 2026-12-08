@@ -14,7 +14,7 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 use serde_json::{Value, json};
 
-use crate::{Input, Run, TRACE_CALLS, Traced, spock, trace, traced};
+use crate::{Fields, Input, Run, TRACE_CALLS, Traced, spock, trace_fields, traced};
 
 /// What a refused input's question found.
 pub(crate) enum Refused {
@@ -38,6 +38,8 @@ pub(crate) enum Holds {
 /// of its own actions some state owes, by their actions.
 pub(crate) struct Owes {
     pub holds: Holds,
+    /// How many states the run could be in.
+    pub candidates: usize,
     pub obligations: Vec<String>,
 }
 
@@ -45,6 +47,7 @@ pub(crate) struct Owes {
 pub(crate) struct Checker<'a> {
     spec: &'a Path,
     model: &'a str,
+    fields: Fields,
     session: Option<Session>,
     /// The run's lines the session has taken.
     pushed: usize,
@@ -53,11 +56,16 @@ pub(crate) struct Checker<'a> {
 impl<'a> Checker<'a> {
     /// A checker for a new run, on this thread's session for `spec` and `model` if there can
     /// be one.
-    pub(crate) fn new(spec: &'a Path, model: &'a str) -> Result<Checker<'a>, String> {
-        let session = Session::take(spec, model)?;
+    pub(crate) fn new(
+        spec: &'a Path,
+        model: &'a str,
+        fields: Fields,
+    ) -> Result<Checker<'a>, String> {
+        let session = Session::take(spec, model, fields)?;
         Ok(Checker {
             spec,
             model,
+            fields,
             session,
             pushed: 0,
         })
@@ -73,7 +81,7 @@ impl<'a> Checker<'a> {
         if self.session.is_none() {
             let mut probed = run.clone();
             probed.step(input, observed);
-            return trace(self.spec, self.model, &probed);
+            return trace_fields(self.spec, self.model, &probed, self.fields);
         }
         if let Some(failed) = self.sync(run)? {
             return Ok(failed);
@@ -88,7 +96,7 @@ impl<'a> Checker<'a> {
             // trace` reads a field left out as unknown.
             let mut asked = run.clone();
             asked.step(input, &json!({}));
-            let traced = trace(self.spec, self.model, &asked)?;
+            let traced = trace_fields(self.spec, self.model, &asked, self.fields)?;
             return Ok(match traced.line() {
                 Some(line) if line < asked.len() => Refused::Before(traced),
                 Some(_) if matches!(traced, Traced::Diverges { .. }) => Refused::Disabled,
@@ -116,7 +124,7 @@ impl<'a> Checker<'a> {
     /// [`trace`]'s answer for the whole run.
     pub(crate) fn whole(&mut self, run: &Run) -> Result<Traced, String> {
         if self.session.is_none() {
-            return trace(self.spec, self.model, run);
+            return trace_fields(self.spec, self.model, run, self.fields);
         }
         if let Some(failed) = self.sync(run)? {
             return Ok(failed);
@@ -170,7 +178,8 @@ impl<'a> Checker<'a> {
             .flatten()
             .filter_map(|o| o["action"].as_str().map(str::to_string))
             .collect();
-        Ok(Owes { holds, obligations })
+        let candidates = outcome["candidates"].as_u64().unwrap_or(0) as usize;
+        Ok(Owes { holds, candidates, obligations })
     }
 
     /// Ends the branch: the session is back at the run's lines.
@@ -215,13 +224,13 @@ impl<'a> Checker<'a> {
 impl Drop for Checker<'_> {
     fn drop(&mut self) {
         if let Some(session) = self.session.take() {
-            session.keep(self.spec, self.model);
+            session.keep(self.spec, self.model, self.fields);
         }
     }
 }
 
 /// Which sessions a thread keeps: by binary, spec and model.
-type Key = (PathBuf, PathBuf, String);
+type Key = (PathBuf, PathBuf, String, Fields);
 
 thread_local! {
     /// This thread's sessions, each `None` where the binary has none.
@@ -247,12 +256,12 @@ struct Session {
 impl Session {
     /// This thread's session for `spec` and `model`, reset for a new run; a new one if it has
     /// none; or none where the binary can't keep one or `SPOCK_SESSION=0`.
-    fn take(spec: &Path, model: &str) -> Result<Option<Session>, String> {
+    fn take(spec: &Path, model: &str, fields: Fields) -> Result<Option<Session>, String> {
         let off = std::env::var_os("SPOCK_SESSION").is_some_and(|v| v == "0");
         if !USE.with(|u| u.get()).unwrap_or(!off) {
             return Ok(None);
         }
-        let key = (spock(), spec.to_path_buf(), model.to_string());
+        let key = (spock(), spec.to_path_buf(), model.to_string(), fields);
         let kept = SESSIONS.with(|s| s.borrow_mut().remove(&key));
         match kept {
             // The binary has no sessions: remember that.
@@ -262,9 +271,9 @@ impl Session {
             }
             Some(Some(mut session)) => match session.reset() {
                 Ok(()) => Ok(Some(session)),
-                Err(_) => Session::open(spec, model).map(Some),
+                Err(_) => Session::open(spec, model, fields).map(Some),
             },
-            None => match Session::open(spec, model) {
+            None => match Session::open(spec, model, fields) {
                 Ok(session) => Ok(Some(session)),
                 Err(_) if !Session::supported() => {
                     SESSIONS.with(|s| s.borrow_mut().insert(key, None));
@@ -276,8 +285,8 @@ impl Session {
     }
 
     /// Gives the session back to this thread for its next run.
-    fn keep(self, spec: &Path, model: &str) {
-        let key = (spock(), spec.to_path_buf(), model.to_string());
+    fn keep(self, spec: &Path, model: &str, fields: Fields) {
+        let key = (spock(), spec.to_path_buf(), model.to_string(), fields);
         SESSIONS.with(|s| s.borrow_mut().insert(key, Some(self)));
     }
 
@@ -289,15 +298,11 @@ impl Session {
             .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).contains("--session"))
     }
 
-    fn open(spec: &Path, model: &str) -> Result<Session, String> {
+    fn open(spec: &Path, model: &str, fields: Fields) -> Result<Session, String> {
         let mut child = Command::new(spock())
-            .args([
-                "trace",
-                "--session",
-                "--require-all-fields",
-                "--model",
-                model,
-            ])
+            .args(["trace", "--session"])
+            .args(fields.flags())
+            .args(["--model", model])
             .arg(spec)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

@@ -806,6 +806,33 @@ pub trait Target: Clone {
     fn views(&self) -> Result<Vec<views::View>, DriverError> {
         Ok(vec![])
     }
+    /// Which of the model's fields `observe` reports: every one by default, which `spock
+    /// trace` then requires. A rig that can't see some (a network's queue, a server's inbox)
+    /// says [`Fields::Logged`], and the run could be in every state that agrees with what it
+    /// does report (F0009).
+    fn fields(&self) -> Fields {
+        Fields::Every
+    }
+}
+
+/// Which of the model's fields a rig reports ([`Target::fields`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Fields {
+    /// Every one: `spock trace --require-all-fields`.
+    #[default]
+    Every,
+    /// Only those it logs.
+    Logged,
+}
+
+impl Fields {
+    /// The flags `spock trace` takes for it.
+    pub(crate) fn flags(self) -> &'static [&'static str] {
+        match self {
+            Fields::Every => &["--require-all-fields"],
+            Fields::Logged => &[],
+        }
+    }
 }
 
 /// The failure when `target`'s views disagree with `observed` after `at` steps, `trigger`
@@ -975,7 +1002,7 @@ fn probing_run<T: Target>(
         strict_allowed(spec, model)?;
     }
     let mut run = Run::new(&target.observe()?);
-    let mut checker = Checker::new(spec, model)?;
+    let mut checker = Checker::new(spec, model, target.fields())?;
     let fail = |kind, at, trigger: &Input, probe, whys, fields, differences, detail| {
         Ok(Some(Verdict::Fail(Failure {
             kind,
@@ -1301,9 +1328,21 @@ pub fn check(spec: &Path, model: &str, run: &Run) -> Result<Verdict, String> {
 /// Runs `spock trace --require-all-fields --json` on `run` and reads its outcome. A coverage
 /// gate that fails, or an error, is an `Err`: neither says the implementation is wrong.
 pub fn trace(spec: &Path, model: &str, run: &Run) -> Result<Traced, String> {
+    trace_fields(spec, model, run, Fields::Every)
+}
+
+/// [`trace`] of a run that reports `fields`.
+pub(crate) fn trace_fields(
+    spec: &Path,
+    model: &str,
+    run: &Run,
+    fields: Fields,
+) -> Result<Traced, String> {
     TRACE_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let mut child = Command::new(spock())
-        .args(["trace", "--require-all-fields", "--json", "--model", model])
+        .arg("trace")
+        .args(fields.flags())
+        .args(["--json", "--model", model])
         .arg(spec)
         .arg("-")
         .stdin(Stdio::piped())
