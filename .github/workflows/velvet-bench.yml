@@ -1,0 +1,101 @@
+# Research measurement (thread "Evaluate Velvet and Loom for Spock"):
+# where do Velvet and Loom spend proof time? Runs only on this research branch.
+name: velvet-bench
+on:
+  push:
+    branches: [claude/project-thread-q1uvdn]
+    paths: [".github/workflows/velvet-bench.yml", "research/velvet-bench/**"]
+  workflow_dispatch:
+jobs:
+  velvet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with: { repository: verse-lab/velvet, ref: ce0dc5c4082dfbeecdeb035b1884866627a9b1f8, path: velvet }
+      - run: curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none && echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: build library
+        working-directory: velvet
+        run: /usr/bin/time -f "WALL %e s MAXRSS %M KB" lake build 2>&1 | tail -5
+      - name: build examples
+        working-directory: velvet
+        run: /usr/bin/time -f "WALL %e s MAXRSS %M KB" lake build Examples 2>&1 | tail -5
+      - name: profile examples (sym.debug on, as the lakefile sets)
+        working-directory: velvet
+        run: LEAN_EXTRA=-Dsym.debug=true ../research/velvet-bench/profile.sh ../out/velvet-debug Velvet/Examples/*.lean
+      - name: profile examples (sym.debug off)
+        working-directory: velvet
+        run: LEAN_EXTRA=-Dsym.debug=false ../research/velvet-bench/profile.sh ../out/velvet-nodebug Velvet/Examples/*.lean
+      - name: trace slowest five
+        working-directory: velvet
+        run: |
+          for f in $(for t in ../out/velvet-nodebug/*.time; do echo "$(awk '{print $2}' $t) $(basename $t .time)"; done | sort -rn | head -5 | awk '{print $2}' | tr '_' '/'); do
+            lake env lean -Dsym.debug=false -Dtrace.profiler=true -Dtrace.profiler.threshold=50 $f.lean > ../out/trace-$(basename $f).txt 2>&1 || true
+          done
+      - run: |
+          python3 research/velvet-bench/summarize.py out/velvet-debug > out/summary-debug.md
+          python3 research/velvet-bench/summarize.py out/velvet-nodebug > out/summary-nodebug.md
+          cat out/summary-nodebug.md; cat out/summary-debug.md | tail -30
+      - uses: actions/upload-artifact@v4
+        with: { name: velvet, path: out }
+  velvet-case-studies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with: { repository: verse-lab/velvet, ref: ce0dc5c4082dfbeecdeb035b1884866627a9b1f8, path: velvet }
+      - run: curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none && echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: build case studies
+        working-directory: velvet/CaseStudies
+        run: |
+          lake exe cache get
+          /usr/bin/time -f "WALL %e s MAXRSS %M KB" lake build 2>&1 | tail -5
+      - name: profile case studies
+        working-directory: velvet/CaseStudies
+        run: |
+          files=$(ls -S LeetProof/*.lean | head -12; echo DataStructures/PriorityQueue.lean DataStructures/Graph/Dijkstra.lean SegmentTree/SegmentTree.lean)
+          LEAN_EXTRA=-Dsym.debug=false ../../research/velvet-bench/profile.sh ../../out/cs $files
+          python3 ../../research/velvet-bench/summarize.py ../../out/cs | tee ../../out/summary-cs.md
+      - uses: actions/upload-artifact@v4
+        with: { name: velvet-case-studies, path: out }
+  loom-smt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with: { repository: verse-lab/loom, ref: 2c7dbe7, path: loom, fetch-depth: 0 }
+      - run: curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none && echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: build
+        working-directory: loom
+        run: |
+          lake exe cache get || true
+          /usr/bin/time -f "WALL %e s MAXRSS %M KB" lake build 2>&1 | tail -5
+          ls -la .lake/build
+      - name: shim solvers to log each call
+        working-directory: loom
+        run: |
+          for s in z3 cvc5; do
+            mv .lake/build/$s .lake/build/$s.real
+            cat > .lake/build/$s <<SH
+          #!/usr/bin/env bash
+          t0=\$(date +%s.%N); "\$0.real" "\$@"; rc=\$?
+          echo "$s \$(python3 -c "print(round(\$(date +%s.%N)-\$t0,3))") rc=\$rc" >> $GITHUB_WORKSPACE/out/smt-calls.log
+          exit \$rc
+          SH
+            chmod +x .lake/build/$s
+          done
+          mkdir -p $GITHUB_WORKSPACE/out
+      - name: profile SMT examples
+        working-directory: loom
+        run: |
+          for f in Examples Examples_Total SpMSpV_Example SmallHeartBeats SubstringSearch GCD IsSorted; do
+            echo "### $f" >> $GITHUB_WORKSPACE/out/smt-calls.log
+            ../research/velvet-bench/profile.sh ../out/loom CaseStudies/Velvet/VelvetExamples/$f.lean
+          done
+          python3 ../research/velvet-bench/summarize.py ../out/loom | tee ../out/summary-loom.md
+          awk '/^###/{f=$2;next}{n[f]++; t[f]+=$2} END{for(k in n) print k, n[k], "calls", t[k], "s in solvers"}' ../out/smt-calls.log | tee ../out/smt-totals.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: loom-smt, path: out }
