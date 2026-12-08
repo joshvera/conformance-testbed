@@ -89,4 +89,4 @@ decided targets, and the predictions fail on 5 (the rule allows 0 and 1).
   consistent across seeds, so this does not change the verdict; it does mean the single
   A-against-B check is not the calibration the design says it is.
 - Multi-Paxos is sampled, not decided: it cannot change this verdict. Its calibration costs
-  about 135 ms a walk in full lines (27 s per 200 on 4 cores), so gate 4 fails there alone.
+  about 135 ms a walk in full lines (27 s per 200 walks in one process), so gate 4 fails there alone.
