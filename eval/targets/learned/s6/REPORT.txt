@@ -1,0 +1,194 @@
+
+## abp (4000 walks per arm; W60 = uniform; decided)
+learned: lose_ack=1 lose_msg=1 rcv_ack=3 rcv_msg=1 re_snd_msg=5 snd_ack=2 snd_new_value=4; lose_ack=1 lose_msg=1 rcv_ack=2 rcv_msg=1 re_snd_msg=3 snd_ack=1 snd_new_value=2; lose_ack=1 lose_msg=1 rcv_ack=2 rcv_msg=2 re_snd_msg=3 snd_ack=1 snd_new_value=1; lose_ack=1 lose_msg=1 rcv_ack=2 rcv_msg=1 re_snd_msg=3 snd_ack=1 snd_new_value=1; lose_ack=1 lose_msg=1 rcv_ack=3 rcv_msg=2 re_snd_msg=4 snd_ack=3 snd_new_value=3
+units: {'common': 47} | failed: 1 | allowance (A vs B) failures: 0
+  FAIL guards:State::snd_ack:L57:self.ack_q.len() < MAX_Q:unique_cause [common] A 3985 B 3981 L60 [3969, 3723, 3675, 3790, 4000]
+  lowest guards:State::snd_ack:L57:self.ack_q.len() < MAX_Q:unique_cause [common] B 3981 L60 [3969, 3723, 3675, 3790, 4000]
+  lowest writes:State::rcv_msg:L53::old value kept once set [common] B 2400 L60 [2263, 2314, 2414, 2249, 2549]
+  lowest action:State::lose_ack [common] B 3999 L60 [3919, 3919, 3921, 3946, 3926]
+  inverse's worst goal guards:State::snd_ack:L57:self.ack_q.len() < MAX_Q:unique_cause: W60 3981 inverse 3165 L60 [3969, 3723, 3675, 3790, 4000]
+
+## admit (4000 walks per arm; W60 = inverse; decided)
+learned: call_fail=6 call_ok=1 hedge=2 probe_fail=2 probe_ok=1 tick=1; call_fail=5 call_ok=1 hedge=4 probe_fail=2 probe_ok=1 tick=2; call_fail=5 call_ok=1 hedge=3 probe_fail=1 probe_ok=1 tick=2; call_fail=6 call_ok=1 hedge=5 probe_fail=2 probe_ok=1 tick=2; call_fail=4 call_ok=1 hedge=2 probe_fail=1 probe_ok=1 tick=2
+units: {'common': 58, 'rare': 1} | failed: 1 | allowance (A vs B) failures: 1
+  FAIL action:State::call_ok [common] A 3988 B 3987 L60 [2937, 3297, 3433, 3120, 3569]
+  FAIL conditions:State::hedge:LNone:(self.breakers[1].mode == Closed || self: [common] A 2202 B 2344 L60 [2202]
+  lowest action:State::call_ok [common] B 3987 L60 [2937, 3297, 3433, 3120, 3569]
+  lowest writes:State::call_fail:L80::its initial value [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+  lowest guards:State::probe_ok:L85:self.tokens > 0:unique_cause [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+
+## admit_deep (4000 walks per arm; W60 = goal_path; decided)
+learned: call_fail=16 call_ok=1 hedge=15 probe_fail=2 probe_ok=4 tick=7; call_fail=15 call_ok=1 hedge=9 probe_fail=2 probe_ok=5 tick=6; call_fail=16 call_ok=1 hedge=10 probe_fail=2 probe_ok=4 tick=2; call_fail=14 call_ok=1 hedge=9 probe_fail=2 probe_ok=7 tick=7; call_fail=15 call_ok=1 hedge=9 probe_fail=2 probe_ok=4 tick=5
+units: {'common': 58, 'rare': 1} | failed: 1 | allowance (A vs B) failures: 0
+  FAIL action:State::call_ok [common] A 2612 B 2702 L60 [2352, 2512, 2423, 2662, 2459]
+  lowest action:State::call_ok [common] B 2702 L60 [2352, 2512, 2423, 2662, 2459]
+  lowest 704e8dd52703 [common] B 3924 L60 [3788, 3693, 3794, 3459, 3792]
+  lowest writes:State::call_fail:L80::old value kept once set [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+
+## buddy (4000 walks per arm; W60 = uniform; decided)
+learned: alloc=1 free=1; alloc=2 free=1; alloc=2 free=1; alloc=1 free=1; alloc=1 free=1
+units: {'common': 41} | failed: 0 | allowance (A vs B) failures: 0
+  lowest writes:State::free:L125::old value kept once set [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+  lowest guards:State::alloc:L97:self.quick.len() > 0:short_circuit [common] B 3998 L60 [3998, 4000, 4000, 3998, 3998]
+  lowest writes:State::alloc:L115::old value kept once set [common] B 3980 L60 [3980, 3425, 3425, 3980, 3980]
+
+## circbuf (4000 walks per arm; W60 = uniform; decided)
+learned: get=1 new=1 put=1; get=1 new=1 put=1; get=1 new=1 put=1; get=1 new=1 put=1; get=1 new=1 put=1
+units: {'common': 19} | failed: 0 | allowance (A vs B) failures: 0
+  lowest action:State::new [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+  lowest writes:State::put:L39::old value kept once set [common] B 2660 L60 [2660, 2660, 2660, 2660, 2660]
+  lowest writes:State::new:L33::old value kept [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+
+## ckpt (4000 walks per arm; W60 = goal_path; decided)
+learned: compact=1 execute=2 install=3 report=1 stabilize=2 suspect=1; compact=1 execute=2 install=1 report=2 stabilize=2 suspect=3; compact=1 execute=1 install=1 report=1 stabilize=1 suspect=1; compact=1 execute=2 install=2 report=3 stabilize=2 suspect=2; compact=1 execute=1 install=2 report=1 stabilize=1 suspect=1
+units: {'common': 27, 'pooled (report only)': 1} | failed: 0 | allowance (A vs B) failures: 0
+  lowest 8 below-floor goals [pooled (report only)] B 28 L60 [10, 12, 8, 24, 10]
+  lowest writes:State::execute:L38::always the first branch [common] B 4000 L60 [3999, 3990, 3867, 3973, 3811]
+  lowest writes:State::execute:L38::<= [common] B 4000 L60 [3999, 3990, 3867, 3973, 3811]
+
+## defrag (4000 walks per arm; W60 = uniform; decided)
+learned: checkpoint=1 freeze=1 relocate=1 thaw=2; checkpoint=2 freeze=2 relocate=1 thaw=3; checkpoint=2 freeze=3 relocate=1 thaw=1; checkpoint=1 freeze=1 relocate=1 thaw=1; checkpoint=2 freeze=1 relocate=3 thaw=2
+units: {'common': 20, 'pooled (report only)': 1} | failed: 0 | allowance (A vs B) failures: 0
+  lowest action:State::relocate [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+  lowest writes:State::freeze:L45::old value kept [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+  lowest writes:State::relocate:L32::old value kept once set [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+
+## ebr (4000 walks per arm; W60 = uniform; decided)
+learned: advance=1 alloc=2 pin=1 read=1 retire=1 unpin=1; advance=1 alloc=1 pin=1 read=2 retire=2 unpin=2; advance=2 alloc=1 pin=2 read=2 retire=2 unpin=2; advance=1 alloc=1 pin=2 read=2 retire=1 unpin=1; advance=1 alloc=1 pin=1 read=2 retire=1 unpin=1
+units: {'common': 51} | failed: 0 | allowance (A vs B) failures: 0
+  lowest conditions:State::advance:LNone:self.pinned[u] == None || self.pinned[u]: [common] B 3970 L60 [3968, 3536, 3965, 3992, 3964]
+  lowest writes:State::retire:L70::its initial value [common] B 3992 L60 [3995, 3931, 3987, 3986, 3991]
+  lowest writes:State::retire:L70::old value kept [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+
+## ebr_deep (4000 walks per arm; W60 = iterated; decided)
+learned: advance=1 alloc=1 pin=1 read=2 retire=2 unpin=2; advance=2 alloc=2 pin=1 read=1 retire=1 unpin=1; advance=3 alloc=1 pin=2 read=3 retire=2 unpin=2; advance=1 alloc=1 pin=1 read=1 retire=1 unpin=1; advance=2 alloc=1 pin=2 read=4 retire=2 unpin=2
+units: {'common': 51} | failed: 0 | allowance (A vs B) failures: 0
+  lowest action:State::alloc [common] B 3995 L60 [3843, 3961, 3942, 3944, 3935]
+  lowest writes:State::alloc:L93::old value kept [common] B 3998 L60 [3938, 3973, 3989, 3968, 3988]
+  lowest writes:State::alloc:L93::old value kept once set [common] B 3998 L60 [3938, 3973, 3989, 3968, 3988]
+
+## hints (4000 walks per arm; W60 = uniform; decided)
+learned: deliver=2 expire=1 pause=2 renew=2 resume=2 truncate_hints=2 write=1; deliver=1 expire=1 pause=2 renew=2 resume=1 truncate_hints=2 write=1; deliver=2 expire=2 pause=2 renew=1 resume=2 truncate_hints=2 write=1; deliver=3 expire=1 pause=2 renew=1 resume=5 truncate_hints=2 write=1; deliver=3 expire=1 pause=2 renew=1 resume=2 truncate_hints=2 write=2
+units: {'common': 38, 'pooled (report only)': 1} | failed: 0 | allowance (A vs B) failures: 0
+  lowest 5 below-floor goals [pooled (report only)] B 12 L60 [10, 11, 12, 17, 11]
+  lowest guards:State::truncate_hints:L67:!self.paused:short_circuit [common] B 3999 L60 [4000, 4000, 3987, 3971, 3985]
+  lowest guards:State::truncate_hints:L68:all r: Replica { self.diff[r] == 0 }:unique_cause [common] B 3998 L60 [4000, 4000, 3992, 3993, 3991]
+
+## inbox (4000 walks per arm; W60 = uniform; decided)
+learned: admit=3 poll_fails=3 poll_ok=1; admit=3 poll_fails=3 poll_ok=1; admit=3 poll_fails=3 poll_ok=1; admit=3 poll_fails=4 poll_ok=1; admit=2 poll_fails=3 poll_ok=1
+units: {'common': 35} | failed: 1 | allowance (A vs B) failures: 0
+  FAIL writes:State::poll_fails:L58::its initial value [common] A 3987 B 3989 L60 [3577, 3577, 3577, 3290, 3630]
+  lowest writes:State::poll_fails:L58::its initial value [common] B 3989 L60 [3577, 3577, 3577, 3290, 3630]
+  lowest writes:State::poll_fails:L74::<= [common] B 3985 L60 [3982, 3982, 3982, 3950, 3931]
+  lowest writes:State::admit:L44::its initial value [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+  inverse's worst goal writes:State::poll_ok:L34::always the else branch: W60 2155 inverse 926 L60 [3751, 3751, 3751, 3751, 3469]
+
+## kvs (4000 walks per arm; W60 = uniform; decided)
+learned: add=3 close_tx=2 open_tx=5 remove=1 rollback_tx=1 update=2; add=2 close_tx=2 open_tx=3 remove=1 rollback_tx=1 update=1; add=2 close_tx=2 open_tx=3 remove=1 rollback_tx=1 update=1; add=3 close_tx=2 open_tx=4 remove=1 rollback_tx=1 update=2; add=3 close_tx=2 open_tx=3 remove=1 rollback_tx=1 update=1
+units: {'common': 67} | failed: 0 | allowance (A vs B) failures: 0
+  lowest action:State::rollback_tx [common] B 4000 L60 [3990, 3999, 3999, 4000, 4000]
+  lowest writes:State::rollback_tx:L85::old value kept [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+  lowest writes:State::close_tx:L106::old value kept [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+  inverse's worst goal writes:State::close_tx:L104::its initial value: W60 2468 inverse 1115 L60 [3973, 3795, 3795, 3938, 3843]
+
+## locks (4000 walks per arm; W60 = uniform; decided)
+learned: break_deadlock=6 commit=1 lock=2 try_lock=6 upgrade=2; break_deadlock=1 commit=1 lock=2 try_lock=12 upgrade=3; break_deadlock=6 commit=1 lock=4 try_lock=8 upgrade=2; break_deadlock=2 commit=1 lock=2 try_lock=5 upgrade=2; break_deadlock=1 commit=1 lock=2 try_lock=6 upgrade=2
+units: {'common': 43, 'rare': 1} | failed: 0 | allowance (A vs B) failures: 0
+  lowest writes:State::try_lock:L89::old value kept [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+  lowest guards:State::try_lock:L108:compatible(self.locks[r].held, t, m):unique_cause [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+  lowest action:State::lock [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+
+## locks_deep (4000 walks per arm; W60 = iterated; decided)
+learned: break_deadlock=3 commit=1 lock=2 try_lock=8 upgrade=2; break_deadlock=1 commit=1 lock=2 try_lock=10 upgrade=3; break_deadlock=1 commit=1 lock=2 try_lock=7 upgrade=2; break_deadlock=2 commit=1 lock=2 try_lock=6 upgrade=2; break_deadlock=5 commit=1 lock=2 try_lock=9 upgrade=2
+units: {'common': 43, 'rare': 1} | failed: 0 | allowance (A vs B) failures: 0
+  lowest writes:State::commit:L126::its initial value [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+  lowest guards:State::lock:L94:!(t in self.locks[r].held.keys()):unique_cause [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+  lowest action:State::try_lock [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+
+## lsm (4000 walks per arm; W60 = uniform; decided)
+learned: del=5 flush=1 get=2 get_snap=3 put=4 release=2 snap=5; del=5 flush=1 get=2 get_snap=3 put=3 release=2 snap=6; del=5 flush=1 get=2 get_snap=1 put=3 release=2 snap=4; del=7 flush=1 get=3 get_snap=3 put=7 release=3 snap=8; del=4 flush=1 get=2 get_snap=2 put=3 release=2 snap=7
+units: {'common': 101, 'rare': 8} | failed: 2 | allowance (A vs B) failures: 2
+  FAIL writes:State::snap:L198::old value kept once set [common] A 3973 B 3970 L60 [3394, 3353, 3669, 3391, 3315]
+  FAIL writes:State::snap:L198::old value kept [common] A 3973 B 3970 L60 [3394, 3353, 3669, 3391, 3315]
+  FAIL writes:State::put:L132::always the else branch [common] A 1550 B 1689 L60 [1550]
+  FAIL writes:State::del:L132::always the else branch [common] A 1550 B 1689 L60 [1550]
+  lowest writes:State::snap:L198::old value kept once set [common] B 3970 L60 [3394, 3353, 3669, 3391, 3315]
+  lowest writes:State::snap:L198::old value kept [common] B 3970 L60 [3394, 3353, 3669, 3391, 3315]
+  lowest action:State::flush [common] B 4000 L60 [3885, 3901, 3959, 3667, 3927]
+
+## memref (4000 walks per arm; W60 = uniform; decided)
+learned: create=3 incr_end=1 incr_start=2 write=7; create=4 incr_end=1 incr_start=5 write=5; create=4 incr_end=1 incr_start=2 write=10; create=5 incr_end=1 incr_start=4 write=14; create=5 incr_end=1 incr_start=4 write=10
+units: {'common': 28} | failed: 0 | allowance (A vs B) failures: 0
+  lowest writes:State::write:L44::old value kept once set [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+  lowest writes:State::incr_start:L51::old value kept [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+  lowest guards:State::incr_start:L49:!(p in self.busy):unique_cause [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+
+## paxos (4000 walks per arm; W60 = inverse; decided)
+learned: phase1a=1 phase1b=1 phase2a=2 phase2b=1; phase1a=1 phase1b=1 phase2a=4 phase2b=1; phase1a=1 phase1b=2 phase2a=4 phase2b=2; phase1a=1 phase1b=1 phase2a=3 phase2b=1; phase1a=1 phase1b=1 phase2a=2 phase2b=1
+units: {'common': 39, 'rare': 2} | failed: 2 | allowance (A vs B) failures: 0
+  FAIL writes:State::phase2b:L107::old value kept once set [common] A 2732 B 2685 L60 [2483, 2836, 2343, 2717, 2483]
+  FAIL writes:State::phase2b:L107::old value kept [common] A 3492 B 3468 L60 [3259, 3626, 3295, 3509, 3259]
+  lowest writes:State::phase2b:L107::old value kept once set [common] B 2685 L60 [2483, 2836, 2343, 2717, 2483]
+  lowest conditions:State::phase2a:LNone:m.mval == Some(v) && all mm in q1bv { m.: [common] B 1608 L60 [1411, 1534, 1795, 1521, 1411]
+  lowest guards:State::phase2a:L95:q1bv.is_empty()
+                || any m:unique_cause [common] B 1608 L60 [1411, 1534, 1795, 1521, 1411]
+
+## paxos1 (4000 walks per arm; W60 = inverse; decided)
+learned: phase1a=1 phase1b=1 phase2a=15 phase2b=14; phase1a=2 phase1b=1 phase2a=11 phase2b=14; phase1a=1 phase1b=1 phase2a=14 phase2b=14; phase1a=1 phase1b=1 phase2a=15 phase2b=16; phase1a=1 phase1b=1 phase2a=16 phase2b=12
+units: {'common': 34} | failed: 0 | allowance (A vs B) failures: 0
+  lowest writes:State::phase1b:L84::its initial value [common] B 2093 L60 [2054, 2082, 2054, 2054, 2054]
+  lowest writes:State::phase1b:L84::old value kept once set [common] B 2093 L60 [2054, 2082, 2054, 2054, 2054]
+  lowest guards:State::phase2b:L104:m.bal >= self.max_bal[a]:unique_cause [common] B 2093 L60 [2054, 2082, 2054, 2054, 2054]
+
+## placement (4000 walks per arm; W60 = uniform; decided)
+learned: begin_move=1 charge=1 drain=1 end_move=1 migrate=2 rebalance=1 refill=1 undrain=1; begin_move=2 charge=1 drain=2 end_move=2 migrate=2 rebalance=2 refill=2 undrain=1; begin_move=2 charge=2 drain=2 end_move=2 migrate=3 rebalance=1 refill=3 undrain=2; begin_move=1 charge=1 drain=2 end_move=1 migrate=2 rebalance=4 refill=2 undrain=1; begin_move=1 charge=1 drain=2 end_move=2 migrate=2 rebalance=5 refill=2 undrain=3
+units: {'common': 49, 'pooled (report only)': 1} | failed: 0 | allowance (A vs B) failures: 0
+  lowest writes:State::end_move:L46::its initial value [common] B 3969 L60 [3921, 3995, 3936, 3863, 3487]
+  lowest writes:State::begin_move:L42::<= [common] B 3969 L60 [3921, 3995, 3936, 3863, 3487]
+  lowest writes:State::end_move:L46::< [common] B 3969 L60 [3921, 3995, 3936, 3863, 3487]
+
+## raft (4000 walks per arm; W60 = inverse; decided)
+learned: become_leader=16 campaign=1 client_request=2 grant_vote=12 observe_term=3 replicate=2; become_leader=16 campaign=1 client_request=2 grant_vote=16 observe_term=2 replicate=2; become_leader=15 campaign=1 client_request=3 grant_vote=10 observe_term=4 replicate=1; become_leader=13 campaign=1 client_request=2 grant_vote=16 observe_term=4 replicate=2; become_leader=15 campaign=1 client_request=2 grant_vote=15 observe_term=3 replicate=2
+units: {'common': 93, 'rare': 1, 'pooled (report only)': 1} | failed: 4 | allowance (A vs B) failures: 0
+  FAIL conditions:State::grant_vote:LNone:self.vote[i] == Some(m.from) || (self.vo: [common] A 2985 B 3006 L60 [2467, 2945, 2099, 2087, 2464]
+  FAIL conditions:State::grant_vote:LNone:self.vote[i] == Some(m.from) || (self.vo: [common] A 1601 B 1620 L60 [1236, 1498, 1170, 1154, 1245]
+  FAIL guards:State::grant_vote:L106:self.vote[i] == Some(m.from) || (self.vo:unique_cause [common] A 3639 B 3640 L60 [3408, 3652, 3061, 3140, 3415]
+  FAIL conditions:State::become_leader:LNone:Granted { from: s, to: i, term: self.ter: [common] A 2137 B 2151 L60 [1850, 2215, 1495, 1616, 1842]
+  lowest conditions:State::grant_vote:LNone:self.vote[i] == Some(m.from) || (self.vo: [common] B 1620 L60 [1236, 1498, 1170, 1154, 1245]
+  lowest conditions:State::grant_vote:LNone:self.vote[i] == Some(m.from) || (self.vo: [common] B 3006 L60 [2467, 2945, 2099, 2087, 2464]
+  lowest conditions:State::become_leader:LNone:Granted { from: s, to: i, term: self.ter: [common] B 2151 L60 [1850, 2215, 1495, 1616, 1842]
+
+## ring (4000 walks per arm; W60 = inverse; decided)
+learned: get=2 new=1 put=2; get=1 new=1 put=1; get=1 new=1 put=2; get=1 new=1 put=2; get=1 new=1 put=2
+units: {'common': 15} | failed: 0 | allowance (A vs B) failures: 0
+  lowest writes:State::get:L41::old value kept once set [common] B 3465 L60 [3471, 2637, 3391, 3391, 3391]
+  lowest writes:State::put:L36::old value kept once set [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+  lowest action:State::new [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+
+## sweep (4000 walks per arm; W60 = uniform; decided)
+learned: deliver=4 expire=3 pause=2 renew=8 resume=1 sweep=3 write=2; deliver=2 expire=3 pause=1 renew=6 resume=2 sweep=3 write=6; deliver=2 expire=1 pause=2 renew=2 resume=2 sweep=2 write=4; deliver=2 expire=1 pause=1 renew=3 resume=1 sweep=2 write=4; deliver=3 expire=1 pause=2 renew=3 resume=2 sweep=2 write=3
+units: {'common': 34, 'pooled (report only)': 1} | failed: 0 | allowance (A vs B) failures: 0
+  lowest action:State::resume [common] B 4000 L60 [3968, 3929, 4000, 3977, 4000]
+  lowest action:State::expire [common] B 4000 L60 [4000, 4000, 3996, 3999, 3994]
+  lowest writes:State::pause:L70::old value kept [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+
+## two_phase (4000 walks per arm; W60 = goal_path; decided)
+learned: rm_choose_to_abort=1 rm_prepare=16 rm_rcv_abort=9 rm_rcv_commit=9 tm_abort=1 tm_commit=15 tm_rcv_prepared=13; rm_choose_to_abort=1 rm_prepare=15 rm_rcv_abort=9 rm_rcv_commit=9 tm_abort=1 tm_commit=11 tm_rcv_prepared=16; rm_choose_to_abort=1 rm_prepare=16 rm_rcv_abort=10 rm_rcv_commit=10 tm_abort=1 tm_commit=15 tm_rcv_prepared=16; rm_choose_to_abort=1 rm_prepare=16 rm_rcv_abort=10 rm_rcv_commit=10 tm_abort=1 tm_commit=16 tm_rcv_prepared=16; rm_choose_to_abort=1 rm_prepare=16 rm_rcv_abort=10 rm_rcv_commit=10 tm_abort=1 tm_commit=16 tm_rcv_prepared=16
+units: {'common': 40} | failed: 5 | allowance (A vs B) failures: 0
+  FAIL action:State::tm_abort [common] A 2023 B 1998 L60 [1716, 1748, 1588, 1562, 1562]
+  FAIL action:State::rm_choose_to_abort [common] A 885 B 822 L60 [607, 690, 587, 587, 587]
+  FAIL writes:State::rm_rcv_abort:L69::old value kept once set [common] A 2022 B 1995 L60 [1695, 1724, 1566, 1540, 1540]
+  FAIL action:State::rm_rcv_abort [common] A 2022 B 1996 L60 [1714, 1747, 1586, 1560, 1560]
+  FAIL writes:State::rm_rcv_abort:L69::old value kept [common] A 2022 B 1996 L60 [1714, 1747, 1586, 1560, 1560]
+  lowest action:State::rm_choose_to_abort [common] B 822 L60 [607, 690, 587, 587, 587]
+  lowest writes:State::rm_rcv_abort:L69::old value kept once set [common] B 1995 L60 [1695, 1724, 1566, 1540, 1540]
+  lowest action:State::rm_rcv_abort [common] B 1996 L60 [1714, 1747, 1586, 1560, 1560]
+
+## unrelated (4000 walks per arm; W60 = uniform; decided)
+learned: add_a=1 check=1 f=1 unrelated=1; add_a=1 check=1 f=1 unrelated=1; add_a=1 check=1 f=1 unrelated=1; add_a=1 check=1 f=1 unrelated=1; add_a=1 check=1 f=1 unrelated=1
+units: {'common': 11} | failed: 0 | allowance (A vs B) failures: 0
+  lowest writes:State::f:L38::old value kept [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+  lowest writes:State::add_a:L33::left side only [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+  lowest guards:State::unrelated:L42:!self.added.is_empty():unique_cause [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
+
+DECISION: units fail on abp, admit, admit_deep, inbox, lsm, paxos, raft, two_phase
