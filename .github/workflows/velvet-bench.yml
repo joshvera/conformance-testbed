@@ -40,7 +40,25 @@ jobs:
           cat out/summary-nodebug.md; cat out/summary-debug.md | tail -30
       - uses: actions/upload-artifact@v4
         with: { name: velvet, path: out }
-  velvet-case-studies:
+  grind-diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with: { repository: verse-lab/velvet, ref: ce0dc5c4082dfbeecdeb035b1884866627a9b1f8, path: velvet }
+      - run: curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none && echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - working-directory: velvet
+        run: lake build 2>&1 | tail -2
+      - name: grind diagnostics on SimplestSort
+        working-directory: velvet
+        run: |
+          f=Velvet/Examples/SimplestSort.lean
+          sed 's/^open Std.WP$/open Std.WP\nset_option diagnostics true\nset_option diagnostics.threshold 200\nset_option trace.profiler true\nset_option trace.profiler.threshold 300\nset_option velvet_vcgen.showVCReport true/' $f > Diag.lean
+          grep -n set_option Diag.lean | head
+          /usr/bin/time -f "WALL %e s" lake env lean -Dsym.debug=false -Dprofiler=true Diag.lean > diag.txt 2>&1 || true
+          wc -l diag.txt
+          grep -vE "^\s*$" diag.txt | cut -c1-220 | head -400
     if: false  # results collected in run 47981626775 / 47982063672
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -105,6 +123,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: loom-smt, path: out }
   veil:
+    if: false  # running in 47984062221
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
