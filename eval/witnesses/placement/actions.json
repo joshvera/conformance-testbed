@@ -1,0 +1,141 @@
+{
+  "family": "actions",
+  "model": "small",
+  "gen_seconds": 0.095628166,
+  "witnesses": [
+    {
+      "id": "State::migrate#c2a27bec00aa",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::begin_move#47054ad3c51c",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::begin_move",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::end_move#ebc028c77106",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::end_move",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::drain#1001d20052c4",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::drain",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::undrain#b6a634a86b1a",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::undrain",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::refill#5afeb3570396",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::refill",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::charge#83abb2e18eea",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::charge",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::rebalance#082bd86e7e13",
+      "group": "actions",
+      "inputs": [
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            2
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            3
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            4
+          ]
+        },
+        {
+          "action": "State::migrate",
+          "args": [
+            0,
+            5
+          ]
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::refill",
+          "args": []
+        },
+        {
+          "action": "State::rebalance",
+          "args": []
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

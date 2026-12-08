@@ -1,0 +1,527 @@
+{
+  "family": "writes",
+  "model": "small",
+  "gen_seconds": 1.1092435,
+  "witnesses": [
+    {
+      "id": "State::report#918f2272ecd7",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::report",
+          "args": [
+            0,
+            1
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::report#ee1965af9ca8",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::report",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::report",
+          "args": [
+            0,
+            0
+          ]
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::execute#5e5e25b1e31e",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::execute",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::execute#9a2e84c52dd9",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::execute#f99d78b15ba8",
+      "group": "writes:always the first branch",
+      "inputs": [
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::execute#ef907104b87d",
+      "group": "writes:always the else branch",
+      "inputs": [
+        {
+          "action": "State::execute",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::execute#f3011f26d636",
+      "group": "writes:<=",
+      "inputs": [
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::execute#2cd62943bbbe",
+      "group": "writes:>",
+      "inputs": [
+        {
+          "action": "State::execute",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::execute#fae723c9867b",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::execute#fae722c9867b",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::compact#7a5d1a2441f5",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::compact",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::compact#fffc81dd9932",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::compact",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::compact#1e450dc7ec6e",
+      "group": "writes:always the first branch",
+      "inputs": [
+        {
+          "action": "State::compact",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::compact#62f6c8b40e97",
+      "group": "writes:always the else branch",
+      "inputs": [
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::compact",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::compact#68760c458ef8",
+      "group": "writes:>=",
+      "inputs": [
+        {
+          "action": "State::compact",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::compact#c76adda9d6c9",
+      "group": "writes:<",
+      "inputs": [
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::compact",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::compact#b180f35653de",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::compact",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::compact#b180f25653de",
+      "group": "writes:its initial value",
+      "inputs": [
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::compact",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::suspect#f065170900c0",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::suspect",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::install#1644a69432c3",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::suspect",
+          "args": []
+        },
+        {
+          "action": "State::install",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::install#92e316892a77",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::suspect",
+          "args": []
+        },
+        {
+          "action": "State::install",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::stabilize#97c11e4e0d7b",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::report",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::report",
+          "args": [
+            2,
+            1
+          ]
+        },
+        {
+          "action": "State::report",
+          "args": [
+            3,
+            1
+          ]
+        },
+        {
+          "action": "State::report",
+          "args": [
+            4,
+            1
+          ]
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::stabilize",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::stabilize#4258b58a3ee2",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::report",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::report",
+          "args": [
+            2,
+            1
+          ]
+        },
+        {
+          "action": "State::report",
+          "args": [
+            3,
+            1
+          ]
+        },
+        {
+          "action": "State::report",
+          "args": [
+            4,
+            1
+          ]
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::stabilize",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::stabilize#cff6de73a5b6",
+      "group": "writes:old value kept",
+      "inputs": [
+        {
+          "action": "State::report",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::report",
+          "args": [
+            2,
+            1
+          ]
+        },
+        {
+          "action": "State::report",
+          "args": [
+            3,
+            1
+          ]
+        },
+        {
+          "action": "State::report",
+          "args": [
+            4,
+            1
+          ]
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::stabilize",
+          "args": []
+        }
+      ],
+      "probe": null
+    },
+    {
+      "id": "State::stabilize#3c1f0213b39b",
+      "group": "writes:old value kept once set",
+      "inputs": [
+        {
+          "action": "State::report",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "action": "State::report",
+          "args": [
+            2,
+            1
+          ]
+        },
+        {
+          "action": "State::report",
+          "args": [
+            3,
+            1
+          ]
+        },
+        {
+          "action": "State::report",
+          "args": [
+            4,
+            1
+          ]
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::execute",
+          "args": []
+        },
+        {
+          "action": "State::stabilize",
+          "args": []
+        }
+      ],
+      "probe": null
+    }
+  ]
+}

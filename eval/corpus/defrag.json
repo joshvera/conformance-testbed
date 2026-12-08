@@ -1,0 +1,348 @@
+{
+ "T": 1.00264708,
+ "arm": "d300",
+ "by_mutant": {},
+ "by_mutant_reach": {},
+ "default": [
+  {
+   "family": "actions",
+   "goals": 4,
+   "goals_covered": 3,
+   "goals_in_slice": 3,
+   "name": "actions/R1",
+   "slice": [
+    1000,
+    1019
+   ],
+   "walks": [
+    1000
+   ]
+  },
+  {
+   "family": "actions",
+   "goals": 4,
+   "goals_covered": 3,
+   "goals_in_slice": 3,
+   "name": "actions/R2",
+   "slice": [
+    1020,
+    1039
+   ],
+   "walks": [
+    1020
+   ]
+  },
+  {
+   "family": "actions",
+   "goals": 4,
+   "goals_covered": 4,
+   "goals_in_slice": 4,
+   "name": "actions/R3",
+   "slice": [
+    1040,
+    1059
+   ],
+   "walks": [
+    1041
+   ]
+  },
+  {
+   "family": "actions",
+   "goals": 4,
+   "goals_covered": 3,
+   "goals_in_slice": 3,
+   "name": "actions/R4",
+   "slice": [
+    1060,
+    1079
+   ],
+   "walks": [
+    1060
+   ]
+  },
+  {
+   "family": "actions",
+   "goals": 4,
+   "goals_covered": 3,
+   "goals_in_slice": 3,
+   "name": "actions/R5",
+   "slice": [
+    1080,
+    1099
+   ],
+   "walks": [
+    1080
+   ]
+  },
+  {
+   "family": "guards",
+   "goals": 0,
+   "goals_covered": 0,
+   "goals_in_slice": 0,
+   "name": "guards/R1",
+   "slice": [
+    1000,
+    1019
+   ],
+   "walks": []
+  },
+  {
+   "family": "guards",
+   "goals": 0,
+   "goals_covered": 0,
+   "goals_in_slice": 0,
+   "name": "guards/R2",
+   "slice": [
+    1020,
+    1039
+   ],
+   "walks": []
+  },
+  {
+   "family": "guards",
+   "goals": 0,
+   "goals_covered": 0,
+   "goals_in_slice": 0,
+   "name": "guards/R3",
+   "slice": [
+    1040,
+    1059
+   ],
+   "walks": []
+  },
+  {
+   "family": "guards",
+   "goals": 0,
+   "goals_covered": 0,
+   "goals_in_slice": 0,
+   "name": "guards/R4",
+   "slice": [
+    1060,
+    1079
+   ],
+   "walks": []
+  },
+  {
+   "family": "guards",
+   "goals": 0,
+   "goals_covered": 0,
+   "goals_in_slice": 0,
+   "name": "guards/R5",
+   "slice": [
+    1080,
+    1099
+   ],
+   "walks": []
+  },
+  {
+   "family": "writes",
+   "goals": 27,
+   "goals_covered": 17,
+   "goals_in_slice": 17,
+   "name": "writes/R1",
+   "slice": [
+    1000,
+    1019
+   ],
+   "walks": [
+    1000
+   ]
+  },
+  {
+   "family": "writes",
+   "goals": 27,
+   "goals_covered": 22,
+   "goals_in_slice": 22,
+   "name": "writes/R2",
+   "slice": [
+    1020,
+    1039
+   ],
+   "walks": [
+    1020
+   ]
+  },
+  {
+   "family": "writes",
+   "goals": 27,
+   "goals_covered": 24,
+   "goals_in_slice": 24,
+   "name": "writes/R3",
+   "slice": [
+    1040,
+    1059
+   ],
+   "walks": [
+    1041
+   ]
+  },
+  {
+   "family": "writes",
+   "goals": 27,
+   "goals_covered": 17,
+   "goals_in_slice": 17,
+   "name": "writes/R4",
+   "slice": [
+    1060,
+    1079
+   ],
+   "walks": [
+    1060
+   ]
+  },
+  {
+   "family": "writes",
+   "goals": 27,
+   "goals_covered": 17,
+   "goals_in_slice": 17,
+   "name": "writes/R5",
+   "slice": [
+    1080,
+    1099
+   ],
+   "walks": [
+    1080
+   ]
+  },
+  {
+   "family": "conditions",
+   "goals": 0,
+   "goals_covered": 0,
+   "goals_in_slice": 0,
+   "name": "conditions/R1",
+   "slice": [
+    1000,
+    1019
+   ],
+   "walks": []
+  },
+  {
+   "family": "conditions",
+   "goals": 0,
+   "goals_covered": 0,
+   "goals_in_slice": 0,
+   "name": "conditions/R2",
+   "slice": [
+    1020,
+    1039
+   ],
+   "walks": []
+  },
+  {
+   "family": "conditions",
+   "goals": 0,
+   "goals_covered": 0,
+   "goals_in_slice": 0,
+   "name": "conditions/R3",
+   "slice": [
+    1040,
+    1059
+   ],
+   "walks": []
+  },
+  {
+   "family": "conditions",
+   "goals": 0,
+   "goals_covered": 0,
+   "goals_in_slice": 0,
+   "name": "conditions/R4",
+   "slice": [
+    1060,
+    1079
+   ],
+   "walks": []
+  },
+  {
+   "family": "conditions",
+   "goals": 0,
+   "goals_covered": 0,
+   "goals_in_slice": 0,
+   "name": "conditions/R5",
+   "slice": [
+    1080,
+    1099
+   ],
+   "walks": []
+  }
+ ],
+ "family_goals": {
+  "actions": [
+   "action:State::checkpoint",
+   "action:State::freeze",
+   "action:State::relocate",
+   "action:State::thaw"
+  ],
+  "conditions": [],
+  "guards": [],
+  "writes": [
+   "0bf8e47aaaaa",
+   "0e53a4787201",
+   "162d9215285d",
+   "17c874e7ee0f",
+   "1b6e294291ac",
+   "1c7fd0346cea",
+   "398c0f23c454",
+   "398c1023c454",
+   "3aed982e2dcf",
+   "54935efa537e",
+   "558619672fe6",
+   "67dfc9c238be",
+   "6812847b2c6b",
+   "713216a165d4",
+   "72ffbdcb6885",
+   "766e05b59eb8",
+   "7f183308c15f",
+   "8cac4776e5d4",
+   "8fa4941b1a9d",
+   "a45704c2ee7a",
+   "b66cd4812f81",
+   "e1a365e2a8d7",
+   "e3c8d8760c97",
+   "e9f9c154a9fd",
+   "fcd9685dd08f",
+   "feb18ec0121e",
+   "feb18fc0121e"
+  ]
+ },
+ "goal_map": {
+  "0bf8e47aaaaa": "0bf8e47aaaaa",
+  "0e53a4787201": "0e53a4787201",
+  "162d9215285d": "162d9215285d",
+  "17c874e7ee0f": "17c874e7ee0f",
+  "1b6e294291ac": "1b6e294291ac",
+  "1c7fd0346cea": "1c7fd0346cea",
+  "398c0f23c454": "398c0f23c454",
+  "398c1023c454": "398c1023c454",
+  "3aed982e2dcf": "3aed982e2dcf",
+  "542bd0a7c582": "542bd0a7c582",
+  "54935efa537e": "54935efa537e",
+  "558619672fe6": "558619672fe6",
+  "67dfc9c238be": "67dfc9c238be",
+  "6812847b2c6b": "6812847b2c6b",
+  "713216a165d4": "713216a165d4",
+  "72ffbdcb6885": "72ffbdcb6885",
+  "766e05b59eb8": "766e05b59eb8",
+  "7f183308c15f": "7f183308c15f",
+  "8cac4776e5d4": "8cac4776e5d4",
+  "8fa4941b1a9d": "8fa4941b1a9d",
+  "a45704c2ee7a": "a45704c2ee7a",
+  "b66cd4812f81": "b66cd4812f81",
+  "e1a365e2a8d7": "e1a365e2a8d7",
+  "e3c8d8760c97": "e3c8d8760c97",
+  "e9f9c154a9fd": "e9f9c154a9fd",
+  "fcd9685dd08f": "fcd9685dd08f",
+  "feb18ec0121e": "feb18ec0121e",
+  "feb18fc0121e": "feb18fc0121e"
+ },
+ "identical_to_d60": {
+  "d300": false,
+  "w60": true
+ },
+ "max_walks": 1,
+ "scheme": "d300",
+ "steps": 300,
+ "t_walk": 0.438978292,
+ "t_walk_d60": 0.10026470800000001,
+ "target": "defrag",
+ "weights": {}
+}
