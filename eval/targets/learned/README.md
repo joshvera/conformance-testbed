@@ -90,3 +90,7 @@ decided targets, and the predictions fail on 5 (the rule allows 0 and 1).
   A-against-B check is not the calibration the design says it is.
 - Multi-Paxos is sampled, not decided: it cannot change this verdict. Its calibration costs
   about 135 ms a walk in full lines (27 s per 200 walks in one process), so gate 4 fails there alone.
+- Multi-Paxos (1,000 walks per arm, reported only): the same pattern. 4 common units fail
+  (`handle_commit_notice` condition 566 → 222–324; `handle_prepare` writes 875 → 626–679),
+  with `become_leader` and `handle_commit_notice` learned at 1. At 1,000 walks the single
+  A-against-B check fails 21 units, so that check is noise at this size.
