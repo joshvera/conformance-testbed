@@ -1,10 +1,11 @@
-# Learned walk weights, section 6 (eval/targets/learned/s6.py): the no-regress run of learned
-# weights against W60 on every existing target, one job per target.
+# Learned walk weights experiments over every existing target, one job per target:
+# "experiment": "s6" (section 6, eval/targets/learned/s6.py, the default) or "mix" (mixed
+# walk budgets, eval/targets/learned/mix.py, pre-registered in mix/PREREG.md).
 #
-# A push that changes eval/targets/learned/dispatch.json ({"spock_ref": ..., "raft_ref": ...})
-# starts it. The collect job commits every target's result to eval/targets/learned/s6/ on the
-# pushed branch, with the report in s6/REPORT.txt. With "collect_run": RUN_ID it only collects
-# that earlier run's artifacts.
+# A push that changes eval/targets/learned/dispatch.json ({"experiment": ..., "spock_ref": ...,
+# "raft_ref": ...}) starts it. The collect job commits every target's result to
+# eval/targets/learned/EXPERIMENT/ on the pushed branch, with the report in REPORT.txt there.
+# With "collect_run": RUN_ID it only collects that earlier run's artifacts.
 name: Learned weights
 
 on:
@@ -23,6 +24,7 @@ jobs:
       spock_ref: ${{ steps.c.outputs.spock_ref }}
       raft_ref: ${{ steps.c.outputs.raft_ref }}
       collect_run: ${{ steps.c.outputs.collect_run }}
+      experiment: ${{ steps.c.outputs.experiment }}
     steps:
       - uses: actions/checkout@v4
       - id: c
@@ -30,6 +32,7 @@ jobs:
           echo "spock_ref=$(jq -r .spock_ref eval/targets/learned/dispatch.json)" >> "$GITHUB_OUTPUT"
           echo "raft_ref=$(jq -r .raft_ref eval/targets/learned/dispatch.json)" >> "$GITHUB_OUTPUT"
           echo "collect_run=$(jq -r '.collect_run // ""' eval/targets/learned/dispatch.json)" >> "$GITHUB_OUTPUT"
+          echo "experiment=$(jq -r '.experiment // "s6"' eval/targets/learned/dispatch.json)" >> "$GITHUB_OUTPUT"
 
   spock:
     needs: config
@@ -54,7 +57,7 @@ jobs:
           path: spock/target/release/spock
           retention-days: 7
 
-  s6:
+  run:
     needs: [config, spock]
     runs-on: ubuntu-24.04
     timeout-minutes: 180
@@ -81,16 +84,17 @@ jobs:
       - working-directory: conformance-testbed
         run: |
           N=4000; [ "${{ matrix.target }}" = multipaxos ] && N=1000
-          python3 -I eval/targets/learned/s6.py run ${{ matrix.target }} \
-            eval/targets/learned/s6/${{ matrix.target }}.json --n $N --raft-root ../raft-vote-testbed
+          E=${{ needs.config.outputs.experiment }}
+          python3 -I eval/targets/learned/$E.py run ${{ matrix.target }} \
+            eval/targets/learned/$E/${{ matrix.target }}.json --n $N --raft-root ../raft-vote-testbed
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: s6-${{ matrix.target }}
-          path: conformance-testbed/eval/targets/learned/s6/${{ matrix.target }}.json
+          name: ${{ needs.config.outputs.experiment }}-${{ matrix.target }}
+          path: conformance-testbed/eval/targets/learned/${{ needs.config.outputs.experiment }}/${{ matrix.target }}.json
 
   collect:
-    needs: [config, s6]
+    needs: [config, run]
     if: always()
     runs-on: ubuntu-24.04
     steps:
@@ -99,15 +103,18 @@ jobs:
           ref: ${{ github.ref }}
       - uses: actions/download-artifact@v4
         with:
-          pattern: s6-*
+          pattern: ${{ needs.config.outputs.experiment }}-*
           merge-multiple: true
-          path: eval/targets/learned/s6
+          path: eval/targets/learned/${{ needs.config.outputs.experiment }}
           run-id: ${{ needs.config.outputs.collect_run || github.run_id }}
           github-token: ${{ github.token }}
       - run: |
-          python3 -I eval/targets/learned/s6.py report eval/targets/learned/s6 > eval/targets/learned/s6/REPORT.txt
+          E=${{ needs.config.outputs.experiment }}
+          EXTRA=""
+          [ "$E" = mix ] && EXTRA="--commit $(git rev-parse HEAD) --targets ${{ join(fromJSON('["abp","circbuf","inbox","kvs","memref","multipaxos","paxos","paxos1","raft","ring","two_phase","unrelated","admit","admit_deep","buddy","ckpt","defrag","ebr","ebr_deep","hints","locks","locks_deep","lsm","placement","sweep"]'), ',') }}"
+          python3 -I eval/targets/learned/$E.py report eval/targets/learned/$E $EXTRA > eval/targets/learned/$E/REPORT.txt
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
-          git add eval/targets/learned/s6
-          git commit -m "learned: section 6 results of run ${{ needs.config.outputs.collect_run || github.run_id }}"
+          git add eval/targets/learned/$E
+          git commit -m "learned: $E results of run ${{ needs.config.outputs.collect_run || github.run_id }}"
           git pull --no-rebase --no-edit origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"
