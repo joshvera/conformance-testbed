@@ -12,6 +12,7 @@ use std::process::{Command, Stdio};
 pub mod audit;
 pub mod eval;
 pub mod pin;
+pub mod quiet;
 pub mod shrink;
 pub mod views;
 
@@ -29,6 +30,22 @@ pub fn spock() -> PathBuf {
     std::env::var_os("SPOCK_BIN")
         .map(PathBuf::from)
         .unwrap_or_else(|| "spock".into())
+}
+
+/// The commit [`spock`] was built from, as its `--version` says (`b0a90b3`, `b0a90b3-dirty`),
+/// or `unknown` for a build that doesn't say: what a result line records it came from.
+pub fn spock_commit() -> String {
+    std::process::Command::new(spock())
+        .arg("--version")
+        .output()
+        .ok()
+        .and_then(|o| {
+            let text = String::from_utf8_lossy(&o.stdout).into_owned();
+            let open = text.find('(')?;
+            let close = text[open..].find(')')? + open;
+            Some(text[open + 1..close].to_owned())
+        })
+        .unwrap_or_else(|| "unknown".to_owned())
 }
 
 /// One step a test drives: an action's name and its arguments after `self`, as the
@@ -489,6 +506,9 @@ pub enum Kind {
     /// The implementation produced an output the model's types exclude
     /// ([`DriverError::Unmodelled`]).
     Unmodelled,
+    /// The system certified it is idle where the model's fairness says it owes a step of its
+    /// own in every state it could be in ([`quiet`], F0009).
+    Quiescent,
 }
 
 /// A discrepancy, located at the input that showed it (the trigger), and its signature: what
@@ -595,6 +615,21 @@ pub enum Applied {
     /// The driver can't give this input to the system. A witness step that is unsupported
     /// skips the witness; an unsupported probe is skipped. Both are counted, never judged.
     Unsupported(String),
+}
+
+/// What a rig saw when it gave the system no input ([`Target::wait`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Waited {
+    /// The system took one step of its own, with that action and arguments; its effects show
+    /// in `observe` now.
+    Stepped(Input),
+    /// No step of the system's is enabled at any future time without an input: no runnable
+    /// task, no armed timer at any deadline, no pending callback.
+    Idle,
+    /// Nothing came within the rig's budget, and the rig can't say more.
+    Elapsed,
+    /// The rig can't wait for this system.
+    Unsupported,
 }
 
 /// Why a driver stopped a run. Neither is a refusal by the system, which is
@@ -746,11 +781,58 @@ impl Traced {
 pub trait Target: Clone {
     fn apply(&mut self, input: &Input) -> Result<Applied, DriverError>;
     fn observe(&self) -> Result<Value, DriverError>;
+    /// Whether the rig waits for the system's own steps (F0010, F0011): the logged actions
+    /// the model's `inputs` leaves out, which the harness reads from the model. A run never
+    /// gives one: where a witness has one, it waits for the system's own step instead. A rig
+    /// that forces every step (to compare with one that waits) says no, and is given them as
+    /// inputs. Yes by default; a model without `inputs` has no own steps.
+    fn waits(&self) -> bool {
+        true
+    }
+    /// Gives no input and lets the system take one step of its own, if it has one to take
+    /// ([`Waited`]). Only for a rig that [`Target::waits`] on a model with own steps.
+    ///
+    /// Lifecycle: a rig holds the system's own steps between inputs (it pauses its
+    /// scheduler and doesn't advance its clock) and releases exactly one per call, so each
+    /// line of a run is one step. `Idle` is a certificate: no step of the system's is enabled
+    /// at any future time with no input, so the harness may fail the run on it; `Elapsed`
+    /// says only that nothing came within the rig's budget, and never fails a run. The
+    /// harness waits on clones, so a clone carries the held steps, timers and clock.
+    fn wait(&mut self) -> Result<Waited, DriverError> {
+        Ok(Waited::Unsupported)
+    }
     /// Other copies of model fields the implementation keeps (persisted state, what the
     /// application was handed), each of which must agree with `observe` in every state the
     /// harness checks ([`views`]). None by default.
     fn views(&self) -> Result<Vec<views::View>, DriverError> {
         Ok(vec![])
+    }
+    /// Which of the model's fields `observe` reports: every one by default, which `spock
+    /// trace` then requires. A rig that can't see some (a network's queue, a server's inbox)
+    /// says [`Fields::Logged`], and the run could be in every state that agrees with what it
+    /// does report (F0009).
+    fn fields(&self) -> Fields {
+        Fields::Every
+    }
+}
+
+/// Which of the model's fields a rig reports ([`Target::fields`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Fields {
+    /// Every one: `spock trace --require-all-fields`.
+    #[default]
+    Every,
+    /// Only those it logs.
+    Logged,
+}
+
+impl Fields {
+    /// The flags `spock trace` takes for it.
+    pub(crate) fn flags(self) -> &'static [&'static str] {
+        match self {
+            Fields::Every => &["--require-all-fields"],
+            Fields::Logged => &[],
+        }
     }
 }
 
@@ -921,7 +1003,13 @@ fn probing_run<T: Target>(
         strict_allowed(spec, model)?;
     }
     let mut run = Run::new(&target.observe()?);
-    let mut checker = Checker::new(spec, model)?;
+    let mut checker = Checker::new(spec, model, target.fields())?;
+    // The steps the run waits for rather than gives (F0011): none for a rig that forces them.
+    let own = if target.waits() {
+        checker.own()?
+    } else {
+        Vec::new()
+    };
     let fail = |kind, at, trigger: &Input, probe, whys, fields, differences, detail| {
         Ok(Some(Verdict::Fail(Failure {
             kind,
@@ -934,12 +1022,20 @@ fn probing_run<T: Target>(
             detail,
         })))
     };
-    let mut probe = |target: &T,
+    let mut probe = |target: &mut T,
                      run: &Run,
                      probes: &[Input]|
      -> Result<Option<Verdict>, RunError> {
         let at = run.lines.len() - 1;
         let before = target.observe()?;
+        // Wait for the system's own steps on a copy at every state the run visits (F0009):
+        // states the model can't tell apart may differ in what the system has armed, so a
+        // wait is never skipped as seen.
+        match quiet::settle(target, &own, run, &mut checker, quiet::After::Run)? {
+            quiet::Settled::Failed(verdict) => return Ok(Some(verdict)),
+            quiet::Settled::Idle(idle) => *target = idle,
+            quiet::Settled::Other => {}
+        }
         // A probe is tried on a copy and not kept: once tried, later outputs are the run's.
         let outer = blame.replace(None);
         for input in probes {
@@ -986,6 +1082,12 @@ fn probing_run<T: Target>(
                             detail,
                         );
                     }
+                    // The refusal left the model where it was, so the system owes what it did.
+                    if let quiet::Settled::Failed(verdict) =
+                        quiet::settle(&t, &own, run, &mut checker, quiet::After::Refused(input))?
+                    {
+                        return Ok(Some(verdict));
+                    }
                     // Strict: the model must not enable what the implementation refused.
                     if strict {
                         match checker.refused(run, input)? {
@@ -1028,7 +1130,15 @@ fn probing_run<T: Target>(
                 return Ok(Some(judge(&run.inputs(), traced)));
             }
             match traced {
-                Traced::Matches { .. } => {}
+                Traced::Matches { .. } => {
+                    // A probe's state is a state of the run: wait there too.
+                    let after = quiet::After::Took(input, &observed);
+                    if let quiet::Settled::Failed(verdict) =
+                        quiet::settle(&t, &own, run, &mut checker, after)?
+                    {
+                        return Ok(Some(verdict));
+                    }
+                }
                 Traced::Diverges {
                     whys,
                     fields,
@@ -1076,7 +1186,9 @@ fn probing_run<T: Target>(
         Ok(None)
     };
     let some = |k: usize| if probe_at(k) { probes } else { &[][..] };
-    if let Some(fail) = probe(&target, &run, some(0))? {
+    // Whether the system took another own step than the witness's, or none (F0009).
+    let mut lost = false;
+    if let Some(fail) = probe(&mut target, &run, some(0))? {
         return Ok(fail);
     }
     for (i, input) in witness.inputs.iter().enumerate() {
@@ -1085,8 +1197,33 @@ fn probing_run<T: Target>(
             input: input.clone(),
             probe: false,
         }));
+        // A step the system takes by itself isn't given: the run waits for it (F0009). If the
+        // system takes another, or none, the witness's aim is lost: the run goes on with the
+        // witness's inputs alone, and an input refused after that isn't judged, since the
+        // model may not enable it on the path the system took. The waits at each state judge
+        // whether the system may stop there.
+        if own.contains(&input.action) {
+            if lost {
+                continue;
+            }
+            let Waited::Stepped(taken) = target.wait()? else {
+                lost = true;
+                continue;
+            };
+            let observed = target.observe()?;
+            if let Some(f) = view_failure(&target, &observed, i, &taken, false)? {
+                return Ok(Verdict::Fail(f));
+            }
+            run.step(&taken, &observed);
+            if let Some(fail) = probe(&mut target, &run, some(i + 1))? {
+                return Ok(fail);
+            }
+            lost |= taken != *input;
+            continue;
+        }
         match target.apply(input)? {
             Applied::Took => {}
+            Applied::Refused(_) if lost => continue,
             Applied::Refused(why) => {
                 let detail = format!("refused {} {}: {why}", input.action, input.args);
                 return fail(
@@ -1115,14 +1252,15 @@ fn probing_run<T: Target>(
             return Ok(Verdict::Fail(f));
         }
         run.step(input, &observed);
-        if let Some(fail) = probe(&target, &run, some(i + 1))? {
+        if let Some(fail) = probe(&mut target, &run, some(i + 1))? {
             return Ok(fail);
         }
     }
-    if let Some(fail) = probe(&target, &run, witness.probe.as_slice())? {
+    if let Some(fail) = probe(&mut target, &run, witness.probe.as_slice())? {
         return Ok(fail);
     }
-    Ok(judge(&witness.inputs, checker.whole(&run)?))
+    // The run's own inputs, which a lost aim may have cut short or changed.
+    Ok(judge(&run.inputs(), checker.whole(&run)?))
 }
 
 /// The verdict on a run of `inputs` that `spock trace` judged `traced`: a failure's trigger is
@@ -1197,9 +1335,21 @@ pub fn check(spec: &Path, model: &str, run: &Run) -> Result<Verdict, String> {
 /// Runs `spock trace --require-all-fields --json` on `run` and reads its outcome. A coverage
 /// gate that fails, or an error, is an `Err`: neither says the implementation is wrong.
 pub fn trace(spec: &Path, model: &str, run: &Run) -> Result<Traced, String> {
+    trace_fields(spec, model, run, Fields::Every)
+}
+
+/// [`trace`] of a run that reports `fields`.
+pub(crate) fn trace_fields(
+    spec: &Path,
+    model: &str,
+    run: &Run,
+    fields: Fields,
+) -> Result<Traced, String> {
     TRACE_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let mut child = Command::new(spock())
-        .args(["trace", "--require-all-fields", "--json", "--model", model])
+        .arg("trace")
+        .args(fields.flags())
+        .args(["--json", "--model", model])
         .arg(spec)
         .arg("-")
         .stdin(Stdio::piped())

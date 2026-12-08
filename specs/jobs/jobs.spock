@@ -1,0 +1,89 @@
+// A job queue with one worker (F0009's first rig, design note "Quiescence verdicts for
+// silent implementations"). A test gives jobs (`enqueue`); everything else is the worker's
+// own: it starts a queued job, ends the running one (it finishes or fails), and a failed job
+// waits in `backoff` until its retry timer puts it back in the queue.
+//
+// The worker's fairness is what it owes: it doesn't sit on queued work, a running job ends,
+// and a failed job is retried. So a worker that goes idle with work left breaks the model,
+// though every step it did take conforms.
+type Job;
+
+struct Jobs {
+    queue: Set<Job>,
+    running: Option<Job>,
+    backoff: Set<Job>,
+    done: Set<Job>,
+}
+
+impl Jobs {
+    action init() -> Jobs { Jobs { queue: {}, running: None, backoff: {}, done: {} } }
+
+    fn knows(self, j: Job) -> Bool {
+        j in self.queue || j in self.backoff || j in self.done || self.running == Some(j)
+    }
+
+    // The test's input.
+    action enqueue(self, j: Job) -> Jobs {
+        require !self.knows(j);
+        Jobs { ..self, queue: self.queue | {j} }
+    }
+
+    // The worker's own steps.
+    action start(self) -> Jobs {
+        require self.running == None;
+        any j in self.queue { Jobs { ..self, queue: self.queue - {j}, running: Some(j) } }
+    }
+    action finish(self) -> Jobs {
+        require let Some(j) = self.running;
+        Jobs { ..self, running: None, done: self.done | {j} }
+    }
+    action fail(self) -> Jobs {
+        require let Some(j) = self.running;
+        Jobs { ..self, running: None, backoff: self.backoff | {j} }
+    }
+    action end(self) -> Jobs { any { self.finish(), self.fail() } }
+    action retry(self) -> Jobs {
+        any j in self.backoff { Jobs { ..self, backoff: self.backoff - {j}, queue: self.queue | {j} } }
+    }
+
+    action next(self) -> Jobs {
+        any { any j: Job { self.enqueue(j) }, self.start(), self.end(), self.retry() }
+    }
+
+    fn one_running(self) -> Bool {
+        match self.running {
+            Some(j) => !(j in self.queue) && !(j in self.backoff) && !(j in self.done),
+            None => true,
+        }
+    }
+    fn apart(self) -> Bool {
+        (self.queue & self.backoff).is_empty() && (self.queue & self.done).is_empty()
+            && (self.backoff & self.done).is_empty()
+    }
+
+    // Every job given is eventually done, if the worker stops failing it: not checked
+    // here (a worker may fail a job forever), but each step of the way is owed.
+    fn owes_nothing(self) -> Bool {
+        self.queue.is_empty() && self.running == None && self.backoff.is_empty()
+    }
+}
+
+model small {
+    type Job = {a, b};
+    init = Jobs::init;
+    next = Jobs::next;
+    invariants = [Jobs::one_running, Jobs::apart];
+    inputs = [Jobs::enqueue];
+    fairness = [
+        weakly_fair(|s: Jobs| s.start()),
+        weakly_fair(|s: Jobs| s.end()),
+        weakly_fair(|s: Jobs| s.retry()),
+    ];
+    deadlock = false;
+}
+
+// Walks go deeper with three jobs.
+model wide {
+    ..small;
+    type Job = {a, b, c};
+}
