@@ -44,13 +44,22 @@ workers, on the 4-vCPU cloud container):
 | `bank`, `harness::lanes` (`bank/results/gate2-lanes`) | -0.022 | -0.9 points | p < 0.0001 | 4 of 12 | fail |
 | `tally` `race`, untuned, `eps = 0.03` (`results/gate2`) | 0.022 | -2.2 points | p = 0.009 | 0 of 7 | fail |
 
-On `bank`, deleting an input before the failing line moved rates by factors of 0.004-0.4,
-including deleting an `audit`, which changes no state (0.50 to 0.09, 0.58 to 0.23): a
-deletion shifts the lanes' timing, and the race's rate with it. `tally` has no guards and
-its deletions stayed within [0.5, 2] (ratios 0.50-1.29), but 8 of its 15 programs had no
-taken input preceding every failing line (an early race blames both lanes' first `incr`).
-Reruns are independent on both; single programs' rates move under load on both. 5b's
-go/no-go: 21 of 50 failing walks fail 16 or more of 20 reruns.
+On `bank`, 9 deletions across the two runs fell wholly outside [0.5, 2]. Four of them
+deleted an `audit`, which changes no state (0.50 to 0.09, 0.58 to 0.23): those are timing
+alone, 2 per run where the rule allows 1. The rest deleted a `deposit` that funded the
+racing transfer (rates to 0), so they are state, not timing; the second runner's rule
+(precede every blocked head) favours such inputs. `tally` has no guards and its 7
+deletions stayed within [0.5, 2], but 8 of its 15 programs had no candidate (in 7 the hit's
+only blocked head was its lane's first line), and a rerun had 1 of 7 outside, so the pass
+is thin. Adjacent reruns are independent on both (lag-1 within 0.03), but 1-worker rates
+moved up to 14 points per program between sessions. Single programs' rates move under
+load: the committed `tally` failure (p = 0.009) depends on the test's form (a
+homogeneity-of-shift test gives p = 0.23; `bank` fails both, 0.0087), but an interleaved
+rerun fails it clearly on both (chi-square 224 and 238 on 15 df, pooled -4.4 and -6.6
+points) with a 1-vs-1-worker control passing; the 4-worker arm oversubscribes the 4-vCPU
+container. 5b's go/no-go: 21 of 50 failing walks fail 16 or more of 20 reruns.
+Adversarial review (Fable, 4/5, failures and "5b off" stand):
+`spock-testgen/flaky-target/fable-review-gate2.md` in the project files.
 
 **Gate 3**: 0 of 1,000 correct-store runs fail in `race`, 0 of 1,000 in `dice`.
 
