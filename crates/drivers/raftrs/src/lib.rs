@@ -16,7 +16,7 @@ pub mod generated;
 use std::collections::BTreeMap;
 
 use generated::{
-    Applied, CC, Change, Conf, Data, DriverError, Ent, Fwd, Idle, Kind, Map, Msg, Node,
+    Applied, CC, Change, Conf, Data, DriverError, Ent, Fetch, Fwd, Idle, Kind, Map, Msg, Node,
     Observation, Pend, PrState, Prog, RS, Raft, Role, Snap, SpockOption, State,
 };
 use raft::eraftpb::{
@@ -96,10 +96,19 @@ pub enum Instance {
     /// `wide_async`: `wide_conf`'s Config; the application applies committed entries only on
     /// its `apply_entries` input.
     Async,
+    /// `wide_batch`: `wide`'s Config with batch_append on, which the application turns off
+    /// and on.
+    Batch,
+    /// `wide_fetch`: `wide`'s Config; the application makes MemStorage answer
+    /// LogTemporarilyUnavailable and hands fetch contexts back.
+    Fetch,
+    /// `wide_persist`: `wide`'s Config; the application persists Readys only on its
+    /// `persist` input (RawNode::advance_append_async, then on_persist_ready).
+    Persist,
 }
 
 impl Instance {
-    pub const ALL: [Instance; 11] = [
+    pub const ALL: [Instance; 14] = [
         Instance::Wide,
         Instance::Forward,
         Instance::NoPreVote,
@@ -111,6 +120,9 @@ impl Instance {
         Instance::Inflight,
         Instance::Config,
         Instance::Async,
+        Instance::Batch,
+        Instance::Fetch,
+        Instance::Persist,
     ];
 
     /// The model the instance walks (all of them with `restart`).
@@ -127,6 +139,9 @@ impl Instance {
             Instance::Inflight => "wide_inflight",
             Instance::Config => "wide_config",
             Instance::Async => "wide_async",
+            Instance::Batch => "wide_batch",
+            Instance::Fetch => "wide_fetch",
+            Instance::Persist => "wide_persist",
         }
     }
 
@@ -159,6 +174,7 @@ impl Instance {
             max_inflight_msgs: if self == Instance::Inflight { 2 } else { 256 },
             disable_proposal_forwarding: self != Instance::Forward,
             skip_bcast_commit: self == Instance::SkipBcast,
+            batch_append: self == Instance::Batch,
             read_only_option: if self == Instance::Lease {
                 raft::ReadOnlyOption::LeaseBased
             } else {
@@ -391,6 +407,32 @@ mod erased {
     }
 }
 
+/// A fetch context as the model sees it. raft-rs keeps GetEntriesFor crate-private, so this
+/// reads its Debug form, `GetEntriesContext(SendAppend { to: 2, term: 1, aggressively: true })`.
+fn fetch_of(c: &GetEntriesContext) -> Result<Fetch, DriverError> {
+    let text = format!("{c:?}");
+    let field = |name: &str| -> Result<&str, DriverError> {
+        let at = text
+            .find(&format!("{name}: "))
+            .ok_or_else(|| DriverError(format!("no {name} in {text}")))?;
+        let rest = &text[at + name.len() + 2..];
+        Ok(rest.split([',', ' ', '}']).next().unwrap_or(""))
+    };
+    if !text.contains("SendAppend") {
+        return Err(DriverError(format!("a fetch context not for an append: {text}")));
+    }
+    let num = |name: &str| -> Result<u64, DriverError> {
+        field(name)?
+            .parse()
+            .map_err(|e| DriverError(format!("{name} in {text}: {e}")))
+    };
+    Ok(Fetch {
+        to: node(num("to")?)?,
+        term: num("term")? as i64,
+        aggressive: field("aggressively")? == "true",
+    })
+}
+
 pub struct RaftRs {
     nodes: BTreeMap<Node, RawNode<MemStorage>>,
     /// The network: each message the model sees, and the message a node sent.
@@ -410,6 +452,15 @@ pub struct RaftRs {
     /// Applying asynchronously: the committed entries each node handed and the application
     /// has not applied yet.
     queued: BTreeMap<Node, Vec<Entry>>,
+    /// Persisting asynchronously: the messages of Readys not yet persisted
+    /// (Ready::persisted_messages), and the number of the last Ready.
+    held: BTreeMap<Node, Vec<Message>>,
+    number: BTreeMap<Node, u64>,
+    /// The fetch context the application took from each node's MemStorage after an input
+    /// (MemStorage::take_get_entries_context), and whether it set the storage's
+    /// trigger_log_unavailable.
+    fetch: BTreeMap<Node, GetEntriesContext>,
+    unavailable: BTreeMap<Node, bool>,
 }
 
 impl Clone for RaftRs {
@@ -468,6 +519,10 @@ impl RaftRs {
             reads: BTreeMap::new(),
             consistent: BTreeMap::new(),
             queued: BTreeMap::new(),
+            held: BTreeMap::new(),
+            number: BTreeMap::new(),
+            fetch: BTreeMap::new(),
+            unavailable: BTreeMap::new(),
         })
     }
 
@@ -493,7 +548,9 @@ impl RaftRs {
         self.nodes.get_mut(n).expect("every node runs")
     }
 
-    /// Handles n's Readys until it has none, as an application persisting synchronously.
+    /// Handles n's Readys until it has none, as an application persisting synchronously (or,
+    /// for `Persist`, writing to MemStorage and leaving on_persist_ready to the `persist`
+    /// input), then takes the fetch context the storage recorded, if any.
     fn pump(&mut self, n: &Node) -> Result<(), DriverError> {
         let mut out: Vec<Message> = vec![];
         let mut applied: Vec<(u64, u64)> = vec![];
@@ -501,7 +558,10 @@ impl RaftRs {
         let mut restored = false;
         let mut reads: Vec<RS> = vec![];
         let asynchronous = self.instance == Instance::Async;
+        let persist_async = self.instance == Instance::Persist;
         let queued = self.queued.entry(n.clone()).or_default();
+        let held = self.held.entry(n.clone()).or_default();
+        let number = self.number.entry(n.clone()).or_default();
         let rn = self.nodes.get_mut(n).expect("every node runs");
         let apply_ccs = apply_conf_changes;
         while rn.has_ready() {
@@ -538,6 +598,15 @@ impl RaftRs {
             if let Some(hs) = rd.hs() {
                 store.wl().set_hardstate(hs.clone());
             }
+            if persist_async {
+                // The entries are in MemStorage (raft-rs reads them back), not persisted:
+                // what must wait for that waits for the `persist` input.
+                held.extend(rd.take_persisted_messages());
+                *number = rd.number();
+                rn.advance_append_async(rd);
+                rn.advance_apply();
+                continue;
+            }
             out.extend(rd.take_persisted_messages());
             let mut light = if asynchronous {
                 rn.advance_append(rd)
@@ -556,6 +625,9 @@ impl RaftRs {
                 apply_ccs(rn, &committed)?;
                 rn.advance_apply();
             }
+        }
+        if let Some(c) = rn.mut_store().wl().take_get_entries_context() {
+            self.fetch.insert(n.clone(), c);
         }
         if restored {
             self.applied.insert(n.clone(), vec![]);
@@ -693,8 +765,7 @@ impl RaftRs {
                 ));
             }
         }
-        // A leader's own progress: what it has persisted of its log (a leader's log is never
-        // empty: it appends an entry on election).
+        // A leader's own progress: what it has persisted of its log.
         let mut progress = vec![];
         for (n, rn) in &self.nodes {
             let r = &rn.raft;
@@ -710,7 +781,7 @@ impl RaftRs {
                 continue;
             };
             progress.push((
-                format!("node.{name}.log.len"),
+                format!("node.{name}.persisted"),
                 serde_json::json!(own.matched),
             ));
         }
@@ -912,6 +983,21 @@ impl RaftRs {
                 None => SpockOption::None,
                 Some(c) => SpockOption::Some(c),
             },
+            batch_append: r
+                .audit_fields()
+                .iter()
+                .any(|(k, v)| k == "batch_append" && v == "true"),
+            persisted: r.raft_log.persisted as i64,
+            stable: r.raft_log.unstable.offset as i64 - 1,
+            held: self
+                .held
+                .get(n)
+                .map_or(Ok(Default::default()), |ms| ms.iter().map(seen).collect())?,
+            log_unavailable: self.unavailable.get(n).copied().unwrap_or(false),
+            fetch: match self.fetch.get(n) {
+                None => SpockOption::None,
+                Some(c) => SpockOption::Some(fetch_of(c)?),
+            },
             stored: self.nodes[n].store().rl().hard_state().commit as i64,
             stored_conf: conf_of(
                 &self.nodes[n]
@@ -1039,8 +1125,12 @@ impl generated::Driver for RaftRs {
         let rn = RawNode::new(&cfg, store, &logger).map_err(|e| DriverError(e.to_string()))?;
         self.nodes.insert(n.clone(), rn);
         self.reads.remove(&n);
-        // Raft-rs hands the unapplied committed entries again.
+        // Raft-rs hands the unapplied committed entries again. Messages waiting to be persisted
+        // and a fetch context were the application's: lost. The storage's trigger stays.
         self.queued.remove(&n);
+        self.held.remove(&n);
+        self.number.remove(&n);
+        self.fetch.remove(&n);
         self.pump(&n)?;
         Ok(Applied::Took)
     }
@@ -1258,6 +1348,67 @@ impl generated::Driver for RaftRs {
             rn.set_priority(p);
             Ok(())
         })
+    }
+
+    fn set_batch_append(&mut self, n: Node, b: bool) -> Result<Applied, DriverError> {
+        self.history.push(generated::Action::SetBatchAppend {
+            n: n.clone(),
+            b,
+        });
+        self.input(&n, |rn| {
+            rn.set_batch_append(b);
+            Ok(())
+        })
+    }
+
+    fn set_unavailable(&mut self, n: Node, b: bool) -> Result<Applied, DriverError> {
+        self.history.push(generated::Action::SetUnavailable {
+            n: n.clone(),
+            b,
+        });
+        self.unavailable.insert(n.clone(), b);
+        self.input(&n, |rn| {
+            rn.mut_store().wl().trigger_log_unavailable(b);
+            Ok(())
+        })
+    }
+
+    /// RawNode::on_entries_fetched with the context the application took.
+    fn fetched(&mut self, n: Node) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::Fetched { n: n.clone() });
+        let Some(c) = self.fetch.remove(&n) else {
+            return Ok(Applied::Refused("no fetch context".into()));
+        };
+        self.input(&n, |rn| {
+            rn.on_entries_fetched(c);
+            Ok(())
+        })
+    }
+
+    /// Everything written so far is persisted: on_persist_ready(the last Ready's number), and
+    /// the held messages go out.
+    fn persist(&mut self, n: Node) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::Persist { n: n.clone() });
+        if self.instance != Instance::Persist {
+            return Ok(Applied::Refused("Readys are persisted at once".into()));
+        }
+        let held = self.held.remove(&n).unwrap_or_default();
+        let number = self.number.get(&n).copied();
+        let rn = self.raw(&n);
+        let behind = rn.raft.raft_log.persisted < rn.raft.raft_log.last_index();
+        if !behind && held.is_empty() {
+            return Ok(Applied::Refused("nothing to persist".into()));
+        }
+        if let Some(k) = number {
+            rn.on_persist_ready(k);
+        }
+        for m in held {
+            self.net.insert(seen(&m)?, m);
+        }
+        self.pump(&n)?;
+        Ok(Applied::Took)
     }
 
     /// The application applies what it holds and advances the applied index.

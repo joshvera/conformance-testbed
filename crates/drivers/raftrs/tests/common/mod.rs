@@ -93,6 +93,14 @@ pub fn probes(model: &str) -> Vec<Input> {
                     Action::AdjustInflight { .. } | Action::FreeBuffers { .. }
                 )
         })
+        // Batching, the storage's fetches and persisting are in wide_batch's, wide_fetch's and
+        // wide_persist's next only.
+        .filter(|a| model == "wide_batch" || !matches!(a, Action::SetBatchAppend { .. }))
+        .filter(|a| {
+            model == "wide_fetch"
+                || !matches!(a, Action::SetUnavailable { .. } | Action::Fetched { .. })
+        })
+        .filter(|a| model == "wide_persist" || !matches!(a, Action::Persist { .. }))
         // Group commit's inputs are in wide_group's next only.
         .filter(|a| {
             model == "wide_group"

@@ -63,6 +63,16 @@ const MAX_INFLIGHT: Int;
 // the applied index lags the commit index; else it applies each Ready in full.
 const ASYNC: Bool;
 
+// Config::batch_append: an append to a follower that the node's outbox (the messages one Ready
+// will take) already holds a MsgAppend for joins it (RaftCore::try_batching).
+const BATCH: Bool;
+
+// The application persists when it chooses: each Ready's entries and hard state are written to
+// MemStorage and handed back with RawNode::advance_append_async, and the `persist` input calls
+// RawNode::on_persist_ready and sends the Ready's persisted messages. Else every Ready is
+// persisted in full (RawNode::advance) before the input returns.
+const PERSIST_ASYNC: Bool;
+
 const MAX_TERM: Int;
 const MAX_LOG: Int;
 
@@ -200,6 +210,14 @@ struct Fwd {
     ctx: Int,
 }
 
+// The context MemStorage::entries records when it answers LogTemporarilyUnavailable (only the
+// last one): an append to `to` in `term`, sent aggressively (allow_empty false) or not.
+struct Fetch {
+    to: Node,
+    term: Int,
+    aggressive: Bool,
+}
+
 // One node's Raft: its log as entries 1..=len.
 struct Raft {
     term: Int,
@@ -265,6 +283,20 @@ struct Raft {
     rand_timeout: Int,
     // RaftLog::applied
     applied: Int,
+    // Raft::batch_append (Config::batch_append, Raft::set_batch_append).
+    batch_append: Bool,
+    // RaftLog::persisted, and the entries of the log that are stable (RaftLog::unstable's
+    // offset - 1): Raft::new and RawNode::commit_ready make every entry stable, so between
+    // inputs both are the last index when every Ready is persisted.
+    persisted: Int,
+    stable: Int,
+    // Messages of Readys not yet persisted (Ready::persisted_messages of a node that does not
+    // lead), which the application sends once it persists them (PERSIST_ASYNC).
+    held: Set<Msg>,
+    // MemStorage's trigger_log_unavailable, and the fetch context the application took from it
+    // (MemStorage::take_get_entries_context, after every input) and has not handed back.
+    log_unavailable: Bool,
+    fetch: Option<Fetch>,
 }
 
 // A committed index, and whether the group commit algorithm decided it.
@@ -811,7 +843,13 @@ fn send_append(r: Raft, me: Node, to: Node, allow_empty: Bool) -> Out {
         let gone = pr.next_idx < first_index(r.log);
         let rest = skip(r.log, pr.next_idx - 1);
         let ents = if MAX_MSG_ENTRIES > 0 { take(rest, MAX_MSG_ENTRIES) } else { rest };
-        if !allow_empty && (gone || ents.len() == 0) {
+        // RaftLog::entries asks the storage only for stable entries from next_idx on; with the
+        // trigger on, MemStorage records the context and answers LogTemporarilyUnavailable, and
+        // the leader waits for the application to hand the context back (`fetched`).
+        let unavailable = r.log_unavailable && !gone && pr.next_idx <= r.log.len() && pr.next_idx <= r.stable;
+        if unavailable {
+            same(Raft { ..r, fetch: Some(Fetch { to, term: r.term, aggressive: !allow_empty }) })
+        } else if !allow_empty && (gone || ents.len() == 0) {
             same(r)
         } else if gone || term_at(r.log, pr.next_idx - 1) == -1 {
             send_snapshot(r, me, to)
@@ -854,8 +892,10 @@ fn bcast_append(r: Raft, me: Node, ps: Set<Node>) -> Out {
 }
 
 // What a voter has acknowledged: the leader's own match index is its last index.
+// Persisting asynchronously, the leader's own match index is its persisted index
+// (Raft::on_persist_entries); else every Ready is persisted, so it is its last index.
 fn acked(r: Raft, me: Node, v: Node) -> Int {
-    if v == me { r.log.len() } else { r.prs[v].matched }
+    if v == me { if PERSIST_ASYNC { r.persisted } else { r.log.len() } } else { r.prs[v].matched }
 }
 
 // MajorityConfig::committed_index: the largest index a quorum of vs has acknowledged.
@@ -1126,6 +1166,8 @@ fn settle(r0: Raft, me: Node) -> Raft {
         gc_consistent: consistent(r0, me),
         inflight_bytes: 8 * sum_bufs(r0, members(r0)),
         in_lease: r0.role == Leader && r0.check_quorum,
+        persisted: if PERSIST_ASYNC { r0.persisted } else { r0.log.len() },
+        stable: r0.log.len(),
     };
     // With no limit, maybe_increase_uncommitted_size takes the fast path and counts nothing.
     if r.role != Leader || MAX_UNCOMMITTED == 0 {
@@ -1226,10 +1268,16 @@ fn apply_range(r: Raft, me: Node, i: Int, hi: Int) -> Out {
     }
 }
 
+// The last entry a Ready hands to apply: the commit index, or the persisted index if lower
+// when persisting asynchronously (RaftLog::next_entries_since, max_apply_unpersisted_log_limit 0).
+fn top(r: Raft) -> Int {
+    if PERSIST_ASYNC && r.persisted < r.commit { r.persisted } else { r.commit }
+}
+
 // Every committed entry from lo on, including those a conf change commits.
 fn apply_committed(r: Raft, me: Node, lo: Int) -> Out {
-    let o = apply_range(r, me, lo, r.commit);
-    if o.r.commit > r.commit { with(apply_committed(o.r, me, r.commit + 1), o.sent) } else { o }
+    let o = apply_range(r, me, lo, top(r));
+    if top(o.r) > top(r) { with(apply_committed(o.r, me, top(r) + 1), o.sent) } else { o }
 }
 
 // Raft::on_persist_entries on a leader: its own persisted entries count toward the quorum
@@ -1264,18 +1312,82 @@ fn auto_leave(r: Raft, c0: Int) -> Raft {
 // the committed entries, persist (a leader's own ack), apply what that commits, then the
 // auto-leave check.
 // Applying asynchronously, the Ready loop only persists.
+// Each Ready (and LightReady) takes the outbox: batching joins appends within one only.
 fn after(r: Raft, me: Node) -> Out {
     let c0 = r.applied;
-    if ASYNC {
-        persist(Raft { ..r, stored: r.commit }, me, c0)
+    if PERSIST_ASYNC {
+        // Persisting asynchronously, the Ready loop applies what is committed and persisted;
+        // the Ready's entries are stable (advance_append_async), not persisted.
+        let a = apply_committed(r, me, c0 + 1);
+        Out { r: auto_leave(Raft { ..a.r, applied: top(a.r) }, c0), sent: batched(r, a.sent) }
+    } else if ASYNC {
+        let o = persist(Raft { ..r, stored: r.commit, stable: r.log.len() }, me, c0);
+        Out { r: o.r, sent: batched(r, o.sent) }
     } else {
         let a = apply_committed(r, me, c0 + 1);
         // The Ready's hard state is stored before persisting counts the leader's own entries;
         // the LightReady's commit index before the entries it commits are applied.
-        let b = persist(Raft { ..a.r, stored: r.commit }, me, c0);
+        let b = persist(Raft { ..a.r, stored: r.commit, stable: a.r.log.len() }, me, c0);
         let c = apply_committed(Raft { ..b.r, stored: b.r.commit }, me, a.r.commit + 1);
-        Out { r: auto_leave(Raft { ..c.r, applied: c.r.commit }, c0), sent: a.sent | b.sent | c.sent }
+        Out { r: auto_leave(Raft { ..c.r, applied: c.r.commit }, c0), sent: batched(r, a.sent | b.sent) | batched(r, c.sent) }
     }
+}
+
+// ---- Batching (RaftCore::try_batching) ----
+//
+// A node's outbox is ordered, and try_batching joins an append to the first MsgAppend it holds
+// for the same follower when the entries continue it (or are none), taking the newer commit
+// index. Within one Ready the appends to one follower are sent with next_idx rising (a
+// rejection, the only step that lowers it, sends to its follower before anything else does),
+// so the order is the chain of their indices: the batched outbox is computed from the set.
+
+// The entries of the appends in `a` that continue from index i, in order, and the appends
+// left over (`rest`).
+struct Chain {
+    ents: Seq<Ent>,
+    rest: Set<Msg>,
+}
+
+fn chain(a: Set<Msg>, i: Int) -> Chain {
+    let next = { m for m in a if m.index == i && m.entries.len() > 0 };
+    if next.len() == 0 {
+        Chain { ents: [], rest: a }
+    } else {
+        let m = choose m in next { true };
+        let c = chain(a - {m}, i + m.entries.len());
+        Chain { ents: m.entries ++ c.ents, rest: c.rest }
+    }
+}
+
+// The outbox s with the appends to p joined into one, when they chain from the first.
+fn join_to(s: Set<Msg>, p: Node) -> Set<Msg> {
+    let a = { m for m in s if m.kind == MsgAppend && m.to == p };
+    if a.len() < 2 {
+        s
+    } else {
+        let lo = { m.index for m in a }.min();
+        let c = chain(a, lo);
+        if { m for m in c.rest if m.entries.len() > 0 }.len() > 0 {
+            s
+        } else {
+            let first = choose m in a { m.index == lo };
+            (s - a) | {Msg { ..first, entries: c.ents, commit: { m.commit for m in a }.max() }}
+        }
+    }
+}
+
+fn join_all(s: Set<Msg>, ps: Set<Node>) -> Set<Msg> {
+    if ps.len() == 0 {
+        s
+    } else {
+        let p = choose p in ps { true };
+        join_all(join_to(s, p), ps - {p})
+    }
+}
+
+// One Ready's messages as a node with batch_append sends them.
+fn batched(r: Raft, s: Set<Msg>) -> Set<Msg> {
+    if r.batch_append { join_all(s, { m.to for m in s if m.kind == MsgAppend }) } else { s }
 }
 
 // Raft::hup: no campaign while a committed conf change is unapplied.
@@ -1360,7 +1472,9 @@ fn handle_append_entries(r: Raft, me: Node, m: Msg) -> Out {
         let last_new = m.index + m.entries.len();
         let to = if m.commit < last_new { m.commit } else { last_new };
         let commit = if to > r.commit { to } else { r.commit };
-        Out { r: Raft { ..r, log, commit }, sent: {Msg { ..resp, index: last_new, commit }} }
+        // RaftLog::maybe_append: entries changed from c on are no longer persisted.
+        let persisted = if c != 0 && r.persisted > c - 1 { c - 1 } else { r.persisted };
+        Out { r: Raft { ..r, log, commit, persisted }, sent: {Msg { ..resp, index: last_new, commit }} }
     } else {
         let hint = if m.index < r.log.len() { m.index } else { r.log.len() };
         let h = conflict_by_term(r.log, hint, m.log_term);
@@ -1567,6 +1681,8 @@ fn restore(r: Raft, me: Node, s: Snap) -> Option<Raft> {
             ..r,
             log: restored(s.index, s.term),
             commit: s.index,
+            // RaftLog::restore: only entries up to the old commit index stay persisted.
+            persisted: if r.persisted > r.commit { r.commit } else { r.persisted },
             voters: c.voters,
             voters_out: c.voters_out,
             learners: c.learners,
@@ -1822,6 +1938,12 @@ impl State {
                     heartbeat_timeout: HEARTBEAT,
                     rand_timeout: ELECTION,
                     applied: 0,
+                    batch_append: BATCH,
+                    persisted: 0,
+                    stable: 0,
+                    held: {},
+                    log_unavailable: false,
+                    fetch: None,
                 }
                 for n: Node
             },
@@ -1829,9 +1951,17 @@ impl State {
         }
     }
 
+    // A Ready of a node that does not lead holds its messages until they are persisted
+    // (Ready::persisted_messages); a leader's go out at once (Ready::messages).
     fn apply(self, n: Node, o: Out) -> State {
         let a = after(o.r, n);
-        Self { ..self, node: self.node.update(n, settle(a.r, n)), net: self.net | o.sent | a.sent }
+        let s = batched(o.r, o.sent);
+        let r = settle(a.r, n);
+        if PERSIST_ASYNC && o.r.role != Leader {
+            Self { ..self, node: self.node.update(n, Raft { ..r, held: r.held | s }), net: self.net | a.sent }
+        } else {
+            Self { ..self, node: self.node.update(n, r), net: self.net | s | a.sent }
+        }
     }
 
     // RawNode::campaign: MsgHup. A leader ignores it; anyone else starts a pre-vote, or an
@@ -1926,7 +2056,7 @@ impl State {
     // lost. Messages in flight to and from n stay in the network.
     action restart(self, n: Node) -> State {
         let r = self.node[n];
-        self.apply(n, same(become_follower(Raft { ..r, uncommitted: 0, reads: [], pending_req: 0, group_commit: false, groups: { p -> 0 for p in members(r) }, prs: {}, idle: { p -> new_idle() for p in members(r) }, check_quorum: CHECK_QUORUM, skip_bcast: SKIP_BCAST, priority: PRIO[n] }, r.term, None)))
+        self.apply(n, same(become_follower(Raft { ..r, uncommitted: 0, reads: [], pending_req: 0, group_commit: false, groups: { p -> 0 for p in members(r) }, prs: {}, idle: { p -> new_idle() for p in members(r) }, check_quorum: CHECK_QUORUM, skip_bcast: SKIP_BCAST, priority: PRIO[n], batch_append: BATCH, persisted: r.log.len(), held: none(), fetch: None }, r.term, None)))
     }
 
     // RawNode::read_index with context c (0: empty).
@@ -2022,6 +2152,46 @@ impl State {
     action set_priority(self, n: Node, p: Int) -> State {
         require p >= 0 && p <= 2;
         self.apply(n, same(Raft { ..self.node[n], priority: p }))
+    }
+
+    // Raft::set_batch_append(b)
+    action set_batch_append(self, n: Node, b: Bool) -> State {
+        self.apply(n, same(Raft { ..self.node[n], batch_append: b }))
+    }
+
+    // MemStorage::trigger_log_unavailable(b): entries for appends become temporarily
+    // unavailable (the storage would fetch them asynchronously).
+    action set_unavailable(self, n: Node, b: Bool) -> State {
+        self.apply(n, same(Raft { ..self.node[n], log_unavailable: b }))
+    }
+
+    // RawNode::on_entries_fetched with the context the application took: a leader still in the
+    // context's term sends to a follower it still tracks, aggressively or not as it was asked.
+    action fetched(self, n: Node) -> State {
+        let r0 = self.node[n];
+        require r0.fetch != None;
+        let r = Raft { ..r0, fetch: None };
+        match r0.fetch {
+            None => self,
+            Some(f) => if r.term != f.term || r.role != Leader || !(f.to in r.prs.keys()) {
+                self.apply(n, same(r))
+            } else if f.aggressive {
+                self.apply(n, send_append_aggressively(r, n, f.to))
+            } else {
+                self.apply(n, send_append(r, n, f.to, true))
+            },
+        }
+    }
+
+    // The application has persisted every Ready so far: RawNode::on_persist_ready(the last
+    // number) persists the entries (Raft::on_persist_entries; a leader counts them), and the
+    // held messages go out.
+    action persist(self, n: Node) -> State {
+        let r = self.node[n];
+        require PERSIST_ASYNC && (r.persisted < r.log.len() || r.held.len() > 0);
+        let r1 = Raft { ..r, persisted: r.log.len(), held: none() };
+        let o = if r.persisted < r.log.len() { persist(r1, n, r.applied) } else { same(r1) };
+        Self { ..self, net: self.net | r.held }.apply(n, o)
     }
 
     // The application applies the committed entries it holds (conf changes included) and
@@ -2146,9 +2316,39 @@ impl State {
         }
     }
 
+    // next_restart where the application turns batching on and off (model wide_batch).
+    action next_batch(self) -> State {
+        any {
+            self.next_restart(),
+            any n: Node { any { self.set_batch_append(n, true), self.set_batch_append(n, false) } },
+        }
+    }
+
+    // next_restart where entries become temporarily unavailable and the application hands
+    // fetch contexts back (model wide_fetch).
+    action next_fetch(self) -> State {
+        any {
+            self.next_restart(),
+            any n: Node {
+                any { self.set_unavailable(n, true), self.set_unavailable(n, false), self.fetched(n) }
+            },
+        }
+    }
+
+    // next_restart where the application persists when it chooses (model wide_persist).
+    action next_persist(self) -> State {
+        any {
+            self.next_restart(),
+            any n: Node { self.persist(n) },
+        }
+    }
+
     // Every input the driver takes (model wide_all, which the driver's types come from).
     action next_all(self) -> State {
-        any { self.next_snap(), self.next_group(), self.next_inflight(), self.next_config(), self.next_async() }
+        any {
+            self.next_snap(), self.next_group(), self.next_inflight(), self.next_config(), self.next_async(),
+            self.next_batch(), self.next_fetch(), self.next_persist(),
+        }
     }
 
     // next without message loss.
@@ -2214,6 +2414,8 @@ model small {
     const MAX_CTX = 2;
     const MAX_INFLIGHT = 256;
     const ASYNC = false;
+    const BATCH = false;
+    const PERSIST_ASYNC = false;
     const MAX_TERM = 2;
     const MAX_LOG = 3;
     init = State::init;
@@ -2352,4 +2554,29 @@ model wide_async {
     ..wide_conf;
     const ASYNC = true;
     next = State::next_async;
+}
+
+// wide_restart with batch_append on (Config::batch_append), which the application turns off and
+// on: with one entry per MsgAppend, an append response that frees the window sends a follower
+// several entries, which batching joins into one MsgAppend.
+model wide_batch {
+    ..wide_restart;
+    const BATCH = true;
+    next = State::next_batch;
+}
+
+// wide_restart where the storage answers LogTemporarilyUnavailable for appends while the
+// application turns it on, and the application hands fetch contexts back.
+model wide_fetch {
+    ..wide_restart;
+    next = State::next_fetch;
+}
+
+// wide_restart where the application persists Readys when it chooses: a leader's own match,
+// and so the commit index, waits for it, and the messages of a node that does not lead wait
+// for it too.
+model wide_persist {
+    ..wide_restart;
+    const PERSIST_ASYNC = true;
+    next = State::next_persist;
 }
