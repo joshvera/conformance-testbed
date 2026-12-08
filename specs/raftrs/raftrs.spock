@@ -25,6 +25,8 @@
 type Node;
 
 // Each node's election priority (Config::priority).
+use raftrs_commit { const MAX_TERM = MAX_TERM; }
+
 const PRIO: Map<Node, Int>;
 
 // Config::pre_vote.
@@ -2318,6 +2320,20 @@ impl State {
     }
 
     // next, and a node may restart (model wide_restart and the config matrix).
+    // The certified model's step: elections, proposals, delivery, loss and restarts (a restart
+    // loads the node's Storage) while inside the bounds; no reads, transfers or conf changes.
+    action next_cert(self) -> State {
+        require self.bounded() && self.net.len() <= 2;
+        any {
+            any n: Node {
+                any { self.campaign(n), self.tick(n), self.propose(n), self.restart(n) }
+            },
+            any m in self.net {
+                any { self.deliver(m), self.drop(m) }
+            },
+        }
+    }
+
     action next_restart(self) -> State {
         any {
             self.next(),
@@ -2468,6 +2484,13 @@ impl State {
     }
 
     // Committed entries agree (where both logs still hold them).
+    // The terms of the longest committed prefix (cert3's refinement mapping).
+    fn as_commit(self) -> raftrs_commit::State {
+        let c = { self.node[a].commit for a: Node }.max();
+        let a = choose a: Node { self.node[a].commit == c };
+        raftrs_commit::State { c: [self.node[a].log[i].term for i in 0..c] }
+    }
+
     fn committed_agree(self) -> Bool {
         all a: Node, b: Node {
             let la = self.node[a].log;
@@ -2678,4 +2701,28 @@ model wide_persist {
 model wide_multi {
     ..wide_conf;
     next = State::next_multi;
+}
+
+// A certified model (F0014 case study): three nodes with restarts, each restart loading the
+// node's Storage, refine the committed log of raftrs_commit.spock. The step is guarded by
+// `bounded` and MAX_NET rather than by constraints, which certificates refuse: 770,206
+// states (4,034,040 with PRE_VOTE on). spock checks the refinement; the Lean checker can't
+// read it yet (no sequence comprehensions), and emitting the certificate needs more than
+// 15 GB at this size.
+model cert3 {
+    ..small;
+    const MAX_TERM = 1;
+    const MAX_LOG = 1;
+    const PRE_VOTE = false;
+    const ELECTION = 2;
+    const HEARTBEAT = 1;
+    next = State::next_cert;
+    refines = [raftrs_commit::main via State::as_commit];
+}
+
+// cert3 with logs bounded at no entries before a step (so at most one, the new leader's empty
+// entry or a proposal): 16,002 states, whose certificate (64 MB) the Lean checker passes.
+model cert3_small {
+    ..cert3;
+    const MAX_LOG = 0;
 }

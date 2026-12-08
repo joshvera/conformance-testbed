@@ -99,6 +99,9 @@ def main():
                                    "first": failed[0] if failed else None}
         summary = {"faults": len(results), "caught": sum(v["caught"] for v in summary.values()),
                    "by_fault": summary}
+    # SPOCK_WALK_ARGS (e.g. "--weight deliver=12 --weight propose=3 --weight tick=3") shapes
+    # the walks; uniform walks rarely elect a leader, so log and commit faults stay unreached.
+    summary["walk_args"] = os.environ.get("SPOCK_WALK_ARGS", "")
     json.dump({"summary": summary, "runs": results}, open(a.out, "w"), indent=1)
     print(json.dumps({k: v for k, v in summary.items() if k != "by_fault"}, indent=1))
 

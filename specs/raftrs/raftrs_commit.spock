@@ -1,0 +1,33 @@
+// The committed log of raft-rs, abstractly (F0014 case study): the terms of the entries
+// committed so far. A step commits one more entry or two, of any term up to MAX_TERM; nothing
+// is ever uncommitted. raftrs.spock's `cert3` refines it, with every node's MemStorage a
+// Storage handler and restarts reloading it.
+const MAX_TERM: Int;
+
+struct State {
+    c: Seq<Int>,
+}
+
+impl State {
+    action init() -> State {
+        State { c: [] }
+    }
+
+    action commit(self) -> State {
+        any t in 0..=MAX_TERM {
+            any {
+                State { c: self.c.push(t) },
+                any u in t..=MAX_TERM { State { c: self.c.push(t).push(u) } },
+            }
+        }
+    }
+
+    action next(self) -> State {
+        self.commit()
+    }
+}
+
+spec main {
+    init = State::init;
+    next = State::next;
+}
