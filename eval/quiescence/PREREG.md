@@ -226,3 +226,43 @@ StopsEarly runs in 98 runs and is never killed: its retry timer still wakes the 
 only delays, which the model allows (F0009 §6). NeverGivesUp is a livelock, outside the claim.
 LostWakeup's deviation runs in every run but loses a wakeup in only 13; reach here is execution,
 not infection.
+
+## Amendment 1 (Dec 8 2026, written before any code for it)
+
+After the re-review graded the results above 4.5/5. Owner's goal: 5/5. Everything here is new
+runs under new bars; nothing above is re-scored. Spock commits as PR 88's branch (now RFD
+F0010; F0009 is past properties) at the time of each run.
+
+**A1. Idle frontier.** After the harness's idle observation line, `owes` will no longer close
+the frontier under the system's hidden steps: an idle system takes none (F0010 §3.3). It still
+closes under them after any other last line, where the system may have moved unseen. Bars:
+(1) `owes_diff` gains an idle variant (the trace ends with an unnamed line; the oracle closes
+the matched states under environment steps only): 0 unsound answers over at least 2,000 models,
+0 disagreements on at least 500 liveness-checker checks; (2) relay item 1 re-measured, bars 1
+and 3 of item 1 as written, bar 2 reported only (it conflicts with bar 3 on a clean system, as
+the re-review found); (3) bar 5 of item 1: at least one generated relay mutant that is only
+inconclusive with the client logged is killed as quiescent with the inbox logged.
+
+**A2. Differential coverage.** `owes_diff` gains, each over at least 2,000 models with 0
+unsound answers as the bar: fairness over a binder (`all k: {0,1} { weakly_fair(..k..) }`);
+lines that log only some fields; and the budget path (an environment counter whose graph from a
+candidate exceeds 10,000 states, where `owes` must not answer `All`). Incompleteness reported.
+
+**A3. Mutants and seeds.** `mutate.py` gains three operators: an `if let`/`while let` whose
+scrutinee becomes `Default::default()` (never matches an `Option`), a relational boundary flip
+(`<`↔`<=`, `>`↔`>=`, one per operator occurrence in a guard), and deletion of a bare `return;`.
+The job queue's `force_*` hooks are left out (`--skip force_`). Seeds become distinct
+(`Luck` and the mutated job queue use `2 × seed + 1`; the v1/v2 workers keep `seed | 1`, so
+their committed results stay reproducible). The relay retransmits at most twice, as item 1
+originally registered (field `tries`). Labels as item 2, regenerated and committed before any
+W run. Bars, over both modules together:
+
+1. W kills at least 90% of the silent mutants, as `Quiescent`.
+2. W kills 0 equivalent mutants.
+3. At least 8 distinct silent behaviours, where two silent mutants are the same behaviour iff
+   their W outcome (pass, or the failure kind) is equal in every run; reported with the
+   Clopper–Pearson 95% lower bound of the kill rate over behaviours.
+4. Every silent mutant W misses explained as unreached or a F0010 §6 limit.
+
+Reported, no bar: kills by kind, W0, reach, and how often a several-state idle frontier had
+candidates that owe and candidates that don't.
