@@ -450,7 +450,7 @@ impl Audit {
             Audit::Record { events, report, .. } => {
                 report.events += 1;
                 report.view(&line.place, &disagree);
-                writeln!(events, "{}", line.write()).map_err(|e| DriverError(e.to_string()))?;
+                writeln!(events, "{}", line.write()).map_err(|e| DriverError::Broken(e.to_string()))?;
             }
             Audit::Compare {
                 base,
@@ -466,7 +466,7 @@ impl Audit {
                         report.unmatched += 1;
                         break;
                     };
-                    let b = Line::read(next).map_err(DriverError)?;
+                    let b = Line::read(next).map_err(DriverError::Broken)?;
                     if b.place < line.place {
                         report.missing += 1;
                         base.next();

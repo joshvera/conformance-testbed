@@ -1,0 +1,113 @@
+{
+ "id": "raftrs-048",
+ "name": "vendor/raft-rs/src/raft.rs:465:9: replace Raft<T>::soft_state -> SoftState with Default::default()",
+ "class": "clean",
+ "by_model": {
+  "wide_snap": {
+   "applied_differs": 0,
+   "class": "clean",
+   "events": 122070,
+   "first": null,
+   "hidden_groups": {},
+   "hidden_only": 0,
+   "internals_differs": 0,
+   "missing": 0,
+   "observed_differs": 0,
+   "observed_groups": {},
+   "unmatched": 0,
+   "view_fails": 113839,
+   "view_first": {
+    "disagree": [
+     {
+      "in_view": "\"Follower\"",
+      "observed": "\"PreCandidate\"",
+      "path": "node.n1.role",
+      "view": "getters"
+     }
+    ],
+    "probe": 0,
+    "step": 0,
+    "walk": 0
+   },
+   "view_groups": {
+    "getters:node.n1.leader": 65197,
+    "getters:node.n1.role": 57121,
+    "getters:node.n2.leader": 65375,
+    "getters:node.n2.role": 49815,
+    "getters:node.n3.leader": 67184,
+    "getters:node.n3.role": 12213
+   }
+  },
+  "wide_forward": {
+   "applied_differs": 0,
+   "class": "clean",
+   "events": 66570,
+   "first": null,
+   "hidden_groups": {},
+   "hidden_only": 0,
+   "internals_differs": 0,
+   "missing": 0,
+   "observed_differs": 0,
+   "observed_groups": {},
+   "unmatched": 0,
+   "view_fails": 62778,
+   "view_first": {
+    "disagree": [
+     {
+      "in_view": "\"Follower\"",
+      "observed": "\"PreCandidate\"",
+      "path": "node.n1.role",
+      "view": "getters"
+     }
+    ],
+    "probe": 0,
+    "step": 0,
+    "walk": 0
+   },
+   "view_groups": {
+    "getters:node.n1.leader": 39450,
+    "getters:node.n1.role": 29153,
+    "getters:node.n2.leader": 38319,
+    "getters:node.n2.role": 33413,
+    "getters:node.n3.leader": 34444,
+    "getters:node.n3.role": 8513
+   }
+  },
+  "wide_async": {
+   "applied_differs": 0,
+   "class": "clean",
+   "events": 72516,
+   "first": null,
+   "hidden_groups": {},
+   "hidden_only": 0,
+   "internals_differs": 0,
+   "missing": 0,
+   "observed_differs": 0,
+   "observed_groups": {},
+   "unmatched": 0,
+   "view_fails": 68351,
+   "view_first": {
+    "disagree": [
+     {
+      "in_view": "\"Follower\"",
+      "observed": "\"PreCandidate\"",
+      "path": "node.n1.role",
+      "view": "getters"
+     }
+    ],
+    "probe": 0,
+    "step": 0,
+    "walk": 0
+   },
+   "view_groups": {
+    "getters:node.n1.leader": 41173,
+    "getters:node.n1.role": 35763,
+    "getters:node.n2.leader": 43129,
+    "getters:node.n2.role": 32929,
+    "getters:node.n3.leader": 39123,
+    "getters:node.n3.role": 10365
+   }
+  }
+ },
+ "seconds": 241.6
+}

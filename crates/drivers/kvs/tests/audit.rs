@@ -14,8 +14,8 @@ struct Impl(Kvs);
 
 impl Target for Impl {
     fn apply(&mut self, input: &Input) -> Result<Applied, DriverError> {
-        let action = Action::from_step(&input.action, &input.args).map_err(DriverError)?;
-        Ok(match dispatch(&mut self.0, &action).map_err(|e| DriverError(e.0))? {
+        let action = Action::from_step(&input.action, &input.args).map_err(DriverError::Broken)?;
+        Ok(match dispatch(&mut self.0, &action).map_err(harness::from_generated!(kvs_driver::generated::DriverError))? {
             kvs_driver::generated::Applied::Took => Applied::Took,
             kvs_driver::generated::Applied::Refused(w) => Applied::Refused(w),
             kvs_driver::generated::Applied::Unsupported(w) => Applied::Unsupported(w),
@@ -23,8 +23,8 @@ impl Target for Impl {
     }
 
     fn observe(&self) -> Result<Value, DriverError> {
-        let o = self.0.observe().map_err(|e| DriverError(e.0))?;
-        serde_json::to_value(o).map_err(|e| DriverError(e.to_string()))
+        let o = self.0.observe().map_err(harness::from_generated!(kvs_driver::generated::DriverError))?;
+        serde_json::to_value(o).map_err(|e| DriverError::Broken(e.to_string()))
     }
 }
 
