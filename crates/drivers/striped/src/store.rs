@@ -369,7 +369,11 @@ impl Store {
             let pick = |s: usize| s == lo;
             macro_rules! st {
                 ($s:expr) => {
-                    if pick($s) { &mut *a } else { &mut **b.as_mut().unwrap() }
+                    if pick($s) {
+                        &mut *a
+                    } else {
+                        &mut **b.as_mut().unwrap()
+                    }
                 };
             }
             // FloorCache: the reservation already guarantees the balance.
@@ -425,7 +429,10 @@ impl Store {
             };
             if floor_bug {
                 let f = st!(fs);
-                floor_read = (0..f.bal.len()).map(|k| f.bal[k] - f.held[k]).min().unwrap_or(0);
+                floor_read = (0..f.bal.len())
+                    .map(|k| f.bal[k] - f.held[k])
+                    .min()
+                    .unwrap_or(0);
             }
             done
         };

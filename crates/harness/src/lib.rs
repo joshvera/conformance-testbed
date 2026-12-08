@@ -10,6 +10,11 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 pub mod eval;
+pub mod lane_gate;
+pub mod lane_shrink;
+pub mod lanes;
+pub mod rng;
+pub use rng::Rng;
 pub mod pin;
 pub mod shrink;
 
@@ -612,7 +617,10 @@ impl fmt::Display for DriverError {
         match self {
             DriverError::Broken(why) => write!(f, "driver error: {why}"),
             DriverError::Unmodelled(what) => {
-                write!(f, "the system produced what the model's types exclude: {what}")
+                write!(
+                    f,
+                    "the system produced what the model's types exclude: {what}"
+                )
             }
         }
     }
@@ -823,7 +831,10 @@ pub fn replay_probing<T: Target>(
         spec, model, target, witness, probes, strict, seen, probe_at, &blame,
     );
     match (run, blame.into_inner()) {
-        (Err(RunError::Driver(DriverError::Unmodelled(what))), Some(Blame { at, input, probe })) => {
+        (
+            Err(RunError::Driver(DriverError::Unmodelled(what))),
+            Some(Blame { at, input, probe }),
+        ) => {
             let detail = format!(
                 "{} {} after step {at} produced what the model's types exclude: {what}",
                 input.action, input.args

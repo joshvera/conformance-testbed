@@ -1,0 +1,241 @@
+{
+  "summary": {
+    "programs": 15,
+    "high_rate_programs": 5,
+    "autocorrelation": -0.0221,
+    "autocorrelation_pass": true,
+    "rate_1_pooled": 0.7,
+    "rate_4_pooled": 0.6908,
+    "load_shift_points": -0.92,
+    "load_shift_pass": true,
+    "heterogeneity_chi2": 56.95,
+    "heterogeneity_dof": 15,
+    "heterogeneity_p": 0.0,
+    "heterogeneity_pass": false,
+    "deletions": 12,
+    "deletion_outside": 4,
+    "deletion_pass": false,
+    "gate2_pass": false
+  },
+  "programs": [
+    {
+      "walk": 1,
+      "bin": "mid",
+      "rate_1": 0.335,
+      "rate_4": 0.435,
+      "lag1": -0.0823,
+      "rate_deleted": 0.73,
+      "ratio": 2.179,
+      "ratio_ci": [
+        1.875,
+        2.533
+      ],
+      "ratio_outside": false,
+      "deleted": "l2[1]",
+      "failing_line": "l2:3"
+    },
+    {
+      "walk": 3,
+      "bin": "mid",
+      "rate_1": 0.8275,
+      "rate_4": 0.7175,
+      "lag1": 0.0012,
+      "rate_deleted": 0.0,
+      "ratio": 0.002,
+      "ratio_ci": [
+        0.0,
+        0.024
+      ],
+      "ratio_outside": true,
+      "deleted": "l2[0]",
+      "failing_line": "l1:2,l2:3,l2:4"
+    },
+    {
+      "walk": 6,
+      "bin": "mid",
+      "rate_1": 0.825,
+      "rate_4": 0.8425,
+      "lag1": -0.0395,
+      "rate_deleted": 0.35,
+      "ratio": 0.424,
+      "ratio_ci": [
+        0.368,
+        0.488
+      ],
+      "ratio_outside": true,
+      "deleted": "l2[1]",
+      "failing_line": "l1:2,l2:3"
+    },
+    {
+      "walk": 9,
+      "bin": "mid",
+      "rate_1": 0.395,
+      "rate_4": 0.37,
+      "lag1": 0.0442,
+      "deleted": null,
+      "note": "no taken input precedes x"
+    },
+    {
+      "walk": 11,
+      "bin": "mid",
+      "rate_1": 0.445,
+      "rate_4": 0.4475,
+      "lag1": -0.0356,
+      "rate_deleted": 0.195,
+      "ratio": 0.438,
+      "ratio_ci": [
+        0.349,
+        0.55
+      ],
+      "ratio_outside": false,
+      "deleted": "l2[2]",
+      "failing_line": "l1:3,l2:3"
+    },
+    {
+      "walk": 21,
+      "bin": "mid",
+      "rate_1": 0.4175,
+      "rate_4": 0.41,
+      "lag1": 0.0319,
+      "rate_deleted": 0.5725,
+      "ratio": 1.371,
+      "ratio_ci": [
+        1.188,
+        1.583
+      ],
+      "ratio_outside": false,
+      "deleted": "l1[0]",
+      "failing_line": "l1:5,l2:4"
+    },
+    {
+      "walk": 25,
+      "bin": "mid",
+      "rate_1": 0.57,
+      "rate_4": 0.625,
+      "lag1": -0.0583,
+      "rate_deleted": 0.2325,
+      "ratio": 0.408,
+      "ratio_ci": [
+        0.335,
+        0.497
+      ],
+      "ratio_outside": true,
+      "deleted": "l2[0]",
+      "failing_line": "l1:3,l2:3"
+    },
+    {
+      "walk": 26,
+      "bin": "mid",
+      "rate_1": 0.7775,
+      "rate_4": 0.71,
+      "lag1": -0.0091,
+      "rate_deleted": 0.4575,
+      "ratio": 0.588,
+      "ratio_ci": [
+        0.522,
+        0.663
+      ],
+      "ratio_outside": false,
+      "deleted": "l2[3]",
+      "failing_line": "l1:4,l2:4"
+    },
+    {
+      "walk": 30,
+      "bin": "mid",
+      "rate_1": 0.29,
+      "rate_4": 0.335,
+      "lag1": -0.0296,
+      "rate_deleted": 0.0,
+      "ratio": 0.004,
+      "ratio_ci": [
+        0.0,
+        0.069
+      ],
+      "ratio_outside": true,
+      "deleted": "l2[2]",
+      "failing_line": "l1:2,l2:3"
+    },
+    {
+      "walk": 38,
+      "bin": "mid",
+      "rate_1": 0.72,
+      "rate_4": 0.7025,
+      "lag1": -0.0516,
+      "rate_deleted": 0.5925,
+      "ratio": 0.823,
+      "ratio_ci": [
+        0.743,
+        0.911
+      ],
+      "ratio_outside": false,
+      "deleted": "l1[0]",
+      "failing_line": "l1:3,l2:3,l2:4"
+    },
+    {
+      "walk": 7,
+      "bin": "high",
+      "rate_1": 0.955,
+      "rate_4": 0.9175,
+      "lag1": 0.0109,
+      "deleted": null,
+      "note": "no taken input precedes x"
+    },
+    {
+      "walk": 12,
+      "bin": "high",
+      "rate_1": 0.9925,
+      "rate_4": 0.99,
+      "lag1": -0.0076,
+      "rate_deleted": 0.9625,
+      "ratio": 0.97,
+      "ratio_ci": [
+        0.949,
+        0.99
+      ],
+      "ratio_outside": false,
+      "deleted": "l2[0]",
+      "failing_line": "l1:3,l2:4"
+    },
+    {
+      "walk": 13,
+      "bin": "high",
+      "rate_1": 1.0,
+      "rate_4": 0.9875,
+      "lag1": null,
+      "deleted": null,
+      "note": "no taken input precedes x"
+    },
+    {
+      "walk": 17,
+      "bin": "high",
+      "rate_1": 0.985,
+      "rate_4": 0.955,
+      "lag1": -0.0153,
+      "rate_deleted": 0.9175,
+      "ratio": 0.931,
+      "ratio_ci": [
+        0.902,
+        0.962
+      ],
+      "ratio_outside": false,
+      "deleted": "l2[0]",
+      "failing_line": "l1:3,l2:3"
+    },
+    {
+      "walk": 20,
+      "bin": "high",
+      "rate_1": 0.965,
+      "rate_4": 0.9175,
+      "lag1": -0.0364,
+      "rate_deleted": 0.9625,
+      "ratio": 0.997,
+      "ratio_ci": [
+        0.971,
+        1.025
+      ],
+      "ratio_outside": false,
+      "deleted": "l2[3]",
+      "failing_line": "l1:4,l2:3"
+    }
+  ]
+}

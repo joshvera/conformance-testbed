@@ -23,17 +23,32 @@ fn main() {
     let rerun = args.get(3).cloned().unwrap_or_else(|| "0".into());
     let spock = PathBuf::from(std::env::var("SPOCK_BIN").unwrap_or("spock".into()));
     let spec = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../specs/bank/bank.spock");
-    let delays = Delays { hold_us: 300, post_us: 300, window_us: 300 };
+    let delays = Delays {
+        hold_us: 300,
+        post_us: 300,
+        window_us: 300,
+    };
     let mut rows = Vec::new();
-    let mut table: BTreeMap<(String, usize), (u64, u64, BTreeMap<String, u64>, BTreeMap<String, u64>)> =
-        BTreeMap::new();
+    let mut table: BTreeMap<
+        (String, usize),
+        (u64, u64, BTreeMap<String, u64>, BTreeMap<String, u64>),
+    > = BTreeMap::new();
     for &bug in Bug::ALL {
         for k in [2usize, 4] {
             let cell = table.entry((bug.name().into(), k)).or_default();
             for seed in 1..=seeds {
                 let dir = out.join(format!("runs/{}-k{k}-s{seed}-r{rerun}", bug.name()));
-                let w = run_walks(&spock, &spec, MODEL, &dir, bug, seed, &walks(seed, k, WALK), delays)
-                    .unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
+                let w = run_walks(
+                    &spock,
+                    &spec,
+                    MODEL,
+                    &dir,
+                    bug,
+                    seed,
+                    &walks(seed, k, WALK),
+                    delays,
+                )
+                .unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
                 let s = run_stress(bug, seed, &walks(seed, k, STRESS), delays);
                 if w.caught {
                     cell.0 += 1;
@@ -48,16 +63,24 @@ fn main() {
                         .to_string();
                     *cell.3.entry(kind).or_default() += 1;
                 }
-                rows.push(json!({"bug": bug.name(), "k": k, "seed": seed, "rerun": rerun,
+                rows.push(
+                    json!({"bug": bug.name(), "k": k, "seed": seed, "rerun": rerun,
                     "walks": {"caught": w.caught, "how": w.how, "calls": w.calls},
-                    "stress": {"caught": s.caught, "how": s.how, "calls": s.calls}}));
+                    "stress": {"caught": s.caught, "how": s.how, "calls": s.calls}}),
+                );
             }
             eprintln!("{} k={k}: walks {} stress {}", bug.name(), cell.0, cell.1);
         }
     }
     std::fs::create_dir_all(&out).unwrap();
-    std::fs::write(out.join("results.json"), serde_json::to_string_pretty(&rows).unwrap()).unwrap();
-    let mut md = format!("Rerun {rerun}, {seeds} seeds, walk {WALK} inputs + probes vs stress {STRESS} calls.\n\n| bug | k | walks + probes caught | how | stress caught | how |\n|---|---|---|---|---|---|\n");
+    std::fs::write(
+        out.join("results.json"),
+        serde_json::to_string_pretty(&rows).unwrap(),
+    )
+    .unwrap();
+    let mut md = format!(
+        "Rerun {rerun}, {seeds} seeds, walk {WALK} inputs + probes vs stress {STRESS} calls.\n\n| bug | k | walks + probes caught | how | stress caught | how |\n|---|---|---|---|---|---|\n"
+    );
     for ((bug, k), (w, s, wh, sh)) in &table {
         md += &format!("| {bug} | {k} | {w}/{seeds} | {wh:?} | {s}/{seeds} | {sh:?} |\n");
     }

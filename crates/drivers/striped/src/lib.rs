@@ -47,7 +47,9 @@ pub struct Rig {
 
 impl Rig {
     pub fn new(bug: Bug) -> Rig {
-        Rig { store: Store::new(bug) }
+        Rig {
+            store: Store::new(bug),
+        }
     }
 
     fn timing() -> Timing {
@@ -83,7 +85,9 @@ impl Lanes for Rig {
 
     fn audit(&self) -> Result<Stepped, DriverError> {
         let done = self.store.audit(Self::timing());
-        Ok(Self::took(done, |all| Shown::default().bal(&Self::bal(all))))
+        Ok(Self::took(done, |all| {
+            Shown::default().bal(&Self::bal(all))
+        }))
     }
 }
 
@@ -122,32 +126,7 @@ impl Driver for Rig {
     }
 }
 
-/// A small seeded generator (xorshift64*), as the bank crate's.
-#[derive(Clone)]
-pub struct Rng(u64);
-
-impl Rng {
-    pub fn new(seed: u64) -> Rng {
-        Rng(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1)
-    }
-
-    pub fn next_u64(&mut self) -> u64 {
-        self.0 ^= self.0 >> 12;
-        self.0 ^= self.0 << 25;
-        self.0 ^= self.0 >> 27;
-        self.0.wrapping_mul(0x2545_F491_4F6C_DD1D)
-    }
-
-    pub fn below(&mut self, n: u64) -> u64 {
-        self.next_u64() % n
-    }
-
-    pub fn shuffle<T>(&mut self, items: &mut [T]) {
-        for i in (1..items.len()).rev() {
-            items.swap(i, self.below(i as u64 + 1) as usize);
-        }
-    }
-}
+pub use harness::Rng;
 
 /// Seeded walks: `total` inputs drawn uniformly from `Action::all()`, split evenly over `k`
 /// lanes. Lane `l`'s draws depend only on the seed and `l`.
@@ -261,7 +240,10 @@ pub fn run_walks(
         .enumerate()
         .map(|(l, c)| (lane_name(l), json!(c)))
         .collect();
-    last.push(json!({"stutter": true, "state": rig.observe().map_err(|e| e.to_string())?, "clock": clk}).to_string());
+    last.push(
+        json!({"stutter": true, "state": rig.observe().map_err(|e| e.to_string())?, "clock": clk})
+            .to_string(),
+    );
     let mut all = Action::all();
     Rng::new(seed * 7919 + 13).shuffle(&mut all);
     let mut refused = 0;
@@ -283,21 +265,40 @@ pub fn run_walks(
         }
     }
 
-    let mut args: Vec<String> = vec!["trace".into(), spec.display().to_string(), "--model".into(), model.into()];
+    let mut args: Vec<String> = vec![
+        "trace".into(),
+        spec.display().to_string(),
+        "--model".into(),
+        model.into(),
+    ];
     for (l, lines) in logs.iter().enumerate() {
         let path = dir.join(format!("{}.jsonl", lane_name(l)));
         std::fs::write(&path, lines.join("\n") + "\n").map_err(|e| e.to_string())?;
-        args.extend(["--log".into(), format!("{}={}", lane_name(l), path.display())]);
+        args.extend([
+            "--log".into(),
+            format!("{}={}", lane_name(l), path.display()),
+        ]);
     }
     let path = dir.join("last.jsonl");
     std::fs::write(&path, last.join("\n") + "\n").map_err(|e| e.to_string())?;
     args.extend(["--log".into(), format!("last={}", path.display())]);
-    args.extend(["--strict".into(), "--max-inconclusive".into(), refused.to_string(), "--json".into()]);
-    let out = Command::new(spock).args(&args).output().map_err(|e| e.to_string())?;
+    args.extend([
+        "--strict".into(),
+        "--max-inconclusive".into(),
+        refused.to_string(),
+        "--json".into(),
+    ]);
+    let out = Command::new(spock)
+        .args(&args)
+        .output()
+        .map_err(|e| e.to_string())?;
     std::fs::write(dir.join("trace.json"), &out.stdout).map_err(|e| e.to_string())?;
     let exit = out.status.code().unwrap_or(-1);
     if exit != 0 && exit != 14 {
-        return Err(format!("spock trace exit {exit}: {}", String::from_utf8_lossy(&out.stderr)));
+        return Err(format!(
+            "spock trace exit {exit}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        ));
     }
     let how = if exit == 14 {
         let report: Value = serde_json::from_slice(&out.stdout).map_err(|e| e.to_string())?;
@@ -305,14 +306,22 @@ pub fn run_walks(
         if o["refused"]["verdict"] == "failed" {
             "refused_enabled".into()
         } else if o["log"] == "last" {
-            if o["line"].as_u64().unwrap_or(0) <= 2 { "mismatch_barrier".into() } else { "mismatch_probe".into() }
+            if o["line"].as_u64().unwrap_or(0) <= 2 {
+                "mismatch_barrier".into()
+            } else {
+                "mismatch_probe".into()
+            }
         } else {
             "mismatch_lane".into()
         }
     } else {
         String::new()
     };
-    Ok(Outcome { caught: exit == 14, how, calls })
+    Ok(Outcome {
+        caught: exit == 14,
+        how,
+        calls,
+    })
 }
 
 /// The baseline: the walks on `k` threads with the store's assertions after every
@@ -360,7 +369,11 @@ pub fn rename(action: &Action, perm: &[usize]) -> Action {
     let r = |a: &Account| ACCOUNTS[perm[index(a)]].clone();
     match action {
         Action::Deposit { a, n } => Action::Deposit { a: r(a), n: *n },
-        Action::Transfer { from, to, n } => Action::Transfer { from: r(from), to: r(to), n: *n },
+        Action::Transfer { from, to, n } => Action::Transfer {
+            from: r(from),
+            to: r(to),
+            n: *n,
+        },
         Action::Audit => Action::Audit,
     }
 }
@@ -376,7 +389,12 @@ pub struct GuardCase {
 
 impl GuardCase {
     pub fn keys(&self) -> Vec<usize> {
-        let mut k: Vec<usize> = self.prefix.iter().chain([&self.last]).flat_map(keys).collect();
+        let mut k: Vec<usize> = self
+            .prefix
+            .iter()
+            .chain([&self.last])
+            .flat_map(keys)
+            .collect();
         k.sort();
         k.dedup();
         k
@@ -483,29 +501,33 @@ pub fn run_mixed(
         .enumerate()
         .map(|(l, c)| (lane_name(l), json!(c)))
         .collect();
-    last.push(json!({"stutter": true, "state": rig.observe().map_err(|e| e.to_string())?, "clock": clk}).to_string());
+    last.push(
+        json!({"stutter": true, "state": rig.observe().map_err(|e| e.to_string())?, "clock": clk})
+            .to_string(),
+    );
     let mut refused = 0;
     // What each last input did: (case, expect, took, line of its refused line).
     let mut outcomes: Vec<(String, String, bool, usize)> = Vec::new();
-    let mut give = |rig: &mut Rig, last: &mut Vec<String>, action: &Action| -> Result<(bool, usize), String> {
-        let (name, args) = (action.name(), action.args());
-        match dispatch(rig, action).expect("no driver error") {
-            Applied::Took => {
-                let obs = rig.observe().map_err(|e| e.to_string())?;
-                last.push(json!({"action": name, "args": args, "state": obs}).to_string());
-                Ok((true, 0))
+    let mut give =
+        |rig: &mut Rig, last: &mut Vec<String>, action: &Action| -> Result<(bool, usize), String> {
+            let (name, args) = (action.name(), action.args());
+            match dispatch(rig, action).expect("no driver error") {
+                Applied::Took => {
+                    let obs = rig.observe().map_err(|e| e.to_string())?;
+                    last.push(json!({"action": name, "args": args, "state": obs}).to_string());
+                    Ok((true, 0))
+                }
+                Applied::Refused(_) => {
+                    refused += 1;
+                    last.push(json!({"refused": true, "action": name, "args": args}).to_string());
+                    let at = last.len();
+                    let obs = rig.observe().map_err(|e| e.to_string())?;
+                    last.push(json!({"stutter": true, "state": obs}).to_string());
+                    Ok((false, at))
+                }
+                Applied::Unsupported(_) => Ok((false, 0)),
             }
-            Applied::Refused(_) => {
-                refused += 1;
-                last.push(json!({"refused": true, "action": name, "args": args}).to_string());
-                let at = last.len();
-                let obs = rig.observe().map_err(|e| e.to_string())?;
-                last.push(json!({"stutter": true, "state": obs}).to_string());
-                Ok((false, at))
-            }
-            Applied::Unsupported(_) => Ok((false, 0)),
-        }
-    };
+        };
     let mut order: Vec<&GuardCase> = lasts.iter().collect();
     order.sort_by_key(|c| (c.expect != "refused", c.id.clone()));
     for case in order {
@@ -523,21 +545,40 @@ pub fn run_mixed(
         failed.lock().unwrap().get_or_insert(e);
     }
 
-    let mut args: Vec<String> = vec!["trace".into(), spec.display().to_string(), "--model".into(), model.into()];
+    let mut args: Vec<String> = vec![
+        "trace".into(),
+        spec.display().to_string(),
+        "--model".into(),
+        model.into(),
+    ];
     for (l, lines) in logs.iter().enumerate() {
         let path = dir.join(format!("{}.jsonl", lane_name(l)));
         std::fs::write(&path, lines.join("\n") + "\n").map_err(|e| e.to_string())?;
-        args.extend(["--log".into(), format!("{}={}", lane_name(l), path.display())]);
+        args.extend([
+            "--log".into(),
+            format!("{}={}", lane_name(l), path.display()),
+        ]);
     }
     let path = dir.join("last.jsonl");
     std::fs::write(&path, last.join("\n") + "\n").map_err(|e| e.to_string())?;
     args.extend(["--log".into(), format!("last={}", path.display())]);
-    args.extend(["--strict".into(), "--max-inconclusive".into(), refused.to_string(), "--json".into()]);
-    let out = Command::new(spock).args(&args).output().map_err(|e| e.to_string())?;
+    args.extend([
+        "--strict".into(),
+        "--max-inconclusive".into(),
+        refused.to_string(),
+        "--json".into(),
+    ]);
+    let out = Command::new(spock)
+        .args(&args)
+        .output()
+        .map_err(|e| e.to_string())?;
     std::fs::write(dir.join("trace.json"), &out.stdout).map_err(|e| e.to_string())?;
     let exit = out.status.code().unwrap_or(-1);
     if exit != 0 && exit != 14 {
-        return Err(format!("spock trace exit {exit}: {}", String::from_utf8_lossy(&out.stderr)));
+        return Err(format!(
+            "spock trace exit {exit}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        ));
     }
     let report: Value = serde_json::from_slice(&out.stdout).map_err(|e| e.to_string())?;
     let how = if exit == 14 {
@@ -545,7 +586,11 @@ pub fn run_mixed(
         if o["refused"]["verdict"] == "failed" {
             "refused_enabled".to_string()
         } else if o["log"] == "last" {
-            if o["line"].as_u64().unwrap_or(0) <= 2 { "mismatch_barrier".into() } else { "mismatch_after_barrier".into() }
+            if o["line"].as_u64().unwrap_or(0) <= 2 {
+                "mismatch_barrier".into()
+            } else {
+                "mismatch_after_barrier".into()
+            }
         } else {
             "mismatch_lane".into()
         }
@@ -559,7 +604,12 @@ pub fn run_mixed(
             .into_iter()
             .flatten()
             .filter(|p| p["log"] == "last")
-            .map(|p| (p["line"].as_u64().unwrap(), p["verdict"].as_str().unwrap().to_string()))
+            .map(|p| {
+                (
+                    p["line"].as_u64().unwrap(),
+                    p["verdict"].as_str().unwrap().to_string(),
+                )
+            })
             .collect();
         for (case, expect, took, line) in outcomes {
             let ok = match (expect.as_str(), took) {

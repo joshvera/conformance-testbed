@@ -198,7 +198,10 @@ impl std::fmt::Display for DriverError {
         match self {
             DriverError::Broken(why) => f.write_str(why),
             DriverError::Unmodelled(what) => {
-                write!(f, "the system produced what the model's types exclude: {what}")
+                write!(
+                    f,
+                    "the system produced what the model's types exclude: {what}"
+                )
             }
         }
     }

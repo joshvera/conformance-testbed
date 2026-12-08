@@ -69,7 +69,9 @@ impl Target for Counter {
             Answer::Fail => return Err(DriverError::Broken("the counter's server is down".into())),
             Answer::Unmodelled => {
                 self.n += 1;
-                return Err(DriverError::Unmodelled("the counter sent a negative count".into()));
+                return Err(DriverError::Unmodelled(
+                    "the counter sent a negative count".into(),
+                ));
             }
         })
     }
@@ -79,7 +81,10 @@ impl Target for Counter {
             return Err(DriverError::Broken("can't read the counter".into()));
         }
         if self.unmodelled_at == Some(self.n) {
-            return Err(DriverError::Unmodelled(format!("the counter shows {} digits", self.n)));
+            return Err(DriverError::Unmodelled(format!(
+                "the counter shows {} digits",
+                self.n
+            )));
         }
         Ok(json!({ "n": self.shown }))
     }
@@ -121,7 +126,9 @@ fn replay(
 fn a_driver_error_aborts_the_run() {
     let target = Counter::new([Answer::Take, Answer::Fail, Answer::Take]);
     match replay(target, &witness(2, false), &[], false) {
-        Err(RunError::Driver(DriverError::Broken(why))) => assert_eq!(why, "the counter's server is down"),
+        Err(RunError::Driver(DriverError::Broken(why))) => {
+            assert_eq!(why, "the counter's server is down")
+        }
         other => panic!("a driver error must abort the run: {other:?}"),
     }
 }
@@ -146,27 +153,39 @@ fn unmodelled(verdict: Result<Verdict, RunError>) -> (usize, bool) {
 #[test]
 fn an_unmodelled_step_fails_there() {
     let target = Counter::new([Answer::Take, Answer::Unmodelled, Answer::Take]);
-    assert_eq!(unmodelled(replay(target, &witness(2, false), &[], false)), (1, false));
+    assert_eq!(
+        unmodelled(replay(target, &witness(2, false), &[], false)),
+        (1, false)
+    );
 }
 
 #[test]
 fn an_unmodelled_probe_fails_as_a_probe() {
     let target = Counter::new([Answer::Take, Answer::Unmodelled, Answer::Take]);
-    assert_eq!(unmodelled(replay(target, &witness(1, false), &[inc()], false)), (1, true));
+    assert_eq!(
+        unmodelled(replay(target, &witness(1, false), &[inc()], false)),
+        (1, true)
+    );
 }
 
 #[test]
 fn an_unmodelled_observation_fails_the_step_before_it() {
     let mut target = Counter::new([Answer::Take; 3]);
     target.unmodelled_at = Some(2);
-    assert_eq!(unmodelled(replay(target, &witness(2, false), &[], false)), (1, false));
+    assert_eq!(
+        unmodelled(replay(target, &witness(2, false), &[], false)),
+        (1, false)
+    );
 }
 
 #[test]
 fn an_unmodelled_observation_a_probe_reaches_is_the_probes() {
     let mut target = Counter::new([Answer::Take; 3]);
     target.unmodelled_at = Some(2);
-    assert_eq!(unmodelled(replay(target, &witness(1, false), &[inc()], false)), (1, true));
+    assert_eq!(
+        unmodelled(replay(target, &witness(1, false), &[inc()], false)),
+        (1, true)
+    );
 }
 
 #[test]

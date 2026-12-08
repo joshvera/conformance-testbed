@@ -356,32 +356,7 @@ pub fn read_cases(dir: &Path) -> Result<Vec<Case>, String> {
     Ok(out)
 }
 
-/// A small seeded generator (xorshift64*), so a run is repeatable from its seed.
-#[derive(Clone)]
-pub struct Rng(u64);
-
-impl Rng {
-    pub fn new(seed: u64) -> Rng {
-        Rng(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1)
-    }
-
-    pub fn next_u64(&mut self) -> u64 {
-        self.0 ^= self.0 >> 12;
-        self.0 ^= self.0 << 25;
-        self.0 ^= self.0 >> 27;
-        self.0.wrapping_mul(0x2545_F491_4F6C_DD1D)
-    }
-
-    pub fn below(&mut self, n: u64) -> u64 {
-        self.next_u64() % n
-    }
-
-    pub fn shuffle<T>(&mut self, items: &mut [T]) {
-        for i in (1..items.len()).rev() {
-            items.swap(i, self.below(i as u64 + 1) as usize);
-        }
-    }
-}
+pub use harness::Rng;
 
 /// `m` random inputs per case, one case per lane: the stress workload.
 pub fn random_cases(lanes: usize, m: usize, rng: &mut Rng) -> Vec<Case> {
@@ -969,4 +944,80 @@ pub fn replay(
         ));
     }
     Ok(exit)
+}
+
+/// The bank store as a [`harness::lanes::Rig`]: a correct driver over `bug`, each lane's
+/// delays drawn from `seed` as [`run`] draws them (`seed * 1000 + lane + 1`). Barrier probes
+/// and held schedules stay in [`run`]; walks go through either.
+pub struct LaneRig {
+    rig: Rig,
+    delays: Delays,
+    rngs: Vec<Mutex<Rng>>,
+}
+
+impl LaneRig {
+    pub fn new(bug: Bug, k: usize, seed: u64, delays: Delays) -> LaneRig {
+        LaneRig {
+            rig: Rig::new(bug),
+            delays,
+            rngs: (0..k)
+                .map(|l| Mutex::new(Rng::new(seed * 1000 + l as u64 + 1)))
+                .collect(),
+        }
+    }
+
+    /// Whether the store's seeded bug did something a correct store couldn't.
+    pub fn manifested(&self) -> bool {
+        self.rig.store.manifested()
+    }
+}
+
+impl harness::lanes::Rig for LaneRig {
+    fn step(
+        &self,
+        lane: usize,
+        input: &harness::Input,
+    ) -> Result<harness::lanes::Stepped, harness::DriverError> {
+        let action = Action::from_step(&input.action, &input.args)?;
+        let d = self.delays;
+        let timing = {
+            let mut rng = self.rngs[lane].lock().unwrap();
+            Timing {
+                hold: Duration::from_micros(rng.below(d.hold_us + 1)),
+                post: Duration::from_micros(rng.below(d.post_us + 1)),
+                window: Duration::from_micros(d.window_us),
+            }
+        };
+        TIMING.with(|t| t.set(timing));
+        let stepped = dispatch_lanes(&self.rig, &action).map_err(|e| e.to_string())?;
+        Ok(match stepped {
+            Stepped::Took(shown) => harness::lanes::Stepped::Took(Value::Object(shown.0)),
+            Stepped::Refused(why) => harness::lanes::Stepped::Refused(why),
+            Stepped::Unsupported(why) => harness::lanes::Stepped::Unsupported(why),
+        })
+    }
+
+    fn observe(&self) -> Result<Value, harness::DriverError> {
+        Ok(json!({"bal": Rig::bal(self.rig.store.snapshot())}))
+    }
+
+    fn record(&self) -> Value {
+        json!({"bug_manifested": self.manifested()})
+    }
+}
+
+/// A walk as a lane program: `random_cases`'s inputs, one lane each.
+pub fn program(cases: &[Case]) -> harness::lanes::Program {
+    cases
+        .iter()
+        .map(|c| {
+            c.inputs
+                .iter()
+                .map(|i| harness::Input {
+                    action: i.action.name().into(),
+                    args: i.action.args(),
+                })
+                .collect()
+        })
+        .collect()
 }

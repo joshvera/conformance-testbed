@@ -1,0 +1,51 @@
+// Two counters mod M, each operation one atomic step: what a store with a lock per key must
+// look like. The flaky target for shrink calibration (flaky-target DESIGN.md, section 4.1):
+// every input but `move(k, k)` is enabled in every state, so a walk of any length keeps
+// races possible.
+
+type Key;
+
+const M: Int = 4;
+
+struct State {
+    v: Map<Key, Int>,
+}
+
+impl State {
+    action init() -> State {
+        State { v: { k -> 0 for k: Key } }
+    }
+
+    action incr(self, k: Key) -> State {
+        Self { v: self.v.update(k, (self.v[k] + 1) % M) }
+    }
+
+    action move(self, from: Key, to: Key) -> State {
+        require from != to;
+        Self { v: self.v.update(from, (self.v[from] + M - 1) % M).update(to, (self.v[to] + 1) % M) }
+    }
+
+    action sum(self) -> State {
+        self
+    }
+
+    action next(self) -> State {
+        any {
+            self.sum(),
+            any k: Key { self.incr(k) },
+            any a: Key { any b: Key { self.move(a, b) } }
+        }
+    }
+
+    fn in_range(self) -> Bool {
+        all k: Key { self.v[k] >= 0 && self.v[k] < M }
+    }
+}
+
+model two_keys {
+    type Key = {A, B};
+    init = State::init;
+    next = State::next;
+    invariants = [State::in_range];
+    deadlock = false;
+}
