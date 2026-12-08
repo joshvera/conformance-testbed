@@ -1,26 +1,26 @@
-// A client's requests to a server over a lossy network (F0009's second rig, PREREG item 1).
+// A client's requests to a server over a lossy network (F0010's second rig, PREREG item 1).
 // A test sends requests (`send`); the network may lose one in flight (`lose`, the
 // environment's, hidden); the server receives it (`deliver`, the system's, hidden: the server
-// doesn't log receipt) and replies (`reply`); the client retransmits a lost request once
-// (`retransmit`). The client logs its own fields; the network and the server's inbox aren't
+// doesn't log receipt) and replies (`reply`); the client retransmits a lost request at most
+// twice (`retransmit`, counted in `tries`). The client logs its own fields; the network and the server's inbox aren't
 // logged, so after a send the run could be in several states.
 //
 // The system owes progress on each request: while it is in flight, received, or lost before
-// its one retransmission, some step of the system's on it is enabled, and fairness says one
-// comes. A request lost after its retransmission is given up: nothing is owed.
+// its last retransmission, some step of the system's on it is enabled, and fairness says one
+// comes. A request lost after its second retransmission is given up: nothing is owed.
 type Req;
 
 struct Relay {
     pending: Set<Req>,
     done: Set<Req>,
-    retried: Set<Req>,
+    tries: Map<Req, 0..=2>,
     net: Set<Req>,
     inbox: Set<Req>,
 }
 
 impl Relay {
     action init() -> Relay {
-        Relay { pending: {}, done: {}, retried: {}, net: {}, inbox: {} }
+        Relay { pending: {}, done: {}, tries: { k -> 0 for k: Req }, net: {}, inbox: {} }
     }
 
     // The test's input.
@@ -45,9 +45,9 @@ impl Relay {
         Relay { ..self, inbox: self.inbox - {k}, pending: self.pending - {k}, done: self.done | {k} }
     }
     action retransmit(self, k: Req) -> Relay {
-        require k in self.pending && !(k in self.retried);
+        require k in self.pending && self.tries[k] < 2;
         require !(k in self.net) && !(k in self.inbox);
-        Relay { ..self, retried: self.retried | {k}, net: self.net | {k} }
+        Relay { ..self, tries: self.tries.update(k, self.tries[k] + 1), net: self.net | {k} }
     }
     action progress(self, k: Req) -> Relay {
         any { self.deliver(k), self.reply(k), self.retransmit(k) }

@@ -10,7 +10,7 @@
       "id": 0,
       "kind": "negate",
       "label": "unsafe",
-      "line": 71,
+      "line": 76,
       "src": "if self.client.pending.contains(&k) || self.client.done.contains(&k) {"
     },
     {
@@ -21,7 +21,7 @@
       "id": 1,
       "kind": "delete",
       "label": "unsafe",
-      "line": 74,
+      "line": 79,
       "src": "self.client.pending.insert(k);"
     },
     {
@@ -29,7 +29,7 @@
       "id": 2,
       "kind": "delete",
       "label": "equivalent",
-      "line": 75,
+      "line": 80,
       "src": "self.transmit(k);"
     },
     {
@@ -40,7 +40,7 @@
       "id": 3,
       "kind": "delete",
       "label": "silent",
-      "line": 76,
+      "line": 81,
       "src": "self.client.timers.insert(k, self.clock + TIMEOUT);"
     },
     {
@@ -48,7 +48,7 @@
       "id": 4,
       "kind": "negate",
       "label": "equivalent",
-      "line": 81,
+      "line": 86,
       "src": "if self.luck.one_in(3) {"
     },
     {
@@ -56,97 +56,138 @@
       "id": 5,
       "kind": "delete",
       "label": "equivalent",
-      "line": 84,
-      "src": "self.net.push((self.clock + LATENCY, k));"
+      "line": 87,
+      "src": "return;"
     },
     {
       "example": null,
       "id": 6,
       "kind": "delete",
       "label": "equivalent",
-      "line": 94,
-      "src": "continue;"
+      "line": 89,
+      "src": "self.net.push((self.clock + LATENCY, k));"
     },
     {
       "example": {
-        "inputs": "[Give(0), Drain]",
-        "seed": 0
+        "inputs": "[Give(0), Step]",
+        "seed": 8
       },
       "id": 7,
-      "kind": "negate",
-      "label": "crash",
-      "line": 100,
-      "src": "(Some(at), timer) if timer.is_none_or(|t| at <= t) => self.deliver(at),"
-    },
-    {
-      "example": null,
-      "id": 8,
-      "kind": "delete",
-      "label": "equivalent",
-      "line": 113,
-      "src": "self.clock = self.clock.max(at);"
+      "kind": "never",
+      "label": "unsafe",
+      "line": 95,
+      "src": "if let Some(k) = self.server.inbox.pop_front() {"
     },
     {
       "example": {
-        "inputs": "[Give(1), Give(0), Step]",
-        "seed": 0
+        "inputs": "[Give(0), Step]",
+        "seed": 8
       },
+      "id": 8,
+      "kind": "never",
+      "label": "unsafe",
+      "line": 96,
+      "src": "if let Some(event) = self.reply(k) {"
+    },
+    {
+      "example": null,
       "id": 9,
       "kind": "delete",
-      "label": "unsafe",
-      "line": 116,
-      "src": "self.server.inbox.push_back(k);"
-    },
-    {
-      "example": {
-        "inputs": "[Give(0), Drain]",
-        "seed": 0
-      },
-      "id": 10,
-      "kind": "negate",
-      "label": "unsafe",
-      "line": 121,
-      "src": "if !self.client.pending.remove(&k) {"
-    },
-    {
-      "example": {
-        "inputs": "[Give(0), Drain]",
-        "seed": 0
-      },
-      "id": 11,
-      "kind": "delete",
-      "label": "unsafe",
-      "line": 124,
-      "src": "self.client.done.insert(k);"
-    },
-    {
-      "example": {
-        "inputs": "[Give(1), Give(0), Drain]",
-        "seed": 0
-      },
-      "id": 12,
-      "kind": "delete",
-      "label": "unsafe",
-      "line": 125,
-      "src": "self.client.timers.remove(&k);"
-    },
-    {
-      "example": null,
-      "id": 13,
-      "kind": "delete",
       "label": "equivalent",
-      "line": 132,
-      "src": "self.clock = self.clock.max(at);"
+      "line": 99,
+      "src": "continue;"
     },
     {
       "example": {
         "inputs": "[Give(0), Drain]",
         "seed": 2
       },
+      "id": 10,
+      "kind": "negate",
+      "label": "crash",
+      "line": 105,
+      "src": "(Some(at), timer) if timer.is_none_or(|t| at <= t) => self.deliver(at),"
+    },
+    {
+      "example": {
+        "inputs": "[Give(0), Step]",
+        "seed": 0
+      },
+      "id": 11,
+      "kind": "never",
+      "label": "busy",
+      "line": 107,
+      "src": "if let Some(event) = self.fire(at) {"
+    },
+    {
+      "example": null,
+      "id": 12,
+      "kind": "delete",
+      "label": "equivalent",
+      "line": 118,
+      "src": "self.clock = self.clock.max(at);"
+    },
+    {
+      "example": {
+        "inputs": "[Give(0), Step]",
+        "seed": 8
+      },
+      "id": 13,
+      "kind": "delete",
+      "label": "unsafe",
+      "line": 121,
+      "src": "self.server.inbox.push_back(k);"
+    },
+    {
+      "example": {
+        "inputs": "[Give(0), Step]",
+        "seed": 8
+      },
       "id": 14,
+      "kind": "negate",
+      "label": "unsafe",
+      "line": 126,
+      "src": "if !self.client.pending.remove(&k) {"
+    },
+    {
+      "example": {
+        "inputs": "[Give(0), Step]",
+        "seed": 8
+      },
+      "id": 15,
+      "kind": "delete",
+      "label": "unsafe",
+      "line": 129,
+      "src": "self.client.done.insert(k);"
+    },
+    {
+      "example": {
+        "inputs": "[Give(0), Drain]",
+        "seed": 0
+      },
+      "id": 16,
+      "kind": "delete",
+      "label": "unsafe",
+      "line": 130,
+      "src": "self.client.timers.remove(&k);"
+    },
+    {
+      "example": null,
+      "id": 17,
+      "kind": "delete",
+      "label": "equivalent",
+      "line": 137,
+      "src": "self.clock = self.clock.max(at);"
+    },
+    {
+      "example": {
+        "inputs": "[Give(0), Drain]",
+        "seed": 1
+      },
+      "id": 18,
       "kind": "delete",
       "label": "busy",
-      "line": 134,
+      "line": 139,
       "src": "self.client.timers.remove(&k);"
     },
     {
@@ -154,37 +195,51 @@
         "inputs": "[Give(0), Drain]",
         "seed": 0
       },
-      "id": 15,
+      "id": 19,
       "kind": "negate",
       "label": "silent",
-      "line": 135,
-      "src": "if self.client.retried.contains(&k) {"
+      "line": 141,
+      "src": "if *tries >= MOST_TRIES {"
+    },
+    {
+      "example": {
+        "inputs": "[Give(0), Drain]",
+        "seed": 1
+      },
+      "id": 20,
+      "kind": "boundary",
+      "label": "unsafe",
+      "line": 141,
+      "src": "if *tries >= MOST_TRIES {"
     },
     {
       "example": {
         "inputs": "[Give(0), Step]",
         "seed": 0
       },
-      "id": 16,
+      "id": 21,
       "kind": "delete",
       "label": "unsafe",
-      "line": 138,
-      "src": "self.client.retried.insert(k);"
+      "line": 144,
+      "src": "*tries += 1;"
     },
     {
       "example": null,
-      "id": 17,
+      "id": 22,
       "kind": "delete",
       "label": "equivalent",
-      "line": 139,
+      "line": 145,
       "src": "self.transmit(k);"
     },
     {
-      "example": null,
-      "id": 18,
+      "example": {
+        "inputs": "[Give(0), Drain]",
+        "seed": 1
+      },
+      "id": 23,
       "kind": "delete",
-      "label": "equivalent",
-      "line": 140,
+      "label": "silent",
+      "line": 146,
       "src": "self.client.timers.insert(k, self.clock + TIMEOUT);"
     }
   ],

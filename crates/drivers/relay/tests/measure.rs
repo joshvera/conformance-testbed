@@ -80,7 +80,7 @@ fn replay<L: Link>(arm: Arm, link: L, case: &Case) -> Verdict {
         Arm::W => harness::replay(
             &spec,
             case.model,
-            Rig::new(link, Log::Client),
+            Rig::new(link, Log::Client, case.requests),
             &case.w,
             &probes,
             false,
@@ -89,14 +89,14 @@ fn replay<L: Link>(arm: Arm, link: L, case: &Case) -> Verdict {
         Arm::WInbox => harness::replay(
             &spec,
             case.model,
-            Rig::new(link, Log::Inbox),
+            Rig::new(link, Log::Inbox, case.requests),
             &case.w,
             &probes,
             false,
             &mut seen,
         ),
         Arm::W0 => {
-            let rig = NoCertificate(Rig::new(link, Log::Client));
+            let rig = NoCertificate(Rig::new(link, Log::Client, case.requests));
             harness::replay(&spec, case.model, rig, &case.w, &probes, false, &mut seen)
         }
     };

@@ -3,8 +3,9 @@
 //!
 //! The client sends a request and arms a timer. The network loses one message in three and
 //! delivers the rest after [`LATENCY`] ticks. The server answers each request it receives. When
-//! a request's timer fires with no reply, the client retransmits it once and arms the timer
-//! again; when that fires too, the client gives up and the request stays pending.
+//! a request's timer fires with no reply, the client retransmits it and arms the timer again,
+//! at most [`MOST_TRIES`] times; when the last timer fires too, the client gives up and the
+//! request stays pending.
 //!
 //! Nothing runs by itself: [`Relay::step`] runs the system until it takes a step a client
 //! sees (a reply or a retransmission) and says which, or returns `None` when nothing is in
@@ -23,6 +24,9 @@ pub const LATENCY: u64 = 1;
 /// How long the client waits for a reply before it retransmits or gives up, in ticks.
 pub const TIMEOUT: u64 = 10;
 
+/// How many times the client retransmits a request before it gives up.
+pub const MOST_TRIES: u8 = 2;
+
 /// A step of the system's that the client sees.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Event {
@@ -34,7 +38,8 @@ pub enum Event {
 struct Client {
     pending: BTreeSet<Req>,
     done: BTreeSet<Req>,
-    retried: BTreeSet<Req>,
+    /// How many times each request was retransmitted, where it was.
+    tries: BTreeMap<Req, u8>,
     /// When each pending request's timer fires.
     timers: BTreeMap<Req, u64>,
 }
@@ -126,16 +131,17 @@ impl Relay {
         Some(Event::Replied(k))
     }
 
-    /// The first timer due at `at` fires: the client retransmits its request once, then gives
-    /// up on it.
+    /// The first timer due at `at` fires: the client retransmits its request, at most
+    /// [`MOST_TRIES`] times, then gives up on it.
     fn fire(&mut self, at: u64) -> Option<Event> {
         self.clock = self.clock.max(at);
         let (&k, _) = self.client.timers.iter().find(|&(_, &t)| t == at).expect("a timer at `at`");
         self.client.timers.remove(&k);
-        if self.client.retried.contains(&k) {
+        let tries = self.client.tries.entry(k).or_insert(0);
+        if *tries >= MOST_TRIES {
             return None;
         }
-        self.client.retried.insert(k);
+        *tries += 1;
         self.transmit(k);
         self.client.timers.insert(k, self.clock + TIMEOUT);
         Some(Event::Retransmitted(k))
@@ -149,8 +155,9 @@ impl Relay {
         &self.client.done
     }
 
-    pub fn retried(&self) -> &BTreeSet<Req> {
-        &self.client.retried
+    /// How many times request `k` was retransmitted.
+    pub fn tries(&self, k: Req) -> u8 {
+        self.client.tries.get(&k).copied().unwrap_or(0)
     }
 
     /// The requests in flight.
@@ -173,7 +180,7 @@ mod tests {
     }
 
     #[test]
-    fn every_request_is_answered_or_given_up_after_one_retransmission() {
+    fn every_request_is_answered_or_given_up_after_its_last_retransmission() {
         for seed in 0..50 {
             let mut r = Relay::new(seed);
             for k in 0..3 {
@@ -184,7 +191,7 @@ mod tests {
             assert!(events.len() < 100);
             for k in 0..3 {
                 let replied = events.contains(&Event::Replied(k));
-                assert!(replied || r.retried().contains(&k), "seed {seed}");
+                assert!(replied || r.tries(k) == MOST_TRIES, "seed {seed}");
                 assert_eq!(replied, r.done().contains(&k));
             }
             assert!(r.inbox().is_empty());
@@ -199,7 +206,7 @@ mod tests {
             let mut r = Relay::new(seed);
             r.send(0);
             drain(&mut r);
-            retried += usize::from(r.retried().contains(&0));
+            retried += usize::from(r.tries(0) > 0);
             given_up += usize::from(r.pending().contains(&0));
         }
         assert!(retried > 0 && given_up > 0 && given_up < retried, "{retried} {given_up}");

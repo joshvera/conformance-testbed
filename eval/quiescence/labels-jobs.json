@@ -37,10 +37,21 @@
     },
     {
       "example": {
-        "inputs": "[Give(0), Drain]",
+        "inputs": "[Give(1), Give(0), Drain]",
         "seed": 0
       },
       "id": 3,
+      "kind": "never",
+      "label": "unsafe",
+      "line": 89,
+      "src": "if let Some(job) = self.running.take() {"
+    },
+    {
+      "example": {
+        "inputs": "[Give(0), Drain]",
+        "seed": 0
+      },
+      "id": 4,
       "kind": "negate",
       "label": "silent",
       "line": 92,
@@ -48,10 +59,21 @@
     },
     {
       "example": {
+        "inputs": "[Give(0), Drain]",
+        "seed": 0
+      },
+      "id": 5,
+      "kind": "never",
+      "label": "silent",
+      "line": 93,
+      "src": "if let Some(job) = self.queue.pop_front() {"
+    },
+    {
+      "example": {
         "inputs": "[Give(0), Step]",
         "seed": 0
       },
-      "id": 4,
+      "id": 6,
       "kind": "delete",
       "label": "unsafe",
       "line": 94,
@@ -59,7 +81,7 @@
     },
     {
       "example": null,
-      "id": 5,
+      "id": 7,
       "kind": "delete",
       "label": "equivalent",
       "line": 97,
@@ -67,7 +89,7 @@
     },
     {
       "example": null,
-      "id": 6,
+      "id": 8,
       "kind": "delete",
       "label": "equivalent",
       "line": 100,
@@ -75,12 +97,20 @@
     },
     {
       "example": {
-        "inputs": "[Give(2), Give(1), Give(0), Drain]",
-        "seed": 0
+        "inputs": "[Give(0), Drain]",
+        "seed": 9
       },
-      "id": 7,
+      "id": 9,
       "kind": "negate",
       "label": "busy",
+      "line": 114,
+      "src": "if failures < MOST_FAILURES && self.unlucky() {"
+    },
+    {
+      "example": null,
+      "id": 10,
+      "kind": "boundary",
+      "label": "equivalent",
       "line": 114,
       "src": "if failures < MOST_FAILURES && self.unlucky() {"
     },
@@ -89,7 +119,7 @@
         "inputs": "[Give(0), Drain]",
         "seed": 0
       },
-      "id": 8,
+      "id": 11,
       "kind": "delete",
       "label": "unsafe",
       "line": 122,
@@ -97,7 +127,7 @@
     },
     {
       "example": null,
-      "id": 9,
+      "id": 12,
       "kind": "delete",
       "label": "equivalent",
       "line": 128,
@@ -108,7 +138,7 @@
         "inputs": "[Give(0), Drain]",
         "seed": 0
       },
-      "id": 10,
+      "id": 13,
       "kind": "delete",
       "label": "unsafe",
       "line": 130,
@@ -119,7 +149,7 @@
         "inputs": "[Give(0), Drain]",
         "seed": 0
       },
-      "id": 11,
+      "id": 14,
       "kind": "delete",
       "label": "silent",
       "line": 131,
@@ -130,7 +160,7 @@
         "inputs": "[Give(0), Drain]",
         "seed": 0
       },
-      "id": 12,
+      "id": 15,
       "kind": "delete",
       "label": "unsafe",
       "line": 137,
@@ -141,7 +171,7 @@
         "inputs": "[Give(0), Drain]",
         "seed": 0
       },
-      "id": 13,
+      "id": 16,
       "kind": "delete",
       "label": "unsafe",
       "line": 138,
@@ -152,7 +182,7 @@
         "inputs": "[Give(0), Drain]",
         "seed": 0
       },
-      "id": 14,
+      "id": 17,
       "kind": "delete",
       "label": "unsafe",
       "line": 139,
@@ -163,7 +193,7 @@
         "inputs": "[Give(0), Drain]",
         "seed": 0
       },
-      "id": 15,
+      "id": 18,
       "kind": "delete",
       "label": "silent",
       "line": 140,
@@ -171,7 +201,7 @@
     },
     {
       "example": null,
-      "id": 16,
+      "id": 19,
       "kind": "delete",
       "label": "equivalent",
       "line": 147,
@@ -179,7 +209,7 @@
     },
     {
       "example": null,
-      "id": 17,
+      "id": 20,
       "kind": "delete",
       "label": "equivalent",
       "line": 148,
@@ -187,7 +217,7 @@
     },
     {
       "example": null,
-      "id": 18,
+      "id": 21,
       "kind": "delete",
       "label": "equivalent",
       "line": 149,
@@ -195,51 +225,11 @@
     },
     {
       "example": null,
-      "id": 19,
+      "id": 22,
       "kind": "delete",
       "label": "equivalent",
       "line": 150,
       "src": "self.luck = x;"
-    },
-    {
-      "example": null,
-      "id": 20,
-      "kind": "negate",
-      "label": "equivalent",
-      "line": 158,
-      "src": "if self.running.is_some() {"
-    },
-    {
-      "example": null,
-      "id": 21,
-      "kind": "delete",
-      "label": "equivalent",
-      "line": 164,
-      "src": "self.running = Some(job);"
-    },
-    {
-      "example": null,
-      "id": 22,
-      "kind": "delete",
-      "label": "equivalent",
-      "line": 173,
-      "src": "self.finish(job);"
-    },
-    {
-      "example": null,
-      "id": 23,
-      "kind": "delete",
-      "label": "equivalent",
-      "line": 182,
-      "src": "self.fail(job);"
-    },
-    {
-      "example": null,
-      "id": 24,
-      "kind": "delete",
-      "label": "equivalent",
-      "line": 191,
-      "src": "self.fire(job);"
     }
   ],
   "seeds": 10

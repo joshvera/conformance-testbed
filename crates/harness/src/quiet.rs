@@ -19,7 +19,7 @@
 use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use crate::session::{Checker, Holds};
+use crate::session::{Checker, Holds, Idle};
 use serde_json::Value;
 
 use crate::views::View;
@@ -198,7 +198,7 @@ fn wait<T: Target>(
                     let idle = Input { action: "idle".into(), args: serde_json::json!([]) };
                     return Ok(Some(Verdict::Fail(own_failure(failed, at, idle))));
                 }
-                let owes = checker.owes()?;
+                let owes = checker.owes(Idle::Seen)?;
                 count(Ended::Idle);
                 let several = owes.candidates > 1;
                 if several {
@@ -221,7 +221,7 @@ fn wait<T: Target>(
             }
             Waited::Elapsed => {
                 // Weak fairness bounds no time: silence past a budget is never a failure.
-                match checker.owes()?.holds {
+                match checker.owes(Idle::Unseen)?.holds {
                     Holds::None => count(Ended::Settled),
                     Holds::All | Holds::Some => count(Ended::Inconclusive),
                 }

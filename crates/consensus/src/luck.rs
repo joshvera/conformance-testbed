@@ -7,7 +7,8 @@ pub struct Luck(u64);
 
 impl Luck {
     pub fn new(seed: u64) -> Luck {
-        Luck(seed | 1)
+        // Odd, as xorshift needs, and a different state for every seed.
+        Luck(seed.wrapping_mul(2) | 1)
     }
 
     /// True one time in `n`.

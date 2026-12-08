@@ -35,7 +35,7 @@ fn a_clean_relay_conforms_whatever_the_network_loses() {
         for log in [Log::Client, Log::Inbox] {
             for w in witnesses() {
                 let mut seen = HashSet::new();
-                let rig = Rig::new(Relay::new(seed), log);
+                let rig = Rig::new(Relay::new(seed), log, 2);
                 let verdict = harness::replay(&spec(), "small", rig, &w, &probes(), false, &mut seen)
                     .expect("spock");
                 assert_eq!(verdict, Verdict::Pass, "seed {seed} {log:?} {}: {verdict}", w.action);
@@ -57,7 +57,7 @@ fn a_client_that_never_retransmits_is_quiescent() {
     for seed in 0..10 {
         let mut seen = HashSet::new();
         consensus::mutant::set(arm);
-        let rig = Rig::new(consensus::relay_m::Relay::new(seed), Log::Client);
+        let rig = Rig::new(consensus::relay_m::Relay::new(seed), Log::Client, 2);
         let verdict = harness::replay(&spec(), "small", rig, &w, &probes(), false, &mut seen);
         consensus::mutant::set(None);
         if let Verdict::Fail(f) = verdict.expect("spock") {

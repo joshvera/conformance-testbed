@@ -210,7 +210,7 @@ impl Explored for jobs_m::Worker {
 struct Client {
     pending: BTreeSet<u8>,
     done: BTreeSet<u8>,
-    retried: BTreeSet<u8>,
+    tries: Vec<u8>,
 }
 
 impl Client {
@@ -218,7 +218,7 @@ impl Client {
         Client {
             pending: r.pending().clone(),
             done: r.done().clone(),
-            retried: r.retried().clone(),
+            tries: (0..3).map(|k| r.tries(k)).collect(),
         }
     }
 }
@@ -252,11 +252,11 @@ impl Explored for relay_m::Relay {
                 want.done.insert(k);
                 before.pending.contains(&k) && (flight.contains(&k) || inbox.contains(&k))
             }
-            // Only a lost request is retransmitted, and only once.
+            // Only a lost request is retransmitted, at most MOST_TRIES times.
             Retransmitted(k) => {
-                want.retried.insert(k);
+                want.tries[k as usize] += 1;
                 before.pending.contains(&k)
-                    && !before.retried.contains(&k)
+                    && before.tries[k as usize] < relay_m::MOST_TRIES
                     && !flight.contains(&k)
                     && !inbox.contains(&k)
             }
@@ -266,7 +266,7 @@ impl Explored for relay_m::Relay {
     fn owes(&self) -> bool {
         let (flight, inbox) = (self.in_flight(), self.inbox());
         self.pending().iter().any(|k| {
-            !self.retried().contains(k) || flight.contains(k) || inbox.contains(k)
+            self.tries(*k) < relay_m::MOST_TRIES || flight.contains(k) || inbox.contains(k)
         })
     }
 }

@@ -60,7 +60,7 @@ impl Worker {
             done: BTreeSet::new(),
             awake: false,
             failures: BTreeMap::new(),
-            luck: seed | 1,
+            luck: seed.wrapping_mul(2) | 1,
         }
     }
 

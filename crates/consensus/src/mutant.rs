@@ -59,6 +59,12 @@ pub fn deleted(id: u32) -> bool {
     here(id)
 }
 
+/// A comparison `c`, replaced by its boundary twin `twin` (`<` for `<=` and so on) where
+/// mutant `id` is on.
+pub fn pick(id: u32, c: bool, twin: bool) -> bool {
+    if here(id) { twin } else { c }
+}
+
 /// A condition `c`, negated where mutant `id` is on.
 pub fn flip(id: u32, c: bool) -> bool {
     if here(id) { !c } else { c }

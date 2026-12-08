@@ -27,7 +27,7 @@ pub fn visible(mut w: Witness) -> Witness {
 /// What the rig logs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Log {
-    /// The client's fields: pending, done, retried.
+    /// The client's fields: pending, done, tries.
     Client,
     /// The client's and the server's inbox.
     Inbox,
@@ -41,7 +41,7 @@ pub trait Link: Clone {
     fn step(&mut self) -> Option<(&'static str, Req)>;
     fn pending(&self) -> Vec<Req>;
     fn done(&self) -> Vec<Req>;
-    fn retried(&self) -> Vec<Req>;
+    fn tries(&self, k: Req) -> u8;
     fn inbox(&self) -> Vec<Req>;
 }
 
@@ -63,8 +63,8 @@ macro_rules! link {
             fn done(&self) -> Vec<Req> {
                 self.done().iter().copied().collect()
             }
-            fn retried(&self) -> Vec<Req> {
-                self.retried().iter().copied().collect()
+            fn tries(&self, k: Req) -> u8 {
+                self.tries(k)
             }
             fn inbox(&self) -> Vec<Req> {
                 self.inbox().into_iter().collect()
@@ -80,11 +80,13 @@ link!(relay_m);
 pub struct Rig<L: Link = consensus::relay::Relay> {
     pub link: L,
     pub log: Log,
+    /// How many requests the model has (`REQS[..requests]`): `tries` logs each.
+    pub requests: usize,
 }
 
 impl<L: Link> Rig<L> {
-    pub fn new(link: L, log: Log) -> Rig<L> {
-        Rig { link, log }
+    pub fn new(link: L, log: Log, requests: usize) -> Rig<L> {
+        Rig { link, log, requests }
     }
 }
 
@@ -130,7 +132,9 @@ impl<L: Link> Target for Rig<L> {
         let mut state = json!({
             "pending": names(l.pending())?,
             "done": names(l.done())?,
-            "retried": names(l.retried())?,
+            "tries": (0..self.requests as Req)
+                .map(|k| Ok(json!([name(k)?, l.tries(k)])))
+                .collect::<Result<Vec<_>, DriverError>>()?,
         });
         if self.log == Log::Inbox {
             state["inbox"] = names(l.inbox())?;

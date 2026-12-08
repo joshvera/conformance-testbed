@@ -34,6 +34,15 @@ pub(crate) enum Holds {
     None,
 }
 
+/// Whether the last line pushed saw the system idle (`owes`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Idle {
+    /// The rig certified it idle, and the line logged what it showed.
+    Seen,
+    /// Nothing came in time: the system may still be moving unseen.
+    Unseen,
+}
+
 /// What `owes` said: whether the system owes a step if it stays put, and which fairnesses
 /// of its own actions some state owes, by their actions.
 pub(crate) struct Owes {
@@ -159,9 +168,14 @@ impl<'a> Checker<'a> {
         }
     }
 
-    /// What the system owes if it stays put where the branch is (`owes`).
-    pub(crate) fn owes(&mut self) -> Result<Owes, String> {
-        let answer = self.session().ask(&json!({"owes": true}))?;
+    /// What the system owes if it stays put where the branch is (`owes`). `idle`: the last
+    /// line saw the system idle, so it takes no hidden step of its own from there.
+    pub(crate) fn owes(&mut self, idle: Idle) -> Result<Owes, String> {
+        let ask = match idle {
+            Idle::Seen => json!({"owes": "idle"}),
+            Idle::Unseen => json!({"owes": true}),
+        };
+        let answer = self.session().ask(&ask)?;
         let outcome = &answer["outcome"];
         if outcome["kind"] != "owes" {
             return Err(format!("spock trace --session: {answer}"));
