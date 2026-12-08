@@ -277,7 +277,7 @@ don't use. Result files `results/a1-*`.
 | Bar | Result | Met |
 |---|---|---|
 | A1.1 idle `owes` | 2,000 models, 8,164 queries, 0 unsound; 500 of 500 oracle checks agree | yes |
-| A1.2 clean relay | 0 failures in 1,000 runs (750 → 1,000 distinct seeds); inconclusive 1,378 of 15,560 waits (8.9%, was 21.6%); several-state 8.9% (reported) | yes |
+| A1.2 clean relay | 0 failures in 1,000 runs, all with distinct seeds; inconclusive 1,378 of 15,560 waits (8.9%, was 21.6%); several-state 8.9% (reported) | yes |
 | A1.3 bar 5 | relay mutant 7 (the server never takes from its inbox): 0 kills with the client logged (1,156 inconclusive waits); 120 of 120 runs killed with the inbox logged, 18 as quiescent (6 on a several-state frontier), the rest as a retransmission the logged inbox forbids | yes |
 | A2 binder | 2,000 models, 6,987 queries, 0 unsound, 500/500 | yes |
 | A2 partial lines | 2,000 models, 6,164 queries (5,034 with more than one candidate), 0 unsound, 500/500 | yes |
@@ -296,6 +296,5 @@ and 13 (with the client only logged, each looks like loss to the model) and rela
 80 reaching runs.
 
 Reading: the single-statement operators on these two small systems produce four ways of
-leaving work stuck (no wakeup, no worker, no timer, no retry); every mutant of each is killed in
-every run that strands work. Bar A3.3 asked for eight and the generator produced four, so the
+leaving work stuck (no wakeup, no worker, no timer, no retry), each killed as quiescent. Bar A3.3 asked for eight and the generator produced four, so the
 recall claim stands on four behaviours, lower bound 39.8%.
