@@ -23,8 +23,6 @@ export interface ActionArgs {
 
 export type InitAction = "State::init" | "init";
 export type StepAction = "State::phase1a" | "phase1a" | "State::phase1b" | "phase1b" | "State::phase2a" | "phase2a" | "State::phase2b" | "phase2b";
-/** The system's own steps (F0011): no input gives one, a test waits for it. */
-export const OWN: readonly string[] = [];
 export type ActionName = InitAction | StepAction;
 
 type Unnamed = { readonly action?: null; readonly args?: readonly [] | null };
