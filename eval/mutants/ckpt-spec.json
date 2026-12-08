@@ -1,0 +1,248 @@
+{
+  "protocol": "ckpt",
+  "tool": "cargo xtask eval spec-freeze (spock 0.13.0)",
+  "source_commit": "df46620e3435a561fef35d073eaafe103c287d3f",
+  "file": "specs/ckpt/ckpt.spock",
+  "mutants": [
+    {
+      "id": "ckpt-spec-000",
+      "name": "line 34: `reports` keeps its old value in report",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -31,7 +31,7 @@\n     }\n \n     action report(self, r: Replica, h: Hash) -> State {\n-        Self { ..self, reports: self.reports.update(r, h) }\n+        Self { ..self }\n     }\n \n     action execute(self) -> State {\n"
+      }
+    },
+    {
+      "id": "ckpt-spec-001",
+      "name": "line 38: `log` keeps its old value in execute",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -35,7 +35,7 @@\n     }\n \n     action execute(self) -> State {\n-        Self { ..self, log: if self.log < LOG { self.log + 1 } else { LOG } }\n+        Self { ..self }\n     }\n \n     action compact(self) -> State {\n"
+      }
+    },
+    {
+      "id": "ckpt-spec-002",
+      "name": "line 38: `<` to `<=` in execute",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -35,7 +35,7 @@\n     }\n \n     action execute(self) -> State {\n-        Self { ..self, log: if self.log < LOG { self.log + 1 } else { LOG } }\n+        Self { ..self, log: if self.log <= LOG { self.log + 1 } else { LOG } }\n     }\n \n     action compact(self) -> State {\n"
+      }
+    },
+    {
+      "id": "ckpt-spec-003",
+      "name": "line 38: `+` to `-` in execute",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -35,7 +35,7 @@\n     }\n \n     action execute(self) -> State {\n-        Self { ..self, log: if self.log < LOG { self.log + 1 } else { LOG } }\n+        Self { ..self, log: if self.log < LOG { self.log - 1 } else { LOG } }\n     }\n \n     action compact(self) -> State {\n"
+      }
+    },
+    {
+      "id": "ckpt-spec-004",
+      "name": "line 42: `log` keeps its old value in compact",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -39,7 +39,7 @@\n     }\n \n     action compact(self) -> State {\n-        Self { ..self, log: if self.log > 0 { self.log - 1 } else { 0 } }\n+        Self { ..self }\n     }\n \n     action suspect(self) -> State {\n"
+      }
+    },
+    {
+      "id": "ckpt-spec-005",
+      "name": "line 42: `>` to `>=` in compact",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -39,7 +39,7 @@\n     }\n \n     action compact(self) -> State {\n-        Self { ..self, log: if self.log > 0 { self.log - 1 } else { 0 } }\n+        Self { ..self, log: if self.log >= 0 { self.log - 1 } else { 0 } }\n     }\n \n     action suspect(self) -> State {\n"
+      }
+    },
+    {
+      "id": "ckpt-spec-006",
+      "name": "line 42: `-` to `+` in compact",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -39,7 +39,7 @@\n     }\n \n     action compact(self) -> State {\n-        Self { ..self, log: if self.log > 0 { self.log - 1 } else { 0 } }\n+        Self { ..self, log: if self.log > 0 { self.log + 1 } else { 0 } }\n     }\n \n     action suspect(self) -> State {\n"
+      }
+    },
+    {
+      "id": "ckpt-spec-007",
+      "name": "line 46: `view_change` keeps its old value in suspect",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -43,7 +43,7 @@\n     }\n \n     action suspect(self) -> State {\n-        Self { ..self, view_change: true }\n+        Self { ..self }\n     }\n \n     action install(self) -> State {\n"
+      }
+    },
+    {
+      "id": "ckpt-spec-008",
+      "name": "line 46: `true` to `false` in suspect",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -43,7 +43,7 @@\n     }\n \n     action suspect(self) -> State {\n-        Self { ..self, view_change: true }\n+        Self { ..self, view_change: false }\n     }\n \n     action install(self) -> State {\n"
+      }
+    },
+    {
+      "id": "ckpt-spec-009",
+      "name": "line 50: `view_change` keeps its old value in install",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -47,7 +47,7 @@\n     }\n \n     action install(self) -> State {\n-        Self { ..self, view_change: false }\n+        Self { ..self }\n     }\n \n     action stabilize(self) -> State {\n"
+      }
+    },
+    {
+      "id": "ckpt-spec-010",
+      "name": "line 50: `false` to `true` in install",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -47,7 +47,7 @@\n     }\n \n     action install(self) -> State {\n-        Self { ..self, view_change: false }\n+        Self { ..self, view_change: true }\n     }\n \n     action stabilize(self) -> State {\n"
+      }
+    },
+    {
+      "id": "ckpt-spec-011",
+      "name": "line 54: require negated in stabilize",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -51,7 +51,7 @@\n     }\n \n     action stabilize(self) -> State {\n-        require all r: Replica { self.reports[r] == self.reports[0] };\n+        require !(all r: Replica { self.reports[r] == self.reports[0] });\n         require self.reports[0] > 0;\n         require self.log >= WINDOW;\n         require !self.view_change;\n"
+      }
+    },
+    {
+      "id": "ckpt-spec-012",
+      "name": "line 54: require deleted in stabilize",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -51,7 +51,6 @@\n     }\n \n     action stabilize(self) -> State {\n-        require all r: Replica { self.reports[r] == self.reports[0] };\n         require self.reports[0] > 0;\n         require self.log >= WINDOW;\n         require !self.view_change;\n"
+      }
+    },
+    {
+      "id": "ckpt-spec-013",
+      "name": "line 54: `==` to `!=` in stabilize",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -51,7 +51,7 @@\n     }\n \n     action stabilize(self) -> State {\n-        require all r: Replica { self.reports[r] == self.reports[0] };\n+        require all r: Replica { self.reports[r] != self.reports[0] };\n         require self.reports[0] > 0;\n         require self.log >= WINDOW;\n         require !self.view_change;\n"
+      }
+    },
+    {
+      "id": "ckpt-spec-014",
+      "name": "line 55: require negated in stabilize",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -52,7 +52,7 @@\n \n     action stabilize(self) -> State {\n         require all r: Replica { self.reports[r] == self.reports[0] };\n-        require self.reports[0] > 0;\n+        require !(self.reports[0] > 0);\n         require self.log >= WINDOW;\n         require !self.view_change;\n         Self { ..self, log: 0, reports: { r -> 0 for r: Replica } }\n"
+      }
+    },
+    {
+      "id": "ckpt-spec-015",
+      "name": "line 55: require deleted in stabilize",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -52,7 +52,6 @@\n \n     action stabilize(self) -> State {\n         require all r: Replica { self.reports[r] == self.reports[0] };\n-        require self.reports[0] > 0;\n         require self.log >= WINDOW;\n         require !self.view_change;\n         Self { ..self, log: 0, reports: { r -> 0 for r: Replica } }\n"
+      }
+    },
+    {
+      "id": "ckpt-spec-016",
+      "name": "line 55: `>` to `>=` in stabilize",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -52,7 +52,7 @@\n \n     action stabilize(self) -> State {\n         require all r: Replica { self.reports[r] == self.reports[0] };\n-        require self.reports[0] > 0;\n+        require self.reports[0] >= 0;\n         require self.log >= WINDOW;\n         require !self.view_change;\n         Self { ..self, log: 0, reports: { r -> 0 for r: Replica } }\n"
+      }
+    },
+    {
+      "id": "ckpt-spec-017",
+      "name": "line 56: require negated in stabilize",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -53,7 +53,7 @@\n     action stabilize(self) -> State {\n         require all r: Replica { self.reports[r] == self.reports[0] };\n         require self.reports[0] > 0;\n-        require self.log >= WINDOW;\n+        require !(self.log >= WINDOW);\n         require !self.view_change;\n         Self { ..self, log: 0, reports: { r -> 0 for r: Replica } }\n     }\n"
+      }
+    },
+    {
+      "id": "ckpt-spec-018",
+      "name": "line 56: require deleted in stabilize",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -53,7 +53,6 @@\n     action stabilize(self) -> State {\n         require all r: Replica { self.reports[r] == self.reports[0] };\n         require self.reports[0] > 0;\n-        require self.log >= WINDOW;\n         require !self.view_change;\n         Self { ..self, log: 0, reports: { r -> 0 for r: Replica } }\n     }\n"
+      }
+    },
+    {
+      "id": "ckpt-spec-019",
+      "name": "line 56: `>=` to `>` in stabilize",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -53,7 +53,7 @@\n     action stabilize(self) -> State {\n         require all r: Replica { self.reports[r] == self.reports[0] };\n         require self.reports[0] > 0;\n-        require self.log >= WINDOW;\n+        require self.log > WINDOW;\n         require !self.view_change;\n         Self { ..self, log: 0, reports: { r -> 0 for r: Replica } }\n     }\n"
+      }
+    },
+    {
+      "id": "ckpt-spec-020",
+      "name": "line 57: require negated in stabilize",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -54,7 +54,7 @@\n         require all r: Replica { self.reports[r] == self.reports[0] };\n         require self.reports[0] > 0;\n         require self.log >= WINDOW;\n-        require !self.view_change;\n+        require !(!self.view_change);\n         Self { ..self, log: 0, reports: { r -> 0 for r: Replica } }\n     }\n \n"
+      }
+    },
+    {
+      "id": "ckpt-spec-021",
+      "name": "line 57: require deleted in stabilize",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -54,7 +54,6 @@\n         require all r: Replica { self.reports[r] == self.reports[0] };\n         require self.reports[0] > 0;\n         require self.log >= WINDOW;\n-        require !self.view_change;\n         Self { ..self, log: 0, reports: { r -> 0 for r: Replica } }\n     }\n \n"
+      }
+    },
+    {
+      "id": "ckpt-spec-022",
+      "name": "line 58: `log` keeps its old value in stabilize",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -55,7 +55,7 @@\n         require self.reports[0] > 0;\n         require self.log >= WINDOW;\n         require !self.view_change;\n-        Self { ..self, log: 0, reports: { r -> 0 for r: Replica } }\n+        Self { ..self, reports: { r -> 0 for r: Replica } }\n     }\n \n     action next(self) -> State {\n"
+      }
+    },
+    {
+      "id": "ckpt-spec-023",
+      "name": "line 58: `reports` keeps its old value in stabilize",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/ckpt/ckpt.spock\n+++ b/specs/ckpt/ckpt.spock\n@@ -55,7 +55,7 @@\n         require self.reports[0] > 0;\n         require self.log >= WINDOW;\n         require !self.view_change;\n-        Self { ..self, log: 0, reports: { r -> 0 for r: Replica } }\n+        Self { ..self, log: 0 }\n     }\n \n     action next(self) -> State {\n"
+      }
+    }
+  ]
+}

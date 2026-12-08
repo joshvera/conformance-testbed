@@ -1,0 +1,408 @@
+{
+  "protocol": "sweep",
+  "tool": "cargo-mutants 27.1.0",
+  "source_commit": "df46620e3435a561fef35d073eaafe103c287d3f",
+  "file": "crates/consensus/src/sweep.rs",
+  "mutants": [
+    {
+      "id": "sweep-000",
+      "name": "crates/consensus/src/sweep.rs:43:9: replace Store::add -> u32 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace Store::add -> u32 with 0\n@@ -35,17 +35,17 @@\n             epoch: 0,\n             lease: false,\n             paused: false,\n         }\n     }\n \n     /// `(a + b) mod modulus`, without overflow.\n     fn add(&self, a: u32, b: u32) -> u32 {\n-        ((u64::from(a) + u64::from(b)) % u64::from(self.modulus)) as u32\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A write with hash `hash` reaches the primary and every replica but `lagging`,\n     /// which falls behind; a hint is stored for it, up to `capacity`.\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n         assert!(lagging < self.replicas.len(), \"replica {lagging} out of range\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n"
+      }
+    },
+    {
+      "id": "sweep-001",
+      "name": "crates/consensus/src/sweep.rs:43:9: replace Store::add -> u32 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace Store::add -> u32 with 1\n@@ -35,17 +35,17 @@\n             epoch: 0,\n             lease: false,\n             paused: false,\n         }\n     }\n \n     /// `(a + b) mod modulus`, without overflow.\n     fn add(&self, a: u32, b: u32) -> u32 {\n-        ((u64::from(a) + u64::from(b)) % u64::from(self.modulus)) as u32\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// A write with hash `hash` reaches the primary and every replica but `lagging`,\n     /// which falls behind; a hint is stored for it, up to `capacity`.\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n         assert!(lagging < self.replicas.len(), \"replica {lagging} out of range\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n"
+      }
+    },
+    {
+      "id": "sweep-002",
+      "name": "crates/consensus/src/sweep.rs:43:40: replace % with / in Store::add",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace % with / in Store::add\n@@ -35,17 +35,17 @@\n             epoch: 0,\n             lease: false,\n             paused: false,\n         }\n     }\n \n     /// `(a + b) mod modulus`, without overflow.\n     fn add(&self, a: u32, b: u32) -> u32 {\n-        ((u64::from(a) + u64::from(b)) % u64::from(self.modulus)) as u32\n+        ((u64::from(a) + u64::from(b)) / /* ~ changed by cargo-mutants ~ */ u64::from(self.modulus)) as u32\n     }\n \n     /// A write with hash `hash` reaches the primary and every replica but `lagging`,\n     /// which falls behind; a hint is stored for it, up to `capacity`.\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n         assert!(lagging < self.replicas.len(), \"replica {lagging} out of range\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n"
+      }
+    },
+    {
+      "id": "sweep-003",
+      "name": "crates/consensus/src/sweep.rs:43:40: replace % with + in Store::add",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace % with + in Store::add\n@@ -35,17 +35,17 @@\n             epoch: 0,\n             lease: false,\n             paused: false,\n         }\n     }\n \n     /// `(a + b) mod modulus`, without overflow.\n     fn add(&self, a: u32, b: u32) -> u32 {\n-        ((u64::from(a) + u64::from(b)) % u64::from(self.modulus)) as u32\n+        ((u64::from(a) + u64::from(b)) + /* ~ changed by cargo-mutants ~ */ u64::from(self.modulus)) as u32\n     }\n \n     /// A write with hash `hash` reaches the primary and every replica but `lagging`,\n     /// which falls behind; a hint is stored for it, up to `capacity`.\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n         assert!(lagging < self.replicas.len(), \"replica {lagging} out of range\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n"
+      }
+    },
+    {
+      "id": "sweep-004",
+      "name": "crates/consensus/src/sweep.rs:43:24: replace + with - in Store::add",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace + with - in Store::add\n@@ -35,17 +35,17 @@\n             epoch: 0,\n             lease: false,\n             paused: false,\n         }\n     }\n \n     /// `(a + b) mod modulus`, without overflow.\n     fn add(&self, a: u32, b: u32) -> u32 {\n-        ((u64::from(a) + u64::from(b)) % u64::from(self.modulus)) as u32\n+        ((u64::from(a) - /* ~ changed by cargo-mutants ~ */ u64::from(b)) % u64::from(self.modulus)) as u32\n     }\n \n     /// A write with hash `hash` reaches the primary and every replica but `lagging`,\n     /// which falls behind; a hint is stored for it, up to `capacity`.\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n         assert!(lagging < self.replicas.len(), \"replica {lagging} out of range\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n"
+      }
+    },
+    {
+      "id": "sweep-005",
+      "name": "crates/consensus/src/sweep.rs:43:24: replace + with * in Store::add",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace + with * in Store::add\n@@ -35,17 +35,17 @@\n             epoch: 0,\n             lease: false,\n             paused: false,\n         }\n     }\n \n     /// `(a + b) mod modulus`, without overflow.\n     fn add(&self, a: u32, b: u32) -> u32 {\n-        ((u64::from(a) + u64::from(b)) % u64::from(self.modulus)) as u32\n+        ((u64::from(a) * /* ~ changed by cargo-mutants ~ */ u64::from(b)) % u64::from(self.modulus)) as u32\n     }\n \n     /// A write with hash `hash` reaches the primary and every replica but `lagging`,\n     /// which falls behind; a hint is stored for it, up to `capacity`.\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n         assert!(lagging < self.replicas.len(), \"replica {lagging} out of range\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n"
+      }
+    },
+    {
+      "id": "sweep-006",
+      "name": "crates/consensus/src/sweep.rs:49:9: replace Store::write with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace Store::write with ()\n@@ -41,26 +41,17 @@\n     /// `(a + b) mod modulus`, without overflow.\n     fn add(&self, a: u32, b: u32) -> u32 {\n         ((u64::from(a) + u64::from(b)) % u64::from(self.modulus)) as u32\n     }\n \n     /// A write with hash `hash` reaches the primary and every replica but `lagging`,\n     /// which falls behind; a hint is stored for it, up to `capacity`.\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n-        assert!(lagging < self.replicas.len(), \"replica {lagging} out of range\");\n-        self.primary = self.add(self.primary, hash);\n-        for i in 0..self.replicas.len() {\n-            if i != lagging {\n-                self.replicas[i] = self.add(self.replicas[i], hash);\n-            }\n-        }\n-        if self.hints < self.capacity {\n-            self.hints += 1;\n-        }\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// Replica `replica` applies a write with hash `hash`.\n     pub fn deliver(&mut self, replica: usize, hash: u32) {\n         self.replicas[replica] = self.add(self.replicas[replica], hash);\n     }\n \n     /// The coordinator's hint sweep: when every replica is in sync, the lease is held\n"
+      }
+    },
+    {
+      "id": "sweep-007",
+      "name": "crates/consensus/src/sweep.rs:52:18: replace != with == in Store::write",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace != with == in Store::write\n@@ -44,17 +44,17 @@\n     }\n \n     /// A write with hash `hash` reaches the primary and every replica but `lagging`,\n     /// which falls behind; a hint is stored for it, up to `capacity`.\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n         assert!(lagging < self.replicas.len(), \"replica {lagging} out of range\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n-            if i != lagging {\n+            if i == /* ~ changed by cargo-mutants ~ */ lagging {\n                 self.replicas[i] = self.add(self.replicas[i], hash);\n             }\n         }\n         if self.hints < self.capacity {\n             self.hints += 1;\n         }\n     }\n \n"
+      }
+    },
+    {
+      "id": "sweep-008",
+      "name": "crates/consensus/src/sweep.rs:56:23: replace < with == in Store::write",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace < with == in Store::write\n@@ -48,17 +48,17 @@\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n         assert!(lagging < self.replicas.len(), \"replica {lagging} out of range\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n             if i != lagging {\n                 self.replicas[i] = self.add(self.replicas[i], hash);\n             }\n         }\n-        if self.hints < self.capacity {\n+        if self.hints == /* ~ changed by cargo-mutants ~ */ self.capacity {\n             self.hints += 1;\n         }\n     }\n \n     /// Replica `replica` applies a write with hash `hash`.\n     pub fn deliver(&mut self, replica: usize, hash: u32) {\n         self.replicas[replica] = self.add(self.replicas[replica], hash);\n     }\n"
+      }
+    },
+    {
+      "id": "sweep-009",
+      "name": "crates/consensus/src/sweep.rs:56:23: replace < with > in Store::write",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace < with > in Store::write\n@@ -48,17 +48,17 @@\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n         assert!(lagging < self.replicas.len(), \"replica {lagging} out of range\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n             if i != lagging {\n                 self.replicas[i] = self.add(self.replicas[i], hash);\n             }\n         }\n-        if self.hints < self.capacity {\n+        if self.hints > /* ~ changed by cargo-mutants ~ */ self.capacity {\n             self.hints += 1;\n         }\n     }\n \n     /// Replica `replica` applies a write with hash `hash`.\n     pub fn deliver(&mut self, replica: usize, hash: u32) {\n         self.replicas[replica] = self.add(self.replicas[replica], hash);\n     }\n"
+      }
+    },
+    {
+      "id": "sweep-010",
+      "name": "crates/consensus/src/sweep.rs:56:23: replace < with <= in Store::write",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace < with <= in Store::write\n@@ -48,17 +48,17 @@\n     pub fn write(&mut self, lagging: usize, hash: u32) {\n         assert!(lagging < self.replicas.len(), \"replica {lagging} out of range\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n             if i != lagging {\n                 self.replicas[i] = self.add(self.replicas[i], hash);\n             }\n         }\n-        if self.hints < self.capacity {\n+        if self.hints <= /* ~ changed by cargo-mutants ~ */ self.capacity {\n             self.hints += 1;\n         }\n     }\n \n     /// Replica `replica` applies a write with hash `hash`.\n     pub fn deliver(&mut self, replica: usize, hash: u32) {\n         self.replicas[replica] = self.add(self.replicas[replica], hash);\n     }\n"
+      }
+    },
+    {
+      "id": "sweep-011",
+      "name": "crates/consensus/src/sweep.rs:57:24: replace += with -= in Store::write",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace += with -= in Store::write\n@@ -49,17 +49,17 @@\n         assert!(lagging < self.replicas.len(), \"replica {lagging} out of range\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n             if i != lagging {\n                 self.replicas[i] = self.add(self.replicas[i], hash);\n             }\n         }\n         if self.hints < self.capacity {\n-            self.hints += 1;\n+            self.hints -= /* ~ changed by cargo-mutants ~ */ 1;\n         }\n     }\n \n     /// Replica `replica` applies a write with hash `hash`.\n     pub fn deliver(&mut self, replica: usize, hash: u32) {\n         self.replicas[replica] = self.add(self.replicas[replica], hash);\n     }\n \n"
+      }
+    },
+    {
+      "id": "sweep-012",
+      "name": "crates/consensus/src/sweep.rs:57:24: replace += with *= in Store::write",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace += with *= in Store::write\n@@ -49,17 +49,17 @@\n         assert!(lagging < self.replicas.len(), \"replica {lagging} out of range\");\n         self.primary = self.add(self.primary, hash);\n         for i in 0..self.replicas.len() {\n             if i != lagging {\n                 self.replicas[i] = self.add(self.replicas[i], hash);\n             }\n         }\n         if self.hints < self.capacity {\n-            self.hints += 1;\n+            self.hints *= /* ~ changed by cargo-mutants ~ */ 1;\n         }\n     }\n \n     /// Replica `replica` applies a write with hash `hash`.\n     pub fn deliver(&mut self, replica: usize, hash: u32) {\n         self.replicas[replica] = self.add(self.replicas[replica], hash);\n     }\n \n"
+      }
+    },
+    {
+      "id": "sweep-013",
+      "name": "crates/consensus/src/sweep.rs:63:9: replace Store::deliver with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace Store::deliver with ()\n@@ -55,17 +55,17 @@\n         }\n         if self.hints < self.capacity {\n             self.hints += 1;\n         }\n     }\n \n     /// Replica `replica` applies a write with hash `hash`.\n     pub fn deliver(&mut self, replica: usize, hash: u32) {\n-        self.replicas[replica] = self.add(self.replicas[replica], hash);\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     /// The coordinator's hint sweep: when every replica is in sync, the lease is held\n     /// and maintenance is not paused, drops the stored hints and advances the epoch\n     /// (modulo `epochs`). Otherwise changes nothing.\n     pub fn sweep(&mut self) {\n         let in_sync = self.replicas.iter().all(|&d| d == self.primary);\n         if in_sync && self.lease && !self.paused {\n"
+      }
+    },
+    {
+      "id": "sweep-014",
+      "name": "crates/consensus/src/sweep.rs:70:9: replace Store::sweep with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace Store::sweep with ()\n@@ -62,25 +62,17 @@\n     pub fn deliver(&mut self, replica: usize, hash: u32) {\n         self.replicas[replica] = self.add(self.replicas[replica], hash);\n     }\n \n     /// The coordinator's hint sweep: when every replica is in sync, the lease is held\n     /// and maintenance is not paused, drops the stored hints and advances the epoch\n     /// (modulo `epochs`). Otherwise changes nothing.\n     pub fn sweep(&mut self) {\n-        let in_sync = self.replicas.iter().all(|&d| d == self.primary);\n-        if in_sync && self.lease && !self.paused {\n-            self.hints = 0;\n-            self.epoch = if self.epoch.saturating_add(1) < self.epochs {\n-                self.epoch + 1\n-            } else {\n-                0\n-            };\n-        }\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn renew_lease(&mut self) {\n         self.lease = true;\n     }\n \n     pub fn expire_lease(&mut self) {\n         self.lease = false;\n"
+      }
+    },
+    {
+      "id": "sweep-015",
+      "name": "crates/consensus/src/sweep.rs:70:55: replace == with != in Store::sweep",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace == with != in Store::sweep\n@@ -62,17 +62,17 @@\n     pub fn deliver(&mut self, replica: usize, hash: u32) {\n         self.replicas[replica] = self.add(self.replicas[replica], hash);\n     }\n \n     /// The coordinator's hint sweep: when every replica is in sync, the lease is held\n     /// and maintenance is not paused, drops the stored hints and advances the epoch\n     /// (modulo `epochs`). Otherwise changes nothing.\n     pub fn sweep(&mut self) {\n-        let in_sync = self.replicas.iter().all(|&d| d == self.primary);\n+        let in_sync = self.replicas.iter().all(|&d| d != /* ~ changed by cargo-mutants ~ */ self.primary);\n         if in_sync && self.lease && !self.paused {\n             self.hints = 0;\n             self.epoch = if self.epoch.saturating_add(1) < self.epochs {\n                 self.epoch + 1\n             } else {\n                 0\n             };\n         }\n"
+      }
+    },
+    {
+      "id": "sweep-016",
+      "name": "crates/consensus/src/sweep.rs:71:34: replace && with || in Store::sweep",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace && with || in Store::sweep\n@@ -63,17 +63,17 @@\n         self.replicas[replica] = self.add(self.replicas[replica], hash);\n     }\n \n     /// The coordinator's hint sweep: when every replica is in sync, the lease is held\n     /// and maintenance is not paused, drops the stored hints and advances the epoch\n     /// (modulo `epochs`). Otherwise changes nothing.\n     pub fn sweep(&mut self) {\n         let in_sync = self.replicas.iter().all(|&d| d == self.primary);\n-        if in_sync && self.lease && !self.paused {\n+        if in_sync && self.lease || /* ~ changed by cargo-mutants ~ */ !self.paused {\n             self.hints = 0;\n             self.epoch = if self.epoch.saturating_add(1) < self.epochs {\n                 self.epoch + 1\n             } else {\n                 0\n             };\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "sweep-017",
+      "name": "crates/consensus/src/sweep.rs:71:20: replace && with || in Store::sweep",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace && with || in Store::sweep\n@@ -63,17 +63,17 @@\n         self.replicas[replica] = self.add(self.replicas[replica], hash);\n     }\n \n     /// The coordinator's hint sweep: when every replica is in sync, the lease is held\n     /// and maintenance is not paused, drops the stored hints and advances the epoch\n     /// (modulo `epochs`). Otherwise changes nothing.\n     pub fn sweep(&mut self) {\n         let in_sync = self.replicas.iter().all(|&d| d == self.primary);\n-        if in_sync && self.lease && !self.paused {\n+        if in_sync || /* ~ changed by cargo-mutants ~ */ self.lease && !self.paused {\n             self.hints = 0;\n             self.epoch = if self.epoch.saturating_add(1) < self.epochs {\n                 self.epoch + 1\n             } else {\n                 0\n             };\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "sweep-018",
+      "name": "crates/consensus/src/sweep.rs:71:37: delete ! in Store::sweep",
+      "genre": "UnaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ delete ! in Store::sweep\n@@ -63,17 +63,17 @@\n         self.replicas[replica] = self.add(self.replicas[replica], hash);\n     }\n \n     /// The coordinator's hint sweep: when every replica is in sync, the lease is held\n     /// and maintenance is not paused, drops the stored hints and advances the epoch\n     /// (modulo `epochs`). Otherwise changes nothing.\n     pub fn sweep(&mut self) {\n         let in_sync = self.replicas.iter().all(|&d| d == self.primary);\n-        if in_sync && self.lease && !self.paused {\n+        if in_sync && self.lease &&  /* ~ changed by cargo-mutants ~ */self.paused {\n             self.hints = 0;\n             self.epoch = if self.epoch.saturating_add(1) < self.epochs {\n                 self.epoch + 1\n             } else {\n                 0\n             };\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "sweep-019",
+      "name": "crates/consensus/src/sweep.rs:73:58: replace < with == in Store::sweep",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace < with == in Store::sweep\n@@ -65,17 +65,17 @@\n \n     /// The coordinator's hint sweep: when every replica is in sync, the lease is held\n     /// and maintenance is not paused, drops the stored hints and advances the epoch\n     /// (modulo `epochs`). Otherwise changes nothing.\n     pub fn sweep(&mut self) {\n         let in_sync = self.replicas.iter().all(|&d| d == self.primary);\n         if in_sync && self.lease && !self.paused {\n             self.hints = 0;\n-            self.epoch = if self.epoch.saturating_add(1) < self.epochs {\n+            self.epoch = if self.epoch.saturating_add(1) == /* ~ changed by cargo-mutants ~ */ self.epochs {\n                 self.epoch + 1\n             } else {\n                 0\n             };\n         }\n     }\n \n     pub fn renew_lease(&mut self) {\n"
+      }
+    },
+    {
+      "id": "sweep-020",
+      "name": "crates/consensus/src/sweep.rs:73:58: replace < with > in Store::sweep",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace < with > in Store::sweep\n@@ -65,17 +65,17 @@\n \n     /// The coordinator's hint sweep: when every replica is in sync, the lease is held\n     /// and maintenance is not paused, drops the stored hints and advances the epoch\n     /// (modulo `epochs`). Otherwise changes nothing.\n     pub fn sweep(&mut self) {\n         let in_sync = self.replicas.iter().all(|&d| d == self.primary);\n         if in_sync && self.lease && !self.paused {\n             self.hints = 0;\n-            self.epoch = if self.epoch.saturating_add(1) < self.epochs {\n+            self.epoch = if self.epoch.saturating_add(1) > /* ~ changed by cargo-mutants ~ */ self.epochs {\n                 self.epoch + 1\n             } else {\n                 0\n             };\n         }\n     }\n \n     pub fn renew_lease(&mut self) {\n"
+      }
+    },
+    {
+      "id": "sweep-021",
+      "name": "crates/consensus/src/sweep.rs:73:58: replace < with <= in Store::sweep",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace < with <= in Store::sweep\n@@ -65,17 +65,17 @@\n \n     /// The coordinator's hint sweep: when every replica is in sync, the lease is held\n     /// and maintenance is not paused, drops the stored hints and advances the epoch\n     /// (modulo `epochs`). Otherwise changes nothing.\n     pub fn sweep(&mut self) {\n         let in_sync = self.replicas.iter().all(|&d| d == self.primary);\n         if in_sync && self.lease && !self.paused {\n             self.hints = 0;\n-            self.epoch = if self.epoch.saturating_add(1) < self.epochs {\n+            self.epoch = if self.epoch.saturating_add(1) <= /* ~ changed by cargo-mutants ~ */ self.epochs {\n                 self.epoch + 1\n             } else {\n                 0\n             };\n         }\n     }\n \n     pub fn renew_lease(&mut self) {\n"
+      }
+    },
+    {
+      "id": "sweep-022",
+      "name": "crates/consensus/src/sweep.rs:74:28: replace + with - in Store::sweep",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace + with - in Store::sweep\n@@ -66,17 +66,17 @@\n     /// The coordinator's hint sweep: when every replica is in sync, the lease is held\n     /// and maintenance is not paused, drops the stored hints and advances the epoch\n     /// (modulo `epochs`). Otherwise changes nothing.\n     pub fn sweep(&mut self) {\n         let in_sync = self.replicas.iter().all(|&d| d == self.primary);\n         if in_sync && self.lease && !self.paused {\n             self.hints = 0;\n             self.epoch = if self.epoch.saturating_add(1) < self.epochs {\n-                self.epoch + 1\n+                self.epoch - /* ~ changed by cargo-mutants ~ */ 1\n             } else {\n                 0\n             };\n         }\n     }\n \n     pub fn renew_lease(&mut self) {\n         self.lease = true;\n"
+      }
+    },
+    {
+      "id": "sweep-023",
+      "name": "crates/consensus/src/sweep.rs:74:28: replace + with * in Store::sweep",
+      "genre": "BinaryOperator",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace + with * in Store::sweep\n@@ -66,17 +66,17 @@\n     /// The coordinator's hint sweep: when every replica is in sync, the lease is held\n     /// and maintenance is not paused, drops the stored hints and advances the epoch\n     /// (modulo `epochs`). Otherwise changes nothing.\n     pub fn sweep(&mut self) {\n         let in_sync = self.replicas.iter().all(|&d| d == self.primary);\n         if in_sync && self.lease && !self.paused {\n             self.hints = 0;\n             self.epoch = if self.epoch.saturating_add(1) < self.epochs {\n-                self.epoch + 1\n+                self.epoch * /* ~ changed by cargo-mutants ~ */ 1\n             } else {\n                 0\n             };\n         }\n     }\n \n     pub fn renew_lease(&mut self) {\n         self.lease = true;\n"
+      }
+    },
+    {
+      "id": "sweep-024",
+      "name": "crates/consensus/src/sweep.rs:82:9: replace Store::renew_lease with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace Store::renew_lease with ()\n@@ -74,17 +74,17 @@\n                 self.epoch + 1\n             } else {\n                 0\n             };\n         }\n     }\n \n     pub fn renew_lease(&mut self) {\n-        self.lease = true;\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn expire_lease(&mut self) {\n         self.lease = false;\n     }\n \n     pub fn pause(&mut self) {\n         self.paused = true;\n"
+      }
+    },
+    {
+      "id": "sweep-025",
+      "name": "crates/consensus/src/sweep.rs:86:9: replace Store::expire_lease with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace Store::expire_lease with ()\n@@ -78,17 +78,17 @@\n         }\n     }\n \n     pub fn renew_lease(&mut self) {\n         self.lease = true;\n     }\n \n     pub fn expire_lease(&mut self) {\n-        self.lease = false;\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn pause(&mut self) {\n         self.paused = true;\n     }\n \n     pub fn resume(&mut self) {\n         self.paused = false;\n"
+      }
+    },
+    {
+      "id": "sweep-026",
+      "name": "crates/consensus/src/sweep.rs:90:9: replace Store::pause with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace Store::pause with ()\n@@ -82,17 +82,17 @@\n         self.lease = true;\n     }\n \n     pub fn expire_lease(&mut self) {\n         self.lease = false;\n     }\n \n     pub fn pause(&mut self) {\n-        self.paused = true;\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn resume(&mut self) {\n         self.paused = false;\n     }\n \n     pub fn primary_digest(&self) -> u32 {\n         self.primary\n"
+      }
+    },
+    {
+      "id": "sweep-027",
+      "name": "crates/consensus/src/sweep.rs:94:9: replace Store::resume with ()",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace Store::resume with ()\n@@ -86,17 +86,17 @@\n         self.lease = false;\n     }\n \n     pub fn pause(&mut self) {\n         self.paused = true;\n     }\n \n     pub fn resume(&mut self) {\n-        self.paused = false;\n+        () /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn primary_digest(&self) -> u32 {\n         self.primary\n     }\n \n     pub fn replica_digest(&self, replica: usize) -> u32 {\n         self.replicas[replica]\n"
+      }
+    },
+    {
+      "id": "sweep-028",
+      "name": "crates/consensus/src/sweep.rs:98:9: replace Store::primary_digest -> u32 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace Store::primary_digest -> u32 with 0\n@@ -90,17 +90,17 @@\n         self.paused = true;\n     }\n \n     pub fn resume(&mut self) {\n         self.paused = false;\n     }\n \n     pub fn primary_digest(&self) -> u32 {\n-        self.primary\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn replica_digest(&self, replica: usize) -> u32 {\n         self.replicas[replica]\n     }\n \n     pub fn stored_hints(&self) -> usize {\n         self.hints\n"
+      }
+    },
+    {
+      "id": "sweep-029",
+      "name": "crates/consensus/src/sweep.rs:98:9: replace Store::primary_digest -> u32 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace Store::primary_digest -> u32 with 1\n@@ -90,17 +90,17 @@\n         self.paused = true;\n     }\n \n     pub fn resume(&mut self) {\n         self.paused = false;\n     }\n \n     pub fn primary_digest(&self) -> u32 {\n-        self.primary\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn replica_digest(&self, replica: usize) -> u32 {\n         self.replicas[replica]\n     }\n \n     pub fn stored_hints(&self) -> usize {\n         self.hints\n"
+      }
+    },
+    {
+      "id": "sweep-030",
+      "name": "crates/consensus/src/sweep.rs:102:9: replace Store::replica_digest -> u32 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace Store::replica_digest -> u32 with 0\n@@ -94,17 +94,17 @@\n         self.paused = false;\n     }\n \n     pub fn primary_digest(&self) -> u32 {\n         self.primary\n     }\n \n     pub fn replica_digest(&self, replica: usize) -> u32 {\n-        self.replicas[replica]\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn stored_hints(&self) -> usize {\n         self.hints\n     }\n \n     pub fn epoch(&self) -> u32 {\n         self.epoch\n"
+      }
+    },
+    {
+      "id": "sweep-031",
+      "name": "crates/consensus/src/sweep.rs:102:9: replace Store::replica_digest -> u32 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace Store::replica_digest -> u32 with 1\n@@ -94,17 +94,17 @@\n         self.paused = false;\n     }\n \n     pub fn primary_digest(&self) -> u32 {\n         self.primary\n     }\n \n     pub fn replica_digest(&self, replica: usize) -> u32 {\n-        self.replicas[replica]\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn stored_hints(&self) -> usize {\n         self.hints\n     }\n \n     pub fn epoch(&self) -> u32 {\n         self.epoch\n"
+      }
+    },
+    {
+      "id": "sweep-032",
+      "name": "crates/consensus/src/sweep.rs:106:9: replace Store::stored_hints -> usize with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace Store::stored_hints -> usize with 0\n@@ -98,17 +98,17 @@\n         self.primary\n     }\n \n     pub fn replica_digest(&self, replica: usize) -> u32 {\n         self.replicas[replica]\n     }\n \n     pub fn stored_hints(&self) -> usize {\n-        self.hints\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn epoch(&self) -> u32 {\n         self.epoch\n     }\n \n     pub fn has_lease(&self) -> bool {\n         self.lease\n"
+      }
+    },
+    {
+      "id": "sweep-033",
+      "name": "crates/consensus/src/sweep.rs:106:9: replace Store::stored_hints -> usize with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace Store::stored_hints -> usize with 1\n@@ -98,17 +98,17 @@\n         self.primary\n     }\n \n     pub fn replica_digest(&self, replica: usize) -> u32 {\n         self.replicas[replica]\n     }\n \n     pub fn stored_hints(&self) -> usize {\n-        self.hints\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn epoch(&self) -> u32 {\n         self.epoch\n     }\n \n     pub fn has_lease(&self) -> bool {\n         self.lease\n"
+      }
+    },
+    {
+      "id": "sweep-034",
+      "name": "crates/consensus/src/sweep.rs:110:9: replace Store::epoch -> u32 with 0",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace Store::epoch -> u32 with 0\n@@ -102,17 +102,17 @@\n         self.replicas[replica]\n     }\n \n     pub fn stored_hints(&self) -> usize {\n         self.hints\n     }\n \n     pub fn epoch(&self) -> u32 {\n-        self.epoch\n+        0 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn has_lease(&self) -> bool {\n         self.lease\n     }\n \n     pub fn is_paused(&self) -> bool {\n         self.paused\n"
+      }
+    },
+    {
+      "id": "sweep-035",
+      "name": "crates/consensus/src/sweep.rs:110:9: replace Store::epoch -> u32 with 1",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace Store::epoch -> u32 with 1\n@@ -102,17 +102,17 @@\n         self.replicas[replica]\n     }\n \n     pub fn stored_hints(&self) -> usize {\n         self.hints\n     }\n \n     pub fn epoch(&self) -> u32 {\n-        self.epoch\n+        1 /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn has_lease(&self) -> bool {\n         self.lease\n     }\n \n     pub fn is_paused(&self) -> bool {\n         self.paused\n"
+      }
+    },
+    {
+      "id": "sweep-036",
+      "name": "crates/consensus/src/sweep.rs:114:9: replace Store::has_lease -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace Store::has_lease -> bool with true\n@@ -106,17 +106,17 @@\n         self.hints\n     }\n \n     pub fn epoch(&self) -> u32 {\n         self.epoch\n     }\n \n     pub fn has_lease(&self) -> bool {\n-        self.lease\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn is_paused(&self) -> bool {\n         self.paused\n     }\n }\n \n #[cfg(test)]\n"
+      }
+    },
+    {
+      "id": "sweep-037",
+      "name": "crates/consensus/src/sweep.rs:114:9: replace Store::has_lease -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace Store::has_lease -> bool with false\n@@ -106,17 +106,17 @@\n         self.hints\n     }\n \n     pub fn epoch(&self) -> u32 {\n         self.epoch\n     }\n \n     pub fn has_lease(&self) -> bool {\n-        self.lease\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn is_paused(&self) -> bool {\n         self.paused\n     }\n }\n \n #[cfg(test)]\n"
+      }
+    },
+    {
+      "id": "sweep-038",
+      "name": "crates/consensus/src/sweep.rs:118:9: replace Store::is_paused -> bool with true",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace Store::is_paused -> bool with true\n@@ -110,17 +110,17 @@\n         self.epoch\n     }\n \n     pub fn has_lease(&self) -> bool {\n         self.lease\n     }\n \n     pub fn is_paused(&self) -> bool {\n-        self.paused\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n #[cfg(test)]\n mod tests {\n     use super::*;\n \n     const R: usize = 4;\n"
+      }
+    },
+    {
+      "id": "sweep-039",
+      "name": "crates/consensus/src/sweep.rs:118:9: replace Store::is_paused -> bool with false",
+      "genre": "FnValue",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- crates/consensus/src/sweep.rs\n+++ replace Store::is_paused -> bool with false\n@@ -110,17 +110,17 @@\n         self.epoch\n     }\n \n     pub fn has_lease(&self) -> bool {\n         self.lease\n     }\n \n     pub fn is_paused(&self) -> bool {\n-        self.paused\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n #[cfg(test)]\n mod tests {\n     use super::*;\n \n     const R: usize = 4;\n"
+      }
+    }
+  ]
+}

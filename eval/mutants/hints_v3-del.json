@@ -1,0 +1,128 @@
+{
+  "protocol": "hints_v3",
+  "tool": "cargo xtask eval del-freeze (crates/xtask/src/delmut.rs)",
+  "source_commit": "df46620e3435a561fef35d073eaafe103c287d3f",
+  "file": "crates/consensus/src/hints_v3.rs",
+  "mutants": [
+    {
+      "id": "hints_v3-del-000",
+      "name": "line 54: delete assignment `self.primary = self.add(self.primary, hash)` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 1849,
+        "end": 1893,
+        "text": "self.primary = self.add(self.primary, hash);"
+      }
+    },
+    {
+      "id": "hints_v3-del-001",
+      "name": "line 57: delete assignment `self.replicas[i] = self.add(self.replicas[i], hash)` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 1982,
+        "end": 2034,
+        "text": "self.replicas[i] = self.add(self.replicas[i], hash);"
+      }
+    },
+    {
+      "id": "hints_v3-del-002",
+      "name": "line 61: delete assignment `self.hints += 1` (+=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2111,
+        "end": 2127,
+        "text": "self.hints += 1;"
+      }
+    },
+    {
+      "id": "hints_v3-del-003",
+      "name": "line 68: delete assignment `self.replicas[replica] = digest` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2328,
+        "end": 2360,
+        "text": "self.replicas[replica] = digest;"
+      }
+    },
+    {
+      "id": "hints_v3-del-004",
+      "name": "line 72: delete assignment `self.lease = true` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2412,
+        "end": 2430,
+        "text": "self.lease = true;"
+      }
+    },
+    {
+      "id": "hints_v3-del-005",
+      "name": "line 76: delete assignment `self.lease = false` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2483,
+        "end": 2502,
+        "text": "self.lease = false;"
+      }
+    },
+    {
+      "id": "hints_v3-del-006",
+      "name": "line 80: delete assignment `self.paused = true` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2548,
+        "end": 2567,
+        "text": "self.paused = true;"
+      }
+    },
+    {
+      "id": "hints_v3-del-007",
+      "name": "line 84: delete assignment `self.paused = false` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2614,
+        "end": 2634,
+        "text": "self.paused = false;"
+      }
+    },
+    {
+      "id": "hints_v3-del-008",
+      "name": "line 101: delete assignment `self.hints = 0` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 3118,
+        "end": 3133,
+        "text": "self.hints = 0;"
+      }
+    },
+    {
+      "id": "hints_v3-del-009",
+      "name": "line 102: delete assignment `self.lease = false` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 3142,
+        "end": 3161,
+        "text": "self.lease = false;"
+      }
+    }
+  ]
+}

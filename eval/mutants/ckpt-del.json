@@ -1,0 +1,80 @@
+{
+  "protocol": "ckpt",
+  "tool": "cargo xtask eval del-freeze (crates/xtask/src/delmut.rs)",
+  "source_commit": "df46620e3435a561fef35d073eaafe103c287d3f",
+  "file": "crates/consensus/src/ckpt.rs",
+  "mutants": [
+    {
+      "id": "ckpt-del-000",
+      "name": "line 45: delete assignment `self.reports[replica] = hash` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 1471,
+        "end": 1500,
+        "text": "self.reports[replica] = hash;"
+      }
+    },
+    {
+      "id": "ckpt-del-001",
+      "name": "line 50: delete assignment `self.log = if self.log < self.log_cap { self.log + 1 } else { self.log_cap }` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 1607,
+        "end": 1684,
+        "text": "self.log = if self.log < self.log_cap { self.log + 1 } else { self.log_cap };"
+      }
+    },
+    {
+      "id": "ckpt-del-002",
+      "name": "line 55: delete assignment `self.log = self.log.saturating_sub(1)` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 1784,
+        "end": 1822,
+        "text": "self.log = self.log.saturating_sub(1);"
+      }
+    },
+    {
+      "id": "ckpt-del-003",
+      "name": "line 60: delete assignment `self.view_change = true` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 1900,
+        "end": 1924,
+        "text": "self.view_change = true;"
+      }
+    },
+    {
+      "id": "ckpt-del-004",
+      "name": "line 65: delete assignment `self.view_change = false` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2004,
+        "end": 2029,
+        "text": "self.view_change = false;"
+      }
+    },
+    {
+      "id": "ckpt-del-005",
+      "name": "line 83: delete assignment `self.log = 0` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2554,
+        "end": 2567,
+        "text": "self.log = 0;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,278 @@
+{
+  "protocol": "hints_v3",
+  "tool": "cargo xtask eval spec-freeze (spock 0.13.0)",
+  "source_commit": "df46620e3435a561fef35d073eaafe103c287d3f",
+  "file": "specs/hints/hints.spock",
+  "mutants": [
+    {
+      "id": "hints_v3-spec-000",
+      "name": "line 41: `diff` keeps its old value in write",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -38,7 +38,7 @@\n     }\n \n     action write(self, r: Replica, w: Hash) -> State {\n-        Self { ..self, diff: self.diff.update(r, add(self.diff[r], V - w)), pending: if self.pending < 2 { self.pending + 1 } else { 2 } }\n+        Self { ..self, pending: if self.pending < 2 { self.pending + 1 } else { 2 } }\n     }\n \n     action deliver(self, r: Replica, w: Hash) -> State {\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-001",
+      "name": "line 41: `pending` keeps its old value in write",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -38,7 +38,7 @@\n     }\n \n     action write(self, r: Replica, w: Hash) -> State {\n-        Self { ..self, diff: self.diff.update(r, add(self.diff[r], V - w)), pending: if self.pending < 2 { self.pending + 1 } else { 2 } }\n+        Self { ..self, diff: self.diff.update(r, add(self.diff[r], V - w)) }\n     }\n \n     action deliver(self, r: Replica, w: Hash) -> State {\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-002",
+      "name": "line 41: `-` to `+` in write",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -38,7 +38,7 @@\n     }\n \n     action write(self, r: Replica, w: Hash) -> State {\n-        Self { ..self, diff: self.diff.update(r, add(self.diff[r], V - w)), pending: if self.pending < 2 { self.pending + 1 } else { 2 } }\n+        Self { ..self, diff: self.diff.update(r, add(self.diff[r], V + w)), pending: if self.pending < 2 { self.pending + 1 } else { 2 } }\n     }\n \n     action deliver(self, r: Replica, w: Hash) -> State {\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-003",
+      "name": "line 41: `<` to `<=` in write",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -38,7 +38,7 @@\n     }\n \n     action write(self, r: Replica, w: Hash) -> State {\n-        Self { ..self, diff: self.diff.update(r, add(self.diff[r], V - w)), pending: if self.pending < 2 { self.pending + 1 } else { 2 } }\n+        Self { ..self, diff: self.diff.update(r, add(self.diff[r], V - w)), pending: if self.pending <= 2 { self.pending + 1 } else { 2 } }\n     }\n \n     action deliver(self, r: Replica, w: Hash) -> State {\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-004",
+      "name": "line 41: `+` to `-` in write",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -38,7 +38,7 @@\n     }\n \n     action write(self, r: Replica, w: Hash) -> State {\n-        Self { ..self, diff: self.diff.update(r, add(self.diff[r], V - w)), pending: if self.pending < 2 { self.pending + 1 } else { 2 } }\n+        Self { ..self, diff: self.diff.update(r, add(self.diff[r], V - w)), pending: if self.pending < 2 { self.pending - 1 } else { 2 } }\n     }\n \n     action deliver(self, r: Replica, w: Hash) -> State {\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-005",
+      "name": "line 45: `diff` keeps its old value in deliver",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -42,7 +42,7 @@\n     }\n \n     action deliver(self, r: Replica, w: Hash) -> State {\n-        Self { ..self, diff: self.diff.update(r, add(self.diff[r], w)) }\n+        Self { ..self }\n     }\n \n     action renew(self) -> State {\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-006",
+      "name": "line 49: `lease` keeps its old value in renew",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -46,7 +46,7 @@\n     }\n \n     action renew(self) -> State {\n-        Self { ..self, lease: true }\n+        Self { ..self }\n     }\n \n     action expire(self) -> State {\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-007",
+      "name": "line 49: `true` to `false` in renew",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -46,7 +46,7 @@\n     }\n \n     action renew(self) -> State {\n-        Self { ..self, lease: true }\n+        Self { ..self, lease: false }\n     }\n \n     action expire(self) -> State {\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-008",
+      "name": "line 53: `lease` keeps its old value in expire",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -50,7 +50,7 @@\n     }\n \n     action expire(self) -> State {\n-        Self { ..self, lease: false }\n+        Self { ..self }\n     }\n \n     action pause(self) -> State {\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-009",
+      "name": "line 53: `false` to `true` in expire",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -50,7 +50,7 @@\n     }\n \n     action expire(self) -> State {\n-        Self { ..self, lease: false }\n+        Self { ..self, lease: true }\n     }\n \n     action pause(self) -> State {\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-010",
+      "name": "line 57: `paused` keeps its old value in pause",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -54,7 +54,7 @@\n     }\n \n     action pause(self) -> State {\n-        Self { ..self, paused: true }\n+        Self { ..self }\n     }\n \n     action resume(self) -> State {\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-011",
+      "name": "line 57: `true` to `false` in pause",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -54,7 +54,7 @@\n     }\n \n     action pause(self) -> State {\n-        Self { ..self, paused: true }\n+        Self { ..self, paused: false }\n     }\n \n     action resume(self) -> State {\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-012",
+      "name": "line 61: `paused` keeps its old value in resume",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -58,7 +58,7 @@\n     }\n \n     action resume(self) -> State {\n-        Self { ..self, paused: false }\n+        Self { ..self }\n     }\n \n     action truncate_hints(self) -> State {\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-013",
+      "name": "line 61: `false` to `true` in resume",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -58,7 +58,7 @@\n     }\n \n     action resume(self) -> State {\n-        Self { ..self, paused: false }\n+        Self { ..self, paused: true }\n     }\n \n     action truncate_hints(self) -> State {\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-014",
+      "name": "line 65: require negated in truncate_hints",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -62,7 +62,7 @@\n     }\n \n     action truncate_hints(self) -> State {\n-        require self.pending > 0;\n+        require !(self.pending > 0);\n         require self.lease;\n         require !self.paused;\n         require all r: Replica { self.diff[r] == 0 };\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-015",
+      "name": "line 65: require deleted in truncate_hints",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -62,7 +62,6 @@\n     }\n \n     action truncate_hints(self) -> State {\n-        require self.pending > 0;\n         require self.lease;\n         require !self.paused;\n         require all r: Replica { self.diff[r] == 0 };\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-016",
+      "name": "line 65: `>` to `>=` in truncate_hints",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -62,7 +62,7 @@\n     }\n \n     action truncate_hints(self) -> State {\n-        require self.pending > 0;\n+        require self.pending >= 0;\n         require self.lease;\n         require !self.paused;\n         require all r: Replica { self.diff[r] == 0 };\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-017",
+      "name": "line 66: require negated in truncate_hints",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -63,7 +63,7 @@\n \n     action truncate_hints(self) -> State {\n         require self.pending > 0;\n-        require self.lease;\n+        require !(self.lease);\n         require !self.paused;\n         require all r: Replica { self.diff[r] == 0 };\n         Self { ..self, pending: 0, lease: false }\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-018",
+      "name": "line 66: require deleted in truncate_hints",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -63,7 +63,6 @@\n \n     action truncate_hints(self) -> State {\n         require self.pending > 0;\n-        require self.lease;\n         require !self.paused;\n         require all r: Replica { self.diff[r] == 0 };\n         Self { ..self, pending: 0, lease: false }\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-019",
+      "name": "line 67: require negated in truncate_hints",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -64,7 +64,7 @@\n     action truncate_hints(self) -> State {\n         require self.pending > 0;\n         require self.lease;\n-        require !self.paused;\n+        require !(!self.paused);\n         require all r: Replica { self.diff[r] == 0 };\n         Self { ..self, pending: 0, lease: false }\n     }\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-020",
+      "name": "line 67: require deleted in truncate_hints",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -64,7 +64,6 @@\n     action truncate_hints(self) -> State {\n         require self.pending > 0;\n         require self.lease;\n-        require !self.paused;\n         require all r: Replica { self.diff[r] == 0 };\n         Self { ..self, pending: 0, lease: false }\n     }\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-021",
+      "name": "line 68: require negated in truncate_hints",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -65,7 +65,7 @@\n         require self.pending > 0;\n         require self.lease;\n         require !self.paused;\n-        require all r: Replica { self.diff[r] == 0 };\n+        require !(all r: Replica { self.diff[r] == 0 });\n         Self { ..self, pending: 0, lease: false }\n     }\n \n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-022",
+      "name": "line 68: require deleted in truncate_hints",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -65,7 +65,6 @@\n         require self.pending > 0;\n         require self.lease;\n         require !self.paused;\n-        require all r: Replica { self.diff[r] == 0 };\n         Self { ..self, pending: 0, lease: false }\n     }\n \n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-023",
+      "name": "line 68: `==` to `!=` in truncate_hints",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -65,7 +65,7 @@\n         require self.pending > 0;\n         require self.lease;\n         require !self.paused;\n-        require all r: Replica { self.diff[r] == 0 };\n+        require all r: Replica { self.diff[r] != 0 };\n         Self { ..self, pending: 0, lease: false }\n     }\n \n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-024",
+      "name": "line 69: `pending` keeps its old value in truncate_hints",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -66,7 +66,7 @@\n         require self.lease;\n         require !self.paused;\n         require all r: Replica { self.diff[r] == 0 };\n-        Self { ..self, pending: 0, lease: false }\n+        Self { ..self, lease: false }\n     }\n \n     action next(self) -> State {\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-025",
+      "name": "line 69: `lease` keeps its old value in truncate_hints",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -66,7 +66,7 @@\n         require self.lease;\n         require !self.paused;\n         require all r: Replica { self.diff[r] == 0 };\n-        Self { ..self, pending: 0, lease: false }\n+        Self { ..self, pending: 0 }\n     }\n \n     action next(self) -> State {\n"
+      }
+    },
+    {
+      "id": "hints_v3-spec-026",
+      "name": "line 69: `false` to `true` in truncate_hints",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/hints/hints.spock\n+++ b/specs/hints/hints.spock\n@@ -66,7 +66,7 @@\n         require self.lease;\n         require !self.paused;\n         require all r: Replica { self.diff[r] == 0 };\n-        Self { ..self, pending: 0, lease: false }\n+        Self { ..self, pending: 0, lease: true }\n     }\n \n     action next(self) -> State {\n"
+      }
+    }
+  ]
+}

@@ -1,0 +1,418 @@
+{
+  "protocol": "admit",
+  "tool": "cargo xtask eval spec-freeze (spock 0.13.0)",
+  "source_commit": "df46620e3435a561fef35d073eaafe103c287d3f",
+  "file": "specs/admit/admit.spock",
+  "mutants": [
+    {
+      "id": "admit-spec-000",
+      "name": "line 66: `<` to `<=` in tick",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -63,7 +63,7 @@\n \n     action tick(self) -> State {\n         Self {\n-            tokens: if self.tokens < BUCKET { self.tokens + 1 } else { self.tokens },\n+            tokens: if self.tokens <= BUCKET { self.tokens + 1 } else { self.tokens },\n             breakers: { b -> after_tick(self.breakers[b]) for b: Backend },\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "admit-spec-001",
+      "name": "line 66: `+` to `-` in tick",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -63,7 +63,7 @@\n \n     action tick(self) -> State {\n         Self {\n-            tokens: if self.tokens < BUCKET { self.tokens + 1 } else { self.tokens },\n+            tokens: if self.tokens < BUCKET { self.tokens - 1 } else { self.tokens },\n             breakers: { b -> after_tick(self.breakers[b]) for b: Backend },\n         }\n     }\n"
+      }
+    },
+    {
+      "id": "admit-spec-002",
+      "name": "line 72: require negated in call_ok",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -69,7 +69,7 @@\n     }\n \n     action call_ok(self, b: Backend) -> State {\n-        require self.tokens > 0;\n+        require !(self.tokens > 0);\n         require self.breakers[b].mode == Closed;\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_ok(self.breakers[b])) }\n     }\n"
+      }
+    },
+    {
+      "id": "admit-spec-003",
+      "name": "line 72: require deleted in call_ok",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -69,7 +69,6 @@\n     }\n \n     action call_ok(self, b: Backend) -> State {\n-        require self.tokens > 0;\n         require self.breakers[b].mode == Closed;\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_ok(self.breakers[b])) }\n     }\n"
+      }
+    },
+    {
+      "id": "admit-spec-004",
+      "name": "line 72: `>` to `>=` in call_ok",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -69,7 +69,7 @@\n     }\n \n     action call_ok(self, b: Backend) -> State {\n-        require self.tokens > 0;\n+        require self.tokens >= 0;\n         require self.breakers[b].mode == Closed;\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_ok(self.breakers[b])) }\n     }\n"
+      }
+    },
+    {
+      "id": "admit-spec-005",
+      "name": "line 73: require negated in call_ok",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -70,7 +70,7 @@\n \n     action call_ok(self, b: Backend) -> State {\n         require self.tokens > 0;\n-        require self.breakers[b].mode == Closed;\n+        require !(self.breakers[b].mode == Closed);\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_ok(self.breakers[b])) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-spec-006",
+      "name": "line 73: require deleted in call_ok",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -70,7 +70,6 @@\n \n     action call_ok(self, b: Backend) -> State {\n         require self.tokens > 0;\n-        require self.breakers[b].mode == Closed;\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_ok(self.breakers[b])) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-spec-007",
+      "name": "line 73: `==` to `!=` in call_ok",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -70,7 +70,7 @@\n \n     action call_ok(self, b: Backend) -> State {\n         require self.tokens > 0;\n-        require self.breakers[b].mode == Closed;\n+        require self.breakers[b].mode != Closed;\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_ok(self.breakers[b])) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-spec-008",
+      "name": "line 74: `-` to `+` in call_ok",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -71,7 +71,7 @@\n     action call_ok(self, b: Backend) -> State {\n         require self.tokens > 0;\n         require self.breakers[b].mode == Closed;\n-        Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_ok(self.breakers[b])) }\n+        Self { tokens: self.tokens + 1, breakers: self.breakers.update(b, after_ok(self.breakers[b])) }\n     }\n \n     action call_fail(self, b: Backend) -> State {\n"
+      }
+    },
+    {
+      "id": "admit-spec-009",
+      "name": "line 78: require negated in call_fail",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -75,7 +75,7 @@\n     }\n \n     action call_fail(self, b: Backend) -> State {\n-        require self.tokens > 0;\n+        require !(self.tokens > 0);\n         require self.breakers[b].mode == Closed;\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_fail(self.breakers[b])) }\n     }\n"
+      }
+    },
+    {
+      "id": "admit-spec-010",
+      "name": "line 78: require deleted in call_fail",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -75,7 +75,6 @@\n     }\n \n     action call_fail(self, b: Backend) -> State {\n-        require self.tokens > 0;\n         require self.breakers[b].mode == Closed;\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_fail(self.breakers[b])) }\n     }\n"
+      }
+    },
+    {
+      "id": "admit-spec-011",
+      "name": "line 78: `>` to `>=` in call_fail",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -75,7 +75,7 @@\n     }\n \n     action call_fail(self, b: Backend) -> State {\n-        require self.tokens > 0;\n+        require self.tokens >= 0;\n         require self.breakers[b].mode == Closed;\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_fail(self.breakers[b])) }\n     }\n"
+      }
+    },
+    {
+      "id": "admit-spec-012",
+      "name": "line 79: require negated in call_fail",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -76,7 +76,7 @@\n \n     action call_fail(self, b: Backend) -> State {\n         require self.tokens > 0;\n-        require self.breakers[b].mode == Closed;\n+        require !(self.breakers[b].mode == Closed);\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_fail(self.breakers[b])) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-spec-013",
+      "name": "line 79: require deleted in call_fail",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -76,7 +76,6 @@\n \n     action call_fail(self, b: Backend) -> State {\n         require self.tokens > 0;\n-        require self.breakers[b].mode == Closed;\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_fail(self.breakers[b])) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-spec-014",
+      "name": "line 79: `==` to `!=` in call_fail",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -76,7 +76,7 @@\n \n     action call_fail(self, b: Backend) -> State {\n         require self.tokens > 0;\n-        require self.breakers[b].mode == Closed;\n+        require self.breakers[b].mode != Closed;\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_fail(self.breakers[b])) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-spec-015",
+      "name": "line 80: `-` to `+` in call_fail",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -77,7 +77,7 @@\n     action call_fail(self, b: Backend) -> State {\n         require self.tokens > 0;\n         require self.breakers[b].mode == Closed;\n-        Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_fail(self.breakers[b])) }\n+        Self { tokens: self.tokens + 1, breakers: self.breakers.update(b, after_fail(self.breakers[b])) }\n     }\n \n     // A call through a half-open breaker is a probe.\n"
+      }
+    },
+    {
+      "id": "admit-spec-016",
+      "name": "line 85: require negated in probe_ok",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -82,7 +82,7 @@\n \n     // A call through a half-open breaker is a probe.\n     action probe_ok(self, b: Backend) -> State {\n-        require self.tokens > 0;\n+        require !(self.tokens > 0);\n         require self.breakers[b].mode == HalfOpen;\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_ok(self.breakers[b])) }\n     }\n"
+      }
+    },
+    {
+      "id": "admit-spec-017",
+      "name": "line 85: require deleted in probe_ok",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -82,7 +82,6 @@\n \n     // A call through a half-open breaker is a probe.\n     action probe_ok(self, b: Backend) -> State {\n-        require self.tokens > 0;\n         require self.breakers[b].mode == HalfOpen;\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_ok(self.breakers[b])) }\n     }\n"
+      }
+    },
+    {
+      "id": "admit-spec-018",
+      "name": "line 85: `>` to `>=` in probe_ok",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -82,7 +82,7 @@\n \n     // A call through a half-open breaker is a probe.\n     action probe_ok(self, b: Backend) -> State {\n-        require self.tokens > 0;\n+        require self.tokens >= 0;\n         require self.breakers[b].mode == HalfOpen;\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_ok(self.breakers[b])) }\n     }\n"
+      }
+    },
+    {
+      "id": "admit-spec-019",
+      "name": "line 86: require negated in probe_ok",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -83,7 +83,7 @@\n     // A call through a half-open breaker is a probe.\n     action probe_ok(self, b: Backend) -> State {\n         require self.tokens > 0;\n-        require self.breakers[b].mode == HalfOpen;\n+        require !(self.breakers[b].mode == HalfOpen);\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_ok(self.breakers[b])) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-spec-020",
+      "name": "line 86: require deleted in probe_ok",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -83,7 +83,6 @@\n     // A call through a half-open breaker is a probe.\n     action probe_ok(self, b: Backend) -> State {\n         require self.tokens > 0;\n-        require self.breakers[b].mode == HalfOpen;\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_ok(self.breakers[b])) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-spec-021",
+      "name": "line 86: `==` to `!=` in probe_ok",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -83,7 +83,7 @@\n     // A call through a half-open breaker is a probe.\n     action probe_ok(self, b: Backend) -> State {\n         require self.tokens > 0;\n-        require self.breakers[b].mode == HalfOpen;\n+        require self.breakers[b].mode != HalfOpen;\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_ok(self.breakers[b])) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-spec-022",
+      "name": "line 87: `-` to `+` in probe_ok",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -84,7 +84,7 @@\n     action probe_ok(self, b: Backend) -> State {\n         require self.tokens > 0;\n         require self.breakers[b].mode == HalfOpen;\n-        Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_ok(self.breakers[b])) }\n+        Self { tokens: self.tokens + 1, breakers: self.breakers.update(b, after_ok(self.breakers[b])) }\n     }\n \n     action probe_fail(self, b: Backend) -> State {\n"
+      }
+    },
+    {
+      "id": "admit-spec-023",
+      "name": "line 91: require negated in probe_fail",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -88,7 +88,7 @@\n     }\n \n     action probe_fail(self, b: Backend) -> State {\n-        require self.tokens > 0;\n+        require !(self.tokens > 0);\n         require self.breakers[b].mode == HalfOpen;\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_fail(self.breakers[b])) }\n     }\n"
+      }
+    },
+    {
+      "id": "admit-spec-024",
+      "name": "line 91: require deleted in probe_fail",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -88,7 +88,6 @@\n     }\n \n     action probe_fail(self, b: Backend) -> State {\n-        require self.tokens > 0;\n         require self.breakers[b].mode == HalfOpen;\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_fail(self.breakers[b])) }\n     }\n"
+      }
+    },
+    {
+      "id": "admit-spec-025",
+      "name": "line 91: `>` to `>=` in probe_fail",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -88,7 +88,7 @@\n     }\n \n     action probe_fail(self, b: Backend) -> State {\n-        require self.tokens > 0;\n+        require self.tokens >= 0;\n         require self.breakers[b].mode == HalfOpen;\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_fail(self.breakers[b])) }\n     }\n"
+      }
+    },
+    {
+      "id": "admit-spec-026",
+      "name": "line 92: require negated in probe_fail",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -89,7 +89,7 @@\n \n     action probe_fail(self, b: Backend) -> State {\n         require self.tokens > 0;\n-        require self.breakers[b].mode == HalfOpen;\n+        require !(self.breakers[b].mode == HalfOpen);\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_fail(self.breakers[b])) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-spec-027",
+      "name": "line 92: require deleted in probe_fail",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -89,7 +89,6 @@\n \n     action probe_fail(self, b: Backend) -> State {\n         require self.tokens > 0;\n-        require self.breakers[b].mode == HalfOpen;\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_fail(self.breakers[b])) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-spec-028",
+      "name": "line 92: `==` to `!=` in probe_fail",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -89,7 +89,7 @@\n \n     action probe_fail(self, b: Backend) -> State {\n         require self.tokens > 0;\n-        require self.breakers[b].mode == HalfOpen;\n+        require self.breakers[b].mode != HalfOpen;\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_fail(self.breakers[b])) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-spec-029",
+      "name": "line 93: `-` to `+` in probe_fail",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -90,7 +90,7 @@\n     action probe_fail(self, b: Backend) -> State {\n         require self.tokens > 0;\n         require self.breakers[b].mode == HalfOpen;\n-        Self { tokens: self.tokens - 1, breakers: self.breakers.update(b, after_fail(self.breakers[b])) }\n+        Self { tokens: self.tokens + 1, breakers: self.breakers.update(b, after_fail(self.breakers[b])) }\n     }\n \n     // A primary call, sent to the secondary; it succeeded there.\n"
+      }
+    },
+    {
+      "id": "admit-spec-030",
+      "name": "line 98: require negated in hedge",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -95,7 +95,7 @@\n \n     // A primary call, sent to the secondary; it succeeded there.\n     action hedge(self) -> State {\n-        require self.tokens > 0;\n+        require !(self.tokens > 0);\n         require self.breakers[0].mode == Open && (self.breakers[1].mode == Closed || self.breakers[1].mode == HalfOpen);\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(1, after_ok(self.breakers[1])) }\n     }\n"
+      }
+    },
+    {
+      "id": "admit-spec-031",
+      "name": "line 98: require deleted in hedge",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -95,7 +95,6 @@\n \n     // A primary call, sent to the secondary; it succeeded there.\n     action hedge(self) -> State {\n-        require self.tokens > 0;\n         require self.breakers[0].mode == Open && (self.breakers[1].mode == Closed || self.breakers[1].mode == HalfOpen);\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(1, after_ok(self.breakers[1])) }\n     }\n"
+      }
+    },
+    {
+      "id": "admit-spec-032",
+      "name": "line 98: `>` to `>=` in hedge",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -95,7 +95,7 @@\n \n     // A primary call, sent to the secondary; it succeeded there.\n     action hedge(self) -> State {\n-        require self.tokens > 0;\n+        require self.tokens >= 0;\n         require self.breakers[0].mode == Open && (self.breakers[1].mode == Closed || self.breakers[1].mode == HalfOpen);\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(1, after_ok(self.breakers[1])) }\n     }\n"
+      }
+    },
+    {
+      "id": "admit-spec-033",
+      "name": "line 99: require negated in hedge",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -96,7 +96,7 @@\n     // A primary call, sent to the secondary; it succeeded there.\n     action hedge(self) -> State {\n         require self.tokens > 0;\n-        require self.breakers[0].mode == Open && (self.breakers[1].mode == Closed || self.breakers[1].mode == HalfOpen);\n+        require !(self.breakers[0].mode == Open && (self.breakers[1].mode == Closed || self.breakers[1].mode == HalfOpen));\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(1, after_ok(self.breakers[1])) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-spec-034",
+      "name": "line 99: require deleted in hedge",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -96,7 +96,6 @@\n     // A primary call, sent to the secondary; it succeeded there.\n     action hedge(self) -> State {\n         require self.tokens > 0;\n-        require self.breakers[0].mode == Open && (self.breakers[1].mode == Closed || self.breakers[1].mode == HalfOpen);\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(1, after_ok(self.breakers[1])) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-spec-035",
+      "name": "line 99: `==` to `!=` in hedge",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -96,7 +96,7 @@\n     // A primary call, sent to the secondary; it succeeded there.\n     action hedge(self) -> State {\n         require self.tokens > 0;\n-        require self.breakers[0].mode == Open && (self.breakers[1].mode == Closed || self.breakers[1].mode == HalfOpen);\n+        require self.breakers[0].mode != Open && (self.breakers[1].mode == Closed || self.breakers[1].mode == HalfOpen);\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(1, after_ok(self.breakers[1])) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-spec-036",
+      "name": "line 99: `&&` to `||` in hedge",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -96,7 +96,7 @@\n     // A primary call, sent to the secondary; it succeeded there.\n     action hedge(self) -> State {\n         require self.tokens > 0;\n-        require self.breakers[0].mode == Open && (self.breakers[1].mode == Closed || self.breakers[1].mode == HalfOpen);\n+        require self.breakers[0].mode == Open || (self.breakers[1].mode == Closed || self.breakers[1].mode == HalfOpen);\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(1, after_ok(self.breakers[1])) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-spec-037",
+      "name": "line 99: `==` to `!=` in hedge",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -96,7 +96,7 @@\n     // A primary call, sent to the secondary; it succeeded there.\n     action hedge(self) -> State {\n         require self.tokens > 0;\n-        require self.breakers[0].mode == Open && (self.breakers[1].mode == Closed || self.breakers[1].mode == HalfOpen);\n+        require self.breakers[0].mode == Open && (self.breakers[1].mode != Closed || self.breakers[1].mode == HalfOpen);\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(1, after_ok(self.breakers[1])) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-spec-038",
+      "name": "line 99: `||` to `&&` in hedge",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -96,7 +96,7 @@\n     // A primary call, sent to the secondary; it succeeded there.\n     action hedge(self) -> State {\n         require self.tokens > 0;\n-        require self.breakers[0].mode == Open && (self.breakers[1].mode == Closed || self.breakers[1].mode == HalfOpen);\n+        require self.breakers[0].mode == Open && (self.breakers[1].mode == Closed && self.breakers[1].mode == HalfOpen);\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(1, after_ok(self.breakers[1])) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-spec-039",
+      "name": "line 99: `==` to `!=` in hedge",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -96,7 +96,7 @@\n     // A primary call, sent to the secondary; it succeeded there.\n     action hedge(self) -> State {\n         require self.tokens > 0;\n-        require self.breakers[0].mode == Open && (self.breakers[1].mode == Closed || self.breakers[1].mode == HalfOpen);\n+        require self.breakers[0].mode == Open && (self.breakers[1].mode == Closed || self.breakers[1].mode != HalfOpen);\n         Self { tokens: self.tokens - 1, breakers: self.breakers.update(1, after_ok(self.breakers[1])) }\n     }\n \n"
+      }
+    },
+    {
+      "id": "admit-spec-040",
+      "name": "line 100: `-` to `+` in hedge",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/admit/admit.spock\n+++ b/specs/admit/admit.spock\n@@ -97,7 +97,7 @@\n     action hedge(self) -> State {\n         require self.tokens > 0;\n         require self.breakers[0].mode == Open && (self.breakers[1].mode == Closed || self.breakers[1].mode == HalfOpen);\n-        Self { tokens: self.tokens - 1, breakers: self.breakers.update(1, after_ok(self.breakers[1])) }\n+        Self { tokens: self.tokens + 1, breakers: self.breakers.update(1, after_ok(self.breakers[1])) }\n     }\n \n     action next(self) -> State {\n"
+      }
+    }
+  ]
+}

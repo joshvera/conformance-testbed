@@ -1,0 +1,228 @@
+{
+  "protocol": "sweep",
+  "tool": "cargo xtask eval spec-freeze (spock 0.13.0)",
+  "source_commit": "df46620e3435a561fef35d073eaafe103c287d3f",
+  "file": "specs/sweep/sweep.spock",
+  "mutants": [
+    {
+      "id": "sweep-spec-000",
+      "name": "line 43: `diff` keeps its old value in write",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/sweep/sweep.spock\n+++ b/specs/sweep/sweep.spock\n@@ -40,7 +40,7 @@\n     }\n \n     action write(self, r: Replica, w: Hash) -> State {\n-        Self { ..self, diff: self.diff.update(r, add(self.diff[r], V - w)), pending: if self.pending < 2 { self.pending + 1 } else { 2 } }\n+        Self { ..self, pending: if self.pending < 2 { self.pending + 1 } else { 2 } }\n     }\n \n     action deliver(self, r: Replica, w: Hash) -> State {\n"
+      }
+    },
+    {
+      "id": "sweep-spec-001",
+      "name": "line 43: `pending` keeps its old value in write",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/sweep/sweep.spock\n+++ b/specs/sweep/sweep.spock\n@@ -40,7 +40,7 @@\n     }\n \n     action write(self, r: Replica, w: Hash) -> State {\n-        Self { ..self, diff: self.diff.update(r, add(self.diff[r], V - w)), pending: if self.pending < 2 { self.pending + 1 } else { 2 } }\n+        Self { ..self, diff: self.diff.update(r, add(self.diff[r], V - w)) }\n     }\n \n     action deliver(self, r: Replica, w: Hash) -> State {\n"
+      }
+    },
+    {
+      "id": "sweep-spec-002",
+      "name": "line 43: `-` to `+` in write",
+      "genre": "self-caught",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/sweep/sweep.spock\n+++ b/specs/sweep/sweep.spock\n@@ -40,7 +40,7 @@\n     }\n \n     action write(self, r: Replica, w: Hash) -> State {\n-        Self { ..self, diff: self.diff.update(r, add(self.diff[r], V - w)), pending: if self.pending < 2 { self.pending + 1 } else { 2 } }\n+        Self { ..self, diff: self.diff.update(r, add(self.diff[r], V + w)), pending: if self.pending < 2 { self.pending + 1 } else { 2 } }\n     }\n \n     action deliver(self, r: Replica, w: Hash) -> State {\n"
+      }
+    },
+    {
+      "id": "sweep-spec-003",
+      "name": "line 43: `<` to `<=` in write",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/sweep/sweep.spock\n+++ b/specs/sweep/sweep.spock\n@@ -40,7 +40,7 @@\n     }\n \n     action write(self, r: Replica, w: Hash) -> State {\n-        Self { ..self, diff: self.diff.update(r, add(self.diff[r], V - w)), pending: if self.pending < 2 { self.pending + 1 } else { 2 } }\n+        Self { ..self, diff: self.diff.update(r, add(self.diff[r], V - w)), pending: if self.pending <= 2 { self.pending + 1 } else { 2 } }\n     }\n \n     action deliver(self, r: Replica, w: Hash) -> State {\n"
+      }
+    },
+    {
+      "id": "sweep-spec-004",
+      "name": "line 43: `+` to `-` in write",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/sweep/sweep.spock\n+++ b/specs/sweep/sweep.spock\n@@ -40,7 +40,7 @@\n     }\n \n     action write(self, r: Replica, w: Hash) -> State {\n-        Self { ..self, diff: self.diff.update(r, add(self.diff[r], V - w)), pending: if self.pending < 2 { self.pending + 1 } else { 2 } }\n+        Self { ..self, diff: self.diff.update(r, add(self.diff[r], V - w)), pending: if self.pending < 2 { self.pending - 1 } else { 2 } }\n     }\n \n     action deliver(self, r: Replica, w: Hash) -> State {\n"
+      }
+    },
+    {
+      "id": "sweep-spec-005",
+      "name": "line 47: `diff` keeps its old value in deliver",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/sweep/sweep.spock\n+++ b/specs/sweep/sweep.spock\n@@ -44,7 +44,7 @@\n     }\n \n     action deliver(self, r: Replica, w: Hash) -> State {\n-        Self { ..self, diff: self.diff.update(r, add(self.diff[r], w)) }\n+        Self { ..self }\n     }\n \n     // The coordinator's periodic hint sweep. When every replica is in sync, the stored\n"
+      }
+    },
+    {
+      "id": "sweep-spec-006",
+      "name": "line 54: `==` to `!=` in sweep",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/sweep/sweep.spock\n+++ b/specs/sweep/sweep.spock\n@@ -51,7 +51,7 @@\n     // hints are redundant: with the lease held and maintenance not paused, they are dropped\n     // and the epoch advances. Otherwise the sweep changes nothing.\n     action sweep(self) -> State {\n-        if all r: Replica { self.diff[r] == 0 } && self.lease && !self.paused {\n+        if all r: Replica { self.diff[r] != 0 } && self.lease && !self.paused {\n             Self { ..self, pending: 0, epoch: if self.epoch + 1 < EPOCHS { self.epoch + 1 } else { 0 } }\n         } else {\n             self\n"
+      }
+    },
+    {
+      "id": "sweep-spec-007",
+      "name": "line 54: `&&` to `||` in sweep",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/sweep/sweep.spock\n+++ b/specs/sweep/sweep.spock\n@@ -51,7 +51,7 @@\n     // hints are redundant: with the lease held and maintenance not paused, they are dropped\n     // and the epoch advances. Otherwise the sweep changes nothing.\n     action sweep(self) -> State {\n-        if all r: Replica { self.diff[r] == 0 } && self.lease && !self.paused {\n+        if all r: Replica { self.diff[r] == 0 } || self.lease && !self.paused {\n             Self { ..self, pending: 0, epoch: if self.epoch + 1 < EPOCHS { self.epoch + 1 } else { 0 } }\n         } else {\n             self\n"
+      }
+    },
+    {
+      "id": "sweep-spec-008",
+      "name": "line 54: `&&` to `||` in sweep",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/sweep/sweep.spock\n+++ b/specs/sweep/sweep.spock\n@@ -51,7 +51,7 @@\n     // hints are redundant: with the lease held and maintenance not paused, they are dropped\n     // and the epoch advances. Otherwise the sweep changes nothing.\n     action sweep(self) -> State {\n-        if all r: Replica { self.diff[r] == 0 } && self.lease && !self.paused {\n+        if all r: Replica { self.diff[r] == 0 } && self.lease || !self.paused {\n             Self { ..self, pending: 0, epoch: if self.epoch + 1 < EPOCHS { self.epoch + 1 } else { 0 } }\n         } else {\n             self\n"
+      }
+    },
+    {
+      "id": "sweep-spec-009",
+      "name": "line 55: `pending` keeps its old value in sweep",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/sweep/sweep.spock\n+++ b/specs/sweep/sweep.spock\n@@ -52,7 +52,7 @@\n     // and the epoch advances. Otherwise the sweep changes nothing.\n     action sweep(self) -> State {\n         if all r: Replica { self.diff[r] == 0 } && self.lease && !self.paused {\n-            Self { ..self, pending: 0, epoch: if self.epoch + 1 < EPOCHS { self.epoch + 1 } else { 0 } }\n+            Self { ..self, epoch: if self.epoch + 1 < EPOCHS { self.epoch + 1 } else { 0 } }\n         } else {\n             self\n         }\n"
+      }
+    },
+    {
+      "id": "sweep-spec-010",
+      "name": "line 55: `epoch` keeps its old value in sweep",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/sweep/sweep.spock\n+++ b/specs/sweep/sweep.spock\n@@ -52,7 +52,7 @@\n     // and the epoch advances. Otherwise the sweep changes nothing.\n     action sweep(self) -> State {\n         if all r: Replica { self.diff[r] == 0 } && self.lease && !self.paused {\n-            Self { ..self, pending: 0, epoch: if self.epoch + 1 < EPOCHS { self.epoch + 1 } else { 0 } }\n+            Self { ..self, pending: 0 }\n         } else {\n             self\n         }\n"
+      }
+    },
+    {
+      "id": "sweep-spec-011",
+      "name": "line 55: `+` to `-` in sweep",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/sweep/sweep.spock\n+++ b/specs/sweep/sweep.spock\n@@ -52,7 +52,7 @@\n     // and the epoch advances. Otherwise the sweep changes nothing.\n     action sweep(self) -> State {\n         if all r: Replica { self.diff[r] == 0 } && self.lease && !self.paused {\n-            Self { ..self, pending: 0, epoch: if self.epoch + 1 < EPOCHS { self.epoch + 1 } else { 0 } }\n+            Self { ..self, pending: 0, epoch: if self.epoch - 1 < EPOCHS { self.epoch + 1 } else { 0 } }\n         } else {\n             self\n         }\n"
+      }
+    },
+    {
+      "id": "sweep-spec-012",
+      "name": "line 55: `<` to `<=` in sweep",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/sweep/sweep.spock\n+++ b/specs/sweep/sweep.spock\n@@ -52,7 +52,7 @@\n     // and the epoch advances. Otherwise the sweep changes nothing.\n     action sweep(self) -> State {\n         if all r: Replica { self.diff[r] == 0 } && self.lease && !self.paused {\n-            Self { ..self, pending: 0, epoch: if self.epoch + 1 < EPOCHS { self.epoch + 1 } else { 0 } }\n+            Self { ..self, pending: 0, epoch: if self.epoch + 1 <= EPOCHS { self.epoch + 1 } else { 0 } }\n         } else {\n             self\n         }\n"
+      }
+    },
+    {
+      "id": "sweep-spec-013",
+      "name": "line 55: `+` to `-` in sweep",
+      "genre": "unbounded",
+      "viable": false,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/sweep/sweep.spock\n+++ b/specs/sweep/sweep.spock\n@@ -52,7 +52,7 @@\n     // and the epoch advances. Otherwise the sweep changes nothing.\n     action sweep(self) -> State {\n         if all r: Replica { self.diff[r] == 0 } && self.lease && !self.paused {\n-            Self { ..self, pending: 0, epoch: if self.epoch + 1 < EPOCHS { self.epoch + 1 } else { 0 } }\n+            Self { ..self, pending: 0, epoch: if self.epoch + 1 < EPOCHS { self.epoch - 1 } else { 0 } }\n         } else {\n             self\n         }\n"
+      }
+    },
+    {
+      "id": "sweep-spec-014",
+      "name": "line 62: `lease` keeps its old value in renew",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/sweep/sweep.spock\n+++ b/specs/sweep/sweep.spock\n@@ -59,7 +59,7 @@\n     }\n \n     action renew(self) -> State {\n-        Self { ..self, lease: true }\n+        Self { ..self }\n     }\n \n     action expire(self) -> State {\n"
+      }
+    },
+    {
+      "id": "sweep-spec-015",
+      "name": "line 62: `true` to `false` in renew",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/sweep/sweep.spock\n+++ b/specs/sweep/sweep.spock\n@@ -59,7 +59,7 @@\n     }\n \n     action renew(self) -> State {\n-        Self { ..self, lease: true }\n+        Self { ..self, lease: false }\n     }\n \n     action expire(self) -> State {\n"
+      }
+    },
+    {
+      "id": "sweep-spec-016",
+      "name": "line 66: `lease` keeps its old value in expire",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/sweep/sweep.spock\n+++ b/specs/sweep/sweep.spock\n@@ -63,7 +63,7 @@\n     }\n \n     action expire(self) -> State {\n-        Self { ..self, lease: false }\n+        Self { ..self }\n     }\n \n     action pause(self) -> State {\n"
+      }
+    },
+    {
+      "id": "sweep-spec-017",
+      "name": "line 66: `false` to `true` in expire",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/sweep/sweep.spock\n+++ b/specs/sweep/sweep.spock\n@@ -63,7 +63,7 @@\n     }\n \n     action expire(self) -> State {\n-        Self { ..self, lease: false }\n+        Self { ..self, lease: true }\n     }\n \n     action pause(self) -> State {\n"
+      }
+    },
+    {
+      "id": "sweep-spec-018",
+      "name": "line 70: `paused` keeps its old value in pause",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/sweep/sweep.spock\n+++ b/specs/sweep/sweep.spock\n@@ -67,7 +67,7 @@\n     }\n \n     action pause(self) -> State {\n-        Self { ..self, paused: true }\n+        Self { ..self }\n     }\n \n     action resume(self) -> State {\n"
+      }
+    },
+    {
+      "id": "sweep-spec-019",
+      "name": "line 70: `true` to `false` in pause",
+      "genre": "wrong",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/sweep/sweep.spock\n+++ b/specs/sweep/sweep.spock\n@@ -67,7 +67,7 @@\n     }\n \n     action pause(self) -> State {\n-        Self { ..self, paused: true }\n+        Self { ..self, paused: false }\n     }\n \n     action resume(self) -> State {\n"
+      }
+    },
+    {
+      "id": "sweep-spec-020",
+      "name": "line 74: `paused` keeps its old value in resume",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/sweep/sweep.spock\n+++ b/specs/sweep/sweep.spock\n@@ -71,7 +71,7 @@\n     }\n \n     action resume(self) -> State {\n-        Self { ..self, paused: false }\n+        Self { ..self }\n     }\n \n     action next(self) -> State {\n"
+      }
+    },
+    {
+      "id": "sweep-spec-021",
+      "name": "line 74: `false` to `true` in resume",
+      "genre": "same-counts",
+      "viable": true,
+      "change": {
+        "kind": "diff",
+        "diff": "--- a/specs/sweep/sweep.spock\n+++ b/specs/sweep/sweep.spock\n@@ -71,7 +71,7 @@\n     }\n \n     action resume(self) -> State {\n-        Self { ..self, paused: false }\n+        Self { ..self, paused: true }\n     }\n \n     action next(self) -> State {\n"
+      }
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "protocol": "placement",
+  "tool": "cargo xtask eval del-freeze (crates/xtask/src/delmut.rs)",
+  "source_commit": "df46620e3435a561fef35d073eaafe103c287d3f",
+  "file": "crates/consensus/src/placement.rs",
+  "mutants": [
+    {
+      "id": "placement-del-000",
+      "name": "line 46: delete assignment `*slot = true` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 1593,
+        "end": 1606,
+        "text": "*slot = true;"
+      }
+    },
+    {
+      "id": "placement-del-001",
+      "name": "line 64: delete assignment `self.inflight = (self.inflight + 1).min(MAX_INFLIGHT)` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2026,
+        "end": 2080,
+        "text": "self.inflight = (self.inflight + 1).min(MAX_INFLIGHT);"
+      }
+    },
+    {
+      "id": "placement-del-002",
+      "name": "line 68: delete assignment `self.inflight = self.inflight.saturating_sub(1)` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2129,
+        "end": 2177,
+        "text": "self.inflight = self.inflight.saturating_sub(1);"
+      }
+    },
+    {
+      "id": "placement-del-003",
+      "name": "line 72: delete assignment `self.draining = true` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2223,
+        "end": 2244,
+        "text": "self.draining = true;"
+      }
+    },
+    {
+      "id": "placement-del-004",
+      "name": "line 76: delete assignment `self.draining = false` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2292,
+        "end": 2314,
+        "text": "self.draining = false;"
+      }
+    },
+    {
+      "id": "placement-del-005",
+      "name": "line 80: delete assignment `self.credits = (self.credits + 1).min(MAX_CREDITS)` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2361,
+        "end": 2412,
+        "text": "self.credits = (self.credits + 1).min(MAX_CREDITS);"
+      }
+    },
+    {
+      "id": "placement-del-006",
+      "name": "line 84: delete assignment `self.credits = self.credits.saturating_sub(1)` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 2459,
+        "end": 2505,
+        "text": "self.credits = self.credits.saturating_sub(1);"
+      }
+    },
+    {
+      "id": "placement-del-007",
+      "name": "line 101: delete assignment `self.credits -= REBALANCE_COST` (-=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 3031,
+        "end": 3062,
+        "text": "self.credits -= REBALANCE_COST;"
+      }
+    },
+    {
+      "id": "placement-del-008",
+      "name": "line 102: delete assignment `self.generation = if self.generation + 1 < self.gens { self.generation + 1 } ...` (=)",
+      "genre": "assignment deletion",
+      "viable": true,
+      "change": {
+        "kind": "delete",
+        "start": 3071,
+        "end": 3159,
+        "text": "self.generation = if self.generation + 1 < self.gens { self.generation + 1 } else { 0 };"
+      }
+    }
+  ]
+}
