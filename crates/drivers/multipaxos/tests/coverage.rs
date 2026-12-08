@@ -20,9 +20,9 @@ struct Impl(MultiPaxos);
 
 impl Target for Impl {
     fn apply(&mut self, input: &Input) -> Result<Applied, harness::DriverError> {
-        let action = Action::from_step(&input.action, &input.args).map_err(harness::DriverError)?;
+        let action = Action::from_step(&input.action, &input.args).map_err(harness::DriverError::Broken)?;
         Ok(
-            match dispatch(&mut self.0, &action).map_err(|e| harness::DriverError(e.0))? {
+            match dispatch(&mut self.0, &action).map_err(harness::from_generated!(multipaxos_driver::generated::DriverError))? {
                 multipaxos_driver::generated::Applied::Took => Applied::Took,
                 multipaxos_driver::generated::Applied::Refused(why) => Applied::Refused(why),
                 multipaxos_driver::generated::Applied::Unsupported(why) => {
@@ -33,8 +33,8 @@ impl Target for Impl {
     }
 
     fn observe(&self) -> Result<Value, harness::DriverError> {
-        let observed = self.0.observe().map_err(|e| harness::DriverError(e.0))?;
-        serde_json::to_value(observed).map_err(|e| harness::DriverError(e.to_string()))
+        let observed = self.0.observe().map_err(harness::from_generated!(multipaxos_driver::generated::DriverError))?;
+        serde_json::to_value(observed).map_err(|e| harness::DriverError::Broken(e.to_string()))
     }
 }
 
@@ -69,7 +69,7 @@ fn coverage() {
     for &seed in &plan.seeds {
         let mut seen = HashSet::new();
         for k in 0..plan.walks {
-            let inputs = walk(&spec, "small", walk_seed(seed, k), plan.steps).expect("spock walk");
+            let inputs = walk(&spec, "small", walk_seed(seed, k), plan.steps).expect("spock walk").0;
             let mut target = Impl(MultiPaxos::init(&init).expect("start"));
             probe(&target, &probes, &mut seen);
             for input in &inputs {

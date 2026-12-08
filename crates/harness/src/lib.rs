@@ -3,6 +3,7 @@
 //! observes the implementation's real state after each step, and `spock trace` checks the
 //! observed run against the model. Predicted states are never copied into the observation.
 
+use std::cell::RefCell;
 use std::fmt;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -485,6 +486,9 @@ pub enum Kind {
     /// A view (another copy of some model fields the implementation keeps, [`views`])
     /// disagrees with the observation.
     ViewDisagrees,
+    /// The implementation produced an output the model's types exclude
+    /// ([`DriverError::Unmodelled`]).
+    Unmodelled,
 }
 
 /// A discrepancy, located at the input that showed it (the trigger), and its signature: what
@@ -593,14 +597,29 @@ pub enum Applied {
     Unsupported(String),
 }
 
-/// The driver itself failed: a bug in the test or its setup, never a verdict on the system.
-/// It aborts the run.
+/// Why a driver stopped a run. Neither is a refusal by the system, which is
+/// `Ok(Applied::Refused)`.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct DriverError(pub String);
+pub enum DriverError {
+    /// The driver itself failed: a bug in the test or its setup, never a verdict on the
+    /// system. It aborts the run with [`RunError::Driver`].
+    Broken(String),
+    /// The system produced an output the model's types exclude (a message kind the model has
+    /// no case for, an id outside its set), so the driver can't observe it as model values.
+    /// The replay fails at the input that produced it ([`Kind::Unmodelled`]), as a state
+    /// outside its types fails `TypeOK`. Only for outputs the model rules out: one it merely
+    /// leaves out is `Broken` until the model covers it.
+    Unmodelled(String),
+}
 
 impl fmt::Display for DriverError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "driver error: {}", self.0)
+        match self {
+            DriverError::Broken(why) => write!(f, "driver error: {why}"),
+            DriverError::Unmodelled(what) => {
+                write!(f, "the system produced what the model's types exclude: {what}")
+            }
+        }
     }
 }
 
@@ -608,14 +627,31 @@ impl std::error::Error for DriverError {}
 
 impl From<String> for DriverError {
     fn from(why: String) -> Self {
-        DriverError(why)
+        DriverError::Broken(why)
     }
 }
 
 impl From<&str> for DriverError {
     fn from(why: &str) -> Self {
-        DriverError(why.to_string())
+        DriverError::Broken(why.to_string())
     }
+}
+
+/// A closure that turns a generated module's `DriverError` (`spock types --lang rust`) into
+/// the harness's, case for case: `.map_err(harness::from_generated!(ring::generated::DriverError))`.
+/// Each model's generated module declares its own type, so the conversion is written where
+/// that type is named.
+#[macro_export]
+macro_rules! from_generated {
+    ($generated:path) => {
+        |e: $generated| {
+            type Generated = $generated;
+            match e {
+                Generated::Broken(why) => $crate::DriverError::Broken(why),
+                Generated::Unmodelled(what) => $crate::DriverError::Unmodelled(what),
+            }
+        }
+    };
 }
 
 impl From<DriverError> for String {
@@ -826,12 +862,60 @@ pub fn replay<T: Target>(
 pub fn replay_probing<T: Target>(
     spec: &Path,
     model: &str,
+    target: T,
+    witness: &Witness,
+    probes: &[Input],
+    strict: bool,
+    seen: &mut std::collections::HashSet<String>,
+    probe_at: &dyn Fn(usize) -> bool,
+) -> Result<Verdict, RunError> {
+    let blame = RefCell::new(None);
+    let run = probing_run(
+        spec, model, target, witness, probes, strict, seen, probe_at, &blame,
+    );
+    match (run, blame.into_inner()) {
+        (Err(RunError::Driver(DriverError::Unmodelled(what))), Some(Blame { at, input, probe })) => {
+            let detail = format!(
+                "{} {} after step {at} produced what the model's types exclude: {what}",
+                input.action, input.args
+            );
+            Ok(Verdict::Fail(Failure {
+                kind: Kind::Unmodelled,
+                at,
+                trigger: input,
+                probe,
+                whys: Default::default(),
+                fields: Default::default(),
+                differences: vec![],
+                detail,
+            }))
+        }
+        (run, _) => run,
+    }
+}
+
+/// The input a run gave last, which an unmodelled output that follows is blamed on.
+struct Blame {
+    /// How many of the run's inputs came before it.
+    at: usize,
+    input: Input,
+    probe: bool,
+}
+
+/// [`replay_probing`], recording in `blame` each input as it is given, so that an
+/// [`DriverError::Unmodelled`] can be placed. An unmodelled initial state (no input yet)
+/// stays an error: there is no input to fail.
+#[allow(clippy::too_many_arguments)]
+fn probing_run<T: Target>(
+    spec: &Path,
+    model: &str,
     mut target: T,
     witness: &Witness,
     probes: &[Input],
     strict: bool,
     seen: &mut std::collections::HashSet<String>,
     probe_at: &dyn Fn(usize) -> bool,
+    blame: &RefCell<Option<Blame>>,
 ) -> Result<Verdict, RunError> {
     if strict {
         strict_allowed(spec, model)?;
@@ -856,12 +940,19 @@ pub fn replay_probing<T: Target>(
      -> Result<Option<Verdict>, RunError> {
         let at = run.lines.len() - 1;
         let before = target.observe()?;
+        // A probe is tried on a copy and not kept: once tried, later outputs are the run's.
+        let outer = blame.replace(None);
         for input in probes {
             let key = format!("{}|{}|{}", before, input.action, input.args);
             if seen.contains(&key) {
                 continue;
             }
             let mut t = target.clone();
+            blame.replace(Some(Blame {
+                at,
+                input: input.clone(),
+                probe: true,
+            }));
             match t.apply(input)? {
                 Applied::Took => {}
                 Applied::Unsupported(_) => {
@@ -981,6 +1072,7 @@ pub fn replay_probing<T: Target>(
             }
             seen.insert(key);
         }
+        blame.replace(outer);
         Ok(None)
     };
     let some = |k: usize| if probe_at(k) { probes } else { &[][..] };
@@ -988,6 +1080,11 @@ pub fn replay_probing<T: Target>(
         return Ok(fail);
     }
     for (i, input) in witness.inputs.iter().enumerate() {
+        blame.replace(Some(Blame {
+            at: i,
+            input: input.clone(),
+            probe: false,
+        }));
         match target.apply(input)? {
             Applied::Took => {}
             Applied::Refused(why) => {

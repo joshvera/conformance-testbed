@@ -17,7 +17,7 @@ use raftrs_driver::{Instance, RaftRs};
 
 impl Internals for Impl {
     fn internals(&self) -> Result<serde_json::Value, DriverError> {
-        self.0.internals().map_err(|e| DriverError(e.0))
+        self.0.internals().map_err(harness::from_generated!(raftrs_driver::generated::DriverError))
     }
 }
 
