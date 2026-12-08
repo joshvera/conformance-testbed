@@ -20,9 +20,9 @@ struct Impl(Lsm);
 
 impl Target for Impl {
     fn apply(&mut self, input: &Input) -> Result<harness::Applied, harness::DriverError> {
-        let action = Action::from_step(&input.action, &input.args).map_err(harness::DriverError)?;
+        let action = Action::from_step(&input.action, &input.args).map_err(harness::DriverError::Broken)?;
         Ok(
-            match dispatch(&mut self.0, &action).map_err(|e| harness::DriverError(e.0))? {
+            match dispatch(&mut self.0, &action).map_err(|e| harness::DriverError::Broken(e.0))? {
                 lsm_driver::generated::Applied::Took => harness::Applied::Took,
                 lsm_driver::generated::Applied::Refused(why) => harness::Applied::Refused(why),
                 lsm_driver::generated::Applied::Unsupported(why) => {
@@ -33,8 +33,8 @@ impl Target for Impl {
     }
 
     fn observe(&self) -> Result<Value, harness::DriverError> {
-        let observed = self.0.observe().map_err(|e| harness::DriverError(e.0))?;
-        serde_json::to_value(observed).map_err(|e| harness::DriverError(e.to_string()))
+        let observed = self.0.observe().map_err(|e| harness::DriverError::Broken(e.0))?;
+        serde_json::to_value(observed).map_err(|e| harness::DriverError::Broken(e.to_string()))
     }
 }
 

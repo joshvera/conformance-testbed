@@ -25,9 +25,9 @@ pub struct Impl<S: Store>(pub Hints<S>);
 
 impl<S: Store> Target for Impl<S> {
     fn apply(&mut self, input: &Input) -> Result<harness::Applied, harness::DriverError> {
-        let action = Action::from_step(&input.action, &input.args).map_err(harness::DriverError)?;
+        let action = Action::from_step(&input.action, &input.args).map_err(harness::DriverError::Broken)?;
         Ok(
-            match dispatch(&mut self.0, &action).map_err(|e| harness::DriverError(e.0))? {
+            match dispatch(&mut self.0, &action).map_err(|e| harness::DriverError::Broken(e.0))? {
                 Applied::Took => harness::Applied::Took,
                 Applied::Refused(why) => harness::Applied::Refused(why),
                 Applied::Unsupported(why) => harness::Applied::Unsupported(why),
@@ -36,8 +36,8 @@ impl<S: Store> Target for Impl<S> {
     }
 
     fn observe(&self) -> Result<Value, harness::DriverError> {
-        let observed = self.0.observe().map_err(|e| harness::DriverError(e.0))?;
-        serde_json::to_value(observed).map_err(|e| harness::DriverError(e.to_string()))
+        let observed = self.0.observe().map_err(|e| harness::DriverError::Broken(e.0))?;
+        serde_json::to_value(observed).map_err(|e| harness::DriverError::Broken(e.to_string()))
     }
 }
 
