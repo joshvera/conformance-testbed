@@ -24,3 +24,13 @@
   implementation at the mutant sets' commit. The agents run as `claude -p --model
   claude-fable-5-2` with no tools, so each prompt also carries Claude Code's own system prompt.
   The cloud container could not run them (not signed in), so they ran on the 3c machine.
+- Defect found after stage 1 (reported beside the verdicts, item 18 Runs: once stage 1
+  starts nothing voids). From e2b2383 on, the full `check18.py` fails one fixture ("stage-3
+  runs before triage was not refused by report3c.py"). The fixture works in a clone of HEAD,
+  which now holds the real triage18.json, and `stage3_order_violations` compares against the
+  first commit that added triage18.json, which is the real one, so the fixture's re-added copy
+  is not used. The real order check is unaffected: the real triage commit e2b2383 precedes
+  every stage-3 run. The rule's triggers read the freeze commit on a fresh clone. There
+  (88b9df8) the full check18 passes. No code was changed. The later stages
+  (`sufficiency`, `replay`, `report`) are run as `run3c.sh --addendum` would run them after
+  its check18 line, by hand, with their commands unchanged.

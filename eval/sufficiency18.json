@@ -1,0 +1,49 @@
+{
+ "actions": {
+  "assessable": true,
+  "counting_targets": [
+   "sweep",
+   "defrag",
+   "placement"
+  ],
+  "rare_targets": [
+   "two_phase",
+   "sweep",
+   "defrag",
+   "ckpt",
+   "placement"
+  ],
+  "real_contested_with_witnesses": 79
+ },
+ "guards": {
+  "assessable": false,
+  "counting_targets": [
+   "placement"
+  ],
+  "rare_targets": [
+   "multipaxos",
+   "ckpt",
+   "placement"
+  ],
+  "real_contested_with_witnesses": 54
+ },
+ "writes": {
+  "assessable": true,
+  "counting_targets": [
+   "sweep",
+   "defrag",
+   "placement"
+  ],
+  "rare_targets": [
+   "paxos",
+   "raft",
+   "multipaxos",
+   "sweep",
+   "defrag",
+   "ckpt",
+   "admit",
+   "placement"
+  ],
+  "real_contested_with_witnesses": 79
+ }
+}
