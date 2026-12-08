@@ -619,7 +619,10 @@ impl fmt::Display for DriverError {
         match self {
             DriverError::Broken(why) => write!(f, "driver error: {why}"),
             DriverError::Unmodelled(what) => {
-                write!(f, "the system produced what the model's types exclude: {what}")
+                write!(
+                    f,
+                    "the system produced what the model's types exclude: {what}"
+                )
             }
         }
     }
@@ -876,7 +879,10 @@ pub fn replay_probing<T: Target>(
         spec, model, target, witness, probes, strict, seen, probe_at, &blame,
     );
     match (run, blame.into_inner()) {
-        (Err(RunError::Driver(DriverError::Unmodelled(what))), Some(Blame { at, input, probe })) => {
+        (
+            Err(RunError::Driver(DriverError::Unmodelled(what))),
+            Some(Blame { at, input, probe }),
+        ) => {
             let detail = format!(
                 "{} {} after step {at} produced what the model's types exclude: {what}",
                 input.action, input.args
@@ -946,6 +952,12 @@ fn probing_run<T: Target>(
         let outer = blame.replace(None);
         // The state's part of each probe's key, written once.
         let state = before.to_string();
+        // Each probe is tried first and the model asked of them together after: one request
+        // for the taken ones and one for the refused. A probe whose failure needs no model
+        // (or a driver error) ends the trying; the probes before it are judged first, as
+        // they would have been one at a time.
+        let mut tried: Vec<(String, &Input, Option<Value>)> = vec![];
+        let mut stop: Option<Result<Option<Verdict>, RunError>> = None;
         for input in sample::probes(probes, &state) {
             let key = format!("{state}|{}|{}", input.action, input.args);
             if seen.contains(&key) {
@@ -957,7 +969,14 @@ fn probing_run<T: Target>(
                 input: input.clone(),
                 probe: true,
             }));
-            match t.apply(input)? {
+            let applied = match t.apply(input) {
+                Ok(applied) => applied,
+                Err(e) => {
+                    stop = Some(Err(e.into()));
+                    break;
+                }
+            };
+            match applied {
                 Applied::Took => {}
                 Applied::Unsupported(_) => {
                     UNSUPPORTED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -966,7 +985,13 @@ fn probing_run<T: Target>(
                 }
                 Applied::Refused(_) => {
                     // A refusal must have no effect, as Jepsen asks of a failed operation.
-                    let after = t.observe()?;
+                    let after = match t.observe() {
+                        Ok(after) => after,
+                        Err(e) => {
+                            stop = Some(Err(e.into()));
+                            break;
+                        }
+                    };
                     if after != before {
                         let fields = changed_fields(&before, &after);
                         let differences = fields
@@ -979,7 +1004,7 @@ fn probing_run<T: Target>(
                             "refused {} {} after step {at} but changed its state",
                             input.action, input.args
                         );
-                        return fail(
+                        stop = Some(fail(
                             Kind::RefusalChangedState,
                             at,
                             input,
@@ -988,45 +1013,85 @@ fn probing_run<T: Target>(
                             fields,
                             differences,
                             detail,
-                        );
+                        ));
+                        break;
                     }
-                    // Strict: the model must not enable what the implementation refused.
-                    if strict {
-                        match checker.refused(run, input)? {
-                            // The run before the probe already fails: that is the failure,
-                            // not the probe's.
-                            Refused::Before(traced) => {
-                                return Ok(Some(judge(&run.inputs(), traced)));
-                            }
-                            Refused::Disabled => {}
-                            Refused::Enabled => {
-                                let detail = format!(
-                                    "refused {} {} after step {at}, which the model enables",
-                                    input.action, input.args
-                                );
-                                return fail(
-                                    Kind::RefusedEnabled,
-                                    at,
-                                    input,
-                                    true,
-                                    Default::default(),
-                                    Default::default(),
-                                    vec![],
-                                    detail,
-                                );
-                            }
-                        }
-                    }
-                    seen.insert(key);
+                    tried.push((key, input, None));
                     continue;
                 }
             }
-            let last = run.len() + 1;
-            let observed = t.observe()?;
-            if let Some(f) = view_failure(&t, &observed, at, input, true)? {
-                return Ok(Some(Verdict::Fail(f)));
+            let observed = match t.observe() {
+                Ok(observed) => observed,
+                Err(e) => {
+                    stop = Some(Err(e.into()));
+                    break;
+                }
+            };
+            match view_failure(&t, &observed, at, input, true) {
+                Ok(None) => tried.push((key, input, Some(observed))),
+                Ok(Some(f)) => {
+                    stop = Some(Ok(Some(Verdict::Fail(f))));
+                    break;
+                }
+                Err(e) => {
+                    stop = Some(Err(e.into()));
+                    break;
+                }
             }
-            let traced = checker.taken(run, input, &observed)?;
+        }
+        // Strict: the model must not enable what the implementation refused.
+        let asks =
+            |(_, _, observed): &&(String, &Input, Option<Value>)| strict || observed.is_some();
+        if tried.iter().any(|t| asks(&t)) {
+            // The run before the probes already fails: that is the failure, not theirs.
+            if let Some(traced) = checker.before(run)? {
+                return Ok(Some(judge(&run.inputs(), traced)));
+            }
+        }
+        let taken: Vec<(&Input, &Value)> = tried
+            .iter()
+            .filter_map(|(_, input, observed)| observed.as_ref().map(|o| (*input, o)))
+            .collect();
+        let mut taken = checker.takens(run, &taken)?.into_iter();
+        let refused: Vec<&Input> = tried
+            .iter()
+            .filter(|(_, _, observed)| strict && observed.is_none())
+            .map(|(_, input, _)| *input)
+            .collect();
+        let mut refused = checker.refuseds(run, &refused)?.into_iter();
+        let last = run.len() + 1;
+        for (key, input, observed) in tried {
+            if observed.is_none() {
+                if strict {
+                    match refused.next().expect("an answer per refused probe") {
+                        // The run before the probe already fails: that is the failure, not
+                        // the probe's.
+                        Refused::Before(traced) => {
+                            return Ok(Some(judge(&run.inputs(), traced)));
+                        }
+                        Refused::Disabled => {}
+                        Refused::Enabled => {
+                            let detail = format!(
+                                "refused {} {} after step {at}, which the model enables",
+                                input.action, input.args
+                            );
+                            return fail(
+                                Kind::RefusedEnabled,
+                                at,
+                                input,
+                                true,
+                                Default::default(),
+                                Default::default(),
+                                vec![],
+                                detail,
+                            );
+                        }
+                    }
+                }
+                seen.insert(key);
+                continue;
+            }
+            let traced = taken.next().expect("an answer per taken probe");
             // The run before the probe already fails: that is the failure, not the probe's.
             if traced.line().is_some_and(|line| line < last) {
                 return Ok(Some(judge(&run.inputs(), traced)));
@@ -1075,6 +1140,9 @@ fn probing_run<T: Target>(
                 }
             }
             seen.insert(key);
+        }
+        if let Some(stop) = stop {
+            return stop;
         }
         blame.replace(outer);
         Ok(None)
@@ -1236,7 +1304,10 @@ fn traced(report: &Value) -> Result<Traced, String> {
     let text = || {
         let mut s = report["outcome"].to_string();
         // HARNESS_DETAIL=N keeps N bytes of a failure's report (for debugging a model).
-        let keep = std::env::var("HARNESS_DETAIL").ok().and_then(|v| v.parse().ok()).unwrap_or(600);
+        let keep = std::env::var("HARNESS_DETAIL")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(600);
         s.truncate(keep);
         s
     };
