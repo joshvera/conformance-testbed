@@ -2,7 +2,8 @@
 """Run 3c's reach table and reach gate (eval/RULE.md v4, items 2 and 4).
 
 For each target, each walk scheme runs 100 clean walks (seeds 1000 to 1099) and counts, per
-family goal, how many of them reach it (`spock check --cover ... --walk-seed`). Writes
+family goal, how many of them reach it (`spock check --cover ... --walk-seeds`, which gives
+each walk the report `--walk-seed` gives it alone, with the goals generated once a call). Writes
 eval/reach/T.json with the counts, the W60 scheme chosen (largest minimum over the goals any
 scheme reaches, then largest sum, then first listed), the strongest arm, and the gate.
 
@@ -66,37 +67,63 @@ def short_circuit(spec, model):
     return {g["id"] for g in cov.get("guards") or [] if g.get("form") == "short_circuit"}
 
 
-def walk_goals(spec, model, seed, steps, weights, sc):
-    """The goal ids (and action names) one walk reaches. A guard's two forms share the
-    require's id; a walk's short-circuit hit counts only where it is the family's goal (`sc`)."""
-    args = ["--cover", FAMILIES, "--walk-seed", str(seed), "--walk-steps", str(steps)]
-    for a, n in sorted(weights.items()):
-        args += ["--walk-weight", f"{a}={n}"]
-    cov = check(spec, model, args)["coverage"]
-    reached = {"action:" + a["action"] for a in cov.get("actions", [])}
-    for fam in ("guards", "writes", "conditions"):
-        for g in cov.get(fam) or []:
-            # A conditions entry is one require; its rows are the goals.
-            for row in g.get("rows") or [g]:
-                if row.get("status") == "reached":
-                    if row.get("form") == "short_circuit" and row["id"] not in sc:
-                        continue
-                    reached.add(row["id"])
-    return reached
+def walks(spec, model, families, steps, weights, brief):
+    """Each walk of SEEDS, as `spock check --cover FAMILIES --walk-seeds` prints it: one JSON
+    report a walk, the one `--walk-seed` gives for that seed alone. The families' goals are
+    generated once per call; the seeds are split over one call per core."""
+    seeds = list(SEEDS)
+    n = max(1, min(os.cpu_count() or 1, len(seeds)))
+    chunks = [seeds[i * len(seeds) // n : (i + 1) * len(seeds) // n] for i in range(n)]
+
+    def run(chunk):
+        args = ["--cover", families, "--walk-seeds", f"{chunk[0]}..={chunk[-1]}"]
+        args += ["--walk-steps", str(steps), *(["--walk-brief"] if brief else [])]
+        for a, w in sorted(weights.items()):
+            args += ["--walk-weight", f"{a}={w}"]
+        out = subprocess.run(
+            [SPOCK, "check", "--json", "--model", model, *args, spec], capture_output=True
+        )
+        lines = [json.loads(l) for l in out.stdout.decode().splitlines()]
+        if len(lines) != len(chunk):
+            sys.exit(f"spock gave {len(lines)} walks for {len(chunk)} seeds: {out.stderr.decode()}")
+        return lines
+
+    with ThreadPoolExecutor(n) as pool:
+        return [line for lines in pool.map(run, chunks) for line in lines]
 
 
-def walk_actions(spec, model, seed, steps, weights):
-    args = ["walk", "--json", "--model", model, "--seed", str(seed), "--steps", str(steps)]
-    for a, n in sorted(weights.items()):
-        args += ["--weight", f"{a}={n}"]
-    v = json.loads(subprocess.run([SPOCK, *args, spec], capture_output=True).stdout)
-    return [s["action"] for s in v.get("trace", []) if s.get("action")]
+def walk_goals(spec, model, steps, weights, sc):
+    """The goal ids (and action names) each walk of SEEDS reaches. A guard's two forms share
+    the require's id; a walk's short-circuit hit counts only where it is the family's goal
+    (`sc`)."""
+    out = []
+    for report in walks(spec, model, FAMILIES, steps, weights, brief=False):
+        cov = report["coverage"]
+        reached = {"action:" + a["action"] for a in cov.get("actions", [])}
+        for fam in ("guards", "writes", "conditions"):
+            for g in cov.get(fam) or []:
+                # A conditions entry is one require; its rows are the goals.
+                for row in g.get("rows") or [g]:
+                    if row.get("status") == "reached":
+                        if row.get("form") == "short_circuit" and row["id"] not in sc:
+                            continue
+                        reached.add(row["id"])
+        out.append(reached)
+    return out
+
+
+def walk_actions(spec, model, steps, weights):
+    """The actions each walk of SEEDS takes, in order (as `spock walk --seed S` takes them)."""
+    return [
+        [s["taken"] for s in report["walk"]["steps"]]
+        for report in walks(spec, model, "actions", steps, weights, brief=True)
+    ]
 
 
 def inverse(spec, model, actions, weights):
     taken = {a: 0 for a in actions}
-    for seed in SEEDS:
-        for a in walk_actions(spec, model, seed, 60, weights):
+    for walk in walk_actions(spec, model, 60, weights):
+        for a in walk:
             taken[a] = taken.get(a, 0) + 1
     most = max(taken.values()) if taken else 0
     return {a: CAP if n == 0 else min(CAP, math.ceil(most / n)) for a, n in taken.items()}
@@ -112,8 +139,8 @@ def schemes(spec, cover_model, walk_model):
     # Goal path: weight 12 on every action of every actions-cover case reaching an action that
     # uniform walks take in fewer than 10 of the 100 walks.
     walks_with = {a: 0 for a in actions}
-    for seed in SEEDS:
-        for a in set(walk_actions(spec, walk_model, seed, 60, {})):
+    for walk in walk_actions(spec, walk_model, 60, {}):
+        for a in set(walk):
             walks_with[a] = walks_with.get(a, 0) + 1
     rare = [a for a in actions if walks_with.get(a, 0) < 10]
     gp = {a: 1 for a in actions}
@@ -154,12 +181,9 @@ def main():
         counts = {}
         for name, (steps, weights) in sch.items():
             c = {}
-            with ThreadPoolExecutor(os.cpu_count()) as pool:
-                for reached in pool.map(
-                    lambda s: walk_goals(spec, wm, s, steps, weights, sc), SEEDS
-                ):
-                    for g in reached:
-                        c[g] = c.get(g, 0) + 1
+            for reached in walk_goals(spec, wm, steps, weights, sc):
+                for g in reached:
+                    c[g] = c.get(g, 0) + 1
             counts[name] = c
         universe = sorted(set().union(*[set(c) for c in counts.values()]))
         scores = {n: score(c, universe) for n, c in counts.items()}
