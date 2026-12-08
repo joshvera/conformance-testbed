@@ -121,6 +121,12 @@ When the six are done, a fresh adversarial review grades the result against this
 
 ## Results (Dec 8 2026)
 
+*Seeds come in pairs:* `Luck::new` and the job queues take `seed | 1`, so 1,000 relay runs are
+750 distinct, each 120-run cell is 70 distinct, and the labels' 10 seeds are 5. The two relay
+measurements share process-wide wait counters: run them with `--test-threads=1` to reproduce
+the counts (verdicts don't depend on it). The re-review (project report "Quiescence F0009 5-5
+re-review (Fable)") reproduced every line and graded 4.5/5.
+
 Added after the runs; the text above is unchanged since c702c0c. Result files are in
 [`results/`](results/). Commits: spock 221b648 (PR 88's branch) unless stated, this repository
 eb0baf0 (measurement code and results), labels committed at 9acb42b before any W run on
@@ -163,10 +169,13 @@ agreements.
    killed as quiescent in 108 of 120 runs each, every kill on a frontier of more than one
    state. Met.
 5. The inbox-logged arm gave the same counts as the client-only arm on all 19 mutants and
-   every count. **Not met.** The server answers its inbox before anything else, so the inbox
-   is empty whenever the system is idle; what an idle frontier can't tell apart is a request in
-   flight from a lost one, and the network stays unlogged in both arms. The bar named the
-   wrong field.
+   every count. **Not met.** *Corrected after review:* the cause is in `owes`, not the rig.
+   After the idle line, `owes` closes the frontier under every hidden step, the server's
+   `deliver` included, so a state with the request in the inbox returns after the rig logged
+   the inbox empty, and that is the candidate that owes. Logging the inbox therefore cannot
+   narrow an idle frontier today. No generated mutant strands a request in the inbox either
+   (`mutate.py` doesn't mutate the `if let` that pops it), so the bar would fail even with
+   the fix.
 
 Deviations from the item's text: the relay retransmits at most once, not twice (its field is
 `retried`, not `tries`); replays run with `strict=false`, which `spock trace` requires for a
@@ -186,8 +195,11 @@ arm: 5 action witnesses × seeds 0..20 plus 20 walks).
 | W0 kills of silent mutants | 0 | 0 |
 
 Bars 1 (6 of 6 silent mutants killed, 100%), 2 (0 of 20 equivalent killed) and 3 (no silent
-mutant missed) are met. In each silent mutant every run that reached the site was killed, as
-quiescent. The relay's unsafe mutant 9 (the server drops what it receives) was inconclusive in
+mutant missed) are met. Relay mutant 3 was reached in 120 runs and killed in 108; in the other
+silent mutants every run that reached the site was killed, as quiescent. *Added after review:*
+the six are four distinct behaviours (job queue 2 and 3 give identical rows, as do relay 3 and
+15), and relay 3 was the smoke-tested mutant. Of the 20 equivalent mutants, 6 are never
+executed, 4 edit the random generator and 3 stop the client transmitting, which loss permits. The relay's unsafe mutant 9 (the server drops what it receives) was inconclusive in
 every run: to the model it is the network losing every request, which the model allows. The
 reference labelled it unsafe because it judges a retransmission against the network as it was
 before a step that both delivers the request and fires the timer.
