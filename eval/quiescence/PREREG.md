@@ -266,3 +266,36 @@ W run. Bars, over both modules together:
 
 Reported, no bar: kills by kind, W0, reach, and how often a several-state idle frontier had
 candidates that owe and candidates that don't.
+
+## Amendment 1 results (Dec 8 2026)
+
+Spock ed9a4cf (PR 88's branch: `owes` after an idle line, `owes_diff` variants). Testbed
+d4dc3cd for the measurement lines, which record it (`testbed`); labels committed at ccc4263
+before any W run. ff55c37 then gave the job queue's arm D hooks a default, which W and W0
+don't use. Result files `results/a1-*`.
+
+| Bar | Result | Met |
+|---|---|---|
+| A1.1 idle `owes` | 2,000 models, 8,164 queries, 0 unsound; 500 of 500 oracle checks agree | yes |
+| A1.2 clean relay | 0 failures in 1,000 runs (750 → 1,000 distinct seeds); inconclusive 1,378 of 15,560 waits (8.9%, was 21.6%); several-state 8.9% (reported) | yes |
+| A1.3 bar 5 | relay mutant 7 (the server never takes from its inbox): 0 kills with the client logged (1,156 inconclusive waits); 120 of 120 runs killed with the inbox logged, 18 as quiescent (6 on a several-state frontier), the rest as a retransmission the logged inbox forbids | yes |
+| A2 binder | 2,000 models, 6,987 queries, 0 unsound, 500/500 | yes |
+| A2 partial lines | 2,000 models, 6,164 queries (5,034 with more than one candidate), 0 unsound, 500/500 | yes |
+| A2 budget | 2,000 models past the 10,000-state budget: `all` 0 times | yes |
+| A3.1 silent killed | 8 of 8 (job queue 5, relay 3), all as quiescent | yes |
+| A3.2 equivalent killed | 0 of 16 | yes |
+| A3.3 distinct behaviours | **4** (job queue {2, 4, 5} and {14, 18}; relay {3, 19} and {23}); Clopper–Pearson 95% lower bound of the kill rate over behaviours 39.8% | **no** (bar 8) |
+| A3.4 misses explained | no silent mutant missed | yes |
+
+No run killed a mutant it didn't reach (0 over all 117 mutant lines); relay 9 (the `continue`
+after an unanswered inbox request) is the only unreached mutant. W0 killed no silent mutant.
+In the idle variant spock's frontier was wider than the oracle's in 188 queries: spock lets an
+unnamed line follow any step, the oracle only hidden steps, which is what an idle line means; a
+wider frontier makes `all`/`none` rarer, never wrong. Unsafe mutants W did not kill: relay 7, 8
+and 13 (with the client only logged, each looks like loss to the model) and relay 20 in 42 of
+80 reaching runs.
+
+Reading: the single-statement operators on these two small systems produce four ways of
+leaving work stuck (no wakeup, no worker, no timer, no retry); every mutant of each is killed in
+every run that strands work. Bar A3.3 asked for eight and the generator produced four, so the
+recall claim stands on four behaviours, lower bound 39.8%.
