@@ -59,6 +59,7 @@ jobs:
           /usr/bin/time -f "WALL %e s" lake env lean -Dsym.debug=false -Dprofiler=true Diag.lean > diag.txt 2>&1 || true
           wc -l diag.txt
           grep -vE "^\s*$" diag.txt | cut -c1-220 | head -400
+  velvet-case-studies:
     if: false  # results collected in run 47981626775 / 47982063672
     runs-on: ubuntu-latest
     timeout-minutes: 120
