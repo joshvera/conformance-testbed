@@ -1,0 +1,14 @@
+[package]
+name = "raftrs-repro"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Standalone reproductions of raft-rs bug candidates found by Spock walks"
+
+[dependencies]
+raft = { git = "https://github.com/tikv/raft-rs", rev = "975ce718a4116b43a9491d90292bb4183f1c65d4" }
+raft-proto = { git = "https://github.com/tikv/raft-rs", rev = "975ce718a4116b43a9491d90292bb4183f1c65d4", default-features = false, features = ["protobuf-codec"] }
+slog = "2"
+protobuf = "2"
+
+[workspace]
