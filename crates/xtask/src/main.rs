@@ -200,7 +200,6 @@ const MULTIPAXOS_MUTANTS: &[Mutant] = &[
 ];
 
 const MULTIPAXOS_TIERS: &[(&str, &str)] = &[
-    ("actions", "every_action_witness_conforms"),
     ("generated guards", "every_guard_witness_conforms"),
     ("+ strict", "every_guard_witness_conforms_strictly"),
     (
@@ -288,13 +287,10 @@ const UNRELATED_MUTANTS: &[Mutant] = &[Mutant {
     to: "        if self.called_f && self.called_unrelated && !self.added.is_empty() {\n            return Err(\"all three were called\".to_string());\n        }\n        Ok(())\n    }\n\n    pub fn added",
 }];
 
-const BENCH_TIERS: &[(&str, &str)] = &[
-    ("actions", "every_action_witness_conforms"),
-    (
-        "guards, strict, all probes",
-        "every_guard_witness_conforms_strictly_under_probes",
-    ),
-];
+const BENCH_TIERS: &[(&str, &str)] = &[(
+    "guards, strict, all probes",
+    "every_guard_witness_conforms_strictly_under_probes",
+)];
 
 const INBOX: &str = "crates/consensus/src/inbox.rs";
 
@@ -337,13 +333,10 @@ const INBOX_MUTANTS: &[Mutant] = &[
     },
 ];
 
-const INBOX_TIERS: &[(&str, &str)] = &[
-    ("actions", "every_action_witness_conforms"),
-    (
-        "guards, strict, all probes",
-        "every_guard_witness_conforms_strictly_under_probes",
-    ),
-];
+const INBOX_TIERS: &[(&str, &str)] = &[(
+    "guards, strict, all probes",
+    "every_guard_witness_conforms_strictly_under_probes",
+)];
 
 const RING: &str = "crates/consensus/src/ring.rs";
 
@@ -380,13 +373,10 @@ const RING_MUTANTS: &[Mutant] = &[
     },
 ];
 
-const RING_TIERS: &[(&str, &str)] = &[
-    ("actions", "every_action_witness_conforms"),
-    (
-        "guards, strict, all probes",
-        "every_guard_witness_conforms_strictly_under_probes",
-    ),
-];
+const RING_TIERS: &[(&str, &str)] = &[(
+    "guards, strict, all probes",
+    "every_guard_witness_conforms_strictly_under_probes",
+)];
 
 /// Puts a file back when dropped.
 struct Restore {
@@ -406,7 +396,6 @@ fn root() -> PathBuf {
 
 /// The replay tests, one per tier of generated behaviors.
 const PAXOS_TIERS: &[(&str, &str)] = &[
-    ("actions", "every_action_witness_conforms"),
     (
         "goals + probes",
         "every_coverage_goal_conforms_under_probes",

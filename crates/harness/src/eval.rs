@@ -139,9 +139,12 @@ fn yes() -> bool {
 }
 
 impl Plan {
-    /// The plan at `root/eval-plan.json`.
+    /// The plan at `root/eval-plan.json`, or at `EVAL_PLAN` when set (coverage runs such as
+    /// `eval/gapmap/knockout.py` write their own).
     pub fn read(root: &Path) -> Plan {
-        let path = root.join("eval-plan.json");
+        let path = std::env::var_os("EVAL_PLAN")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| root.join("eval-plan.json"));
         let text = std::fs::read_to_string(&path)
             .unwrap_or_else(|e| panic!("read {}: {e}; run `cargo xtask eval`", path.display()));
         serde_json::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()))

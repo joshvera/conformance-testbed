@@ -1,8 +1,9 @@
-//! Replays the witnesses `spock check --cover actions` gives for the lossy models, inputs
+//! Replays seeded walks of the lossy models and a seek model's counterexample, inputs
 //! only. A witness's hidden steps are driven too but left out of the model's log; the twin
 //! log keeps them and is checked against `lossy_visible`. Needs `spock` on the PATH or
 //! `$SPOCK_BIN`.
 
+use std::collections::HashSet;
 use std::path::PathBuf;
 
 use harness::refusals::Execution;
@@ -10,6 +11,10 @@ use harness::{Input, Target, Verdict};
 use lossy_driver::Lossy;
 use lossy_driver::generated::{Action, Driver, State, dispatch};
 use serde_json::Value;
+
+/// The walks' seeds and length: enough that they take every action of both models.
+const WALKS: std::ops::Range<u64> = 0..8;
+const WALK_STEPS: u32 = 16;
 
 fn spec() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../specs/lossy/paxos_lossy.spock")
@@ -20,9 +25,12 @@ struct Impl(Lossy);
 
 impl Target for Impl {
     fn apply(&mut self, input: &Input) -> Result<harness::Applied, harness::DriverError> {
-        let action = Action::from_step(&input.action, &input.args).map_err(harness::DriverError)?;
+        let action =
+            Action::from_step(&input.action, &input.args).map_err(harness::DriverError::Broken)?;
         Ok(
-            match dispatch(&mut self.0, &action).map_err(|e| harness::DriverError(e.0))? {
+            match dispatch(&mut self.0, &action).map_err(harness::from_generated!(
+                lossy_driver::generated::DriverError
+            ))? {
                 lossy_driver::generated::Applied::Took => harness::Applied::Took,
                 lossy_driver::generated::Applied::Refused(why) => harness::Applied::Refused(why),
                 lossy_driver::generated::Applied::Unsupported(why) => {
@@ -33,24 +41,34 @@ impl Target for Impl {
     }
 
     fn observe(&self) -> Result<Value, harness::DriverError> {
-        let observed = self.0.observe().map_err(|e| harness::DriverError(e.0))?;
-        serde_json::to_value(observed).map_err(|e| harness::DriverError(e.to_string()))
+        let observed = self.0.observe().map_err(harness::from_generated!(
+            lossy_driver::generated::DriverError
+        ))?;
+        serde_json::to_value(observed).map_err(|e| harness::DriverError::Broken(e.to_string()))
     }
 }
 
 fn replays(model: &str) {
-    let cover = harness::cover(&spec(), model).expect("spock check --cover actions");
-    assert!(
-        cover.missed.is_empty(),
-        "missed: {:?}",
-        cover.missed
-    );
-    let hidden = cover
-        .hidden
-        .clone()
+    let missed = harness::unreached(&spec(), model).expect("spock check --cover guards");
+    assert!(missed.is_empty(), "missed: {missed:?}");
+    let hidden = harness::hidden(&spec(), model)
+        .expect("spock check --cover guards")
         .expect("a spock that lists hidden actions");
-    let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
-    let mut witnesses = cover.witnesses;
+    let init: State = serde_json::from_value(harness::init(&spec(), model).expect("spock walk"))
+        .expect("an initial state");
+    let mut witnesses = harness::walks(&spec(), model, WALKS, WALK_STEPS).expect("spock walk");
+    // The walks take every action, hidden ones too, as the action goals they replace did.
+    let taken: HashSet<&str> = witnesses
+        .iter()
+        .flat_map(|w| w.inputs.iter().map(|i| i.action.as_str()))
+        .collect();
+    for a in Action::all() {
+        assert!(
+            taken.contains(a.name()),
+            "{model}: no walk takes {}",
+            a.name()
+        );
+    }
     witnesses.push(harness::seek(&spec(), "seek_prepare_lost").expect("a lost prepare"));
     for w in &witnesses {
         let mut exec = Execution::new(Impl(Lossy::init(&init).unwrap())).expect("observe");

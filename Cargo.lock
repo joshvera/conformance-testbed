@@ -76,6 +76,7 @@ dependencies = [
 name = "bank-driver"
 version = "0.1.0"
 dependencies = [
+ "harness",
  "serde",
  "serde_json",
 ]
@@ -373,6 +374,7 @@ dependencies = [
 name = "striped-driver"
 version = "0.1.0"
 dependencies = [
+ "harness",
  "serde",
  "serde_json",
 ]
@@ -402,6 +404,15 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-ident",
+]
+
+[[package]]
+name = "tally-driver"
+version = "0.1.0"
+dependencies = [
+ "harness",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

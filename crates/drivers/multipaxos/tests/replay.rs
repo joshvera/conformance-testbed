@@ -1,9 +1,8 @@
 //! Replays behaviors the checker generates against the Multi-Paxos implementation and checks
 //! what it observed with `spock trace`. Needs `spock` on the PATH or `$SPOCK_BIN`.
 //!
-//! Tiers: a shortest behavior ending in each action (`--cover actions`); then also one
-//! ending where each guard alone is false (`--cover guards`), trying the input it
-//! disables; then strictly; then with every input tried after every step. Separately, guards
+//! Tiers: a behavior ending where each guard alone is false (`--cover guards`), trying the
+//! input it disables; then strictly; then with every input tried after every step. Separately, guards
 //! and writes (`--cover writes`): one behavior to a state where each wrong version of what an
 //! action writes would write something else, ending in the input it then takes, strictly.
 
@@ -26,9 +25,12 @@ struct Impl(MultiPaxos);
 
 impl Target for Impl {
     fn apply(&mut self, input: &Input) -> Result<harness::Applied, harness::DriverError> {
-        let action = Action::from_step(&input.action, &input.args).map_err(harness::DriverError)?;
+        let action =
+            Action::from_step(&input.action, &input.args).map_err(harness::DriverError::Broken)?;
         Ok(
-            match dispatch(&mut self.0, &action).map_err(|e| harness::DriverError(e.0))? {
+            match dispatch(&mut self.0, &action).map_err(harness::from_generated!(
+                multipaxos_driver::generated::DriverError
+            ))? {
                 multipaxos_driver::generated::Applied::Took => harness::Applied::Took,
                 multipaxos_driver::generated::Applied::Refused(why) => {
                     harness::Applied::Refused(why)
@@ -41,8 +43,10 @@ impl Target for Impl {
     }
 
     fn observe(&self) -> Result<Value, harness::DriverError> {
-        let observed = self.0.observe().map_err(|e| harness::DriverError(e.0))?;
-        serde_json::to_value(observed).map_err(|e| harness::DriverError(e.to_string()))
+        let observed = self.0.observe().map_err(harness::from_generated!(
+            multipaxos_driver::generated::DriverError
+        ))?;
+        serde_json::to_value(observed).map_err(|e| harness::DriverError::Broken(e.to_string()))
     }
 }
 
@@ -87,25 +91,21 @@ fn run_on(
     failed
 }
 
-fn action_witnesses() -> (State, Vec<Witness>) {
-    let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
-    assert!(cover.missed.is_empty(), "missed: {:?}", cover.missed);
-    let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
-    (init, cover.witnesses)
+fn init() -> State {
+    serde_json::from_value(harness::init(&spec(), MODEL).expect("spock walk --steps 0"))
+        .expect("an initial state")
 }
 
 fn guard_witnesses() -> (State, Vec<Witness>) {
-    let (init, mut witnesses) = action_witnesses();
-    witnesses.extend(harness::guards(&spec(), MODEL).expect("spock check --cover guards"));
-    (init, witnesses)
+    let witnesses = harness::guards(&spec(), MODEL).expect("spock check --cover guards");
+    (init(), witnesses)
 }
 
+/// The model takes every action (the search behind `--cover guards` reaches each one).
 #[test]
-fn every_action_witness_conforms() {
-    let (init, witnesses) = action_witnesses();
-    assert_eq!(witnesses.len(), 7);
-    let failed = run(&witnesses, &init, &[], false);
-    assert!(failed.is_empty(), "failed: {failed:?}");
+fn every_action_is_reachable() {
+    let missed = harness::unreached(&spec(), MODEL).expect("spock check --cover guards");
+    assert!(missed.is_empty(), "missed: {missed:?}");
 }
 
 #[test]
@@ -147,7 +147,7 @@ fn every_write_witness_conforms_strictly() {
 /// after 600,000 states, deep enough for that goal (12 steps).
 #[test]
 fn every_write_witness_conforms_strictly_at_three_ballots() {
-    let (init, _) = action_witnesses();
+    let init = init();
     let witnesses = harness::writes_within(&spec(), "three_ballots", Some(600_000))
         .expect("spock check --cover writes");
     let failed = run_on("three_ballots", &witnesses, &init, &[], true);
@@ -180,7 +180,7 @@ fn generated_code_is_current() {
 #[test]
 #[ignore = "slow: cargo xtask shrink runs it"]
 fn shrink_walks() {
-    let (init, _) = action_witnesses();
+    let init = init();
     let make = || Impl(MultiPaxos::init(&init).expect("start the implementation"));
     let plan = harness::shrink::Plan::from_env();
     // `--model three_ballots` walks the model with a third ballot; the probes are still
@@ -193,7 +193,7 @@ fn shrink_walks() {
 /// pass on the correct implementation, and the model still takes their inputs.
 #[test]
 fn golden_pins_pass() {
-    let (init, _) = action_witnesses();
+    let init = init();
     let make = || Impl(MultiPaxos::init(&init).expect("start the implementation"));
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../xtask/golden/multipaxos");
     let outcomes = harness::pin::check(&spec(), MODEL, &make, &root, false).expect("spock");
@@ -204,7 +204,7 @@ fn golden_pins_pass() {
 /// inputs: committed with the fix, they pass from then on, and the model still takes them.
 #[test]
 fn pinned_cases_pass() {
-    let (init, _) = action_witnesses();
+    let init = init();
     let make = || Impl(MultiPaxos::init(&init).expect("start the implementation"));
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("pins");
     let outcomes = harness::pin::check(&spec(), MODEL, &make, &root, false).expect("spock");
@@ -216,7 +216,7 @@ fn pinned_cases_pass() {
 #[test]
 #[ignore = "cargo xtask golden runs it"]
 fn pinned_cases_show_their_bug() {
-    let (init, _) = action_witnesses();
+    let init = init();
     let make = || Impl(MultiPaxos::init(&init).expect("start the implementation"));
     let root = harness::shrink::Plan::from_env()
         .pins

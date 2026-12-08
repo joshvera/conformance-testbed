@@ -1,5 +1,6 @@
 //! The driver contract as the replay loop reads it: a refusal is a verdict on the system, an
-//! unsupported input skips and counts, and a driver error aborts the run. Needs `spock` on the
+//! unsupported input skips and counts, a driver error aborts the run, and an unmodelled output
+//! fails the run at the input that produced it. Needs `spock` on the
 //! PATH or `$SPOCK_BIN` for the tests that reach `spock trace`.
 
 use std::collections::HashSet;
@@ -22,6 +23,8 @@ enum Answer {
     Refuse,
     Unsupported,
     Fail,
+    /// Count up, and say the counter produced what the model's types exclude.
+    Unmodelled,
 }
 
 #[derive(Clone)]
@@ -31,6 +34,8 @@ struct Counter {
     /// The answer at each count: index `n`.
     answers: [Answer; 3],
     observe_fails: bool,
+    /// The count at which reading the counter shows what the model's types exclude.
+    unmodelled_at: Option<i64>,
 }
 
 impl Counter {
@@ -40,6 +45,7 @@ impl Counter {
             shown: 0,
             answers,
             observe_fails: false,
+            unmodelled_at: None,
         }
     }
 }
@@ -60,13 +66,25 @@ impl Target for Counter {
             }
             Answer::Refuse => Applied::Refused(format!("no inc at {}", self.n)),
             Answer::Unsupported => Applied::Unsupported("the counter can't count".into()),
-            Answer::Fail => return Err(DriverError("the counter's server is down".into())),
+            Answer::Fail => return Err(DriverError::Broken("the counter's server is down".into())),
+            Answer::Unmodelled => {
+                self.n += 1;
+                return Err(DriverError::Unmodelled(
+                    "the counter sent a negative count".into(),
+                ));
+            }
         })
     }
 
     fn observe(&self) -> Result<Value, DriverError> {
         if self.observe_fails {
-            return Err(DriverError("can't read the counter".into()));
+            return Err(DriverError::Broken("can't read the counter".into()));
+        }
+        if self.unmodelled_at == Some(self.n) {
+            return Err(DriverError::Unmodelled(format!(
+                "the counter shows {} digits",
+                self.n
+            )));
         }
         Ok(json!({ "n": self.shown }))
     }
@@ -108,7 +126,9 @@ fn replay(
 fn a_driver_error_aborts_the_run() {
     let target = Counter::new([Answer::Take, Answer::Fail, Answer::Take]);
     match replay(target, &witness(2, false), &[], false) {
-        Err(RunError::Driver(DriverError(why))) => assert_eq!(why, "the counter's server is down"),
+        Err(RunError::Driver(DriverError::Broken(why))) => {
+            assert_eq!(why, "the counter's server is down")
+        }
         other => panic!("a driver error must abort the run: {other:?}"),
     }
 }
@@ -120,6 +140,62 @@ fn a_driver_error_in_a_probe_aborts_the_run() {
         Err(RunError::Driver(_)) => {}
         other => panic!("a driver error must abort the run: {other:?}"),
     }
+}
+
+/// The unmodelled failure a verdict holds: where, and whether a probe showed it.
+fn unmodelled(verdict: Result<Verdict, RunError>) -> (usize, bool) {
+    match verdict {
+        Ok(Verdict::Fail(f)) if f.kind == Kind::Unmodelled => (f.at, f.probe),
+        other => panic!("an unmodelled output must fail the run: {other:?}"),
+    }
+}
+
+#[test]
+fn an_unmodelled_step_fails_there() {
+    let target = Counter::new([Answer::Take, Answer::Unmodelled, Answer::Take]);
+    assert_eq!(
+        unmodelled(replay(target, &witness(2, false), &[], false)),
+        (1, false)
+    );
+}
+
+#[test]
+fn an_unmodelled_probe_fails_as_a_probe() {
+    let target = Counter::new([Answer::Take, Answer::Unmodelled, Answer::Take]);
+    assert_eq!(
+        unmodelled(replay(target, &witness(1, false), &[inc()], false)),
+        (1, true)
+    );
+}
+
+#[test]
+fn an_unmodelled_observation_fails_the_step_before_it() {
+    let mut target = Counter::new([Answer::Take; 3]);
+    target.unmodelled_at = Some(2);
+    assert_eq!(
+        unmodelled(replay(target, &witness(2, false), &[], false)),
+        (1, false)
+    );
+}
+
+#[test]
+fn an_unmodelled_observation_a_probe_reaches_is_the_probes() {
+    let mut target = Counter::new([Answer::Take; 3]);
+    target.unmodelled_at = Some(2);
+    assert_eq!(
+        unmodelled(replay(target, &witness(1, false), &[inc()], false)),
+        (1, true)
+    );
+}
+
+#[test]
+fn an_unmodelled_initial_state_aborts_the_run() {
+    let mut target = Counter::new([Answer::Take; 3]);
+    target.unmodelled_at = Some(0);
+    assert!(matches!(
+        replay(target, &witness(1, false), &[], false),
+        Err(RunError::Driver(DriverError::Unmodelled(_)))
+    ));
 }
 
 #[test]

@@ -21,17 +21,24 @@ struct Impl(Kvs);
 impl Target for Impl {
     fn apply(&mut self, input: &Input) -> Result<harness::Applied, harness::DriverError> {
         let action =
-            Action::from_step(&input.action, &input.args).map_err(harness::DriverError)?;
-        Ok(match dispatch(&mut self.0, &action).map_err(|e| harness::DriverError(e.0))? {
-            Applied::Took => harness::Applied::Took,
-            Applied::Refused(why) => harness::Applied::Refused(why),
-            Applied::Unsupported(why) => harness::Applied::Unsupported(why),
-        })
+            Action::from_step(&input.action, &input.args).map_err(harness::DriverError::Broken)?;
+        Ok(
+            match dispatch(&mut self.0, &action)
+                .map_err(harness::from_generated!(kvs_driver::generated::DriverError))?
+            {
+                Applied::Took => harness::Applied::Took,
+                Applied::Refused(why) => harness::Applied::Refused(why),
+                Applied::Unsupported(why) => harness::Applied::Unsupported(why),
+            },
+        )
     }
 
     fn observe(&self) -> Result<Value, harness::DriverError> {
-        let observed = self.0.observe().map_err(|e| harness::DriverError(e.0))?;
-        serde_json::to_value(observed).map_err(|e| harness::DriverError(e.to_string()))
+        let observed = self
+            .0
+            .observe()
+            .map_err(harness::from_generated!(kvs_driver::generated::DriverError))?;
+        serde_json::to_value(observed).map_err(|e| harness::DriverError::Broken(e.to_string()))
     }
 }
 
@@ -62,26 +69,24 @@ fn run(witnesses: &[Witness], init: &State, probes: &[Input], strict: bool) -> V
     failed
 }
 
-fn init() -> (State, Vec<Witness>) {
-    let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
-    let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
-    (init, cover.witnesses)
+fn init() -> State {
+    serde_json::from_value(harness::init(&spec(), MODEL).expect("spock walk --steps 0"))
+        .expect("an initial state")
 }
 
+/// The model takes every action (the search behind `--cover guards` reaches each one).
 #[test]
-fn every_action_witness_conforms() {
-    let (init, witnesses) = init();
-    assert_eq!(witnesses.len(), 6);
-    let failed = run(&witnesses, &init, &[], false);
-    assert!(failed.is_empty(), "failed: {failed:?}");
+fn every_action_is_reachable() {
+    let missed = harness::unreached(&spec(), MODEL).expect("spock check --cover guards");
+    assert!(missed.is_empty(), "missed: {missed:?}");
 }
 
 /// Guard witnesses from `spock check --cover guards`, strict, with every input probed
 /// after every step.
 #[test]
 fn every_guard_witness_conforms_strictly_under_probes() {
-    let (init, mut witnesses) = init();
-    witnesses.extend(harness::guards(&spec(), MODEL).expect("spock check --cover guards"));
+    let init = init();
+    let witnesses = harness::guards(&spec(), MODEL).expect("spock check --cover guards");
     let failed = run(&witnesses, &init, &probes(), true);
     assert!(failed.is_empty(), "failed: {failed:?}");
 }
