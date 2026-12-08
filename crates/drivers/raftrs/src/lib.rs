@@ -51,7 +51,9 @@ fn node(id: u64) -> Result<Node, DriverError> {
         1 => Ok(Node::N1),
         2 => Ok(Node::N2),
         3 => Ok(Node::N3),
-        _ => Err(DriverError::Unmodelled(format!("node {id}, outside the cluster"))),
+        _ => Err(DriverError::Unmodelled(format!(
+            "node {id}, outside the cluster"
+        ))),
     }
 }
 
@@ -275,6 +277,15 @@ fn log_of(first: u64, dummy: raft::Result<u64>, ents: &[Entry]) -> Result<Vec<En
     Ok(log)
 }
 
+fn role_of(s: StateRole) -> Role {
+    match s {
+        StateRole::Follower => Role::Follower,
+        StateRole::PreCandidate => Role::PreCandidate,
+        StateRole::Candidate => Role::Candidate,
+        StateRole::Leader => Role::Leader,
+    }
+}
+
 fn node_id(c: &ConfChangeSingle) -> Result<Node, DriverError> {
     node(c.node_id)
 }
@@ -285,7 +296,11 @@ fn ent(e: &Entry) -> Result<Ent, DriverError> {
         EntryType::EntryNormal => match e.data.as_ref() {
             b"" => Data::Empty,
             b"x" => Data::Prop,
-            other => return Err(DriverError::Unmodelled(format!("an entry with data {other:?}"))),
+            other => {
+                return Err(DriverError::Unmodelled(format!(
+                    "an entry with data {other:?}"
+                )));
+            }
         },
         EntryType::EntryConfChangeV2 => {
             let mut cc = ConfChangeV2::default();
@@ -412,6 +427,10 @@ pub struct RaftRs {
     /// Applying asynchronously: the committed entries each node handed and the application
     /// has not applied yet.
     queued: BTreeMap<Node, Vec<Entry>>,
+    /// The nodes whose last pump restored a snapshot, with the index `RawNode::snap` reported
+    /// for it before the `Ready` that carried it (0: none). Only n's own pump changes n's log
+    /// and commit, so the entry stays true until then.
+    restored: BTreeMap<Node, u64>,
 }
 
 impl Clone for RaftRs {
@@ -470,6 +489,7 @@ impl RaftRs {
             reads: BTreeMap::new(),
             consistent: BTreeMap::new(),
             queued: BTreeMap::new(),
+            restored: BTreeMap::new(),
         })
     }
 
@@ -479,7 +499,8 @@ impl RaftRs {
         store: MemStorage,
     ) -> Result<RawNode<MemStorage>, DriverError> {
         let logger = slog::Logger::root(slog::Discard, slog::o!());
-        RawNode::new(&instance.config(n), store, &logger).map_err(|e| DriverError::Broken(e.to_string()))
+        RawNode::new(&instance.config(n), store, &logger)
+            .map_err(|e| DriverError::Broken(e.to_string()))
     }
 
     /// Whether n leads and its progress for `to` is in `state` (when the application would
@@ -501,12 +522,16 @@ impl RaftRs {
         let mut applied: Vec<(u64, u64)> = vec![];
         // A restored snapshot replaces what the application applied.
         let mut restored = false;
+        // What `snap` reported of the pending snapshot before the last `Ready`.
+        let mut announced = 0;
+        self.restored.remove(n);
         let mut reads: Vec<RS> = vec![];
         let asynchronous = self.instance == Instance::Async;
         let queued = self.queued.entry(n.clone()).or_default();
         let rn = self.nodes.get_mut(n).expect("every node runs");
         let apply_ccs = apply_conf_changes;
         while rn.has_ready() {
+            announced = rn.snap().map_or(0, |s| s.get_metadata().index);
             let mut rd = rn.ready();
             for rs in rd.take_read_states() {
                 reads.push(RS {
@@ -561,6 +586,7 @@ impl RaftRs {
         }
         if restored {
             self.applied.insert(n.clone(), vec![]);
+            self.restored.insert(n.clone(), announced);
         }
         let c = self.raw(n).raft.check_group_commit_consistent();
         self.consistent.insert(n.clone(), c);
@@ -744,11 +770,42 @@ impl RaftRs {
             };
             wire.push((format!("net[{i}].transfer"), transfer));
         }
+        // The getters an application polls between Readys. `soft_state` is a second copy of
+        // role and leader. Every read state is either handed (`reads`) or still in raft-rs
+        // (`ready_read_count`). Right after a restore, the commit is the snapshot's index,
+        // which `snap` reported before the Ready carried the snapshot.
+        let mut getters = vec![];
+        for (n, rn) in &self.nodes {
+            let r = &rn.raft;
+            let name = json(n)
+                .as_str()
+                .map(str::to_string)
+                .unwrap_or_else(|| format!("{n:?}"));
+            let at = |f: &str| format!("node.{name}.{f}");
+            let ss = r.soft_state();
+            getters.push((at("role"), json(&role_of(ss.raft_state))));
+            getters.push((at("leader"), json(&opt(ss.leader_id)?)));
+            // The handed reads, then one placeholder per read state raft-rs still holds (an
+            // empty array has no `.len` path to compare, so the whole array is the field).
+            let mut reads: Vec<serde_json::Value> = self
+                .reads
+                .get(n)
+                .map_or(vec![], |rs| rs.iter().map(|x| json(x)).collect());
+            reads.extend(std::iter::repeat_n(
+                serde_json::Value::Null,
+                r.ready_read_count(),
+            ));
+            getters.push((at("reads"), serde_json::Value::Array(reads)));
+            if let Some(index) = self.restored.get(n) {
+                getters.push((at("commit"), serde_json::json!(*index as i64)));
+            }
+        }
         Ok(vec![
             ("storage".into(), storage),
             ("applied".into(), applied),
             ("progress".into(), progress),
             ("wire".into(), wire),
+            ("getters".into(), getters),
         ])
     }
 
@@ -772,12 +829,7 @@ impl RaftRs {
         let voters_out = set(&cs.voters_outgoing)?;
         let learners = set(&cs.learners)?;
         let learners_next = set(&cs.learners_next)?;
-        let role = match r.state {
-            StateRole::Follower => Role::Follower,
-            StateRole::PreCandidate => Role::PreCandidate,
-            StateRole::Candidate => Role::Candidate,
-            StateRole::Leader => Role::Leader,
-        };
+        let role = role_of(r.state);
         let votes = r
             .prs()
             .votes()
@@ -837,10 +889,9 @@ impl RaftRs {
                 .read_index_queue
                 .iter()
                 .map(|c| {
-                    let st =
-                        r.read_only.pending_read_index.get(c).ok_or_else(|| {
-                            DriverError::Broken("a queued read context has no status".into())
-                        })?;
+                    let st = r.read_only.pending_read_index.get(c).ok_or_else(|| {
+                        DriverError::Broken("a queued read context has no status".into())
+                    })?;
                     let mut acks = st
                         .acks
                         .iter()
@@ -1038,7 +1089,8 @@ impl generated::Driver for RaftRs {
         let mut cfg = self.instance.config(&n);
         cfg.applied = applied;
         let logger = slog::Logger::root(slog::Discard, slog::o!());
-        let rn = RawNode::new(&cfg, store, &logger).map_err(|e| DriverError::Broken(e.to_string()))?;
+        let rn =
+            RawNode::new(&cfg, store, &logger).map_err(|e| DriverError::Broken(e.to_string()))?;
         self.nodes.insert(n.clone(), rn);
         self.reads.remove(&n);
         // Raft-rs hands the unapplied committed entries again.
