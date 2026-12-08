@@ -161,7 +161,7 @@ impl MultiPaxos {
         self.replicas
             .iter_mut()
             .find(|x| &x.id == r)
-            .ok_or_else(|| DriverError(format!("no replica {r:?}")))
+            .ok_or_else(|| DriverError::Broken(format!("no replica {r:?}")))
     }
 }
 

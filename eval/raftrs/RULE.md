@@ -77,3 +77,18 @@ reached depth 3 and was killed, and in the clean measure ran 34 minutes on 3 cor
 without finishing, so the writes family is left out of raft-rs's runs (amended before any
 generated-test arm ran on a mutant; Arm A shards had started). Both seeded bugs pass Arm A (checked to validate the runner). No machine mutant
 had run in any arm.
+
+## Amendment (Dec 7, 2026): unmodelled outputs fail
+
+Josh decided (thread "Decide whether driver errors count as kills"): the driver's error is
+split. `DriverError::Broken` is the driver's own failure and stays an error, never a kill.
+`DriverError::Unmodelled` says the system produced an output the model's types exclude (a
+node id outside the cluster, a message kind the model has no case for, a snapshot where
+nothing compacts); the harness fails the replay at the input that produced it
+(`Kind::Unmodelled`), so it is a kill like any failing verdict. The clean code must pass
+the same inputs, as for every kill: the clean measure fails no replay.
+
+Applies to runs made after this commit; 3b and the width experiment are not rescored. Under
+the old driver, 4 mutants ended in such errors on every instance with clean raising none
+(`raftrs-094`, `122`, `417`, `418`; WIDTH.md: D 253 vs 257 of 451). Report:
+`research/reports/Driver errors as kills (raft-rs).md` in the project files.

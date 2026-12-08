@@ -35,6 +35,9 @@ fn eval() {
         plan.families.clear();
     }
     let k = models.len();
+    // `RAFTRS_ALL_SEEDS=1`: every instance walks every seed, so each has the budget one
+    // instance alone would (k times the walks; eval/raftrs/results/audit-matrix).
+    let all_seeds = std::env::var("RAFTRS_ALL_SEEDS").as_deref() == Ok("1");
     for (i, model) in models.iter().enumerate() {
         let instance = Instance::of_model(model).unwrap_or_else(|| panic!("no instance {model}"));
         let make = || Impl(RaftRs::start(instance).expect("start raft-rs"));
@@ -56,7 +59,7 @@ fn eval() {
                 .seeds
                 .iter()
                 .enumerate()
-                .filter(|(j, _)| j % k == i)
+                .filter(|(j, _)| all_seeds || j % k == i)
                 .map(|(_, s)| *s)
                 .collect(),
             ..plan.clone()

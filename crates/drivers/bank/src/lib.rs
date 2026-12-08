@@ -502,7 +502,7 @@ pub fn run(
     let mut rig = Rig::new(setup.bug);
     let counts: Counts = Arc::new(Mutex::new(vec![0u64; k]));
     UNMET.store(0, std::sync::atomic::Ordering::SeqCst);
-    let init_obs = rig.observe().map_err(|e| e.0)?;
+    let init_obs = rig.observe().map_err(|e| e.to_string())?;
 
     // The lanes.
     type LaneOut = (
@@ -674,7 +674,7 @@ pub fn run(
     // The barrier and the last inputs, one at a time.
     let finals = counts.lock().unwrap().clone();
     let mut last = vec![json!({"state": init_obs}).to_string()];
-    let barrier = rig.observe().map_err(|e| e.0)?;
+    let barrier = rig.observe().map_err(|e| e.to_string())?;
     let clk: serde_json::Map<String, Value> = finals
         .iter()
         .enumerate()
@@ -702,7 +702,7 @@ pub fn run(
         let applied = dispatch(&mut rig, &input.action).expect("no driver error");
         let (ret, line) = match applied {
             Applied::Took => {
-                let obs = rig.observe().map_err(|e| e.0)?;
+                let obs = rig.observe().map_err(|e| e.to_string())?;
                 last.push(
                     json!({"action": input.action.name(), "args": input.action.args(), "state": obs})
                         .to_string(),
@@ -715,7 +715,7 @@ pub fn run(
                         .to_string(),
                 );
                 let at = last.len();
-                let obs = rig.observe().map_err(|e| e.0)?;
+                let obs = rig.observe().map_err(|e| e.to_string())?;
                 last.push(json!({"stutter": true, "state": obs}).to_string());
                 ("refused", at)
             }
@@ -742,13 +742,13 @@ pub fn run(
             let (name, args) = (action.name(), action.args());
             match applied {
                 Applied::Took => {
-                    let obs = rig.observe().map_err(|e| e.0)?;
+                    let obs = rig.observe().map_err(|e| e.to_string())?;
                     last.push(json!({"action": name, "args": args, "state": obs}).to_string());
                 }
                 Applied::Refused(_) => {
                     last.push(json!({"refused": true, "action": name, "args": args}).to_string());
                     probes.push(last.len());
-                    let obs = rig.observe().map_err(|e| e.0)?;
+                    let obs = rig.observe().map_err(|e| e.to_string())?;
                     last.push(json!({"stutter": true, "state": obs}).to_string());
                 }
                 Applied::Unsupported(_) => {}
@@ -888,7 +888,7 @@ pub fn replay(
 ) -> Result<i32, String> {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let mut rig = Rig::new(setup.bug);
-    let mut lines = vec![json!({"state": rig.observe().map_err(|e| e.0)?}).to_string()];
+    let mut lines = vec![json!({"state": rig.observe().map_err(|e| e.to_string())?}).to_string()];
     let mut appliers = Vec::new();
     let mut refusals = 0;
     // Under `AckBeforeApply`, the applier waits until the step's state has been observed,
@@ -919,9 +919,9 @@ pub fn replay(
                     }
                 }
             }
-            _ => dispatch(&mut rig, &input.action).map_err(|e| e.0)?,
+            _ => dispatch(&mut rig, &input.action).map_err(|e| e.to_string())?,
         };
-        let obs = rig.observe().map_err(|e| e.0)?;
+        let obs = rig.observe().map_err(|e| e.to_string())?;
         if let Some(tx) = observed.take() {
             let _ = tx.send(());
         }
