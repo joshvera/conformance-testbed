@@ -781,15 +781,16 @@ impl Traced {
 pub trait Target: Clone {
     fn apply(&mut self, input: &Input) -> Result<Applied, DriverError>;
     fn observe(&self) -> Result<Value, DriverError>;
-    /// The model's actions the system takes by itself (F0009): the actions the model's
-    /// `driven` leaves out, but hidden ones. A run never gives one: where a witness has one,
-    /// it waits for the system's own step instead. None by default, as every action of a
-    /// rig that drives every step is an input.
-    fn own(&self) -> &'static [&'static str] {
-        &[]
+    /// Whether the rig waits for the system's own steps (F0010, F0011): the logged actions
+    /// the model's `inputs` leaves out, which the harness reads from the model. A run never
+    /// gives one: where a witness has one, it waits for the system's own step instead. A rig
+    /// that forces every step (to compare with one that waits) says no, and is given them as
+    /// inputs. Yes by default; a model without `inputs` has no own steps.
+    fn waits(&self) -> bool {
+        true
     }
     /// Gives no input and lets the system take one step of its own, if it has one to take
-    /// ([`Waited`]). Only for a rig whose [`Target::own`] isn't empty.
+    /// ([`Waited`]). Only for a rig that [`Target::waits`] on a model with own steps.
     ///
     /// Lifecycle: a rig holds the system's own steps between inputs (it pauses its
     /// scheduler and doesn't advance its clock) and releases exactly one per call, so each
@@ -1003,6 +1004,12 @@ fn probing_run<T: Target>(
     }
     let mut run = Run::new(&target.observe()?);
     let mut checker = Checker::new(spec, model, target.fields())?;
+    // The steps the run waits for rather than gives (F0011): none for a rig that forces them.
+    let own = if target.waits() {
+        checker.own()?
+    } else {
+        Vec::new()
+    };
     let fail = |kind, at, trigger: &Input, probe, whys, fields, differences, detail| {
         Ok(Some(Verdict::Fail(Failure {
             kind,
@@ -1024,7 +1031,7 @@ fn probing_run<T: Target>(
         // Wait for the system's own steps on a copy at every state the run visits (F0009):
         // states the model can't tell apart may differ in what the system has armed, so a
         // wait is never skipped as seen.
-        match quiet::settle(target, run, &mut checker, quiet::After::Run)? {
+        match quiet::settle(target, &own, run, &mut checker, quiet::After::Run)? {
             quiet::Settled::Failed(verdict) => return Ok(Some(verdict)),
             quiet::Settled::Idle(idle) => *target = idle,
             quiet::Settled::Other => {}
@@ -1077,7 +1084,7 @@ fn probing_run<T: Target>(
                     }
                     // The refusal left the model where it was, so the system owes what it did.
                     if let quiet::Settled::Failed(verdict) =
-                        quiet::settle(&t, run, &mut checker, quiet::After::Refused(input))?
+                        quiet::settle(&t, &own, run, &mut checker, quiet::After::Refused(input))?
                     {
                         return Ok(Some(verdict));
                     }
@@ -1127,7 +1134,7 @@ fn probing_run<T: Target>(
                     // A probe's state is a state of the run: wait there too.
                     let after = quiet::After::Took(input, &observed);
                     if let quiet::Settled::Failed(verdict) =
-                        quiet::settle(&t, run, &mut checker, after)?
+                        quiet::settle(&t, &own, run, &mut checker, after)?
                     {
                         return Ok(Some(verdict));
                     }
@@ -1195,7 +1202,7 @@ fn probing_run<T: Target>(
         // witness's inputs alone, and an input refused after that isn't judged, since the
         // model may not enable it on the path the system took. The waits at each state judge
         // whether the system may stop there.
-        if quiet::own(&target, &input.action) {
+        if own.contains(&input.action) {
             if lost {
                 continue;
             }

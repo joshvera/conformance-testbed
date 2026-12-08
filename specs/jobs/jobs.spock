@@ -73,7 +73,7 @@ model small {
     init = Jobs::init;
     next = Jobs::next;
     invariants = [Jobs::one_running, Jobs::apart];
-    driven = [Jobs::enqueue];
+    inputs = [Jobs::enqueue];
     fairness = [
         weakly_fair(|s: Jobs| s.start()),
         weakly_fair(|s: Jobs| s.end()),

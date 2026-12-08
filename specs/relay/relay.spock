@@ -70,7 +70,7 @@ model small {
     next = Relay::next;
     invariants = [Relay::apart];
     hidden = [Relay::lose, Relay::deliver];
-    driven = [Relay::send];
+    inputs = [Relay::send];
     environment = [Relay::lose];
     fairness = [all k: Req { weakly_fair(|s: Relay| s.progress(k)) }];
     deadlock = false;

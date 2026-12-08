@@ -71,8 +71,8 @@ impl Target for Dead {
     fn observe(&self) -> Result<Value, DriverError> {
         self.0.observe()
     }
-    fn own(&self) -> &'static [&'static str] {
-        self.0.own()
+    fn waits(&self) -> bool {
+        self.0.waits()
     }
     fn wait(&mut self) -> Result<Waited, DriverError> {
         Ok(Waited::Idle)

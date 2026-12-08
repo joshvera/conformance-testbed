@@ -98,11 +98,6 @@ fn count(e: Ended) {
     WAITS[e as usize].fetch_add(1, Ordering::Relaxed);
 }
 
-/// Whether `target`'s system takes `action` by itself.
-pub fn own<T: Target>(target: &T, action: &str) -> bool {
-    target.own().contains(&action)
-}
-
 /// How a wait ended.
 pub(crate) enum Settled<T> {
     /// The system took an own step no behavior of the model takes, or is idle where the model
@@ -125,14 +120,16 @@ pub(crate) enum After<'a> {
     Took(&'a Input, &'a serde_json::Value),
 }
 
-/// Waits on a copy of `target` after `run` and `after` (F0009).
+/// Waits on a copy of `target` after `run` and `after` (F0009), where the model has `own`
+/// steps ([`Checker::own`]).
 pub(crate) fn settle<T: Target>(
     target: &T,
+    own: &[String],
     run: &Run,
     checker: &mut Checker,
     after: After,
 ) -> Result<Settled<T>, RunError> {
-    if target.own().is_empty() {
+    if own.is_empty() {
         return Ok(Settled::Other);
     }
     if let Some(failed) = checker.branch(run)? {
@@ -298,8 +295,8 @@ impl<T: Target> Target for NoCertificate<T> {
     fn observe(&self) -> Result<Value, DriverError> {
         self.0.observe()
     }
-    fn own(&self) -> &'static [&'static str] {
-        self.0.own()
+    fn waits(&self) -> bool {
+        self.0.waits()
     }
     fn wait(&mut self) -> Result<Waited, DriverError> {
         Ok(match self.0.wait()? {

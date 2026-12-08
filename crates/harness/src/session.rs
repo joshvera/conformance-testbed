@@ -196,6 +196,31 @@ impl<'a> Checker<'a> {
         Ok(Owes { holds, candidates, obligations })
     }
 
+    /// The model's own steps (F0011): the logged step actions the system takes by itself, as
+    /// the session's `roles` says. Asked once per thread, spec and model; a session opened
+    /// for the question where this run has none.
+    pub(crate) fn own(&mut self) -> Result<Vec<String>, String> {
+        let key = (spock(), self.spec.to_path_buf(), self.model.to_string());
+        if let Some(own) = OWN.with(|o| o.borrow().get(&key).cloned()) {
+            return Ok(own);
+        }
+        let ask = json!({"roles": true});
+        let answer = match self.session.as_mut() {
+            Some(session) => session.ask(&ask)?,
+            None => Session::open(self.spec, self.model, self.fields)?.ask(&ask)?,
+        };
+        let Some(roles) = answer["outcome"]["roles"].as_object() else {
+            return Err(format!("spock trace --session: {answer}"));
+        };
+        let own: Vec<String> = roles
+            .iter()
+            .filter(|(_, role)| role["giver"] == "system" && role["seen"] == "logged")
+            .map(|(name, _)| name.clone())
+            .collect();
+        OWN.with(|o| o.borrow_mut().insert(key, own.clone()));
+        Ok(own)
+    }
+
     /// Ends the branch: the session is back at the run's lines.
     pub(crate) fn rewind(&mut self) -> Result<(), String> {
         let answer = self.session().ask(&json!({"rewind": true}))?;
@@ -251,6 +276,9 @@ thread_local! {
     static SESSIONS: RefCell<HashMap<Key, Option<Session>>> = RefCell::new(HashMap::new());
     /// Whether this thread's replays use sessions, where [`use_sessions`] said.
     static USE: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+    /// Each model's own steps, by binary, spec and model ([`Checker::own`]).
+    static OWN: RefCell<HashMap<(PathBuf, PathBuf, String), Vec<String>>> =
+        RefCell::new(HashMap::new());
 }
 
 /// Whether this thread's replays ask a session (where the binary has them) or a `spock

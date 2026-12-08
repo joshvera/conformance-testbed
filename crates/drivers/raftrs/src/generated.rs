@@ -116,6 +116,9 @@ const INPUTS: &str = r#"[["State::campaign",[["n1","n2","n3"]]],["State::beat",[
 /// Step actions `Action::all()` leaves out, and why.
 pub const OMITTED: &[(&str, &str)] = &[("State::deliver", "an Int argument has no finite list of values"), ("State::drop", "an Int argument has no finite list of values")];
 
+/// The system's own steps (F0011): no input gives one, a test waits for it.
+pub const OWN: &[&str] = &[];
+
 /// What a driver did with a step.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Applied {

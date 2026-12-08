@@ -14,12 +14,9 @@ fn spec() -> PathBuf {
 }
 
 fn witnesses() -> Vec<Witness> {
-    harness::cover(&spec(), "small")
-        .expect("spock check --cover actions")
-        .witnesses
-        .into_iter()
-        .map(relay_driver::visible)
-        .collect()
+    let cover = harness::cover(&spec(), "small").expect("spock check --cover actions");
+    let hidden = cover.hidden.expect("spock reports hidden actions");
+    cover.witnesses.into_iter().map(|w| relay_driver::visible(w, &hidden)).collect()
 }
 
 fn probes() -> Vec<Input> {

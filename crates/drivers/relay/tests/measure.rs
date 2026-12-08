@@ -45,10 +45,11 @@ struct Case {
 /// the wide model, hidden steps left to the system.
 fn cases(seeds: u64, walks: u64) -> Vec<Case> {
     let cover = harness::cover(&spec(), "small").expect("spock check --cover actions");
+    let hidden = cover.hidden.clone().expect("spock reports hidden actions");
     let mut all = vec![];
     for seed in 0..seeds {
         for w in &cover.witnesses {
-            let w = relay_driver::visible(w.clone());
+            let w = relay_driver::visible(w.clone(), &hidden);
             all.push(Case {
                 what: format!("{} seed {seed}", w.action),
                 model: "small",
@@ -60,8 +61,8 @@ fn cases(seeds: u64, walks: u64) -> Vec<Case> {
     }
     for seed in 0..walks {
         let (inputs, _) = harness::shrink::walk(&spec(), "wide", seed, 30).expect("spock walk");
-        let w =
-            relay_driver::visible(Witness { action: format!("walk {seed}"), inputs, probe: None });
+        let walk = Witness { action: format!("walk {seed}"), inputs, probe: None };
+        let w = relay_driver::visible(walk, &hidden);
         all.push(Case { what: format!("walk {seed}"), model: "wide", w, seed, requests: 3 });
     }
     all

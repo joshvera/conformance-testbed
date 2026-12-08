@@ -14,9 +14,6 @@ use serde_json::{Value, json};
 /// The model's jobs, by number: `type Job = {a, b, c}`.
 pub const JOBS: [&str; 3] = ["a", "b", "c"];
 
-/// The worker's own actions.
-pub const OWN: [&str; 4] = ["Jobs::start", "Jobs::finish", "Jobs::fail", "Jobs::retry"];
-
 /// How the rig treats the worker's own steps.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
@@ -149,14 +146,12 @@ impl<W: Queue> Target for Rig<W> {
         let w = &mut self.worker;
         Ok(match (input.action.as_str(), self.mode) {
             ("Jobs::enqueue", _) => took(w.enqueue(job(&input.args)?), "a job it knows"),
-            (own, Mode::Waits) if OWN.contains(&own) => {
-                return Err(DriverError::Broken(format!("{own} is the worker's own: wait for it")));
-            }
             ("Jobs::start", Mode::Drives) => took(w.force_start(), "nothing to start"),
             ("Jobs::finish", Mode::Drives) => took(w.force_finish(), "nothing running"),
             ("Jobs::fail", Mode::Drives) => took(w.force_fail(), "nothing running"),
             ("Jobs::retry", Mode::Drives) => took(w.force_retry(), "nothing to retry"),
-            (other, _) => Applied::Unsupported(format!("no action {other}")),
+            // The model's only input (F0011): the harness waits for the worker's own steps.
+            (other, _) => Applied::Unsupported(format!("{other} isn't an input")),
         })
     }
 
@@ -170,11 +165,8 @@ impl<W: Queue> Target for Rig<W> {
         }))
     }
 
-    fn own(&self) -> &'static [&'static str] {
-        match self.mode {
-            Mode::Waits => &OWN,
-            Mode::Drives => &[],
-        }
+    fn waits(&self) -> bool {
+        self.mode == Mode::Waits
     }
 
     fn wait(&mut self) -> Result<Waited, DriverError> {

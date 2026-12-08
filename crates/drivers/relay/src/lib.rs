@@ -14,13 +14,10 @@ use serde_json::{Value, json};
 /// The model's requests, by number: `type Req = {a, b, c}`.
 pub const REQS: [&str; 3] = ["a", "b", "c"];
 
-/// The system's own visible actions.
-pub const OWN: [&str; 2] = ["Relay::reply", "Relay::retransmit"];
-
-/// `w` without its hidden steps (`lose`, `deliver`): no one gives them; the network and the
-/// server take them if they do.
-pub fn visible(mut w: Witness) -> Witness {
-    w.inputs.retain(|i| i.action == "Relay::send" || OWN.contains(&i.action.as_str()));
+/// `w` without the model's `hidden` steps (`lose`, `deliver`): no one gives them; the
+/// network and the server take them if they do.
+pub fn visible(mut w: Witness, hidden: &[String]) -> Witness {
+    w.inputs.retain(|i| !hidden.contains(&i.action));
     w
 }
 
@@ -120,10 +117,8 @@ impl<L: Link> Target for Rig<L> {
                     Applied::Refused("a request it sent before".into())
                 }
             }
-            own if OWN.contains(&own) => {
-                return Err(DriverError::Broken(format!("{own} is the system's own: wait for it")));
-            }
-            other => Applied::Unsupported(format!("no action {other}")),
+            // The model's only input (F0011): the harness waits for the system's own steps.
+            other => Applied::Unsupported(format!("{other} isn't an input")),
         })
     }
 
@@ -140,10 +135,6 @@ impl<L: Link> Target for Rig<L> {
             state["inbox"] = names(l.inbox())?;
         }
         Ok(state)
-    }
-
-    fn own(&self) -> &'static [&'static str] {
-        &OWN
     }
 
     fn wait(&mut self) -> Result<Waited, DriverError> {

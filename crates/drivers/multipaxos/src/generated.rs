@@ -123,6 +123,9 @@ const INPUTS: &str = r#"[["State::become_leader",[["s1","s2","s3"],[1,2]]],["Sta
 /// Step actions `Action::all()` leaves out, and why.
 pub const OMITTED: &[(&str, &str)] = &[];
 
+/// The system's own steps (F0011): no input gives one, a test waits for it.
+pub const OWN: &[&str] = &[];
+
 /// What a driver did with a step.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Applied {
