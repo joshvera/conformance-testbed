@@ -32,10 +32,20 @@ pub trait Queue: Clone {
     fn enqueue(&mut self, job: Job) -> bool;
     /// The worker's next step, by the model's action name; `None` when it does nothing.
     fn step(&mut self) -> Option<&'static str>;
-    fn force_start(&mut self) -> bool;
-    fn force_finish(&mut self) -> bool;
-    fn force_fail(&mut self) -> bool;
-    fn force_retry(&mut self) -> bool;
+    /// The rig's hooks for arm D, which gives the worker's own steps. A worker without them
+    /// (`jobs_m`, whose mutants leave them out) refuses each, so arm D can't run on it.
+    fn force_start(&mut self) -> bool {
+        false
+    }
+    fn force_finish(&mut self) -> bool {
+        false
+    }
+    fn force_fail(&mut self) -> bool {
+        false
+    }
+    fn force_retry(&mut self) -> bool {
+        false
+    }
     fn queue(&self) -> Vec<Job>;
     fn running(&self) -> Option<Job>;
     fn backoff(&self) -> Vec<Job>;
@@ -43,19 +53,8 @@ pub trait Queue: Clone {
 }
 
 macro_rules! queue {
-    ($worker:ty, $event:ident) => {
-        impl Queue for $worker {
-            fn enqueue(&mut self, job: Job) -> bool {
-                self.enqueue(job)
-            }
-            fn step(&mut self) -> Option<&'static str> {
-                Some(match self.step()? {
-                    $event::Started(_) => "Jobs::start",
-                    $event::Finished(_) => "Jobs::finish",
-                    $event::Failed(_) => "Jobs::fail",
-                    $event::Retried(_) => "Jobs::retry",
-                })
-            }
+    ($worker:ty, $event:ident, forced) => {
+        queue!($worker, $event, {
             fn force_start(&mut self) -> bool {
                 self.force_start()
             }
@@ -67,6 +66,25 @@ macro_rules! queue {
             }
             fn force_retry(&mut self) -> bool {
                 self.force_retry()
+            }
+        });
+    };
+    ($worker:ty, $event:ident) => {
+        queue!($worker, $event, {});
+    };
+    ($worker:ty, $event:ident, { $($forced:item)* }) => {
+        impl Queue for $worker {
+            $($forced)*
+            fn enqueue(&mut self, job: Job) -> bool {
+                self.enqueue(job)
+            }
+            fn step(&mut self) -> Option<&'static str> {
+                Some(match self.step()? {
+                    $event::Started(_) => "Jobs::start",
+                    $event::Finished(_) => "Jobs::finish",
+                    $event::Failed(_) => "Jobs::fail",
+                    $event::Retried(_) => "Jobs::retry",
+                })
             }
             fn queue(&self) -> Vec<Job> {
                 self.queue().into_iter().collect()
@@ -87,8 +105,8 @@ macro_rules! queue {
 use consensus::jobs::Event as Event1;
 use consensus::jobs_m::Event as Event3;
 use consensus::jobs_v2::Event as Event2;
-queue!(consensus::jobs::Worker, Event1);
-queue!(consensus::jobs_v2::Worker, Event2);
+queue!(consensus::jobs::Worker, Event1, forced);
+queue!(consensus::jobs_v2::Worker, Event2, forced);
 queue!(consensus::jobs_m::Worker, Event3);
 
 #[derive(Clone)]
