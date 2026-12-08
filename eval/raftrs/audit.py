@@ -3,6 +3,7 @@
 
   audit.py [--target raftrs|paxos|kvs] record --dir DIR                 # clean code: walks, events, groups
   audit.py run --dir DIR --out OUT [--ids raftrs-001,...] [--shard K/N]
+  (both take --models a,b,...: one record per driver instance, as the eval's config matrix)
   audit.py report --out OUT [--coverage eval/raftrs/coverage.json] [--md FILE]
 
 `run` applies each mutant's patch to vendor/raft-rs/src/raft.rs in place, builds the audit
@@ -44,11 +45,42 @@ def source(m):
     return ROOT / m["change"]["diff"].splitlines()[0].removeprefix("--- ").strip()
 
 
+def model_dirs(args):
+    """(model, record dir) pairs: one dir, or DIR/<model> per model of --models."""
+    if not args.models:
+        return [(None, Path(args.dir).resolve())]
+    return [(m, (Path(args.dir) / m).resolve()) for m in args.models.split(",")]
+
+
 def record(args):
-    r = cargo({"AUDIT_MODE": "record", "AUDIT_DIR": str(Path(args.dir).resolve())})
-    if r.returncode:
-        sys.exit(r.stdout[-3000:] + r.stderr[-3000:])
-    print(f"recorded into {args.dir}")
+    for model, d in model_dirs(args):
+        d.mkdir(parents=True, exist_ok=True)
+        env = {"AUDIT_MODE": "record", "AUDIT_DIR": str(d)}
+        if model:
+            env["AUDIT_MODEL"] = model
+        t0 = time.time()
+        r = cargo(env)
+        if r.returncode:
+            sys.exit(r.stdout[-3000:] + r.stderr[-3000:])
+        print(f"recorded {model or ''} into {d} ({time.time() - t0:.0f} s)", flush=True)
+
+
+# Most to least infected; a mutant's class over several models is the first one any model shows.
+RANK = ["observed", "hidden", "diverged", "clean"]
+
+
+def compare(env, args, tmp):
+    try:
+        r = cargo(dict(env, AUDIT_OUT=str(tmp.resolve())), timeout=args.timeout)
+    except subprocess.TimeoutExpired:
+        return {"class": "timeout"}
+    if tmp.exists():
+        rec = json.loads(tmp.read_text())
+        tmp.unlink()
+        return rec
+    if "error[E" in r.stderr or "could not compile" in r.stderr:
+        return {"class": "unviable"}
+    return {"class": "crashed", "why": (r.stdout + r.stderr)[-1500:]}
 
 
 def apply(m):
@@ -71,7 +103,7 @@ def run(args):
         k, n = map(int, args.shard.split("/"))
         mutants = [m for i, m in enumerate(mutants) if i % n == k - 1]
     originals = {}
-    env = {"AUDIT_MODE": "compare", "AUDIT_DIR": str(Path(args.dir).resolve())}
+    env = {"AUDIT_MODE": "compare"}
     try:
         for m in mutants:
             if m["change"]["kind"] != "diff":
@@ -89,20 +121,18 @@ def run(args):
                 rec["why"] = why[-500:]
             else:
                 tmp = out / f"{m['id']}.partial"
-                try:
-                    r = cargo(dict(env, AUDIT_OUT=str(tmp.resolve())), timeout=args.timeout)
-                except subprocess.TimeoutExpired:
-                    r = None
-                if r is None:
-                    rec["class"] = "timeout"
-                elif tmp.exists():
-                    rec.update(json.loads(tmp.read_text()))
-                    tmp.unlink()
-                elif "error[E" in r.stderr or "could not compile" in r.stderr:
-                    rec["class"] = "unviable"
+                dirs = model_dirs(args)
+                if dirs[0][0] is None:
+                    rec.update(compare(dict(env, AUDIT_DIR=str(dirs[0][1])), args, tmp))
                 else:
-                    rec["class"] = "crashed"
-                    rec["why"] = (r.stdout + r.stderr)[-1500:]
+                    by = {}
+                    for model, d in dirs:
+                        by[model] = compare(dict(env, AUDIT_DIR=str(d), AUDIT_MODEL=model), args, tmp)
+                        if by[model]["class"] in ("unviable", "timeout"):
+                            break
+                    classes = [r["class"] for r in by.values()]
+                    rec["class"] = next((c for c in ["unviable", "timeout", "crashed"] + RANK if c in classes), "?")
+                    rec["by_model"] = by
             src.write_text(originals[src])
             rec["seconds"] = round(time.time() - t0, 1)
             dest.write_text(json.dumps(rec, indent=1))
@@ -135,8 +165,10 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("record")
     a.add_argument("--dir", required=True)
+    a.add_argument("--models", help="a,b,...: record each model's walks into DIR/<model>")
     a = sub.add_parser("run")
     a.add_argument("--dir", required=True)
+    a.add_argument("--models", help="a,b,...: compare against each DIR/<model>")
     a.add_argument("--out", required=True)
     a.add_argument("--ids")
     a.add_argument("--shard")
