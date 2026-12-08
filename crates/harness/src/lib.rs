@@ -1,5 +1,5 @@
-//! The closed loop: `spock check --cover actions` gives a shortest behavior for each action,
-//! a driver replays only its inputs (action and arguments) against the implementation and
+//! The closed loop: `spock check --cover guards` (and `writes`) gives a behavior for each
+//! coverage goal, a driver replays only its inputs (action and arguments) against the implementation and
 //! observes the implementation's real state after each step, and `spock trace` checks the
 //! observed run against the model. Predicted states are never copied into the observation.
 
@@ -42,7 +42,8 @@ pub struct Input {
     pub args: Value,
 }
 
-/// A shortest behavior of the model that ends with a step of `action`, as inputs only.
+/// A behavior of the model toward a coverage goal named `action` (a guard or write goal, a
+/// seek model, a walk), as inputs only.
 #[derive(Clone, Debug)]
 pub struct Witness {
     pub action: String,
@@ -51,7 +52,9 @@ pub struct Witness {
     pub probe: Option<Input>,
 }
 
-/// What the checker gave: a witness per reachable action, and the actions no behavior takes.
+/// What `spock check --cover actions` gave: a witness per reachable action, and the actions
+/// no behavior takes. Only the eval reads it (`eval::Family::Actions`, with the spock build
+/// its rule pins): the fork's trunk dropped action goals on Dec 8 (branch `exp/actions`).
 #[derive(Clone, Debug)]
 pub struct Cover {
     /// The model's initial state, which only configures a driver (which acceptors, say);
@@ -126,8 +129,90 @@ fn spec_files(spec: &Path) -> Result<std::collections::BTreeMap<String, Vec<u8>>
     Ok(files)
 }
 
+/// The model's initial state, from a walk of no steps (`spock walk --steps 0`): it only
+/// configures a driver (which acceptors, say); tests still observe the implementation's own
+/// initial state. A model with several initial states gives the one seed 0 picks.
+pub fn init(spec: &Path, model: &str) -> Result<Value, String> {
+    let out = Command::new(spock())
+        .args([
+            "walk", "--json", "--seed", "0", "--steps", "0", "--model", model,
+        ])
+        .arg(spec)
+        .output()
+        .map_err(|e| format!("running {}: {e}", spock().display()))?;
+    let report: Value = serde_json::from_slice(&out.stdout).map_err(|e| {
+        format!(
+            "spock walk printed no JSON ({e}): {}",
+            String::from_utf8_lossy(&out.stderr)
+        )
+    })?;
+    let state = &report["trace"][0]["state"];
+    if state.is_null() {
+        return Err(format!("no initial state in {report}"));
+    }
+    Ok(state.clone())
+}
+
+/// The actions the search of `model` did not reach, each with why: unreachable, unreachable
+/// within the model's constraints, or not reached within the budget. `--cover guards` runs
+/// the search, and its report lists them.
+pub fn unreached(spec: &Path, model: &str) -> Result<Vec<String>, String> {
+    let report = check_json(spec, &["--cover", "guards", "--model", model])?;
+    let coverage = report
+        .get("coverage")
+        .ok_or_else(|| format!("no coverage in {report}"))?;
+    Ok(missed(coverage))
+}
+
+/// The actions a coverage report lists as not reached, whatever the reason: a budget stop
+/// or a constraint hides a goal as surely as an unreachable action does.
+fn missed(coverage: &Value) -> Vec<String> {
+    let mut missed = Vec::new();
+    for (key, why) in [
+        ("unreachable", "unreachable"),
+        (
+            "unreachable_within_constraints",
+            "unreachable within constraints",
+        ),
+        ("budget_exhausted", "not reached within the budget"),
+    ] {
+        missed.extend(
+            coverage[key]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|a| a.as_str().map(|a| format!("{a} ({why})"))),
+        );
+    }
+    missed
+}
+
+/// The model's hidden actions, from a search of one state (they are the model's, not the
+/// search's, so a model too big to search whole, such as three ballots, gets them too), or
+/// `None` from a `spock` too old to report them.
+pub fn hidden(spec: &Path, model: &str) -> Result<Option<Vec<String>>, String> {
+    let report = check_json(
+        spec,
+        &["--cover", "guards", "--max-distinct", "1", "--model", model],
+    )?;
+    Ok(hidden_of(&report["coverage"]))
+}
+
+fn hidden_of(coverage: &Value) -> Option<Vec<String>> {
+    coverage
+        .get("hidden")
+        .and_then(Value::as_array)
+        .map(|names| {
+            names
+                .iter()
+                .filter_map(|n| n.as_str().map(str::to_string))
+                .collect()
+        })
+}
+
 /// Runs `spock check --cover actions --json` and keeps each witness's inputs, dropping the
-/// states the model predicts.
+/// states the model predicts. Needs a spock with action goals: the eval's pinned build, or
+/// branch `exp/actions`.
 pub fn cover(spec: &Path, model: &str) -> Result<Cover, String> {
     let report = check_json(spec, &["--cover", "actions", "--model", model])?;
     let coverage = report
@@ -154,40 +239,33 @@ pub fn cover(spec: &Path, model: &str) -> Result<Cover, String> {
             probe: None,
         })
         .collect();
-    // Every action the search did not reach, whatever the reason: a budget stop or a
-    // constraint hides a goal as surely as an unreachable action does.
-    let mut missed = Vec::new();
-    for (key, why) in [
-        ("unreachable", "unreachable"),
-        (
-            "unreachable_within_constraints",
-            "unreachable within constraints",
-        ),
-        ("budget_exhausted", "not reached within the budget"),
-    ] {
-        missed.extend(
-            coverage[key]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(|a| a.as_str().map(|a| format!("{a} ({why})"))),
-        );
-    }
     let init = coverage["actions"][0]["trace"][0]["state"].clone();
     Ok(Cover {
         init,
         witnesses,
-        missed,
-        hidden: coverage
-            .get("hidden")
-            .and_then(Value::as_array)
-            .map(|names| {
-                names
-                    .iter()
-                    .filter_map(|n| n.as_str().map(str::to_string))
-                    .collect()
-            }),
+        missed: missed(coverage),
+        hidden: hidden_of(coverage),
     })
+}
+
+/// Seeded random walks of `model` (`spock walk`), each of at most `steps` steps, as
+/// witnesses named `walk#SEED`. A walk takes hidden steps too, which seeded goals avoid.
+pub fn walks(
+    spec: &Path,
+    model: &str,
+    seeds: std::ops::Range<u64>,
+    steps: u32,
+) -> Result<Vec<Witness>, String> {
+    seeds
+        .map(|seed| {
+            let (inputs, _) = shrink::walk(spec, model, seed, steps)?;
+            Ok(Witness {
+                action: format!("walk#{seed}"),
+                inputs,
+                probe: None,
+            })
+        })
+        .collect()
 }
 
 /// Runs a seek model (one whose invariant is a trap, a coverage goal) and keeps the inputs
@@ -756,31 +834,9 @@ pub trait Target: Clone {
 /// a match means "enabled in some state the run could be in", too weak to fail a test on. So
 /// strict mode refuses to run on a model with hidden actions, or when `spock` can't say.
 pub fn strict_allowed(spec: &Path, model: &str) -> Result<(), String> {
-    // The hidden actions are the model's, not the search's: a search of one state lists
-    // them, which a model too big to search whole (three ballots) needs.
-    let report = check_json(
-        spec,
-        &[
-            "--cover",
-            "actions",
-            "--max-distinct",
-            "1",
-            "--model",
-            model,
-        ],
-    )?;
-    let hidden = report["coverage"]
-        .get("hidden")
-        .and_then(Value::as_array)
-        .map(|names| {
-            names
-                .iter()
-                .filter_map(|n| n.as_str().map(str::to_string))
-                .collect::<Vec<_>>()
-        });
-    match hidden {
+    match hidden(spec, model)? {
         None => Err(format!(
-            "strict mode needs `spock check --cover actions` to list the model's hidden \
+            "strict mode needs `spock check --cover guards` to list the model's hidden \
              actions, and {} doesn't; use a newer test-generation build",
             spock().display()
         )),
@@ -1237,10 +1293,10 @@ mod check_cache_tests {
         let (top, used) = (dir.join("top.spock"), dir.join("used.spock"));
         std::fs::write(&top, "use used { }\n").unwrap();
         std::fs::write(&used, "// v1\n").unwrap();
-        let before = check_cache(&top, &["--cover", "actions"]).unwrap();
-        assert_eq!(before, check_cache(&top, &["--cover", "actions"]).unwrap());
+        let before = check_cache(&top, &["--cover", "guards"]).unwrap();
+        assert_eq!(before, check_cache(&top, &["--cover", "guards"]).unwrap());
         std::fs::write(&used, "// v2\n").unwrap();
-        let after = check_cache(&top, &["--cover", "actions"]).unwrap();
+        let after = check_cache(&top, &["--cover", "guards"]).unwrap();
         let _ = std::fs::remove_dir_all(&dir);
         assert_ne!(before, after);
     }

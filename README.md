@@ -7,17 +7,20 @@ test observes.
 
 The loop for Paxos (`specs/paxos/paxos.spock`, model `three_acceptors`):
 
-1. `spock check --cover actions --json` gives a shortest behavior ending in each action.
+1. `spock check --cover guards --json` gives, for each guard, a behavior ending where that
+   guard alone is false, and the input it then disables.
 2. A driver (`crates/drivers/paxos`) replays only each behavior's inputs, the action and its
    arguments, through the generated `Driver` trait, against the sans-IO implementation in
    `crates/consensus`.
 3. After each step the driver observes the implementation's real state; the run goes to
    `spock trace --require-all-fields`.
 
-Two tiers of generated behaviors:
+Action goals (`--cover actions`, a shortest behavior ending in each action) left the
+fork's trunk on Dec 8: the eval's addendum (`eval/RULE.md` item 18) found they fail its
+detection-delay bar without the hints target. They are on spock branch `exp/actions`, and
+the `actions` columns below are measured with them, before Dec 8. The tiers now:
 
-- **actions**: the shortest behavior ending in each action (`--cover actions`).
-- **goals + probes**: also the seek models' coverage goals in the spec, and at every state
+- **goals + probes**: the seek models' coverage goals in the spec, and at every state
   reached, every input is probed. Goals are trap properties derived from the actions'
   guards in unique-cause MC/DC form: one `require` the system decides is false while every
   other require holds, or `!a && b` for a guard `a || b`. Requires the environment decides
@@ -513,7 +516,7 @@ served dynamically. The full tables are `cargo xtask refusals` (about 6 minutes,
 
 `ts/` is the Paxos loop again in TypeScript: a port of `crates/consensus`'s Paxos, a driver
 against `spock types --driver` (an `Action` union, an async `Driver`, `dispatch`,
-`Action.all()`), and Vitest tests that replay `--cover actions|guards` behaviors and check
+`Action.all()`), and Vitest tests that replay `--cover guards` behaviors and check
 the observed runs with `vitest-spock`'s `checkTrace`. Its mutants score as the Rust ones do:
 
 | tier | caught |
@@ -546,7 +549,7 @@ replay time as extra default walks. Mutants are applied in scratch copies under
 ## Running
 
 Needs a `spock` built from the `test-generation` branch of
-[joshvera/spock](https://github.com/joshvera/spock) (`--cover actions|guards|conditions`,
+[joshvera/spock](https://github.com/joshvera/spock) (`--cover guards|writes`,
 `types --lang rust`, `walk`, `reach` and `types --driver`), on the `PATH` or as
 `$SPOCK_BIN`. Reports are cached in the system's temporary directory by binary, arguments,
 and the text of every `.spock` file in the spec's folder.
