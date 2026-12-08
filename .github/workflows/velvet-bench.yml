@@ -99,3 +99,38 @@ jobs:
           awk '/^###/{f=$2;next}{n[f]++; t[f]+=$2} END{for(k in n) print k, n[k], "calls", t[k], "s in solvers"}' ../out/smt-calls.log | tee ../out/smt-totals.txt
       - uses: actions/upload-artifact@v4
         with: { name: loom-smt, path: out }
+  veil:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with: { repository: verse-lab/veil, ref: b1128cc5e0df337443b268e3c78dd2aaabf2706e, path: veil }
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends clang lld libc++-dev libc++abi-dev unzip
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none && echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: build Veil library
+        working-directory: veil
+        run: /usr/bin/time -f "WALL %e s MAXRSS %M KB" lake build Veil 2>&1 | tail -5
+      - name: shim solvers to log each call
+        working-directory: veil
+        run: |
+          mkdir -p $GITHUB_WORKSPACE/out
+          for p in $(find .lake -type f \( -name z3 -o -name cvc5 \) -perm -u+x); do
+            echo "shim $p"; mv $p $p.real
+            printf '#!/usr/bin/env bash\nt0=$(date +%%s.%%N); "$0.real" "$@"; rc=$?\necho "$(basename $0) $(python3 -c "print(round($(date +%%s.%%N)-$t0,3))") rc=$rc" >> %s/out/veil-smt-calls.log\nexit $rc\n' "$GITHUB_WORKSPACE" > $p
+            chmod +x $p
+          done
+          which z3 cvc5 || true
+      - name: profile Veil examples
+        working-directory: veil
+        run: |
+          for f in Examples/Ivy/TwoPhaseCommit.lean Examples/Ivy/PaxosEPR.lean Examples/Ivy/Ring.lean Examples/Ivy/DecentralizedLock.lean Examples/TLA/EWD840.lean Examples/TLA/TwoPhaseCommit.lean Examples/TLA/Bakery.lean Examples/TLA/Peterson.lean Examples/TLA/Paxos.lean; do
+            echo "### $f" >> $GITHUB_WORKSPACE/out/veil-smt-calls.log
+            ../research/velvet-bench/profile.sh ../out/veil $f
+            grep -hE "No violation|Violation|explored|states|proved|failed|✅|❌" ../out/veil/$(echo $f | tr / _).prof | head -20 || true
+          done
+          python3 ../research/velvet-bench/summarize.py ../out/veil | tee ../out/summary-veil.md
+          awk '/^###/{f=$2;next}{n[f]++; t[f]+=$2} END{for(k in n) print k, n[k], "calls", t[k], "s in solvers"}' ../out/veil-smt-calls.log | tee ../out/veil-smt-totals.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: veil, path: out }
