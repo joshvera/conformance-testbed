@@ -1,0 +1,156 @@
+{
+ "raftrs-016": {
+  "257-learner-lease-edge": "pass",
+  "364-early-read": "pass",
+  "378-leader-commit-by-vote": "pass",
+  "384-precandidate-cc-by-vote": "pass",
+  "442-snapshot-conf-is-receiver": "pass"
+ },
+ "raftrs-018": {
+  "257-learner-lease-edge": "pass",
+  "364-early-read": "pass",
+  "378-leader-commit-by-vote": "pass",
+  "384-precandidate-cc-by-vote": "pass",
+  "442-snapshot-conf-is-receiver": "pass"
+ },
+ "raftrs-020": {
+  "257-learner-lease-edge": "pass",
+  "364-early-read": "pass",
+  "378-leader-commit-by-vote": "pass",
+  "384-precandidate-cc-by-vote": "pass",
+  "442-snapshot-conf-is-receiver": "pass"
+ },
+ "raftrs-120": {
+  "257-learner-lease-edge": "pass",
+  "364-early-read": "pass",
+  "378-leader-commit-by-vote": "pass",
+  "384-precandidate-cc-by-vote": "pass",
+  "442-snapshot-conf-is-receiver": "pass"
+ },
+ "raftrs-167": {
+  "257-learner-lease-edge": "pass",
+  "364-early-read": "pass",
+  "378-leader-commit-by-vote": "pass",
+  "384-precandidate-cc-by-vote": "pass",
+  "442-snapshot-conf-is-receiver": "pass"
+ },
+ "raftrs-191": {
+  "257-learner-lease-edge": "pass",
+  "364-early-read": "pass",
+  "378-leader-commit-by-vote": "pass",
+  "384-precandidate-cc-by-vote": "pass",
+  "442-snapshot-conf-is-receiver": "pass"
+ },
+ "raftrs-218": {
+  "257-learner-lease-edge": "pass",
+  "364-early-read": "pass",
+  "378-leader-commit-by-vote": "pass",
+  "384-precandidate-cc-by-vote": "pass",
+  "442-snapshot-conf-is-receiver": "pass"
+ },
+ "raftrs-257": {
+  "257-learner-lease-edge": "FAIL: {\"kind\":\"diverges\",\"line\":22,\"misses\":[{\"from\":{\"action\":\"State::campaign\",\"args\":[\"n2\"],\"state\":{\"net\":[{\"commit\":1,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":2,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n1\",\"transfer\":false},{\"commit\":1,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":2,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n3\",\"transfer\":false},{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entr",
+  "364-early-read": "pass",
+  "378-leader-commit-by-vote": "pass",
+  "384-precandidate-cc-by-vote": "pass",
+  "442-snapshot-conf-is-receiver": "pass"
+ },
+ "raftrs-265": {
+  "257-learner-lease-edge": "pass",
+  "364-early-read": "pass",
+  "378-leader-commit-by-vote": "pass",
+  "384-precandidate-cc-by-vote": "pass",
+  "442-snapshot-conf-is-receiver": "pass"
+ },
+ "raftrs-266": {
+  "257-learner-lease-edge": "pass",
+  "364-early-read": "pass",
+  "378-leader-commit-by-vote": "pass",
+  "384-precandidate-cc-by-vote": "pass",
+  "442-snapshot-conf-is-receiver": "pass"
+ },
+ "raftrs-317": {
+  "257-learner-lease-edge": "pass",
+  "364-early-read": "pass",
+  "378-leader-commit-by-vote": "pass",
+  "384-precandidate-cc-by-vote": "pass",
+  "442-snapshot-conf-is-receiver": "pass"
+ },
+ "raftrs-320": {
+  "257-learner-lease-edge": "pass",
+  "364-early-read": "pass",
+  "378-leader-commit-by-vote": "pass",
+  "384-precandidate-cc-by-vote": "pass",
+  "442-snapshot-conf-is-receiver": "pass"
+ },
+ "raftrs-360": {
+  "257-learner-lease-edge": "pass",
+  "364-early-read": "pass",
+  "378-leader-commit-by-vote": "pass",
+  "384-precandidate-cc-by-vote": "pass",
+  "442-snapshot-conf-is-receiver": "pass"
+ },
+ "raftrs-364": {
+  "257-learner-lease-edge": "pass",
+  "364-early-read": "error Driver(DriverError(\"no node 0\"))",
+  "378-leader-commit-by-vote": "pass",
+  "384-precandidate-cc-by-vote": "pass",
+  "442-snapshot-conf-is-receiver": "pass"
+ },
+ "raftrs-375": {
+  "257-learner-lease-edge": "pass",
+  "364-early-read": "pass",
+  "378-leader-commit-by-vote": "pass",
+  "384-precandidate-cc-by-vote": "pass",
+  "442-snapshot-conf-is-receiver": "pass"
+ },
+ "raftrs-378": {
+  "257-learner-lease-edge": "pass",
+  "364-early-read": "pass",
+  "378-leader-commit-by-vote": "FAIL: {\"kind\":\"diverges\",\"line\":23,\"misses\":[{\"from\":{\"action\":\"State::campaign\",\"args\":[\"n3\"],\"state\":{\"net\":[{\"commit\":1,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":1,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":1,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n1\",\"transfer\":false},{\"commit\":1,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":1,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":1,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n2\",\"transfer\":false},{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entr",
+  "384-precandidate-cc-by-vote": "pass",
+  "442-snapshot-conf-is-receiver": "pass"
+ },
+ "raftrs-384": {
+  "257-learner-lease-edge": "pass",
+  "364-early-read": "pass",
+  "378-leader-commit-by-vote": "pass",
+  "384-precandidate-cc-by-vote": "FAIL: {\"kind\":\"diverges\",\"line\":21,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":1,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":2,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":1,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n2\",\"transfer\":false}],\"state\":{\"net\":[{\"commit\":1,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":2,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":1,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n1\",\"transfer\":false},{\"commit\":2,\"commit_term\":1,\"ctx\":0,\"entries\":[",
+  "442-snapshot-conf-is-receiver": "pass"
+ },
+ "raftrs-399": {
+  "257-learner-lease-edge": "pass",
+  "364-early-read": "pass",
+  "378-leader-commit-by-vote": "pass",
+  "384-precandidate-cc-by-vote": "pass",
+  "442-snapshot-conf-is-receiver": "pass"
+ },
+ "raftrs-440": {
+  "257-learner-lease-edge": "pass",
+  "364-early-read": "pass",
+  "378-leader-commit-by-vote": "pass",
+  "384-precandidate-cc-by-vote": "pass",
+  "442-snapshot-conf-is-receiver": "pass"
+ },
+ "raftrs-441": {
+  "257-learner-lease-edge": "pass",
+  "364-early-read": "pass",
+  "378-leader-commit-by-vote": "pass",
+  "384-precandidate-cc-by-vote": "pass",
+  "442-snapshot-conf-is-receiver": "pass"
+ },
+ "raftrs-442": {
+  "257-learner-lease-edge": "pass",
+  "364-early-read": "pass",
+  "378-leader-commit-by-vote": "pass",
+  "384-precandidate-cc-by-vote": "pass",
+  "442-snapshot-conf-is-receiver": "FAIL: {\"kind\":\"diverges\",\"line\":21,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":3,\"kind\":\"MsgAppendResponse\",\"log_term\":1,\"priority\":0,\"reject\":true,\"reject_hint\":3,\"request_snapshot\":3,\"snap\":\"None\",\"term\":1,\"to\":\"n1\",\"transfer\":false}],\"state\":{\"net\":[{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":1,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n2\",\"transfer\":false},{\"commit\":2,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":"
+ },
+ "raftrs-471": {
+  "257-learner-lease-edge": "pass",
+  "364-early-read": "pass",
+  "378-leader-commit-by-vote": "pass",
+  "384-precandidate-cc-by-vote": "pass",
+  "442-snapshot-conf-is-receiver": "pass"
+ }
+}

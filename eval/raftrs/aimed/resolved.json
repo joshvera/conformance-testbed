@@ -1,0 +1,1970 @@
+[
+  {
+    "inputs": [
+      {
+        "action": "State::campaign",
+        "args": [
+          "n1"
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgRequestPreVote",
+            "log_term": 0,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 0,
+            "kind": "MsgRequestPreVoteResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::drop",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgRequestPreVote",
+            "log_term": 0,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n3",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgRequestVote",
+            "log_term": 0,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 0,
+            "kind": "MsgRequestVoteResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::drop",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgRequestVote",
+            "log_term": 0,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n3",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::read",
+        "args": [
+          "n1",
+          1
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [
+              {
+                "data": "Empty",
+                "term": 1
+              }
+            ],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgAppend",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 1,
+            "kind": "MsgAppendResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      }
+    ],
+    "model": "wide_restart",
+    "name": "364-early-read",
+    "targets": [
+      "raftrs-364"
+    ]
+  },
+  {
+    "inputs": [
+      {
+        "action": "State::campaign",
+        "args": [
+          "n1"
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgRequestPreVote",
+            "log_term": 0,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 0,
+            "kind": "MsgRequestPreVoteResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::drop",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgRequestPreVote",
+            "log_term": 0,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n3",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgRequestVote",
+            "log_term": 0,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 0,
+            "kind": "MsgRequestVoteResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::drop",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgRequestVote",
+            "log_term": 0,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n3",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [
+              {
+                "data": "Empty",
+                "term": 1
+              }
+            ],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgAppend",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n3",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n3",
+            "index": 1,
+            "kind": "MsgAppendResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 1,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 1,
+            "kind": "MsgAppend",
+            "log_term": 1,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n3",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [
+              {
+                "data": "Empty",
+                "term": 1
+              }
+            ],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgAppend",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::drop",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 1,
+            "kind": "MsgAppendResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::restart",
+        "args": [
+          "n1"
+        ]
+      },
+      {
+        "action": "State::campaign",
+        "args": [
+          "n2"
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 1,
+            "kind": "MsgRequestPreVote",
+            "log_term": 1,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 2,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgRequestPreVoteResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 2,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::drop",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 1,
+            "kind": "MsgRequestPreVote",
+            "log_term": 1,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 2,
+            "to": "n3",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 1,
+            "kind": "MsgRequestVote",
+            "log_term": 1,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 2,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgRequestVoteResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 2,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::drop",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 1,
+            "kind": "MsgRequestVote",
+            "log_term": 1,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 2,
+            "to": "n3",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::campaign",
+        "args": [
+          "n3"
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 1,
+            "commit_term": 1,
+            "ctx": 0,
+            "entries": [],
+            "from": "n3",
+            "index": 1,
+            "kind": "MsgRequestPreVote",
+            "log_term": 1,
+            "priority": 1,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 2,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      }
+    ],
+    "model": "wide_restart",
+    "name": "378-leader-commit-by-vote",
+    "targets": [
+      "raftrs-378"
+    ]
+  },
+  {
+    "inputs": [
+      {
+        "action": "State::campaign",
+        "args": [
+          "n1"
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgRequestPreVote",
+            "log_term": 0,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 0,
+            "kind": "MsgRequestPreVoteResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::drop",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgRequestPreVote",
+            "log_term": 0,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n3",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgRequestVote",
+            "log_term": 0,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 0,
+            "kind": "MsgRequestVoteResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::drop",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgRequestVote",
+            "log_term": 0,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n3",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [
+              {
+                "data": "Empty",
+                "term": 1
+              }
+            ],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgAppend",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 1,
+            "kind": "MsgAppendResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [
+              {
+                "data": "Empty",
+                "term": 1
+              }
+            ],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgAppend",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n3",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n3",
+            "index": 1,
+            "kind": "MsgAppendResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::propose_cc",
+        "args": [
+          "n1",
+          {
+            "Simple": {
+              "AddVoter": "n3"
+            }
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 1,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [
+              {
+                "data": {
+                  "Conf": {
+                    "Simple": {
+                      "AddVoter": "n3"
+                    }
+                  }
+                },
+                "term": 1
+              }
+            ],
+            "from": "n1",
+            "index": 1,
+            "kind": "MsgAppend",
+            "log_term": 1,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 1,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 2,
+            "kind": "MsgAppendResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 1,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [
+              {
+                "data": {
+                  "Conf": {
+                    "Simple": {
+                      "AddVoter": "n3"
+                    }
+                  }
+                },
+                "term": 1
+              }
+            ],
+            "from": "n1",
+            "index": 1,
+            "kind": "MsgAppend",
+            "log_term": 1,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n3",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 2,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 2,
+            "kind": "MsgAppend",
+            "log_term": 1,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::restart",
+        "args": [
+          "n2"
+        ]
+      },
+      {
+        "action": "State::campaign",
+        "args": [
+          "n3"
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 1,
+            "commit_term": 1,
+            "ctx": 0,
+            "entries": [],
+            "from": "n3",
+            "index": 2,
+            "kind": "MsgRequestPreVote",
+            "log_term": 1,
+            "priority": 1,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 2,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 2,
+            "commit_term": 1,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 0,
+            "kind": "MsgRequestPreVoteResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": true,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n3",
+            "transfer": false
+          }
+        ]
+      }
+    ],
+    "model": "wide_conf",
+    "name": "384-precandidate-cc-by-vote",
+    "targets": [
+      "raftrs-384"
+    ]
+  },
+  {
+    "inputs": [
+      {
+        "action": "State::campaign",
+        "args": [
+          "n1"
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgRequestPreVote",
+            "log_term": 0,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 0,
+            "kind": "MsgRequestPreVoteResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::drop",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgRequestPreVote",
+            "log_term": 0,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n3",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgRequestVote",
+            "log_term": 0,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 0,
+            "kind": "MsgRequestVoteResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::drop",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgRequestVote",
+            "log_term": 0,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n3",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [
+              {
+                "data": "Empty",
+                "term": 1
+              }
+            ],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgAppend",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 1,
+            "kind": "MsgAppendResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [
+              {
+                "data": "Empty",
+                "term": 1
+              }
+            ],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgAppend",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n3",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n3",
+            "index": 1,
+            "kind": "MsgAppendResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::propose_cc",
+        "args": [
+          "n1",
+          {
+            "Simple": {
+              "AddLearner": "n3"
+            }
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 1,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [
+              {
+                "data": {
+                  "Conf": {
+                    "Simple": {
+                      "AddLearner": "n3"
+                    }
+                  }
+                },
+                "term": 1
+              }
+            ],
+            "from": "n1",
+            "index": 1,
+            "kind": "MsgAppend",
+            "log_term": 1,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n3",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 1,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n3",
+            "index": 2,
+            "kind": "MsgAppendResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 2,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 2,
+            "kind": "MsgAppend",
+            "log_term": 1,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n3",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 1,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [
+              {
+                "data": {
+                  "Conf": {
+                    "Simple": {
+                      "AddLearner": "n3"
+                    }
+                  }
+                },
+                "term": 1
+              }
+            ],
+            "from": "n1",
+            "index": 1,
+            "kind": "MsgAppend",
+            "log_term": 1,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::tick",
+        "args": [
+          "n3"
+        ]
+      },
+      {
+        "action": "State::tick",
+        "args": [
+          "n3"
+        ]
+      },
+      {
+        "action": "State::tick",
+        "args": [
+          "n3"
+        ]
+      },
+      {
+        "action": "State::campaign",
+        "args": [
+          "n2"
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 1,
+            "commit_term": 1,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 2,
+            "kind": "MsgRequestPreVote",
+            "log_term": 1,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 2,
+            "to": "n3",
+            "transfer": false
+          }
+        ]
+      }
+    ],
+    "model": "wide_conf",
+    "name": "257-learner-lease-edge",
+    "targets": [
+      "raftrs-257"
+    ]
+  },
+  {
+    "inputs": [
+      {
+        "action": "State::campaign",
+        "args": [
+          "n1"
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgRequestPreVote",
+            "log_term": 0,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 0,
+            "kind": "MsgRequestPreVoteResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::drop",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgRequestPreVote",
+            "log_term": 0,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n3",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgRequestVote",
+            "log_term": 0,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 0,
+            "kind": "MsgRequestVoteResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::drop",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgRequestVote",
+            "log_term": 0,
+            "priority": 2,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n3",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [
+              {
+                "data": "Empty",
+                "term": 1
+              }
+            ],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgAppend",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 1,
+            "kind": "MsgAppendResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::propose_cc",
+        "args": [
+          "n1",
+          {
+            "Simple": {
+              "Remove": "n3"
+            }
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 1,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [
+              {
+                "data": {
+                  "Conf": {
+                    "Simple": {
+                      "Remove": "n3"
+                    }
+                  }
+                },
+                "term": 1
+              }
+            ],
+            "from": "n1",
+            "index": 1,
+            "kind": "MsgAppend",
+            "log_term": 1,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 1,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 2,
+            "kind": "MsgAppendResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::propose_cc",
+        "args": [
+          "n1",
+          {
+            "Simple": {
+              "Remove": "n1"
+            }
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 2,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [
+              {
+                "data": {
+                  "Conf": {
+                    "Simple": {
+                      "Remove": "n1"
+                    }
+                  }
+                },
+                "term": 1
+              }
+            ],
+            "from": "n1",
+            "index": 2,
+            "kind": "MsgAppend",
+            "log_term": 1,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 2,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 3,
+            "kind": "MsgAppendResponse",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 3,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 3,
+            "kind": "MsgAppend",
+            "log_term": 1,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": "None",
+            "term": 1,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::compact",
+        "args": [
+          "n1"
+        ]
+      },
+      {
+        "action": "State::request_snapshot",
+        "args": [
+          "n2"
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n2",
+            "index": 3,
+            "kind": "MsgAppendResponse",
+            "log_term": 1,
+            "priority": 0,
+            "reject": true,
+            "reject_hint": 3,
+            "request_snapshot": 3,
+            "snap": "None",
+            "term": 1,
+            "to": "n1",
+            "transfer": false
+          }
+        ]
+      },
+      {
+        "action": "State::deliver",
+        "args": [
+          {
+            "commit": 0,
+            "commit_term": 0,
+            "ctx": 0,
+            "entries": [],
+            "from": "n1",
+            "index": 0,
+            "kind": "MsgSnapshot",
+            "log_term": 0,
+            "priority": 0,
+            "reject": false,
+            "reject_hint": 0,
+            "request_snapshot": 0,
+            "snap": {
+              "Some": {
+                "conf": {
+                  "auto_leave": false,
+                  "learners": [],
+                  "learners_next": [],
+                  "voters": [
+                    "n2"
+                  ],
+                  "voters_out": []
+                },
+                "index": 3,
+                "term": 1
+              }
+            },
+            "term": 1,
+            "to": "n2",
+            "transfer": false
+          }
+        ]
+      }
+    ],
+    "model": "wide_snap",
+    "name": "442-snapshot-conf-is-receiver",
+    "targets": [
+      "raftrs-442"
+    ]
+  }
+]

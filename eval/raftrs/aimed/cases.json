@@ -1,0 +1,787 @@
+[
+ {
+  "name": "364-early-read",
+  "model": "wide_restart",
+  "targets": [
+   "raftrs-364"
+  ],
+  "steps": [
+   {
+    "action": "campaign",
+    "args": [
+     "n1"
+    ]
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestPreVote",
+     "from": "n1",
+     "to": "n2"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestPreVoteResponse",
+     "from": "n2",
+     "to": "n1"
+    }
+   },
+   {
+    "drop": {
+     "kind": "MsgRequestPreVote",
+     "from": "n1",
+     "to": "n3"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestVote",
+     "from": "n1",
+     "to": "n2"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestVoteResponse",
+     "from": "n2",
+     "to": "n1"
+    }
+   },
+   {
+    "drop": {
+     "kind": "MsgRequestVote",
+     "from": "n1",
+     "to": "n3"
+    }
+   },
+   {
+    "action": "read",
+    "args": [
+     "n1",
+     1
+    ]
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppend",
+     "from": "n1",
+     "to": "n2"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppendResponse",
+     "from": "n2",
+     "to": "n1"
+    }
+   }
+  ]
+ },
+ {
+  "name": "378-leader-commit-by-vote",
+  "model": "wide_restart",
+  "targets": [
+   "raftrs-378"
+  ],
+  "steps": [
+   {
+    "action": "campaign",
+    "args": [
+     "n1"
+    ]
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestPreVote",
+     "from": "n1",
+     "to": "n2"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestPreVoteResponse",
+     "from": "n2",
+     "to": "n1"
+    }
+   },
+   {
+    "drop": {
+     "kind": "MsgRequestPreVote",
+     "from": "n1",
+     "to": "n3"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestVote",
+     "from": "n1",
+     "to": "n2"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestVoteResponse",
+     "from": "n2",
+     "to": "n1"
+    }
+   },
+   {
+    "drop": {
+     "kind": "MsgRequestVote",
+     "from": "n1",
+     "to": "n3"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppend",
+     "from": "n1",
+     "to": "n3"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppendResponse",
+     "from": "n3",
+     "to": "n1"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppend",
+     "from": "n1",
+     "to": "n3",
+     "commit": 1
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppend",
+     "from": "n1",
+     "to": "n2"
+    }
+   },
+   {
+    "drop": {
+     "kind": "MsgAppendResponse",
+     "from": "n2",
+     "to": "n1"
+    }
+   },
+   {
+    "action": "restart",
+    "args": [
+     "n1"
+    ]
+   },
+   {
+    "action": "campaign",
+    "args": [
+     "n2"
+    ]
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestPreVote",
+     "from": "n2",
+     "to": "n1"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestPreVoteResponse",
+     "from": "n1",
+     "to": "n2"
+    }
+   },
+   {
+    "drop": {
+     "kind": "MsgRequestPreVote",
+     "from": "n2",
+     "to": "n3"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestVote",
+     "from": "n2",
+     "to": "n1"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestVoteResponse",
+     "from": "n1",
+     "to": "n2"
+    }
+   },
+   {
+    "drop": {
+     "kind": "MsgRequestVote",
+     "from": "n2",
+     "to": "n3"
+    }
+   },
+   {
+    "action": "campaign",
+    "args": [
+     "n3"
+    ]
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestPreVote",
+     "from": "n3",
+     "to": "n2"
+    }
+   }
+  ]
+ },
+ {
+  "name": "384-precandidate-cc-by-vote",
+  "model": "wide_conf",
+  "targets": [
+   "raftrs-384"
+  ],
+  "steps": [
+   {
+    "action": "campaign",
+    "args": [
+     "n1"
+    ]
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestPreVote",
+     "from": "n1",
+     "to": "n2"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestPreVoteResponse",
+     "from": "n2",
+     "to": "n1"
+    }
+   },
+   {
+    "drop": {
+     "kind": "MsgRequestPreVote",
+     "from": "n1",
+     "to": "n3"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestVote",
+     "from": "n1",
+     "to": "n2"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestVoteResponse",
+     "from": "n2",
+     "to": "n1"
+    }
+   },
+   {
+    "drop": {
+     "kind": "MsgRequestVote",
+     "from": "n1",
+     "to": "n3"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppend",
+     "from": "n1",
+     "to": "n2"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppendResponse",
+     "from": "n2",
+     "to": "n1"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppend",
+     "from": "n1",
+     "to": "n3",
+     "index": 0
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppendResponse",
+     "from": "n3",
+     "to": "n1"
+    }
+   },
+   {
+    "action": "propose_cc",
+    "args": [
+     "n1",
+     {
+      "Simple": {
+       "AddVoter": "n3"
+      }
+     }
+    ]
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppend",
+     "from": "n1",
+     "to": "n2",
+     "index": 1,
+     "commit": 1,
+     "entries": [
+      {
+       "term": 1,
+       "data": {
+        "Conf": {
+         "Simple": {
+          "AddVoter": "n3"
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppendResponse",
+     "from": "n2",
+     "to": "n1",
+     "index": 2
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppend",
+     "from": "n1",
+     "to": "n3",
+     "index": 1,
+     "entries": [
+      {
+       "term": 1,
+       "data": {
+        "Conf": {
+         "Simple": {
+          "AddVoter": "n3"
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppend",
+     "from": "n1",
+     "to": "n2",
+     "commit": 2
+    }
+   },
+   {
+    "action": "restart",
+    "args": [
+     "n2"
+    ]
+   },
+   {
+    "action": "campaign",
+    "args": [
+     "n3"
+    ]
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestPreVote",
+     "from": "n3",
+     "to": "n2"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestPreVoteResponse",
+     "from": "n2",
+     "to": "n3"
+    }
+   }
+  ]
+ },
+ {
+  "name": "257-learner-lease-edge",
+  "model": "wide_conf",
+  "targets": [
+   "raftrs-257"
+  ],
+  "steps": [
+   {
+    "action": "campaign",
+    "args": [
+     "n1"
+    ]
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestPreVote",
+     "from": "n1",
+     "to": "n2"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestPreVoteResponse",
+     "from": "n2",
+     "to": "n1"
+    }
+   },
+   {
+    "drop": {
+     "kind": "MsgRequestPreVote",
+     "from": "n1",
+     "to": "n3"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestVote",
+     "from": "n1",
+     "to": "n2"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestVoteResponse",
+     "from": "n2",
+     "to": "n1"
+    }
+   },
+   {
+    "drop": {
+     "kind": "MsgRequestVote",
+     "from": "n1",
+     "to": "n3"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppend",
+     "from": "n1",
+     "to": "n2"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppendResponse",
+     "from": "n2",
+     "to": "n1"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppend",
+     "from": "n1",
+     "to": "n3",
+     "index": 0
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppendResponse",
+     "from": "n3",
+     "to": "n1"
+    }
+   },
+   {
+    "action": "propose_cc",
+    "args": [
+     "n1",
+     {
+      "Simple": {
+       "AddLearner": "n3"
+      }
+     }
+    ]
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppend",
+     "from": "n1",
+     "to": "n3",
+     "index": 1,
+     "entries": [
+      {
+       "term": 1,
+       "data": {
+        "Conf": {
+         "Simple": {
+          "AddLearner": "n3"
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppendResponse",
+     "from": "n3",
+     "to": "n1",
+     "index": 2
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppend",
+     "from": "n1",
+     "to": "n3",
+     "commit": 2
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppend",
+     "from": "n1",
+     "to": "n2",
+     "index": 1,
+     "commit": 1,
+     "entries": [
+      {
+       "term": 1,
+       "data": {
+        "Conf": {
+         "Simple": {
+          "AddLearner": "n3"
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "action": "tick",
+    "args": [
+     "n3"
+    ]
+   },
+   {
+    "action": "tick",
+    "args": [
+     "n3"
+    ]
+   },
+   {
+    "action": "tick",
+    "args": [
+     "n3"
+    ]
+   },
+   {
+    "action": "campaign",
+    "args": [
+     "n2"
+    ]
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestPreVote",
+     "from": "n2",
+     "to": "n3"
+    }
+   }
+  ]
+ },
+ {
+  "name": "442-snapshot-conf-is-receiver",
+  "model": "wide_snap",
+  "targets": [
+   "raftrs-442"
+  ],
+  "steps": [
+   {
+    "action": "campaign",
+    "args": [
+     "n1"
+    ]
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestPreVote",
+     "from": "n1",
+     "to": "n2"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestPreVoteResponse",
+     "from": "n2",
+     "to": "n1"
+    }
+   },
+   {
+    "drop": {
+     "kind": "MsgRequestPreVote",
+     "from": "n1",
+     "to": "n3"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestVote",
+     "from": "n1",
+     "to": "n2"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgRequestVoteResponse",
+     "from": "n2",
+     "to": "n1"
+    }
+   },
+   {
+    "drop": {
+     "kind": "MsgRequestVote",
+     "from": "n1",
+     "to": "n3"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppend",
+     "from": "n1",
+     "to": "n2"
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppendResponse",
+     "from": "n2",
+     "to": "n1"
+    }
+   },
+   {
+    "action": "propose_cc",
+    "args": [
+     "n1",
+     {
+      "Simple": {
+       "Remove": "n3"
+      }
+     }
+    ]
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppend",
+     "from": "n1",
+     "to": "n2",
+     "entries": [
+      {
+       "term": 1,
+       "data": {
+        "Conf": {
+         "Simple": {
+          "Remove": "n3"
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppendResponse",
+     "from": "n2",
+     "to": "n1",
+     "index": 2
+    }
+   },
+   {
+    "action": "propose_cc",
+    "args": [
+     "n1",
+     {
+      "Simple": {
+       "Remove": "n1"
+      }
+     }
+    ]
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppend",
+     "from": "n1",
+     "to": "n2",
+     "entries": [
+      {
+       "term": 1,
+       "data": {
+        "Conf": {
+         "Simple": {
+          "Remove": "n1"
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppendResponse",
+     "from": "n2",
+     "to": "n1",
+     "index": 3
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppend",
+     "from": "n1",
+     "to": "n2",
+     "commit": 3
+    }
+   },
+   {
+    "action": "compact",
+    "args": [
+     "n1"
+    ]
+   },
+   {
+    "action": "request_snapshot",
+    "args": [
+     "n2"
+    ]
+   },
+   {
+    "deliver": {
+     "kind": "MsgAppendResponse",
+     "from": "n2",
+     "to": "n1",
+     "request_snapshot": 3
+    }
+   },
+   {
+    "deliver": {
+     "kind": "MsgSnapshot",
+     "from": "n1",
+     "to": "n2"
+    }
+   }
+  ]
+ }
+]
