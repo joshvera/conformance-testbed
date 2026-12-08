@@ -105,10 +105,12 @@ pub enum Instance {
     /// `wide_persist`: `wide`'s Config; the application persists Readys only on its
     /// `persist` input (RawNode::advance_append_async, then on_persist_ready).
     Persist,
+    /// `wide_multi`: `wide_conf`'s Config; a leader also takes two-entry proposals.
+    Multi,
 }
 
 impl Instance {
-    pub const ALL: [Instance; 14] = [
+    pub const ALL: [Instance; 15] = [
         Instance::Wide,
         Instance::Forward,
         Instance::NoPreVote,
@@ -123,6 +125,7 @@ impl Instance {
         Instance::Batch,
         Instance::Fetch,
         Instance::Persist,
+        Instance::Multi,
     ];
 
     /// The model the instance walks (all of them with `restart`).
@@ -142,6 +145,7 @@ impl Instance {
             Instance::Batch => "wide_batch",
             Instance::Fetch => "wide_fetch",
             Instance::Persist => "wide_persist",
+            Instance::Multi => "wide_multi",
         }
     }
 
@@ -156,7 +160,7 @@ impl Instance {
     fn config(self, n: &Node) -> Config {
         let unlimited = matches!(
             self,
-            Instance::Conf | Instance::Snap | Instance::Group | Instance::Async
+            Instance::Conf | Instance::Snap | Instance::Group | Instance::Async | Instance::Multi
         );
         Config {
             id: id(n),
@@ -461,6 +465,9 @@ pub struct RaftRs {
     /// trigger_log_unavailable.
     fetch: BTreeMap<Node, GetEntriesContext>,
     unavailable: BTreeMap<Node, bool>,
+    /// Whether each node's MemStorage still has trigger_snap_unavailable set (the storage
+    /// clears it when a snapshot fails; `pump` checks).
+    snap_unavailable: BTreeMap<Node, bool>,
 }
 
 impl Clone for RaftRs {
@@ -523,6 +530,7 @@ impl RaftRs {
             number: BTreeMap::new(),
             fetch: BTreeMap::new(),
             unavailable: BTreeMap::new(),
+            snap_unavailable: BTreeMap::new(),
         })
     }
 
@@ -628,6 +636,19 @@ impl RaftRs {
         }
         if let Some(c) = rn.mut_store().wl().take_get_entries_context() {
             self.fetch.insert(n.clone(), c);
+        }
+        // Whether a snapshot used the storage's one failure up: asking for one tells (and the
+        // trigger is set again if it was still set).
+        if self.snap_unavailable.get(n).copied().unwrap_or(false) {
+            match rn.store().snapshot(0, 0) {
+                Err(Error::Store(raft::StorageError::SnapshotTemporarilyUnavailable)) => {
+                    rn.mut_store().wl().trigger_snap_unavailable()
+                }
+                Ok(_) => {
+                    self.snap_unavailable.insert(n.clone(), false);
+                }
+                Err(e) => return Err(DriverError(e.to_string())),
+            }
         }
         if restored {
             self.applied.insert(n.clone(), vec![]);
@@ -994,6 +1015,11 @@ impl RaftRs {
                 .get(n)
                 .map_or(Ok(Default::default()), |ms| ms.iter().map(seen).collect())?,
             log_unavailable: self.unavailable.get(n).copied().unwrap_or(false),
+            snap_unavailable: self.snap_unavailable.get(n).copied().unwrap_or(false),
+            own: match r.prs().get(id(n)) {
+                Some(pr) if self.instance == Instance::Persist => SpockOption::Some(pr.matched as i64),
+                _ => SpockOption::None,
+            },
             fetch: match self.fetch.get(n) {
                 None => SpockOption::None,
                 Some(c) => SpockOption::Some(fetch_of(c)?),
@@ -1138,6 +1164,13 @@ impl generated::Driver for RaftRs {
     fn campaign(&mut self, n: Node) -> Result<Applied, DriverError> {
         self.history
             .push(generated::Action::Campaign { n: n.clone() });
+        // raft-rs lets a node that is no member campaign (hup has no promotable check), and one
+        // that wins panics in become_leader; the model keeps it from campaigning, so the
+        // application does not ask (a restarted node that removed itself reaches this).
+        let r = &self.nodes[&n].raft;
+        if r.state != StateRole::Leader && r.prs().get(id(&n)).is_none() {
+            return Ok(Applied::Refused("no member: the model keeps it from campaigning".into()));
+        }
         self.input(&n, |rn| rn.campaign())
     }
 
@@ -1371,6 +1404,36 @@ impl generated::Driver for RaftRs {
             rn.mut_store().wl().trigger_log_unavailable(b);
             Ok(())
         })
+    }
+
+    fn snap_unavailable(&mut self, n: Node) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::SnapUnavailable { n: n.clone() });
+        self.snap_unavailable.insert(n.clone(), true);
+        self.input(&n, |rn| {
+            rn.mut_store().wl().trigger_snap_unavailable();
+            Ok(())
+        })
+    }
+
+    /// A local MsgPropose of two entries: a one-byte proposal, then the conf change c.
+    fn propose_pair(&mut self, n: Node, c: CC) -> Result<Applied, DriverError> {
+        self.history.push(generated::Action::ProposePair {
+            n: n.clone(),
+            c: c.clone(),
+        });
+        let mut prop = Entry::default();
+        prop.data = b"x".to_vec().into();
+        let mut cc = Entry::default();
+        cc.set_entry_type(EntryType::EntryConfChangeV2);
+        cc.data = cc_v2(&c)
+            .write_to_bytes()
+            .map_err(|e| DriverError(e.to_string()))?
+            .into();
+        let mut m = Message::default();
+        m.set_msg_type(MessageType::MsgPropose);
+        m.set_entries(vec![prop, cc].into());
+        self.input(&n, |rn| rn.raft.step(m))
     }
 
     /// RawNode::on_entries_fetched with the context the application took.

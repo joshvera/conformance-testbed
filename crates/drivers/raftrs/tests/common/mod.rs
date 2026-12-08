@@ -56,15 +56,17 @@ pub fn probes(model: &str) -> Vec<Input> {
                     a,
                     Action::Compact { .. }
                         | Action::RequestSnapshot { .. }
+                        | Action::SnapUnavailable { .. }
                         | Action::ReportSnapshot { .. }
                         | Action::ReportUnreachable { .. }
                 )
         })
+        .filter(|a| model == "wide_multi" || !matches!(a, Action::ProposePair { .. }))
         // Five conf changes per node stand for the 28 (a simple add and remove, entering a
         // joint config with and without auto-leave, leaving): probing each input in each state
         // costs a replay, and the CC's kind and size are what the checks read.
         .filter(|a| match a {
-            Action::ProposeCc { c, .. } => matches!(
+            Action::ProposeCc { c, .. } | Action::ProposePair { c, .. } => matches!(
                 c,
                 CC::Simple(ch) if matches!(**ch, Change::AddVoter(Node::N3) | Change::Remove(Node::N3))
             ) || matches!(

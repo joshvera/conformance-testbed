@@ -297,6 +297,13 @@ struct Raft {
     // (MemStorage::take_get_entries_context, after every input) and has not handed back.
     log_unavailable: Bool,
     fetch: Option<Fetch>,
+    // MemStorage's trigger_snap_unavailable: the next snapshot it builds fails once with
+    // SnapshotTemporarilyUnavailable.
+    snap_unavailable: Bool,
+    // Persisting asynchronously: the node's own Progress::matched in its tracker (None when it
+    // tracks no progress of its own, and when every Ready is persisted). Raft::reset sets it to
+    // the persisted index; only a leader's on_persist_entries moves it after that.
+    own: Option<Int>,
 }
 
 // A committed index, and whether the group commit algorithm decided it.
@@ -773,6 +780,7 @@ fn reset(r: Raft, term: Int) -> Raft {
         postponed: [],
         pending_conf: 0,
         pending_req: 0,
+        own: if PERSIST_ASYNC { Some(r.persisted) } else { None },
     }
 }
 
@@ -821,6 +829,9 @@ fn send_snapshot(r: Raft, me: Node, to: Node) -> Out {
     let pr = r.prs[to];
     if !pr.recent_active {
         same(r)
+    } else if r.snap_unavailable {
+        // MemStorage::snapshot fails once: nothing is sent, and the progress does not change.
+        same(Raft { ..r, snap_unavailable: false })
     } else {
         let index = if pr.pending_req > r.stored { pr.pending_req } else { r.stored };
         let s = Snap { index, term: term_at(r.log, r.stored), conf: r.stored_conf };
@@ -1168,6 +1179,15 @@ fn settle(r0: Raft, me: Node) -> Raft {
         in_lease: r0.role == Leader && r0.check_quorum,
         persisted: if PERSIST_ASYNC { r0.persisted } else { r0.log.len() },
         stable: r0.log.len(),
+        // A leader's own match is its persisted index; a member the tracker just added
+        // (a conf change that adds this node back) starts at 0.
+        own: if !PERSIST_ASYNC || !(me in members(r0)) {
+            None
+        } else if r0.role == Leader {
+            Some(r0.persisted)
+        } else {
+            match r0.own { None => Some(0), Some(k) => Some(k) }
+        },
     };
     // With no limit, maybe_increase_uncommitted_size takes the fast path and counts nothing.
     if r.role != Leader || MAX_UNCOMMITTED == 0 {
@@ -1944,6 +1964,8 @@ impl State {
                     held: {},
                     log_unavailable: false,
                     fetch: None,
+                    snap_unavailable: false,
+                    own: if PERSIST_ASYNC { Some(0) } else { None },
                 }
                 for n: Node
             },
@@ -2183,6 +2205,25 @@ impl State {
         }
     }
 
+    // MemStorage::trigger_snap_unavailable: the next snapshot n's storage builds is
+    // temporarily unavailable.
+    action snap_unavailable(self, n: Node) -> State {
+        self.apply(n, same(Raft { ..self.node[n], snap_unavailable: true }))
+    }
+
+    // A leader steps a local MsgPropose of two entries, a proposal then the conf change c
+    // (Raft::step_leader's MsgPropose arm: a conf change it keeps is pending at its own index,
+    // last index + 2). wide_multi has no size limit, so the leader takes it whenever it takes
+    // one entry.
+    action propose_pair(self, n: Node, c: CC) -> State {
+        let r = self.node[n];
+        require MAX_UNCOMMITTED == 0 && r.role == Leader && takes(r, n, Conf(c));
+        let d = checked(r, Conf(c));
+        let pc = if d != Conf(c) { r.pending_conf } else { r.log.len() + 2 };
+        let r1 = Raft { ..r, log: r.log.push(Ent { term: r.term, data: Prop }).push(Ent { term: r.term, data: d }), pending_conf: pc };
+        self.apply(n, bcast_append(r1, n, others(r1, n)))
+    }
+
     // The application has persisted every Ready so far: RawNode::on_persist_ready(the last
     // number) persists the entries (Raft::on_persist_entries; a leader counts them), and the
     // held messages go out.
@@ -2252,6 +2293,7 @@ impl State {
                 any {
                     self.compact(n),
                     self.request_snapshot(n),
+                    self.snap_unavailable(n),
                     any to: Node {
                         any {
                             self.report_snapshot(n, to, true),
@@ -2343,11 +2385,19 @@ impl State {
         }
     }
 
+    // next_restart with two-entry proposals (model wide_multi).
+    action next_multi(self) -> State {
+        any {
+            self.next_restart(),
+            any n: Node { any c: CC { self.propose_pair(n, c) } },
+        }
+    }
+
     // Every input the driver takes (model wide_all, which the driver's types come from).
     action next_all(self) -> State {
         any {
             self.next_snap(), self.next_group(), self.next_inflight(), self.next_config(), self.next_async(),
-            self.next_batch(), self.next_fetch(), self.next_persist(),
+            self.next_batch(), self.next_fetch(), self.next_persist(), self.next_multi(),
         }
     }
 
@@ -2516,7 +2566,8 @@ model wide_conf {
 }
 
 // wide_conf with compaction and snapshots: the application compacts its storage, asks for
-// snapshots, and reports how sending one went.
+// snapshots, reports how sending one went, and makes the next snapshot its storage builds
+// temporarily unavailable.
 model wide_snap {
     ..wide_conf;
     next = State::next_snap;
@@ -2579,4 +2630,11 @@ model wide_persist {
     ..wide_restart;
     const PERSIST_ASYNC = true;
     next = State::next_persist;
+}
+
+// wide_conf (no size limits) where a leader also takes proposals of two entries, the second a
+// conf change.
+model wide_multi {
+    ..wide_conf;
+    next = State::next_multi;
 }

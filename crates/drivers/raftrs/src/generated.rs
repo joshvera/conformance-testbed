@@ -68,6 +68,10 @@ pub enum Action {
     SetUnavailable { n: Node, b: bool },
     /// `State::fetched`
     Fetched { n: Node },
+    /// `State::snap_unavailable`
+    SnapUnavailable { n: Node },
+    /// `State::propose_pair`
+    ProposePair { n: Node, c: CC },
     /// `State::persist`
     Persist { n: Node },
     /// `State::apply_entries`
@@ -105,6 +109,8 @@ impl Action {
             Action::SetBatchAppend { .. } => "State::set_batch_append",
             Action::SetUnavailable { .. } => "State::set_unavailable",
             Action::Fetched { .. } => "State::fetched",
+            Action::SnapUnavailable { .. } => "State::snap_unavailable",
+            Action::ProposePair { .. } => "State::propose_pair",
             Action::Persist { .. } => "State::persist",
             Action::ApplyEntries { .. } => "State::apply_entries",
             Action::Deliver { .. } => "State::deliver",
@@ -138,6 +144,8 @@ impl Action {
             Action::SetBatchAppend { n: a0, b: a1 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON")]),
             Action::SetUnavailable { n: a0, b: a1 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON")]),
             Action::Fetched { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
+            Action::SnapUnavailable { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
+            Action::ProposePair { n: a0, c: a1 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON")]),
             Action::Persist { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::ApplyEntries { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::Deliver { m: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
@@ -175,6 +183,8 @@ impl Action {
             "State::set_batch_append" | "set_batch_append" => Ok(Action::SetBatchAppend { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::set_batch_append argument 0: {e}"))?, b: serde_json::from_value(arg(1)?).map_err(|e| format!("State::set_batch_append argument 1: {e}"))? }),
             "State::set_unavailable" | "set_unavailable" => Ok(Action::SetUnavailable { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::set_unavailable argument 0: {e}"))?, b: serde_json::from_value(arg(1)?).map_err(|e| format!("State::set_unavailable argument 1: {e}"))? }),
             "State::fetched" | "fetched" => Ok(Action::Fetched { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::fetched argument 0: {e}"))? }),
+            "State::snap_unavailable" | "snap_unavailable" => Ok(Action::SnapUnavailable { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::snap_unavailable argument 0: {e}"))? }),
+            "State::propose_pair" | "propose_pair" => Ok(Action::ProposePair { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::propose_pair argument 0: {e}"))?, c: serde_json::from_value(arg(1)?).map_err(|e| format!("State::propose_pair argument 1: {e}"))? }),
             "State::persist" | "persist" => Ok(Action::Persist { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::persist argument 0: {e}"))? }),
             "State::apply_entries" | "apply_entries" => Ok(Action::ApplyEntries { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::apply_entries argument 0: {e}"))? }),
             "State::deliver" | "deliver" => Ok(Action::Deliver { m: serde_json::from_value(arg(0)?).map_err(|e| format!("State::deliver argument 0: {e}"))? }),
@@ -206,7 +216,7 @@ impl Action {
 }
 
 /// Each step action's arguments over their finite domains, the first varying slowest.
-const INPUTS: &str = r#"[["State::campaign",[["n1","n2","n3"]]],["State::beat",[["n1","n2","n3"]]],["State::propose",[["n1","n2","n3"]]],["State::propose_cc",[["n1","n2","n3"],[{"Simple":{"AddVoter":"n1"}},{"Simple":{"AddVoter":"n2"}},{"Simple":{"AddVoter":"n3"}},{"Simple":{"AddLearner":"n1"}},{"Simple":{"AddLearner":"n2"}},{"Simple":{"AddLearner":"n3"}},{"Simple":{"Remove":"n1"}},{"Simple":{"Remove":"n2"}},{"Simple":{"Remove":"n3"}},{"Joint":{"auto":false,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":false,"ch":{"Remove":"n1"}}},{"Joint":{"auto":true,"ch":{"Remove":"n1"}}},{"Joint":{"auto":false,"ch":{"Remove":"n2"}}},{"Joint":{"auto":true,"ch":{"Remove":"n2"}}},{"Joint":{"auto":false,"ch":{"Remove":"n3"}}},{"Joint":{"auto":true,"ch":{"Remove":"n3"}}},"Leave"]]],["State::tick",[["n1","n2","n3"]]],["State::transfer",[["n1","n2","n3"],["n1","n2","n3"]]],["State::restart",[["n1","n2","n3"]]],["State::compact",[["n1","n2","n3"]]],["State::request_snapshot",[["n1","n2","n3"]]],["State::report_snapshot",[["n1","n2","n3"],["n1","n2","n3"],[false,true]]],["State::report_unreachable",[["n1","n2","n3"],["n1","n2","n3"]]],["State::enable_group_commit",[["n1","n2","n3"],[false,true]]],["State::clear_groups",[["n1","n2","n3"]]],["State::free_buffers",[["n1","n2","n3"]]],["State::set_check_quorum",[["n1","n2","n3"],[false,true]]],["State::set_skip_bcast",[["n1","n2","n3"],[false,true]]],["State::set_batch_append",[["n1","n2","n3"],[false,true]]],["State::set_unavailable",[["n1","n2","n3"],[false,true]]],["State::fetched",[["n1","n2","n3"]]],["State::persist",[["n1","n2","n3"]]],["State::apply_entries",[["n1","n2","n3"]]]]"#;
+const INPUTS: &str = r#"[["State::campaign",[["n1","n2","n3"]]],["State::beat",[["n1","n2","n3"]]],["State::propose",[["n1","n2","n3"]]],["State::propose_cc",[["n1","n2","n3"],[{"Simple":{"AddVoter":"n1"}},{"Simple":{"AddVoter":"n2"}},{"Simple":{"AddVoter":"n3"}},{"Simple":{"AddLearner":"n1"}},{"Simple":{"AddLearner":"n2"}},{"Simple":{"AddLearner":"n3"}},{"Simple":{"Remove":"n1"}},{"Simple":{"Remove":"n2"}},{"Simple":{"Remove":"n3"}},{"Joint":{"auto":false,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":false,"ch":{"Remove":"n1"}}},{"Joint":{"auto":true,"ch":{"Remove":"n1"}}},{"Joint":{"auto":false,"ch":{"Remove":"n2"}}},{"Joint":{"auto":true,"ch":{"Remove":"n2"}}},{"Joint":{"auto":false,"ch":{"Remove":"n3"}}},{"Joint":{"auto":true,"ch":{"Remove":"n3"}}},"Leave"]]],["State::tick",[["n1","n2","n3"]]],["State::transfer",[["n1","n2","n3"],["n1","n2","n3"]]],["State::restart",[["n1","n2","n3"]]],["State::compact",[["n1","n2","n3"]]],["State::request_snapshot",[["n1","n2","n3"]]],["State::report_snapshot",[["n1","n2","n3"],["n1","n2","n3"],[false,true]]],["State::report_unreachable",[["n1","n2","n3"],["n1","n2","n3"]]],["State::enable_group_commit",[["n1","n2","n3"],[false,true]]],["State::clear_groups",[["n1","n2","n3"]]],["State::free_buffers",[["n1","n2","n3"]]],["State::set_check_quorum",[["n1","n2","n3"],[false,true]]],["State::set_skip_bcast",[["n1","n2","n3"],[false,true]]],["State::set_batch_append",[["n1","n2","n3"],[false,true]]],["State::set_unavailable",[["n1","n2","n3"],[false,true]]],["State::fetched",[["n1","n2","n3"]]],["State::snap_unavailable",[["n1","n2","n3"]]],["State::propose_pair",[["n1","n2","n3"],[{"Simple":{"AddVoter":"n1"}},{"Simple":{"AddVoter":"n2"}},{"Simple":{"AddVoter":"n3"}},{"Simple":{"AddLearner":"n1"}},{"Simple":{"AddLearner":"n2"}},{"Simple":{"AddLearner":"n3"}},{"Simple":{"Remove":"n1"}},{"Simple":{"Remove":"n2"}},{"Simple":{"Remove":"n3"}},{"Joint":{"auto":false,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":false,"ch":{"Remove":"n1"}}},{"Joint":{"auto":true,"ch":{"Remove":"n1"}}},{"Joint":{"auto":false,"ch":{"Remove":"n2"}}},{"Joint":{"auto":true,"ch":{"Remove":"n2"}}},{"Joint":{"auto":false,"ch":{"Remove":"n3"}}},{"Joint":{"auto":true,"ch":{"Remove":"n3"}}},"Leave"]]],["State::persist",[["n1","n2","n3"]]],["State::apply_entries",[["n1","n2","n3"]]]]"#;
 
 /// Step actions `Action::all()` leaves out, and why.
 pub const OMITTED: &[(&str, &str)] = &[("State::read", "an Int argument has no finite list of values"), ("State::assign_group", "an Int argument has no finite list of values"), ("State::adjust_inflight", "an Int argument has no finite list of values"), ("State::set_priority", "an Int argument has no finite list of values"), ("State::deliver", "an Int argument has no finite list of values"), ("State::drop", "an Int argument has no finite list of values")];
@@ -305,6 +315,10 @@ pub trait Driver: Sized {
     fn set_unavailable(&mut self, n: Node, b: bool) -> Result<Applied, DriverError>;
     /// Take a step of `State::fetched`.
     fn fetched(&mut self, n: Node) -> Result<Applied, DriverError>;
+    /// Take a step of `State::snap_unavailable`.
+    fn snap_unavailable(&mut self, n: Node) -> Result<Applied, DriverError>;
+    /// Take a step of `State::propose_pair`.
+    fn propose_pair(&mut self, n: Node, c: CC) -> Result<Applied, DriverError>;
     /// Take a step of `State::persist`.
     fn persist(&mut self, n: Node) -> Result<Applied, DriverError>;
     /// Take a step of `State::apply_entries`.
@@ -348,6 +362,8 @@ pub fn dispatch<D: Driver>(driver: &mut D, action: &Action) -> Result<Applied, D
         Action::SetBatchAppend { n: a0, b: a1 } => driver.set_batch_append(a0, a1),
         Action::SetUnavailable { n: a0, b: a1 } => driver.set_unavailable(a0, a1),
         Action::Fetched { n: a0 } => driver.fetched(a0),
+        Action::SnapUnavailable { n: a0 } => driver.snap_unavailable(a0),
+        Action::ProposePair { n: a0, c: a1 } => driver.propose_pair(a0, a1),
         Action::Persist { n: a0 } => driver.persist(a0),
         Action::ApplyEntries { n: a0 } => driver.apply_entries(a0),
         Action::Deliver { m: a0 } => driver.deliver(a0),
@@ -599,6 +615,10 @@ pub struct Raft {
     pub log_unavailable: bool,
     #[serde(rename = "fetch")]
     pub fetch: SpockOption<Fetch>,
+    #[serde(rename = "snap_unavailable")]
+    pub snap_unavailable: bool,
+    #[serde(rename = "own")]
+    pub own: SpockOption<i64>,
 }
 
 /// `Role`
