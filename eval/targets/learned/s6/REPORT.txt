@@ -123,6 +123,38 @@ units: {'common': 28} | failed: 0 | allowance (A vs B) failures: 0
   lowest writes:State::incr_start:L51::old value kept [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
   lowest guards:State::incr_start:L49:!(p in self.busy):unique_cause [common] B 4000 L60 [4000, 4000, 4000, 4000, 4000]
 
+## multipaxos (1000 walks per arm; W60 = uniform; sampled, reported only)
+learned: become_leader=1 handle_accept=9 handle_accept_replies=5 handle_commit_notice=1 handle_prepare=5 handle_prepare_replies=16 take_new_request=14; become_leader=1 handle_accept=11 handle_accept_replies=8 handle_commit_notice=1 handle_prepare=8 handle_prepare_replies=16 take_new_request=14; become_leader=1 handle_accept=9 handle_accept_replies=6 handle_commit_notice=1 handle_prepare=5 handle_prepare_replies=16 take_new_request=13; become_leader=1 handle_accept=14 handle_accept_replies=10 handle_commit_notice=1 handle_prepare=7 handle_prepare_replies=16 take_new_request=9; become_leader=1 handle_accept=9 handle_accept_replies=4 handle_commit_notice=1 handle_prepare=5 handle_prepare_replies=16 take_new_request=9
+units: {'rare': 14, 'common': 153, 'pooled (report only)': 1} | failed: 4 | allowance (A vs B) failures: 21
+  FAIL writes:State::handle_prepare:L320::old value kept once set [common] A 868 B 875 L60 [666, 633, 658, 626, 679]
+  FAIL writes:State::handle_prepare:L314::old value kept once set [common] A 868 B 875 L60 [666, 633, 658, 626, 679]
+  FAIL conditions:State::handle_commit_notice:LNone:CommitNotice { slot: s, bal: voted.bal }: [common] A 617 B 566 L60 [309, 248, 265, 222, 324]
+  FAIL writes:State::handle_prepare:L315::old value kept once set [common] A 868 B 875 L60 [666, 633, 658, 626, 679]
+  FAIL writes:State::handle_prepare_replies:L203::old value kept [common] A 150 B 182 L60 [150]
+  FAIL writes:State::handle_prepare_replies:L203::always the else branch [common] A 150 B 182 L60 [150]
+  FAIL writes:State::handle_prepare_replies:L339::old value kept [common] A 150 B 182 L60 [150]
+  FAIL writes:State::handle_prepare:L175::always the else branch [common] A 192 B 220 L60 [192]
+  FAIL writes:State::handle_prepare_replies:L339::left side only [common] A 150 B 182 L60 [150]
+  FAIL guards:State::handle_accept:L372:m.bal >= n.bal_max_known:unique_cause [common] A 194 B 222 L60 [194]
+  FAIL writes:State::handle_prepare_replies:L202::left out [common] A 137 B 167 L60 [137]
+  FAIL writes:State::handle_prepare_replies:L338::old value kept [common] A 150 B 182 L60 [150]
+  FAIL writes:State::handle_prepare:L316::old value kept [common] A 192 B 220 L60 [192]
+  FAIL writes:State::handle_prepare_replies:L187::always the first branch [common] A 152 B 183 L60 [152]
+  FAIL writes:State::handle_prepare_replies:L203::old value kept [common] A 137 B 167 L60 [137]
+  FAIL writes:State::handle_prepare_replies:L333::its initial value [common] A 150 B 182 L60 [150]
+  FAIL writes:State::handle_prepare_replies:L329::its initial value [common] A 152 B 183 L60 [152]
+  FAIL writes:State::handle_accept:L382::old value kept once set [common] A 193 B 221 L60 [193]
+  FAIL writes:State::handle_prepare:L316::its initial value [common] A 194 B 222 L60 [194]
+  FAIL writes:State::handle_prepare:L176::old value kept [common] A 192 B 220 L60 [192]
+  FAIL writes:State::handle_prepare:L309::its initial value [common] A 288 B 331 L60 [288]
+  FAIL writes:State::handle_prepare:L316::old value kept once set [common] A 192 B 220 L60 [192]
+  FAIL writes:State::handle_prepare_replies:L339::its initial value [common] A 191 B 224 L60 [191]
+  FAIL writes:State::handle_prepare_replies:L339::old value kept once set [common] A 150 B 182 L60 [150]
+  FAIL writes:State::handle_prepare_replies:L329::its initial value [common] A 152 B 183 L60 [152]
+  lowest conditions:State::handle_commit_notice:LNone:CommitNotice { slot: s, bal: voted.bal }: [common] B 566 L60 [309, 248, 265, 222, 324]
+  lowest writes:State::take_new_request:L156::always the else branch [rare] B 53 L60 [39, 31, 52, 32, 50]
+  lowest writes:State::handle_prepare:L320::old value kept once set [common] B 875 L60 [666, 633, 658, 626, 679]
+
 ## paxos (4000 walks per arm; W60 = inverse; decided)
 learned: phase1a=1 phase1b=1 phase2a=2 phase2b=1; phase1a=1 phase1b=1 phase2a=4 phase2b=1; phase1a=1 phase1b=2 phase2a=4 phase2b=2; phase1a=1 phase1b=1 phase2a=3 phase2b=1; phase1a=1 phase1b=1 phase2a=2 phase2b=1
 units: {'common': 39, 'rare': 2} | failed: 2 | allowance (A vs B) failures: 0
