@@ -1,5 +1,5 @@
 //! The refusals testbed (spock-testgen/refusals-testbed-design.md): every input is probed
-//! after every step of every generated witness, under `lossy` and `lossy_retransmit`, with
+//! after every step of every generated witness (guard goals and a seek model), under `lossy` and `lossy_retransmit`, with
 //! each fault policy, and each refusal gets every arm's verdict (see `harness::refusals`).
 //! One JSON record per refused probe goes to `target/refusals/<mutant>.jsonl`, where
 //! `<mutant>` is `$REFUSALS_MUTANT` (`correct` by default); `cargo xtask refusals` seeds
@@ -29,9 +29,12 @@ struct Impl(Lossy);
 
 impl Target for Impl {
     fn apply(&mut self, input: &Input) -> Result<harness::Applied, harness::DriverError> {
-        let action = Action::from_step(&input.action, &input.args).map_err(harness::DriverError::Broken)?;
+        let action =
+            Action::from_step(&input.action, &input.args).map_err(harness::DriverError::Broken)?;
         Ok(
-            match dispatch(&mut self.0, &action).map_err(harness::from_generated!(lossy_driver::generated::DriverError))? {
+            match dispatch(&mut self.0, &action).map_err(harness::from_generated!(
+                lossy_driver::generated::DriverError
+            ))? {
                 lossy_driver::generated::Applied::Took => harness::Applied::Took,
                 lossy_driver::generated::Applied::Refused(why) => harness::Applied::Refused(why),
                 lossy_driver::generated::Applied::Unsupported(why) => {
@@ -42,7 +45,9 @@ impl Target for Impl {
     }
 
     fn observe(&self) -> Result<Value, harness::DriverError> {
-        let observed = self.0.observe().map_err(harness::from_generated!(lossy_driver::generated::DriverError))?;
+        let observed = self.0.observe().map_err(harness::from_generated!(
+            lossy_driver::generated::DriverError
+        ))?;
         serde_json::to_value(observed).map_err(|e| harness::DriverError::Broken(e.to_string()))
     }
 }
@@ -176,10 +181,11 @@ impl Policy {
 }
 
 fn witnesses(model: &str) -> (State, Vec<Witness>) {
-    let cover = harness::cover(&spec(), model).expect("spock check --cover actions");
-    let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
-    let mut ws = cover.witnesses;
-    ws.extend(harness::guards(&spec(), model).expect("spock check --cover guards"));
+    let init: State = serde_json::from_value(harness::init(&spec(), model).expect("spock walk"))
+        .expect("an initial state");
+    // Guard goals, not walks: a walk's own hidden steps collide with the fault policies'
+    // (a policy loses a message the walk then tries to lose).
+    let mut ws = harness::guards(&spec(), model).expect("spock check --cover guards");
     ws.push(harness::seek(&spec(), "seek_prepare_lost").expect("a lost prepare"));
     (init, ws)
 }
@@ -236,8 +242,9 @@ fn every_refusal_gets_every_arm() {
     let mut records = vec![];
     let mut oracle = Some(Oracle::new(&spec()));
     for model in MODELS {
-        let cover = harness::cover(&spec(), model).expect("spock check --cover actions");
-        let hidden = cover.hidden.expect("a spock that lists hidden actions");
+        let hidden = harness::hidden(&spec(), model)
+            .expect("spock check --cover guards")
+            .expect("a spock that lists hidden actions");
         let (init, ws) = witnesses(model);
         for policy in POLICIES {
             let start = Instant::now();

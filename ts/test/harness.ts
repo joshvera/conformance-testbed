@@ -25,7 +25,7 @@ type Step = { action?: string | null; args?: readonly unknown[] | null; state?: 
 const inputs = (trace: readonly Step[]): Action[] =>
   trace.flatMap((s) => (s.action ? [Action.fromStep(s.action, s.args ?? [])] : []));
 
-function check(cover: "actions" | "guards"): { coverage: Record<string, unknown> } {
+function check(cover: "guards"): { coverage: Record<string, unknown> } {
   const out = execFileSync(
     spock(),
     ["check", "--cover", cover, "--json", "--model", MODEL, SPEC],
@@ -34,13 +34,14 @@ function check(cover: "actions" | "guards"): { coverage: Record<string, unknown>
   return JSON.parse(out);
 }
 
-/** `spock check --cover actions`: the initial state and a shortest behavior per action. */
-export function cover(): { init: State; witnesses: Witness[] } {
-  const actions = check("actions").coverage["actions"] as { action: string; trace: Step[] }[];
-  return {
-    init: actions[0]!.trace[0]!.state as State,
-    witnesses: actions.map((w) => ({ name: w.action, inputs: inputs(w.trace) })),
-  };
+/** The model's initial state, from a walk of no steps (`spock walk --steps 0`). */
+export function init(): State {
+  const out = execFileSync(
+    spock(),
+    ["walk", "--json", "--seed", "0", "--steps", "0", "--model", MODEL, SPEC],
+    { encoding: "utf8" },
+  );
+  return (JSON.parse(out).trace as Step[])[0]!.state as State;
 }
 
 /** `spock check --cover guards`: per guard, a behavior to where it alone is false, and the

@@ -23,9 +23,12 @@ struct Impl(Unrelated);
 
 impl Target for Impl {
     fn apply(&mut self, input: &Input) -> Result<harness::Applied, harness::DriverError> {
-        let action = Action::from_step(&input.action, &input.args).map_err(harness::DriverError::Broken)?;
+        let action =
+            Action::from_step(&input.action, &input.args).map_err(harness::DriverError::Broken)?;
         Ok(
-            match dispatch(&mut self.0, &action).map_err(harness::from_generated!(unrelated_driver::generated::DriverError))? {
+            match dispatch(&mut self.0, &action).map_err(harness::from_generated!(
+                unrelated_driver::generated::DriverError
+            ))? {
                 unrelated_driver::generated::Applied::Took => harness::Applied::Took,
                 unrelated_driver::generated::Applied::Refused(why) => {
                     harness::Applied::Refused(why)
@@ -38,7 +41,9 @@ impl Target for Impl {
     }
 
     fn observe(&self) -> Result<Value, harness::DriverError> {
-        let observed = self.0.observe().map_err(harness::from_generated!(unrelated_driver::generated::DriverError))?;
+        let observed = self.0.observe().map_err(harness::from_generated!(
+            unrelated_driver::generated::DriverError
+        ))?;
         serde_json::to_value(observed).map_err(|e| harness::DriverError::Broken(e.to_string()))
     }
 }
@@ -70,26 +75,24 @@ fn run(witnesses: &[Witness], init: &State, probes: &[Input], strict: bool) -> V
     failed
 }
 
-fn init() -> (State, Vec<Witness>) {
-    let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
-    let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
-    (init, cover.witnesses)
+fn init() -> State {
+    serde_json::from_value(harness::init(&spec(), MODEL).expect("spock walk --steps 0"))
+        .expect("an initial state")
 }
 
+/// The model takes every action (the search behind `--cover guards` reaches each one).
 #[test]
-fn every_action_witness_conforms() {
-    let (init, witnesses) = init();
-    assert_eq!(witnesses.len(), 4);
-    let failed = run(&witnesses, &init, &[], false);
-    assert!(failed.is_empty(), "failed: {failed:?}");
+fn every_action_is_reachable() {
+    let missed = harness::unreached(&spec(), MODEL).expect("spock check --cover guards");
+    assert!(missed.is_empty(), "missed: {missed:?}");
 }
 
 /// Guard witnesses from `spock check --cover guards`, strict, with every input probed
 /// after every step.
 #[test]
 fn every_guard_witness_conforms_strictly_under_probes() {
-    let (init, mut witnesses) = init();
-    witnesses.extend(harness::guards(&spec(), MODEL).expect("spock check --cover guards"));
+    let init = init();
+    let witnesses = harness::guards(&spec(), MODEL).expect("spock check --cover guards");
     let failed = run(&witnesses, &init, &probes(), true);
     assert!(failed.is_empty(), "failed: {failed:?}");
 }
@@ -120,7 +123,7 @@ fn generated_code_is_current() {
 #[test]
 #[ignore = "slow: cargo xtask shrink runs it"]
 fn shrink_walks() {
-    let (init, _) = init();
+    let init = init();
     let make = || Impl(Unrelated::init(&init).expect("start the implementation"));
     let plan = harness::shrink::Plan::from_env();
     let records = harness::shrink::walks(&spec(), MODEL, &make, &probes(), &plan).expect("spock");
@@ -131,7 +134,7 @@ fn shrink_walks() {
 /// pass on the correct implementation, and the model still takes their inputs.
 #[test]
 fn golden_pins_pass() {
-    let (init, _) = init();
+    let init = init();
     let make = || Impl(Unrelated::init(&init).expect("start the implementation"));
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../xtask/golden/unrelated");
     let outcomes = harness::pin::check(&spec(), MODEL, &make, &root, false).expect("spock");
@@ -142,7 +145,7 @@ fn golden_pins_pass() {
 /// inputs: committed with the fix, they pass from then on, and the model still takes them.
 #[test]
 fn pinned_cases_pass() {
-    let (init, _) = init();
+    let init = init();
     let make = || Impl(Unrelated::init(&init).expect("start the implementation"));
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("pins");
     let outcomes = harness::pin::check(&spec(), MODEL, &make, &root, false).expect("spock");
@@ -154,7 +157,7 @@ fn pinned_cases_pass() {
 #[test]
 #[ignore = "cargo xtask golden runs it"]
 fn pinned_cases_show_their_bug() {
-    let (init, _) = init();
+    let init = init();
     let make = || Impl(Unrelated::init(&init).expect("start the implementation"));
     let root = harness::shrink::Plan::from_env()
         .pins
@@ -169,7 +172,7 @@ fn pinned_cases_show_their_bug() {
 #[test]
 #[ignore = "slow: cargo xtask shrink runs it"]
 fn shortest_failing() {
-    let (init, _) = init();
+    let init = init();
     let make = || Impl(Unrelated::init(&init).expect("start the implementation"));
     let record = harness::shrink::shortest(&spec(), MODEL, &make, &probes(), 8).expect("spock");
     harness::shrink::emit(&[record]);

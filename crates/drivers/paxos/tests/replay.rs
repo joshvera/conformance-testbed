@@ -1,8 +1,8 @@
 //! Replays behaviors the checker generates against the implementation and checks what it
 //! observed with `spock trace`. Needs `spock` on the PATH or `$SPOCK_BIN`.
 //!
-//! Two tiers: a shortest behavior ending in each action (`--cover actions`), and the
-//! coverage goals of the seek models in the spec, where every input is also probed.
+//! Tiers: the coverage goals of the seek models in the spec, where every input is also
+//! probed; generated guard goals (`--cover guards`); and guards with writes (`--cover writes`).
 
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -31,9 +31,12 @@ struct Impl(Paxos);
 
 impl Target for Impl {
     fn apply(&mut self, input: &Input) -> Result<harness::Applied, harness::DriverError> {
-        let action = Action::from_step(&input.action, &input.args).map_err(harness::DriverError::Broken)?;
+        let action =
+            Action::from_step(&input.action, &input.args).map_err(harness::DriverError::Broken)?;
         Ok(
-            match dispatch(&mut self.0, &action).map_err(harness::from_generated!(paxos_driver::generated::DriverError))? {
+            match dispatch(&mut self.0, &action).map_err(harness::from_generated!(
+                paxos_driver::generated::DriverError
+            ))? {
                 paxos_driver::generated::Applied::Took => harness::Applied::Took,
                 paxos_driver::generated::Applied::Refused(why) => harness::Applied::Refused(why),
                 paxos_driver::generated::Applied::Unsupported(why) => {
@@ -44,7 +47,9 @@ impl Target for Impl {
     }
 
     fn observe(&self) -> Result<Value, harness::DriverError> {
-        let observed = self.0.observe().map_err(harness::from_generated!(paxos_driver::generated::DriverError))?;
+        let observed = self.0.observe().map_err(harness::from_generated!(
+            paxos_driver::generated::DriverError
+        ))?;
         serde_json::to_value(observed).map_err(|e| harness::DriverError::Broken(e.to_string()))
     }
 }
@@ -77,50 +82,44 @@ fn run(witnesses: &[Witness], init: &State, probes: &[Input], strict: bool) -> V
     failed
 }
 
+fn init() -> State {
+    serde_json::from_value(harness::init(&spec(), MODEL).expect("spock walk --steps 0"))
+        .expect("an initial state")
+}
+
+/// The model takes every action (the search behind `--cover guards` reaches each one).
 #[test]
-fn every_action_witness_conforms() {
-    let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
-    assert!(cover.missed.is_empty(), "missed: {:?}", cover.missed);
-    assert_eq!(cover.witnesses.len(), 4);
-    let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
-    let failed = run(&cover.witnesses, &init, &[], false);
-    assert!(failed.is_empty(), "failed: {failed:?}");
+fn every_action_is_reachable() {
+    let missed = harness::unreached(&spec(), MODEL).expect("spock check --cover guards");
+    assert!(missed.is_empty(), "missed: {missed:?}");
+}
+
+/// The seek models' counterexamples.
+fn seek_witnesses() -> Vec<Witness> {
+    SEEK.iter()
+        .map(|model| harness::seek(&spec(), model).expect("a seek model's counterexample"))
+        .collect()
 }
 
 #[test]
 fn every_coverage_goal_conforms_under_probes() {
-    let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
-    let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
-    let mut witnesses = cover.witnesses;
-    for model in SEEK {
-        witnesses.push(harness::seek(&spec(), model).expect("a seek model's counterexample"));
-    }
-    let failed = run(&witnesses, &init, &probes(), false);
+    let failed = run(&seek_witnesses(), &init(), &probes(), false);
     assert!(failed.is_empty(), "failed: {failed:?}");
 }
 
 /// The goals tier, where a refusal of an input the model enables also fails.
 #[test]
 fn every_coverage_goal_conforms_strictly() {
-    let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
-    let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
-    let mut witnesses = cover.witnesses;
-    for model in SEEK {
-        witnesses.push(harness::seek(&spec(), model).expect("a seek model's counterexample"));
-    }
-    let failed = run(&witnesses, &init, &probes(), true);
+    let failed = run(&seek_witnesses(), &init(), &probes(), true);
     assert!(failed.is_empty(), "failed: {failed:?}");
 }
 
-/// Witnesses `spock check --cover guards` generates: one per action, and one per guard
-/// of each action `next` calls, ending where that guard alone is false. Each guard's
-/// witness then tries the input its guard disables, and nothing else.
+/// Witnesses `spock check --cover guards` generates: one per guard of each action `next`
+/// calls, ending where that guard alone is false. Each then tries the input its guard
+/// disables, and nothing else.
 fn guard_witnesses() -> (State, Vec<Witness>) {
-    let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
-    let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
-    let mut witnesses = cover.witnesses;
-    witnesses.extend(harness::guards(&spec(), MODEL).expect("spock check --cover guards"));
-    (init, witnesses)
+    let witnesses = harness::guards(&spec(), MODEL).expect("spock check --cover guards");
+    (init(), witnesses)
 }
 
 #[test]
@@ -187,8 +186,7 @@ fn generated_code_is_current() {
 #[ignore = "slow: cargo xtask shrink runs it"]
 fn shrink_walks() {
     const WALK_MODEL: &str = "three_ballots";
-    let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
-    let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
+    let init = init();
     let make = || Impl(Paxos::init(&init).expect("start the implementation"));
     let plan = harness::shrink::Plan::from_env();
     let records =
@@ -200,8 +198,7 @@ fn shrink_walks() {
 /// pass on the correct implementation, and the model still takes their inputs.
 #[test]
 fn golden_pins_pass() {
-    let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
-    let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
+    let init = init();
     let make = || Impl(Paxos::init(&init).expect("start the implementation"));
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../xtask/golden/paxos");
     let outcomes = harness::pin::check(&spec(), MODEL, &make, &root, false).expect("spock");
@@ -212,8 +209,7 @@ fn golden_pins_pass() {
 /// inputs: committed with the fix, they pass from then on, and the model still takes them.
 #[test]
 fn pinned_cases_pass() {
-    let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
-    let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
+    let init = init();
     let make = || Impl(Paxos::init(&init).expect("start the implementation"));
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("pins");
     let outcomes = harness::pin::check(&spec(), MODEL, &make, &root, false).expect("spock");
@@ -225,8 +221,7 @@ fn pinned_cases_pass() {
 #[test]
 #[ignore = "cargo xtask golden runs it"]
 fn pinned_cases_show_their_bug() {
-    let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
-    let init: State = serde_json::from_value(cover.init.clone()).expect("an initial state");
+    let init = init();
     let make = || Impl(Paxos::init(&init).expect("start the implementation"));
     let root = harness::shrink::Plan::from_env()
         .pins

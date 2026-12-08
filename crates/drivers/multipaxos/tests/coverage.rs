@@ -23,16 +23,24 @@ impl Target for Impl {
         let action =
             Action::from_step(&input.action, &input.args).map_err(harness::DriverError::Broken)?;
         Ok(
-            match dispatch(&mut self.0, &action).map_err(harness::from_generated!(multipaxos_driver::generated::DriverError))? {
+            match dispatch(&mut self.0, &action).map_err(harness::from_generated!(
+                multipaxos_driver::generated::DriverError
+            ))? {
                 multipaxos_driver::generated::Applied::Took => harness::Applied::Took,
-                multipaxos_driver::generated::Applied::Refused(why) => harness::Applied::Refused(why),
-                multipaxos_driver::generated::Applied::Unsupported(why) => harness::Applied::Unsupported(why),
+                multipaxos_driver::generated::Applied::Refused(why) => {
+                    harness::Applied::Refused(why)
+                }
+                multipaxos_driver::generated::Applied::Unsupported(why) => {
+                    harness::Applied::Unsupported(why)
+                }
             },
         )
     }
 
     fn observe(&self) -> Result<Value, harness::DriverError> {
-        let observed = self.0.observe().map_err(harness::from_generated!(multipaxos_driver::generated::DriverError))?;
+        let observed = self.0.observe().map_err(harness::from_generated!(
+            multipaxos_driver::generated::DriverError
+        ))?;
         serde_json::to_value(observed).map_err(|e| harness::DriverError::Broken(e.to_string()))
     }
 }
@@ -54,8 +62,8 @@ fn coverage() {
         .filter(|s| !s.is_empty())
         .map(|s| format!("State::{s}"))
         .collect();
-    let cover = harness::cover(&real, "small").expect("spock check --cover actions");
-    let init: State = serde_json::from_value(cover.init).expect("an initial state");
+    let init: State = serde_json::from_value(harness::init(&real, "small").expect("spock walk"))
+        .expect("an initial state");
     let probes: Vec<Input> = Action::all()
         .iter()
         .map(|a| Input {
