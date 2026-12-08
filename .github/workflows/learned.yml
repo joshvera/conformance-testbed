@@ -2,8 +2,9 @@
 # weights against W60 on every existing target, one job per target.
 #
 # A push that changes eval/targets/learned/dispatch.json ({"spock_ref": ..., "raft_ref": ...})
-# starts it. Download the `s6-*` artifacts into eval/targets/learned/s6/ and run
-# `python3 eval/targets/learned/s6.py report eval/targets/learned/s6`.
+# starts it. The collect job commits every target's result to eval/targets/learned/s6/ on the
+# pushed branch, with the report in s6/REPORT.txt. With "collect_run": RUN_ID it only collects
+# that earlier run's artifacts.
 name: Learned weights
 
 on:
@@ -11,29 +12,40 @@ on:
     branches-ignore: [main]
     paths: [eval/targets/learned/dispatch.json]
 
+permissions:
+  contents: write
+  actions: read
+
 jobs:
-  spock:
+  config:
     runs-on: ubuntu-24.04
     outputs:
+      spock_ref: ${{ steps.c.outputs.spock_ref }}
       raft_ref: ${{ steps.c.outputs.raft_ref }}
+      collect_run: ${{ steps.c.outputs.collect_run }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        run: |
+          echo "spock_ref=$(jq -r .spock_ref eval/targets/learned/dispatch.json)" >> "$GITHUB_OUTPUT"
+          echo "raft_ref=$(jq -r .raft_ref eval/targets/learned/dispatch.json)" >> "$GITHUB_OUTPUT"
+          echo "collect_run=$(jq -r '.collect_run // ""' eval/targets/learned/dispatch.json)" >> "$GITHUB_OUTPUT"
+
+  spock:
+    needs: config
+    if: needs.config.outputs.collect_run == ''
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
-          path: testbed
-      - id: c
-        run: |
-          echo "spock_ref=$(jq -r .spock_ref testbed/eval/targets/learned/dispatch.json)" >> "$GITHUB_OUTPUT"
-          echo "raft_ref=$(jq -r .raft_ref testbed/eval/targets/learned/dispatch.json)" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
-        with:
           repository: joshvera/spock
-          ref: ${{ steps.c.outputs.spock_ref }}
+          ref: ${{ needs.config.outputs.spock_ref }}
           path: spock
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: spock
-          key: spock-${{ steps.c.outputs.spock_ref }}
+          key: spock-${{ needs.config.outputs.spock_ref }}
       - run: cargo build --release --locked -p spock-cli
         working-directory: spock
       - uses: actions/upload-artifact@v4
@@ -43,7 +55,7 @@ jobs:
           retention-days: 7
 
   s6:
-    needs: spock
+    needs: [config, spock]
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     strategy:
@@ -59,7 +71,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: joshvera/raft-vote-testbed
-          ref: ${{ needs.spock.outputs.raft_ref }}
+          ref: ${{ needs.config.outputs.raft_ref }}
           path: raft-vote-testbed
       - uses: actions/download-artifact@v4
         with:
@@ -76,3 +88,26 @@ jobs:
         with:
           name: s6-${{ matrix.target }}
           path: conformance-testbed/eval/targets/learned/s6/${{ matrix.target }}.json
+
+  collect:
+    needs: [config, s6]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s6-*
+          merge-multiple: true
+          path: eval/targets/learned/s6
+          run-id: ${{ needs.config.outputs.collect_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - run: |
+          python3 -I eval/targets/learned/s6.py report eval/targets/learned/s6 > eval/targets/learned/s6/REPORT.txt
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add eval/targets/learned/s6
+          git commit -m "learned: section 6 results of run ${{ needs.config.outputs.collect_run || github.run_id }}"
+          git pull --no-rebase --no-edit origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"
