@@ -118,3 +118,99 @@ Reported, no bar: what W does to crash, unsafe and busy mutants, and W0 on all o
 ## Re-review
 
 When the six are done, a fresh adversarial review grades the result against this file.
+
+## Results (Dec 8 2026)
+
+Added after the runs; the text above is unchanged since c702c0c. Result files are in
+[`results/`](results/). Commits: spock 221b648 (PR 88's branch) unless stated, this repository
+eb0baf0 (measurement code and results), labels committed at 9acb42b before any W run on
+mechanical mutants. fuzztla, TLC and Apalache are not involved.
+
+| Item | Bars | Met |
+|---|---|---|
+| 5 provenance | every line names a clean commit | yes |
+| 3 differential `owes` | 1–4 | yes (all four) |
+| 4 fair-cycle `owes` | 3's bars, 0 incomplete | yes |
+| 1 hidden-step rig | 1–5 | 1, 3, 4 yes; **2 and 5 no** |
+| 2 mechanical mutants | 1–3 | yes (all three) |
+| 6 reach | reach beside every kill rate, no kill without reach | yes |
+
+**Item 5.** `spock --version` prints `spock 0.13.0 (221b648)`; every result line below records
+the commit it read. Item 3 ran at c52e5f5 and item 4 at 06c40c0; 221b648 differs from 06c40c0
+only by a clippy fix.
+
+**Item 3** (`results/item3-summary.json`, spock c52e5f5, the earlier cycle rule). 10,000 of
+10,000 models loaded; 30,581 queries; 0 unsound `All`, 0 unsound `None`, 0 frontier
+mismatches; the liveness checker agreed with the Python oracle on 500 of 500 derived models.
+Incompleteness: of the 10,003 queries where every candidate truly owes, 3,071 (30.7%) were not
+`All`, all from the cycle rule calling an environment cycle not owing.
+
+**Item 4** (`results/item4-summary.json`, spock 06c40c0). The engine's `owes` now searches the
+environment-step graph from each candidate for a fair component (Emerson–Lei), budget 10,000
+states. The same 10,000 models and 30,581 queries: 0 unsound, 0 incomplete, 500 of 500 oracle
+agreements.
+
+**Item 1** (`results/item1-relay-clean.jsonl`, `results/item2-relay.jsonl`).
+
+1. Clean relay, arm W, 1,000 runs (5 action witnesses × seeds 0..100, 500 walks of 30 steps on
+   the three-request model): **0 failures**.
+2. Of 15,540 waits, all ending `Idle`, 3,358 (**21.6%**) had a frontier of more than one state.
+   **Not met** (bar 30%).
+3. Inconclusive: 3,358 of 15,540 waits (**21.6%**). Met (bar 25%). On the clean relay every
+   several-state `Idle` was inconclusive and every single-state one settled, so bars 2 and 3
+   pull against each other on a clean system, as the review of this file predicted.
+4. Mutants 3 (the client never arms its retry timer) and 15 (the retry check negated) were
+   killed as quiescent in 108 of 120 runs each, every kill on a frontier of more than one
+   state. Met.
+5. The inbox-logged arm gave the same counts as the client-only arm on all 19 mutants and
+   every count. **Not met.** The server answers its inbox before anything else, so the inbox
+   is empty whenever the system is idle; what an idle frontier can't tell apart is a request in
+   flight from a lost one, and the network stays unlogged in both arms. The bar named the
+   wrong field.
+
+Deviations from the item's text: the relay retransmits at most once, not twice (its field is
+`retried`, not `tries`); replays run with `strict=false`, which `spock trace` requires for a
+model with hidden actions; one harness run on relay mutant 3 (the unit test
+`a_client_that_never_retransmits_is_quiescent`) ran before the labels were committed.
+
+**Item 2** (`results/item2-jobs.jsonl`, `results/item2-relay.jsonl`; 120 runs per mutant and
+arm: 5 action witnesses × seeds 0..20 plus 20 walks).
+
+| | job queue (25) | relay (19) |
+|---|---|---|
+| silent: W kills as quiescent | 4 of 4 | 2 of 2 |
+| equivalent: W kills | 0 of 12 | 0 of 8 |
+| unsafe: W kills (any kind) | 8 of 8 | 6 of 7 |
+| busy | 1: 328 busy waits, no failure | 1: stopped by the spin guard in 85 runs |
+| crash | none | 1: the system panics in 103 runs |
+| W0 kills of silent mutants | 0 | 0 |
+
+Bars 1 (6 of 6 silent mutants killed, 100%), 2 (0 of 20 equivalent killed) and 3 (no silent
+mutant missed) are met. In each silent mutant every run that reached the site was killed, as
+quiescent. The relay's unsafe mutant 9 (the server drops what it receives) was inconclusive in
+every run: to the model it is the network losing every request, which the model allows. The
+reference labelled it unsafe because it judges a retransmission against the network as it was
+before a step that both delivers the request and fires the timer.
+
+Generation note: `mutate.py` also inserts a spin guard (`mutant::spin()`, at most 10,000 passes
+of a loop per run) into every loop, added after the first labelling run hung on relay mutant 14
+and before the labels were written. A mutant stopped by it is labelled busy.
+
+**Item 6.** Every line of `item2-*.jsonl` and `item6-v2-reach.jsonl` records `reached` and
+`kills_unreached`; `kills_unreached` is 0 on all 125 lines. Unreached mutants: job queue 20–24
+(the `force_*` hooks no run calls, all equivalent) and relay 6 (the `continue` after an inbox
+request the client no longer waits for). The v2 bugs now mark when their deviation runs
+(`jobs_v2`, 5 lines); rerun at 221b648 they give the committed v2.1 kill counts exactly:
+
+| v2 bug | W runs reaching | W kills (all quiescent) |
+|---|---|---|
+| LostWakeup | 120 | 13 |
+| RetryNotArmed | 85 | 85 |
+| StopsEarly | 98 | 0 |
+| LostTimer | 120 | 64 |
+| NeverGivesUp | 108 | 0 |
+
+StopsEarly runs in 98 runs and is never killed: its retry timer still wakes the worker, so it
+only delays, which the model allows (F0009 §6). NeverGivesUp is a livelock, outside the claim.
+LostWakeup's deviation runs in every run but loses a wakeup in only 13; reach here is execution,
+not infection.
