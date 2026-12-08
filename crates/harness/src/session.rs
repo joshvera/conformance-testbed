@@ -5,6 +5,10 @@
 //! Both give the same answers. A session is told the run's lines only when a question needs
 //! them, as a process per question checks the run only then: a run that has gone wrong is
 //! found at the same question either way.
+//!
+//! A state's probes are asked together where the session takes `peeks` and `enableds`: one
+//! request for the taken ones and one for the refused, each answer the one a request per probe
+//! gives. A session without them, or `HARNESS_BATCH=0`, is asked a probe at a time.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -63,7 +67,20 @@ impl<'a> Checker<'a> {
         if let Some(failed) = self.sync(run)? {
             return Ok(failed);
         }
-        self.ask(json!({ "peek": Run::line(input, observed) }))
+        // Written straight from `observed`: no copy of the state is built per probe.
+        #[derive(serde::Serialize)]
+        struct Line<'l> {
+            action: &'l str,
+            args: &'l Value,
+            state: &'l Value,
+        }
+        let line = Line {
+            action: &input.action,
+            args: &input.args,
+            state: observed,
+        };
+        let line = serde_json::to_string(&line).map_err(|e| e.to_string())?;
+        self.ask_text(format!("{{\"peek\":{line}}}"))
     }
 
     /// Whether the model enables `input`, which the system refused, after `run`.
@@ -88,13 +105,108 @@ impl<'a> Checker<'a> {
         let request = json!({"enabled": {"action": input.action, "args": input.args}});
         TRACE_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let answer = self.session().ask(&request)?;
-        let outcome = &answer["outcome"];
-        match (outcome["kind"].as_str(), outcome["holds"].as_str()) {
-            (Some("enabled"), Some("none")) => Ok(Refused::Disabled),
-            // In a fully observed run the run is in one state; in some of several is
-            // enabled, as a match of the line was.
-            (Some("enabled"), Some(_)) => Ok(Refused::Enabled),
-            _ => Err(format!("spock trace --session: {answer}")),
+        enabled(&answer)
+    }
+
+    /// The run's failure, where a line of `run` the session hasn't taken yet is refused: what
+    /// any question after `run` would answer first.
+    pub(crate) fn before(&mut self, run: &Run) -> Result<Option<Traced>, String> {
+        match self.session {
+            Some(_) => self.sync(run),
+            None => Ok(None),
+        }
+    }
+
+    /// [`Checker::taken`] of each probe, tried from the same state after `run`: one request
+    /// where the session takes `peeks`. Asked after [`Checker::before`] found nothing.
+    pub(crate) fn takens(
+        &mut self,
+        run: &Run,
+        probes: &[(&Input, &Value)],
+    ) -> Result<Vec<Traced>, String> {
+        if probes.len() < 2 || !self.batches() {
+            return probes.iter().map(|(i, o)| self.taken(run, i, o)).collect();
+        }
+        if let Some(failed) = self.sync(run)? {
+            return Ok(vec![failed; probes.len()]);
+        }
+        #[derive(serde::Serialize)]
+        struct Line<'l> {
+            action: &'l str,
+            args: &'l Value,
+            state: &'l Value,
+        }
+        let lines: Vec<Line> = probes
+            .iter()
+            .map(|(input, observed)| Line {
+                action: &input.action,
+                args: &input.args,
+                state: observed,
+            })
+            .collect();
+        let lines = serde_json::to_string(&lines).map_err(|e| e.to_string())?;
+        let Some(answers) = self.ask_many(format!("{{\"peeks\":{lines}}}"), probes.len())? else {
+            return probes.iter().map(|(i, o)| self.taken(run, i, o)).collect();
+        };
+        answers
+            .iter()
+            .map(|answer| match answer["outcome"]["kind"].as_str() {
+                Some("took") => Ok(Traced::Matches { most: 0 }),
+                _ => traced(answer),
+            })
+            .collect()
+    }
+
+    /// [`Checker::refused`] of each input, refused from the same state after `run`: one
+    /// request where the session takes `enableds`. Asked after [`Checker::before`] found
+    /// nothing.
+    pub(crate) fn refuseds(
+        &mut self,
+        run: &Run,
+        inputs: &[&Input],
+    ) -> Result<Vec<Refused>, String> {
+        if inputs.len() < 2 || !self.batches() {
+            return inputs.iter().map(|i| self.refused(run, i)).collect();
+        }
+        if let Some(failed) = self.sync(run)? {
+            return Ok(inputs
+                .iter()
+                .map(|_| Refused::Before(failed.clone()))
+                .collect());
+        }
+        let lines: Vec<Value> = inputs
+            .iter()
+            .map(|i| json!({"action": i.action, "args": i.args}))
+            .collect();
+        let request = json!({ "enableds": lines }).to_string();
+        let Some(answers) = self.ask_many(request, inputs.len())? else {
+            return inputs.iter().map(|i| self.refused(run, i)).collect();
+        };
+        answers.iter().map(enabled).collect()
+    }
+
+    /// Whether the session can take a list of questions in one request.
+    fn batches(&self) -> bool {
+        self.session.as_ref().is_some_and(|s| s.batches)
+    }
+
+    /// The answers to a `peeks` or `enableds` request of `n` questions, each counted as a
+    /// call; `None` where the session has no such request, which it then isn't asked again.
+    fn ask_many(&mut self, request: String, n: usize) -> Result<Option<Vec<Value>>, String> {
+        let mut answer = self.session().ask_text(request)?;
+        if answer["outcome"]["kind"] != "answers" {
+            if answer["outcome"]["kind"] == "error" {
+                self.session().batches = false;
+                return Ok(None);
+            }
+            return Err(format!("spock trace --session: {answer}"));
+        }
+        TRACE_CALLS.fetch_add(n, std::sync::atomic::Ordering::Relaxed);
+        match answer["answers"].take() {
+            Value::Array(answers) if answers.len() == n => Ok(Some(answers)),
+            answers => Err(format!(
+                "spock trace --session: {n} answers asked, got {answers}"
+            )),
         }
     }
 
@@ -126,8 +238,13 @@ impl<'a> Checker<'a> {
 
     /// A question whose answer is a trace report, counted as one `spock trace` call.
     fn ask(&mut self, request: Value) -> Result<Traced, String> {
+        self.ask_text(request.to_string())
+    }
+
+    /// [`Checker::ask`], of a request already written.
+    fn ask_text(&mut self, request: String) -> Result<Traced, String> {
         TRACE_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let answer = self.session().ask(&request)?;
+        let answer = self.session().ask_text(request)?;
         match answer["outcome"]["kind"].as_str() {
             Some("took") => Ok(Traced::Matches { most: 0 }),
             _ => traced(&answer),
@@ -136,6 +253,18 @@ impl<'a> Checker<'a> {
 
     fn session(&mut self) -> &mut Session {
         self.session.as_mut().expect("a session")
+    }
+}
+
+/// What an `enabled` answer says of a refused input.
+fn enabled(answer: &Value) -> Result<Refused, String> {
+    let outcome = &answer["outcome"];
+    match (outcome["kind"].as_str(), outcome["holds"].as_str()) {
+        (Some("enabled"), Some("none")) => Ok(Refused::Disabled),
+        // In a fully observed run the run is in one state; in some of several is enabled, as
+        // a match of the line was.
+        (Some("enabled"), Some(_)) => Ok(Refused::Enabled),
+        _ => Err(format!("spock trace --session: {answer}")),
     }
 }
 
@@ -169,6 +298,8 @@ struct Session {
     /// None once dropped, which ends the process.
     stdin: Option<ChildStdin>,
     stdout: BufReader<ChildStdout>,
+    /// Whether it takes `peeks` and `enableds`, until a request of them is an error.
+    batches: bool,
 }
 
 impl Session {
@@ -237,6 +368,7 @@ impl Session {
             child,
             stdin,
             stdout,
+            batches: std::env::var_os("HARNESS_BATCH").is_none_or(|v| v != "0"),
         };
         session.reset()?;
         Ok(session)
@@ -252,12 +384,16 @@ impl Session {
 
     /// The answer to one request.
     fn ask(&mut self, request: &Value) -> Result<Value, String> {
+        self.ask_text(request.to_string())
+    }
+
+    /// [`Session::ask`], of a request already written, without its newline.
+    fn ask_text(&mut self, mut request: String) -> Result<Value, String> {
         let gone = |e: std::io::Error| format!("spock trace --session: {e}");
         // One write: the pipe is unbuffered, and the session wakes for each.
         let stdin = self.stdin.as_mut().expect("an open session");
-        stdin
-            .write_all(format!("{request}\n").as_bytes())
-            .map_err(gone)?;
+        request.push('\n');
+        stdin.write_all(request.as_bytes()).map_err(gone)?;
         let mut line = String::new();
         if self.stdout.read_line(&mut line).map_err(gone)? == 0 {
             return Err("spock trace --session exited".into());

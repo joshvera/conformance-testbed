@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use harness::{Input, Target};
 use raftrs_driver::RaftRs;
-use raftrs_driver::generated::{Action, Applied, CC, Change, Driver, Node, dispatch};
+use raftrs_driver::generated::{Action, Applied, Driver, dispatch};
 use serde_json::Value;
 
 #[derive(Clone)]
@@ -45,7 +45,10 @@ impl Target for Impl {
 
 /// The inputs a test chooses (`Action::all()`); deliver and drop are the network's, enabled
 /// exactly when it holds the message, in the model and in the driver. `wide` has no restart.
+/// Each state tries at most [`PROBES_PER_ACTION`] inputs of an action, sampled by the state
+/// (`harness::cap_probes`): the conf changes (28 per node) are too many to try in every one.
 pub fn probes(model: &str) -> Vec<Input> {
+    harness::cap_probes(Some(PROBES_PER_ACTION));
     Action::all()
         .iter()
         .filter(|a| model != "wide" || !matches!(a, Action::Restart { .. }))
@@ -59,19 +62,6 @@ pub fn probes(model: &str) -> Vec<Input> {
                         | Action::ReportSnapshot { .. }
                         | Action::ReportUnreachable { .. }
                 )
-        })
-        // Five conf changes per node stand for the 28 (a simple add and remove, entering a
-        // joint config with and without auto-leave, leaving): probing each input in each state
-        // costs a replay, and the CC's kind and size are what the checks read.
-        .filter(|a| match a {
-            Action::ProposeCc { c, .. } => matches!(
-                c,
-                CC::Simple(ch) if matches!(**ch, Change::AddVoter(Node::N3) | Change::Remove(Node::N3))
-            ) || matches!(
-                c,
-                CC::Joint { ch, auto } if matches!((&**ch, auto), (Change::AddLearner(Node::N3), true) | (Change::Remove(Node::N1), false))
-            ) || matches!(c, CC::Leave),
-            _ => true,
         })
         // Applying on demand is in wide_async's next only.
         .filter(|a| model == "wide_async" || !matches!(a, Action::ApplyEntries { .. }))
@@ -109,6 +99,9 @@ pub fn probes(model: &str) -> Vec<Input> {
         })
         .collect()
 }
+
+/// The most inputs of one action probed in a state.
+pub const PROBES_PER_ACTION: usize = 15;
 
 pub fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
