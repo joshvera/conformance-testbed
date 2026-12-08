@@ -56,3 +56,37 @@ seeds fixed now, before the run, and the run is reported whatever it shows:
 - measurement: 140000 to 143999
 - command: `sh eval/targets/learned/run_gate3.sh out2 100000 120000 140000`
 - the L300 clause uses the median over the 5 learner seeds; the report also gives each seed.
+
+### Rerun result (spock defca46, out2/)
+
+Gate 3 passes every clause: median L60 3.27 roll hits per 1,000 steps, 2.63× fills-heavy at 60
+steps (bar 1.5×) and 19× S60 (D300, W60 0); 5 of 5 learner seeds beat random search's
+median (0.087); median L300 85.2% against fills-heavy's 49.8% (+35.4 points, worst seed
++27.0); no common goal falls under 25%. Gate 4 passes: 2,000 calibration walks take 17.2 s
+on one core (8.6 ms a walk, full lines; brief lines alone 1.7 ms).
+
+## Section 6 (no-regress on 24 decided targets; `s6/REPORT.txt`)
+
+GitHub run 47975032308 (`.github/workflows/learned.yml`), spock defca46, 4,000 walks per
+arm, 5 learner seeds per target. **L60 does not enter the menu**: units fail on 8 of 24
+decided targets, and the predictions fail on 5 (the rule allows 0 and 1).
+
+- Failing units are common goals that lose 5 to 30% (3 or more of 5 seeds), nearly all on
+  abort or drain paths the fit gives weight 1: two_phase `rm_choose_to_abort` 822 → 587–690
+  and `tm_abort`/`rm_rcv_abort` ~2,000 → 1,560–1,750; Raft `grant_vote` conditions 3,006 →
+  2,087–2,945; lsm `snap` 3,970 → 3,315–3,669; admit `call_ok` 3,987 → 2,937–3,569; Paxos
+  `phase2b`; abp `snd_ack` guard; inbox `poll_fails`.
+- The weakest goals rise on most targets: lsm put/del else branch 166 → 648–824; admit deep
+  hedge 266 → 716–980; abp 1,313 → 2,652–3,598; inbox 1,524 → 3,579–3,864; kvs 2,254 →
+  3,292–3,362; Paxos 64 → 80–114; Raft below-floor walks 44 → 63–241.
+- Predictions: kvs passes (inverse's worst goal 1,115 under inverse, 3,795–3,973 under L60).
+  abp and inbox beat inverse by far but fail non-inferiority. Paxos passes. admit deep passes.
+  Raft's weakest goal (1 to 2 hits) cannot pass the ratio bound. two_phase
+  `rm_choose_to_abort` loses 4 to 6 points (prediction +10). lsm's negative control fails
+  (no below-floor goals; its weak goals rise 4×).
+- The allowance check (sample A against B, one comparison) fails 3 common units (admit 1,
+  lsm 2). The 3-of-5 rule is a different statistic, and the L60 failures are larger and
+  consistent across seeds, so this does not change the verdict; it does mean the single
+  A-against-B check is not the calibration the design says it is.
+- Multi-Paxos is sampled, not decided: it cannot change this verdict. Its calibration costs
+  about 135 ms a walk in full lines (27 s per 200 on 4 cores), so gate 4 fails there alone.
