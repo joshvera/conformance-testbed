@@ -12,3 +12,9 @@
   mutants` at the freeze's parent.
 - `run3c.sh --addendum clean` was changed to run targets in parallel and skip a target whose
   summary exists, after the first run was stopped.
+- The admission test's outputs were committed on their own (1be4232) by the 3c machine, not in
+  the freeze commit. `check18.py`'s frozen-files check took the commit adding
+  eval/clean18/ as the freeze and so failed on the mutant sets that follow it. It now takes the
+  commit adding the mutant sets as the freeze and requires eval/clean18/ in that commit's
+  tree; the mutant sets were then made again at the new parent (a first set made at 1be4232
+  was discarded; same counts).

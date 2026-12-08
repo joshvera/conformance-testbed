@@ -409,11 +409,15 @@ FROZEN = ["crates", "specs", "eval/report3c.py", "eval/run3c.sh", "eval/corpus3c
 
 
 def check_frozen(f):
-    """After the freeze (the commit adding eval/clean18/), no code or frozen input changes."""
-    adds = git("log", "--format=%H", "--diff-filter=A", "--", "eval/clean18/hints_v3.json").split()
+    """After the freeze (the commit adding the mutant sets, made at its parent, with the
+    admission test's eval/clean18/ outputs committed in or before it), no code or frozen
+    input changes."""
+    adds = git("log", "--format=%H", "--diff-filter=A", "--", "eval/mutants/hints_v3-3c.json").split()
     if not adds:
-        return ["no freeze commit (eval/clean18/ is not committed)"]
+        return ["no freeze commit (eval/mutants/hints_v3-3c.json is not committed)"]
     freeze = adds[-1]
+    if not git_ok("cat-file", "-e", f"{freeze}:eval/clean18/hints_v3.json"):
+        return [f"the freeze {freeze[:7]} does not hold eval/clean18/"]
     if not git_ok("diff", "--quiet", freeze, "HEAD", "--", *FROZEN):
         return [f"frozen files changed since the freeze {freeze[:7]}"]
     return []
