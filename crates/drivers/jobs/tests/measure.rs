@@ -111,6 +111,8 @@ fn tally(arm: Arm, subject: Subject, runs: &[Run], seen: Seen) -> Value {
     let before = harness::quiet::counts();
     let (mut passes, mut other, mut reached, mut unreached_kills) = (0, 0, 0, 0);
     let mut kills: Vec<Value> = vec![];
+    // Each run's outcome, in order: a behaviour is the same outcome in every run.
+    let mut outcomes: Vec<Value> = vec![];
     let mut shared = HashSet::new();
     for (what, model, w, seed, jobs) in runs {
         if seen == Seen::PerRun {
@@ -124,6 +126,11 @@ fn tally(arm: Arm, subject: Subject, runs: &[Run], seen: Seen) -> Value {
         let reach = mutant::reached();
         mutant::set(None);
         reached += usize::from(reach);
+        outcomes.push(match &v {
+            Verdict::Fail(f) => serde_json::to_value(&f.kind).unwrap(),
+            Verdict::Pass => json!("pass"),
+            Verdict::Unsupported { .. } => json!("unsupported"),
+        });
         match v {
             Verdict::Pass => passes += 1,
             Verdict::Fail(f) => {
@@ -156,6 +163,7 @@ fn tally(arm: Arm, subject: Subject, runs: &[Run], seen: Seen) -> Value {
     if matches!(subject, Subject::M(_) | Subject::V2(_)) {
         line["reached"] = json!(reached);
         line["kills_unreached"] = json!(unreached_kills);
+        line["outcomes"] = json!(outcomes);
     }
     line
 }

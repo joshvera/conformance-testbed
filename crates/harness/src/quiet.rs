@@ -315,9 +315,30 @@ impl<T: Target> Target for NoCertificate<T> {
     }
 }
 
-/// Prints one result line of a measurement, and appends it to the file `$MEASURE_OUT` names.
+/// The testbed commit a measurement runs from (`9acb42b`, `9acb42b-dirty`), or `unknown`.
+fn testbed_commit() -> String {
+    let git = |args: &[&str]| {
+        std::process::Command::new("git")
+            .args(args)
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
+    };
+    let Some(head) = git(&["rev-parse", "--short", "HEAD"]) else { return "unknown".into() };
+    let dirty =
+        git(&["status", "--porcelain", "--untracked-files=no"]).is_some_and(|s| !s.is_empty());
+    if dirty { format!("{head}-dirty") } else { head }
+}
+
+/// Prints one result line of a measurement, with the testbed commit it ran from, and appends
+/// it to the file `$MEASURE_OUT` names.
 pub fn record(line: &Value) {
     use std::io::Write;
+    let mut line = line.clone();
+    line["testbed"] = Value::String(testbed_commit());
+    let line = &line;
     println!("{line}");
     if let Some(path) = std::env::var_os("MEASURE_OUT") {
         let mut f = std::fs::OpenOptions::new()

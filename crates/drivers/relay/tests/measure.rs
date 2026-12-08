@@ -163,6 +163,8 @@ fn mechanical() {
             let (mut reached, mut kills, mut quiescent, mut unreached_kills) = (0, 0, 0, 0);
             let mut panicked = 0;
             let mut first: Vec<Value> = vec![];
+            // Each run's outcome, in order: a behaviour is the same outcome in every run.
+            let mut outcomes: Vec<Value> = vec![];
             for case in &cases {
                 mutant::set(Some(id));
                 // A crash mutant panics inside the system: a run that panics is counted, not
@@ -175,8 +177,13 @@ fn mechanical() {
                 reached += usize::from(reach);
                 let Ok(v) = v else {
                     panicked += 1;
+                    outcomes.push(json!("panicked"));
                     continue;
                 };
+                outcomes.push(match &v {
+                    Verdict::Fail(_) => kind(&v),
+                    other => json!(other.to_string()),
+                });
                 if let Verdict::Fail(_) = &v {
                     kills += 1;
                     quiescent += usize::from(kind(&v) == "quiescent");
@@ -198,6 +205,7 @@ fn mechanical() {
                 "quiescent_runs": quiescent,
                 "kills_unreached": unreached_kills,
                 "panicked_runs": panicked,
+                "outcomes": outcomes,
                 "first_kills": first,
                 "counts": waits(&before),
             }));
