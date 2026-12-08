@@ -86,6 +86,9 @@ firing in that run. Truncated originals average 7.7 inputs.
 - (b) 9 discordant originals, A0 alone drifted in 8, R5_1 alone in 1: one-sided sign test
   p = 0.020: rejects. Power at 800 from the observed discordance (1.1%, split 8:1): 0.67.
 
+**Decision (Josh, Dec 8):** ship R5_1 as the lane shrink rule (`lane_shrink::Rule::DEFAULT`),
+drop calibration, don't redo gate 2.
+
 **Outcome under the confirmed rule:** (a) and (b) pass, so R5_1 (up to 5 tries, then 1 hit
 in 5 confirmations of the truncated prefix) is adopted for lane runs. 5b does not run:
 gate 2 failed on `bank`, which binds `tally`, and on `tally` itself (heterogeneity).

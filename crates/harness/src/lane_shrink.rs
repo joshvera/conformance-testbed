@@ -32,6 +32,12 @@ pub enum Rule {
 impl Rule {
     pub const ALL: [Rule; 4] = [Rule::A0, Rule::A0k5, Rule::R5_1, Rule::A1nb];
 
+    /// The rule for lane runs: R5_1, adopted by the flaky-target design's step 5a (800
+    /// originals, clauses (a) and (b) passed; Josh, Dec 8). Calibration (A1nb) is dropped:
+    /// gate 2 found a deletion shifts a candidate's rate through timing alone, and step 5b
+    /// was not run. A1nb stays for experiments only.
+    pub const DEFAULT: Rule = Rule::R5_1;
+
     pub fn name(self) -> &'static str {
         match self {
             Rule::A0 => "A0",
