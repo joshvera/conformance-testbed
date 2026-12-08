@@ -51,7 +51,7 @@ fn node(id: u64) -> Result<Node, DriverError> {
         1 => Ok(Node::N1),
         2 => Ok(Node::N2),
         3 => Ok(Node::N3),
-        _ => Err(DriverError(format!("no node {id}"))),
+        _ => Err(DriverError::Unmodelled(format!("node {id}, outside the cluster"))),
     }
 }
 
@@ -185,8 +185,10 @@ fn kind(t: MessageType) -> Result<Kind, DriverError> {
         MessageType::MsgReadIndex => Kind::MsgReadIndex,
         MessageType::MsgReadIndexResp => Kind::MsgReadIndexResp,
         MessageType::MsgSnapshot => Kind::MsgSnapshot,
+        // The local kinds (MsgHup, MsgBeat, MsgUnreachable, ...) never go on the wire in
+        // raft-rs, and the model's `Kind` is what does: a sent one is an output it rules out.
         other => {
-            return Err(DriverError(format!(
+            return Err(DriverError::Unmodelled(format!(
                 "a node sent {other:?}, which the model has no kind for"
             )));
         }
@@ -283,16 +285,16 @@ fn ent(e: &Entry) -> Result<Ent, DriverError> {
         EntryType::EntryNormal => match e.data.as_ref() {
             b"" => Data::Empty,
             b"x" => Data::Prop,
-            other => return Err(DriverError(format!("an entry with data {other:?}"))),
+            other => return Err(DriverError::Unmodelled(format!("an entry with data {other:?}"))),
         },
         EntryType::EntryConfChangeV2 => {
             let mut cc = ConfChangeV2::default();
             cc.merge_from_bytes(e.data.as_ref())
-                .map_err(|err| DriverError(err.to_string()))?;
+                .map_err(|err| DriverError::Unmodelled(err.to_string()))?;
             Data::Conf(Box::new(cc_of(&cc)?))
         }
         EntryType::EntryConfChange => {
-            return Err(DriverError("a ConfChange (v1) entry".into()));
+            return Err(DriverError::Unmodelled("a ConfChange (v1) entry".into()));
         }
     };
     Ok(Ent {
@@ -315,14 +317,14 @@ fn cc_of(cc: &ConfChangeV2) -> Result<CC, DriverError> {
         [] => {
             return match cc.get_transition() {
                 ConfChangeTransition::Auto => Ok(CC::Leave),
-                t => Err(DriverError(format!(
+                t => Err(DriverError::Unmodelled(format!(
                     "an empty conf change with transition {t:?}"
                 ))),
             };
         }
         [c] => Box::new(change_of(c)?),
         more => {
-            return Err(DriverError(format!(
+            return Err(DriverError::Unmodelled(format!(
                 "a conf change of {} changes",
                 more.len()
             )));
@@ -369,7 +371,7 @@ fn ctx_of(data: &[u8]) -> Result<i64, DriverError> {
     match data {
         [] => Ok(0),
         [c] => Ok(*c as i64),
-        other => Err(DriverError(format!(
+        other => Err(DriverError::Unmodelled(format!(
             "a context the model has no value for: {other:?}"
         ))),
     }
@@ -428,7 +430,7 @@ fn apply_conf_changes(rn: &mut RawNode<MemStorage>, ents: &[Entry]) -> Result<()
         if e.get_entry_type() == EntryType::EntryConfChangeV2 {
             let mut cc = ConfChangeV2::default();
             cc.merge_from_bytes(e.data.as_ref())
-                .map_err(|err| DriverError(err.to_string()))?;
+                .map_err(|err| DriverError::Broken(err.to_string()))?;
             // A change the Changer refuses leaves the configuration as it was.
             if let Ok(cs) = rn.apply_conf_change(&cc) {
                 rn.mut_store().wl().set_conf_state(cs);
@@ -447,7 +449,7 @@ fn applied(r: Result<(), Error>) -> Result<Applied, DriverError> {
             | Error::StepLocalMsg
             | Error::RequestSnapshotDropped),
         ) => Ok(Applied::Refused(e.to_string())),
-        Err(e) => Err(DriverError(e.to_string())),
+        Err(e) => Err(DriverError::Broken(e.to_string())),
     }
 }
 
@@ -477,7 +479,7 @@ impl RaftRs {
         store: MemStorage,
     ) -> Result<RawNode<MemStorage>, DriverError> {
         let logger = slog::Logger::root(slog::Discard, slog::o!());
-        RawNode::new(&instance.config(n), store, &logger).map_err(|e| DriverError(e.to_string()))
+        RawNode::new(&instance.config(n), store, &logger).map_err(|e| DriverError::Broken(e.to_string()))
     }
 
     /// Whether n leads and its progress for `to` is in `state` (when the application would
@@ -529,12 +531,12 @@ impl RaftRs {
                 store
                     .wl()
                     .apply_snapshot(rd.snapshot().clone())
-                    .map_err(|e| DriverError(e.to_string()))?;
+                    .map_err(|e| DriverError::Broken(e.to_string()))?;
             }
             store
                 .wl()
                 .append(rd.entries())
-                .map_err(|e| DriverError(e.to_string()))?;
+                .map_err(|e| DriverError::Broken(e.to_string()))?;
             if let Some(hs) = rd.hs() {
                 store.wl().set_hardstate(hs.clone());
             }
@@ -597,7 +599,7 @@ impl RaftRs {
             let state = rn
                 .store()
                 .initial_state()
-                .map_err(|e| DriverError(e.to_string()))?;
+                .map_err(|e| DriverError::Broken(e.to_string()))?;
             m.insert(
                 "store/conf_state".into(),
                 format!("{:?}", state.conf_state).into(),
@@ -606,17 +608,17 @@ impl RaftRs {
             let first = rn
                 .store()
                 .first_index()
-                .map_err(|e| DriverError(e.to_string()))?;
+                .map_err(|e| DriverError::Broken(e.to_string()))?;
             let last = rn
                 .store()
                 .last_index()
-                .map_err(|e| DriverError(e.to_string()))?;
+                .map_err(|e| DriverError::Broken(e.to_string()))?;
             let ents = if last < first {
                 vec![]
             } else {
                 rn.store()
                     .entries(first, last + 1, None, raft::GetEntriesContext::empty(false))
-                    .map_err(|e| DriverError(e.to_string()))?
+                    .map_err(|e| DriverError::Broken(e.to_string()))?
             };
             m.insert(
                 "store/entries".into(),
@@ -665,17 +667,17 @@ impl RaftRs {
             let first = rn
                 .store()
                 .first_index()
-                .map_err(|e| DriverError(e.to_string()))?;
+                .map_err(|e| DriverError::Broken(e.to_string()))?;
             let last = rn
                 .store()
                 .last_index()
-                .map_err(|e| DriverError(e.to_string()))?;
+                .map_err(|e| DriverError::Broken(e.to_string()))?;
             let raw = if last < first {
                 vec![]
             } else {
                 rn.store()
                     .entries(first, last + 1, None, raft::GetEntriesContext::empty(false))
-                    .map_err(|e| DriverError(e.to_string()))?
+                    .map_err(|e| DriverError::Broken(e.to_string()))?
             };
             let ents = log_of(first, rn.store().term(first - 1), &raw)?;
             storage.push((at("log"), json(&ents)));
@@ -759,7 +761,7 @@ impl RaftRs {
         } else {
             r.raft_log
                 .slice(first, last + 1, None, GetEntriesContext::empty(false))
-                .map_err(|e| DriverError(e.to_string()))?
+                .map_err(|e| DriverError::Broken(e.to_string()))?
         };
         let log = log_of(first, r.raft_log.term(first - 1), &raw)?;
         let cs = r.prs().conf().to_conf_state();
@@ -837,7 +839,7 @@ impl RaftRs {
                 .map(|c| {
                     let st =
                         r.read_only.pending_read_index.get(c).ok_or_else(|| {
-                            DriverError("a queued read context has no status".into())
+                            DriverError::Broken("a queued read context has no status".into())
                         })?;
                     let mut acks = st
                         .acks
@@ -917,7 +919,7 @@ impl RaftRs {
                 &self.nodes[n]
                     .store()
                     .initial_state()
-                    .map_err(|e| DriverError(e.to_string()))?
+                    .map_err(|e| DriverError::Broken(e.to_string()))?
                     .conf_state,
             )?,
         })
@@ -1036,7 +1038,7 @@ impl generated::Driver for RaftRs {
         let mut cfg = self.instance.config(&n);
         cfg.applied = applied;
         let logger = slog::Logger::root(slog::Discard, slog::o!());
-        let rn = RawNode::new(&cfg, store, &logger).map_err(|e| DriverError(e.to_string()))?;
+        let rn = RawNode::new(&cfg, store, &logger).map_err(|e| DriverError::Broken(e.to_string()))?;
         self.nodes.insert(n.clone(), rn);
         self.reads.remove(&n);
         // Raft-rs hands the unapplied committed entries again.
@@ -1122,7 +1124,7 @@ impl generated::Driver for RaftRs {
         store
             .wl()
             .compact(applied)
-            .map_err(|e| DriverError(e.to_string()))?;
+            .map_err(|e| DriverError::Broken(e.to_string()))?;
         self.pump(&n)?;
         Ok(Applied::Took)
     }

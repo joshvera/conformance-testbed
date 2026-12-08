@@ -52,7 +52,7 @@ impl generated::Driver for Inbox {
                 "{MAX_FAILURES} polls failed already"
             )));
         }
-        let k = usize::try_from(k).map_err(|_| DriverError(format!("k = {k}")))?;
+        let k = usize::try_from(k).map_err(|_| DriverError::Broken(format!("k = {k}")))?;
         Ok(match self.inbox.poll_failing_after(k) {
             Some(()) => Applied::Took,
             None => Applied::Refused(format!("a poll serves fewer than {k} rows")),

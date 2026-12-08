@@ -31,7 +31,7 @@ impl generated::Driver for Circbuf {
         if self.buffer.is_some() {
             return Ok(Applied::Refused("the buffer exists already".into()));
         }
-        let n = usize::try_from(n).map_err(|_| DriverError(format!("n = {n}")))?;
+        let n = usize::try_from(n).map_err(|_| DriverError::Broken(format!("n = {n}")))?;
         if n == 0 {
             return Ok(Applied::Refused("a buffer holds at least one value".into()));
         }
