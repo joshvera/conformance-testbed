@@ -99,11 +99,11 @@ pub struct Hints<S: Store> {
 }
 
 fn index(r: i64) -> Result<usize, DriverError> {
-    usize::try_from(r).map_err(|_| DriverError(format!("r = {r}")))
+    usize::try_from(r).map_err(|_| DriverError::Broken(format!("r = {r}")))
 }
 
 fn hash(w: i64) -> Result<u32, DriverError> {
-    u32::try_from(w).map_err(|_| DriverError(format!("w = {w}")))
+    u32::try_from(w).map_err(|_| DriverError::Broken(format!("w = {w}")))
 }
 
 impl<S: Store> generated::Driver for Hints<S> {
@@ -114,7 +114,7 @@ impl<S: Store> generated::Driver for Hints<S> {
             .diff
             .0
             .values()
-            .map(|&d| u32::try_from(d).map_err(|_| DriverError(format!("diff = {d}"))))
+            .map(|&d| u32::try_from(d).map_err(|_| DriverError::Broken(format!("diff = {d}"))))
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Hints {
             store: S::new(MODULUS, CAPACITY, &replicas),

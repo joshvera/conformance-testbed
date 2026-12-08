@@ -20,7 +20,7 @@ pub struct Placement {
 }
 
 fn shard(i: i64) -> Result<usize, DriverError> {
-    usize::try_from(i).map_err(|_| DriverError(format!("shard = {i}")))
+    usize::try_from(i).map_err(|_| DriverError::Broken(format!("shard = {i}")))
 }
 
 fn took() -> Result<Applied, DriverError> {
@@ -34,7 +34,7 @@ impl generated::Driver for Placement {
             .place
             .0
             .values()
-            .map(|&n| u32::try_from(n).map_err(|_| DriverError(format!("node = {n}"))))
+            .map(|&n| u32::try_from(n).map_err(|_| DriverError::Broken(format!("node = {n}"))))
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Placement {
             layout: Layout::new(&nodes, GENS),

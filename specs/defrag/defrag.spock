@@ -59,7 +59,7 @@ impl State {
     }
 
     fn permutation(self) -> Bool {
-        all i: Slot { any j: Slot { self.slots[j] == i } }
+        all i: Slot { exists j: Slot { self.slots[j] == i } }
     }
 }
 

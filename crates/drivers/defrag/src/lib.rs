@@ -21,7 +21,7 @@ pub struct Defrag {
 }
 
 fn slot(i: i64) -> Result<usize, DriverError> {
-    usize::try_from(i).map_err(|_| DriverError(format!("slot = {i}")))
+    usize::try_from(i).map_err(|_| DriverError::Broken(format!("slot = {i}")))
 }
 
 impl generated::Driver for Defrag {
@@ -31,7 +31,7 @@ impl generated::Driver for Defrag {
             .slots
             .0
             .values()
-            .map(|&b| u32::try_from(b).map_err(|_| DriverError(format!("block = {b}"))))
+            .map(|&b| u32::try_from(b).map_err(|_| DriverError::Broken(format!("block = {b}"))))
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Defrag {
             map: ExtentMap::new(&blocks, DIRTY, RUNS),

@@ -84,7 +84,7 @@ impl State {
     }
 
     fn permutation(self) -> Bool {
-        all n: Shard { any s: Shard { self.place[s] == n } }
+        all n: Shard { exists s: Shard { self.place[s] == n } }
     }
 }
 

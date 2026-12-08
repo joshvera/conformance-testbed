@@ -34,3 +34,8 @@
   (88b9df8) the full check18 passes. No code was changed. The later stages
   (`sufficiency`, `replay`, `report`) are run as `run3c.sh --addendum` would run them after
   its check18 line, by hand, with their commands unchanged.
+- After the report (d20fd20), the branch merged main and moved to spock trunk for the
+  testbed gate. Main's driver contract (`DriverError::Broken`/`Unmodelled`) and
+  regenerated `generated.rs` came in, and three specs (defrag, locks, placement) now write
+  Boolean `any` as `exists`. Trunk refuses `any` there, and 19890ce can't parse `exists`.
+  So reproduce item 18's runs at d20fd20 with spock 19890ce, not at later commits.

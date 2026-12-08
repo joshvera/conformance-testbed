@@ -27,7 +27,7 @@ impl generated::Driver for Ckpt {
             .reports
             .0
             .values()
-            .map(|&h| u32::try_from(h).map_err(|_| DriverError(format!("report = {h}"))))
+            .map(|&h| u32::try_from(h).map_err(|_| DriverError::Broken(format!("report = {h}"))))
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Ckpt {
             checkpoints: Checkpoints::new(&reports, LOG, WINDOW),
@@ -36,8 +36,8 @@ impl generated::Driver for Ckpt {
     }
 
     fn report(&mut self, r: i64, h: i64) -> Result<Applied, DriverError> {
-        let r = usize::try_from(r).map_err(|_| DriverError(format!("r = {r}")))?;
-        let h = u32::try_from(h).map_err(|_| DriverError(format!("h = {h}")))?;
+        let r = usize::try_from(r).map_err(|_| DriverError::Broken(format!("r = {r}")))?;
+        let h = u32::try_from(h).map_err(|_| DriverError::Broken(format!("h = {h}")))?;
         self.checkpoints.report(r, h);
         Ok(Applied::Took)
     }

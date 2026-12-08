@@ -25,7 +25,7 @@ pub struct Admit {
 }
 
 fn backend(b: i64) -> Result<usize, DriverError> {
-    usize::try_from(b).map_err(|_| DriverError(format!("b = {b}")))
+    usize::try_from(b).map_err(|_| DriverError::Broken(format!("b = {b}")))
 }
 
 fn applied(r: Result<(), Refusal>) -> Applied {

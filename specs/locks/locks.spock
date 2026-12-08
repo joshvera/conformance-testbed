@@ -72,17 +72,17 @@ impl State {
     }
 
     fn waiting(self, t: Int) -> Bool {
-        any r: Res { queued(self.locks[r].queue, t) }
+        exists r: Res { queued(self.locks[r].queue, t) }
     }
 
     // `t` waits for `u`: `t` is queued on a lock that `u` holds.
     fn waits_for(self, t: Int, u: Int) -> Bool {
-        t != u && any r: Res { queued(self.locks[r].queue, t) && u in self.locks[r].held.keys() }
+        t != u && exists r: Res { queued(self.locks[r].queue, t) && u in self.locks[r].held.keys() }
     }
 
     // A path of waits-for edges from `t` to `u` of at most `n` edges.
     fn path(self, t: Int, u: Int, n: Int) -> Bool {
-        n > 0 && (self.waits_for(t, u) || any v: Txn { self.waits_for(t, v) && self.path(v, u, n - 1) })
+        n > 0 && (self.waits_for(t, u) || exists v: Txn { self.waits_for(t, v) && self.path(v, u, n - 1) })
     }
 
     fn set(self, r: Res, l: Lock) -> State {
@@ -122,7 +122,7 @@ impl State {
 
     action commit(self, t: Txn) -> State {
         require !self.waiting(t);
-        require any r: Res { t in self.locks[r].held.keys() };
+        require exists r: Res { t in self.locks[r].held.keys() };
         Self { locks: { r -> leave(self.locks[r], t) for r: Res } }
     }
 

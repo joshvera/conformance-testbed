@@ -17,11 +17,11 @@ pub struct Locks {
 }
 
 fn index(r: i64) -> Result<usize, DriverError> {
-    usize::try_from(r).map_err(|_| DriverError(format!("r = {r}")))
+    usize::try_from(r).map_err(|_| DriverError::Broken(format!("r = {r}")))
 }
 
 fn txn(t: i64) -> Result<u32, DriverError> {
-    u32::try_from(t).map_err(|_| DriverError(format!("t = {t}")))
+    u32::try_from(t).map_err(|_| DriverError::Broken(format!("t = {t}")))
 }
 
 fn mode(m: &Mode) -> M {
