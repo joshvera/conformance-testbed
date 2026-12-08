@@ -32,6 +32,22 @@ pub fn spock() -> PathBuf {
         .unwrap_or_else(|| "spock".into())
 }
 
+/// The commit [`spock`] was built from, as its `--version` says (`b0a90b3`, `b0a90b3-dirty`),
+/// or `unknown` for a build that doesn't say: what a result line records it came from.
+pub fn spock_commit() -> String {
+    std::process::Command::new(spock())
+        .arg("--version")
+        .output()
+        .ok()
+        .and_then(|o| {
+            let text = String::from_utf8_lossy(&o.stdout).into_owned();
+            let open = text.find('(')?;
+            let close = text[open..].find(')')? + open;
+            Some(text[open + 1..close].to_owned())
+        })
+        .unwrap_or_else(|| "unknown".to_owned())
+}
+
 /// One step a test drives: an action's name and its arguments after `self`, as the
 /// checker's JSON writes them.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]

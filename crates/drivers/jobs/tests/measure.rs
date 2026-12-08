@@ -136,9 +136,9 @@ fn kind(v: &Verdict) -> Value {
     }
 }
 
-/// The spock commit the results come from: `$SPOCK_COMMIT`, which the runner sets.
+/// The spock commit the results come from, as the binary says.
 fn spock() -> String {
-    std::env::var("SPOCK_COMMIT").unwrap_or_else(|_| "unrecorded".into())
+    harness::spock_commit()
 }
 
 fn emit(line: Value) {
