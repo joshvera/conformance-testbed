@@ -40,6 +40,12 @@ pub fn reached() -> bool {
     HIT.with(Cell::get)
 }
 
+/// Records that a hand-written bug's deviation ran (`jobs_v2`): reach for bugs that aren't
+/// switched by id.
+pub fn reach() {
+    HIT.with(|hit| hit.set(true));
+}
+
 fn here(id: u32) -> bool {
     let on = ON.with(Cell::get) == Some(id);
     if on {

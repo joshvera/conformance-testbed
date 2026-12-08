@@ -5,38 +5,16 @@
 //! one JSON line per subject and arm, and `MEASURE_OUT` names a file to write them to too.
 
 use std::collections::HashSet;
-use std::io::Write;
 use std::path::PathBuf;
 
-use consensus::{jobs, jobs_v2};
-use harness::{Applied, DriverError, Input, Target, Verdict, Waited, Witness};
+use consensus::{jobs, jobs_m, jobs_v2, mutant};
+use harness::quiet::{NoCertificate, record};
+use harness::{Input, Verdict, Witness};
 use jobs_driver::{JOBS, Mode, Queue, Rig};
 use serde_json::{Value, json};
 
 fn spec() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../specs/jobs/jobs.spock")
-}
-
-/// W0: the rig waits, but says `Elapsed` where it would say `Idle`.
-#[derive(Clone)]
-struct NoCertificate<W: Queue>(Rig<W>);
-
-impl<W: Queue> Target for NoCertificate<W> {
-    fn apply(&mut self, input: &Input) -> Result<Applied, DriverError> {
-        self.0.apply(input)
-    }
-    fn observe(&self) -> Result<Value, DriverError> {
-        self.0.observe()
-    }
-    fn own(&self) -> &'static [&'static str] {
-        self.0.own()
-    }
-    fn wait(&mut self) -> Result<Waited, DriverError> {
-        Ok(match self.0.wait()? {
-            Waited::Idle => Waited::Elapsed,
-            other => other,
-        })
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,6 +30,8 @@ enum Subject {
     Clean,
     V1(jobs::Bug),
     V2(jobs_v2::Bug),
+    /// A mechanical mutant of `consensus::jobs_m` (`eval/quiescence`), by id.
+    M(u32),
 }
 
 impl Subject {
@@ -60,6 +40,7 @@ impl Subject {
             Subject::Clean => "clean".into(),
             Subject::V1(bug) => format!("v1 {bug:?}"),
             Subject::V2(bug) => format!("v2 {bug:?}"),
+            Subject::M(id) => format!("m{id}"),
         }
     }
 }
@@ -77,6 +58,7 @@ fn replay(
         Subject::Clean => replay_with(arm, || jobs::Worker::new(seed), run, seen),
         Subject::V1(bug) => replay_with(arm, || jobs::Worker::with_bug(seed, bug), run, seen),
         Subject::V2(bug) => replay_with(arm, || jobs_v2::Worker::with_bug(seed, bug), run, seen),
+        Subject::M(_) => replay_with(arm, || jobs_m::Worker::new(seed), run, seen),
     };
     verdict.unwrap_or_else(|e| panic!("{arm:?} {} seed {seed} {}: {e}", subject.name(), w.action))
 }
@@ -98,22 +80,16 @@ fn replay_with<W: Queue>(
     let rig = |mode| Rig::new(worker(), mode);
     let verdict = match arm {
         Arm::W => harness::replay(&spec, model, rig(Mode::Waits), w, &probes, true, seen),
-        Arm::W0 => harness::replay(
-            &spec,
-            model,
-            NoCertificate(rig(Mode::Waits)),
-            w,
-            &probes,
-            true,
-            seen,
-        ),
+        Arm::W0 => {
+            harness::replay(&spec, model, NoCertificate(rig(Mode::Waits)), w, &probes, true, seen)
+        }
         Arm::D => harness::replay(&spec, model, rig(Mode::Drives), w, &probes, true, seen),
     };
     verdict.map_err(|e| e.to_string())
 }
 
 /// The runs of one subject: (what, model, witness, worker seed, jobs).
-fn runs(witness_seeds: u64, walks: u64) -> Vec<(String, &'static str, Witness, u64, usize)> {
+fn runs(witness_seeds: u64, walks: u64) -> Vec<Run> {
     let cover = harness::cover(&spec(), "small").expect("spock check --cover actions");
     let mut runs = vec![];
     for seed in 0..witness_seeds {
@@ -129,25 +105,70 @@ fn runs(witness_seeds: u64, walks: u64) -> Vec<(String, &'static str, Witness, u
     runs
 }
 
-fn kind(v: &Verdict) -> Value {
-    match v {
-        Verdict::Fail(f) => serde_json::to_value(&f.kind).unwrap(),
-        other => json!(other.to_string()),
+/// One subject in one arm over `runs`: one result line. A subject with reach instrumentation
+/// (`M`, `V2`) also records how many runs executed its deviation, and kills among the rest.
+fn tally(arm: Arm, subject: Subject, runs: &[Run], seen: Seen) -> Value {
+    let before = harness::quiet::counts();
+    let (mut passes, mut other, mut reached, mut unreached_kills) = (0, 0, 0, 0);
+    let mut kills: Vec<Value> = vec![];
+    let mut shared = HashSet::new();
+    for (what, model, w, seed, jobs) in runs {
+        if seen == Seen::PerRun {
+            shared.clear();
+        }
+        mutant::set(match subject {
+            Subject::M(id) => Some(id),
+            _ => None,
+        });
+        let v = replay(arm, subject, *seed, (model, w, *jobs), &mut shared);
+        let reach = mutant::reached();
+        mutant::set(None);
+        reached += usize::from(reach);
+        match v {
+            Verdict::Pass => passes += 1,
+            Verdict::Fail(f) => {
+                eprintln!("{} {arm:?} {what}: {f}", subject.name());
+                unreached_kills += usize::from(!reach);
+                kills.push(json!({"run": what, "kind": serde_json::to_value(&f.kind).unwrap()}));
+            }
+            Verdict::Unsupported { .. } => other += 1,
+        }
     }
+    let after = harness::quiet::counts();
+    let quiescent = kills.iter().filter(|k| k["kind"] == "quiescent").count();
+    let mut line = json!({
+        "subject": subject.name(),
+        "arm": format!("{arm:?}"),
+        "spock": harness::spock_commit(),
+        "seen": if seen == Seen::Shared { "shared" } else { "per run" },
+        "runs": runs.len(),
+        "passes": passes,
+        "unsupported": other,
+        "failed_runs": kills.len(),
+        "quiescent_runs": quiescent,
+        "first_kills": kills.iter().take(3).collect::<Vec<_>>(),
+        "waits": after.waits - before.waits,
+        "idle": after.idle - before.idle,
+        "settled": after.settled - before.settled,
+        "inconclusive": after.inconclusive - before.inconclusive,
+        "busy": after.busy - before.busy,
+    });
+    if matches!(subject, Subject::M(_) | Subject::V2(_)) {
+        line["reached"] = json!(reached);
+        line["kills_unreached"] = json!(unreached_kills);
+    }
+    line
 }
 
-/// The spock commit the results come from, as the binary says.
-fn spock() -> String {
-    harness::spock_commit()
+/// Whether a subject's runs in an arm share the probes' seen set.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Seen {
+    PerRun,
+    /// As the testbed's replay tests do (`MEASURE_SEEN=shared`).
+    Shared,
 }
 
-fn emit(line: Value) {
-    println!("{line}");
-    if let Some(path) = std::env::var_os("MEASURE_OUT") {
-        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
-        writeln!(f, "{line}").unwrap();
-    }
-}
+type Run = (String, &'static str, Witness, u64, usize);
 
 #[test]
 #[ignore = "the pre-registered measurement; run by hand"]
@@ -168,51 +189,14 @@ fn measure() {
         }
         other => panic!("no mutant set {other}"),
     };
+    let seen = match std::env::var("MEASURE_SEEN").as_deref() {
+        Ok("shared") => Seen::Shared,
+        _ => Seen::PerRun,
+    };
     let runs = runs(20, 20);
     for subject in std::iter::once(Subject::Clean).chain(bugs) {
-        let name = subject.name();
         for arm in [Arm::W, Arm::W0, Arm::D] {
-            let before = harness::quiet::counts();
-            let mut kills: Vec<Value> = vec![];
-            let mut passes = 0;
-            let mut other = 0;
-            // `MEASURE_SEEN=shared` shares the probes' seen set across a subject's runs in
-            // an arm, as the testbed's replay tests do; by default each run has its own.
-            let shared = std::env::var("MEASURE_SEEN").is_ok_and(|v| v == "shared");
-            let mut seen = HashSet::new();
-            for (what, model, w, seed, jobs) in &runs {
-                if !shared {
-                    seen.clear();
-                }
-                match replay(arm, subject, *seed, (model, w, *jobs), &mut seen) {
-                    Verdict::Pass => passes += 1,
-                    v @ Verdict::Fail(_) => {
-                        if let Verdict::Fail(f) = &v {
-                            eprintln!("{name} {arm:?} {what}: {f}");
-                        }
-                        kills.push(json!({"run": what, "kind": kind(&v)}))
-                    }
-                    Verdict::Unsupported { .. } => other += 1,
-                }
-            }
-            let after = harness::quiet::counts();
-            let quiescent = kills.iter().filter(|k| k["kind"] == "quiescent").count();
-            emit(json!({
-                "subject": name,
-                "arm": format!("{arm:?}"),
-                "spock": spock(),
-                "seen": if shared { "shared" } else { "per run" },
-                "runs": runs.len(),
-                "passes": passes,
-                "unsupported": other,
-                "failed_runs": kills.len(),
-                "quiescent_runs": quiescent,
-                "first_kills": kills.iter().take(3).collect::<Vec<_>>(),
-                "waits": after.waits - before.waits,
-                "settled": after.settled - before.settled,
-                "inconclusive": after.inconclusive - before.inconclusive,
-                "busy": after.busy - before.busy,
-            }));
+            record(&tally(arm, subject, &runs, seen));
         }
     }
 }
@@ -225,17 +209,18 @@ fn clean_thousand() {
     let mut failed = vec![];
     for (what, model, w, seed, jobs) in &runs {
         let run = (*model, w, *jobs);
-        if let v @ Verdict::Fail(_) = replay(Arm::W, Subject::Clean, *seed, run, &mut HashSet::new())
+        if let v @ Verdict::Fail(_) =
+            replay(Arm::W, Subject::Clean, *seed, run, &mut HashSet::new())
         {
             failed.push(format!("{what}: {v}"));
         }
     }
     let after = harness::quiet::counts();
-    emit(json!({
+    record(&json!({
         "subject": "clean",
         "arm": "W",
         "check": "thousand",
-        "spock": spock(),
+        "spock": harness::spock_commit(),
         "runs": runs.len(),
         "failed": failed,
         "waits": after.waits - before.waits,
@@ -243,4 +228,23 @@ fn clean_thousand() {
         "inconclusive": after.inconclusive - before.inconclusive,
         "busy": after.busy - before.busy,
     }));
+}
+
+/// Item 2 and 6 of `eval/quiescence/PREREG.md`: every mechanical mutant of the job queue in
+/// arms W and W0, with how many runs reach it.
+#[test]
+#[ignore = "the pre-registered mechanical-mutant measurement; run by hand"]
+fn mechanical() {
+    let runs = runs(20, 20);
+    let labels =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../eval/quiescence/labels-jobs.json");
+    for (id, label) in harness::quiet::labels(&labels) {
+        for arm in [Arm::W, Arm::W0] {
+            let mut line = tally(arm, Subject::M(id), &runs, Seen::PerRun);
+            line["module"] = json!("jobs");
+            line["mutant"] = json!(id);
+            line["label"] = json!(label);
+            record(&line);
+        }
+    }
 }

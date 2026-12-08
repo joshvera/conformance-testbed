@@ -20,7 +20,13 @@ use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use crate::session::{Checker, Holds};
-use crate::{Failure, Input, Kind, Run, RunError, Target, Traced, Verdict, Waited, judge};
+use serde_json::Value;
+
+use crate::views::View;
+use crate::{
+    Applied, DriverError, Failure, Fields, Input, Kind, Run, RunError, Target, Traced, Verdict,
+    Waited, judge,
+};
 
 /// The most own steps one wait takes before calling the system busy.
 pub const MOST: usize = 64;
@@ -41,9 +47,13 @@ pub struct Counts {
     pub busy: usize,
     /// The rig can't wait.
     pub unsupported: usize,
+    /// Waits that ended `Idle` (settled, quiescent or inconclusive).
+    pub idle: usize,
     /// Idle waits where the run could be in more than one state: how often the frontier, not
     /// the observation, decides.
     pub several: usize,
+    /// Quiescent failures where the run could be in more than one state.
+    pub quiescent_several: usize,
 }
 
 /// How a wait ended, as an index into [`WAITS`], in [`Counts`]' order.
@@ -55,10 +65,17 @@ enum Ended {
     Inconclusive,
     Busy,
     Unsupported,
+    Idle,
     Several,
+    QuiescentSeveral,
 }
 
-static WAITS: [AtomicUsize; 7] = [const { AtomicUsize::new(0) }; 7];
+impl Ended {
+    /// How many ways a wait can end: [`WAITS`]' size.
+    const ALL: usize = Ended::QuiescentSeveral as usize + 1;
+}
+
+static WAITS: [AtomicUsize; Ended::ALL] = [const { AtomicUsize::new(0) }; Ended::ALL];
 
 /// How the waits in this process have ended so far. Process-wide: tests that run in parallel
 /// add to the same counts.
@@ -71,7 +88,9 @@ pub fn counts() -> Counts {
         inconclusive: n(Ended::Inconclusive),
         busy: n(Ended::Busy),
         unsupported: n(Ended::Unsupported),
+        idle: n(Ended::Idle),
         several: n(Ended::Several),
+        quiescent_several: n(Ended::QuiescentSeveral),
     }
 }
 
@@ -180,12 +199,17 @@ fn wait<T: Target>(
                     return Ok(Some(Verdict::Fail(own_failure(failed, at, idle))));
                 }
                 let owes = checker.owes()?;
-                if owes.candidates > 1 {
+                count(Ended::Idle);
+                let several = owes.candidates > 1;
+                if several {
                     count(Ended::Several);
                 }
                 match owes.holds {
                     Holds::All => {
                         count(Ended::Quiescent);
+                        if several {
+                            count(Ended::QuiescentSeveral);
+                        }
                         let failure = quiescent(at, last, &taken, owes.obligations);
                         return Ok(Some(Verdict::Fail(failure)));
                     }
@@ -215,52 +239,28 @@ fn wait<T: Target>(
 /// of the run and the own steps since.
 fn own_failure(traced: Traced, at: usize, input: Input) -> Failure {
     let (kind, whys, fields, differences, report) = match traced {
-        Traced::Diverges {
-            whys,
-            fields,
-            differences,
-            report,
-            ..
-        } => (Kind::Diverged, whys, fields, differences, report),
-        Traced::Violated { name, report, .. } => (
-            Kind::Violated(name),
-            Default::default(),
-            Default::default(),
-            vec![],
-            report,
-        ),
+        Traced::Diverges { whys, fields, differences, report, .. } => {
+            (Kind::Diverged, whys, fields, differences, report)
+        }
+        Traced::Violated { name, report, .. } => {
+            (Kind::Violated(name), Default::default(), Default::default(), vec![], report)
+        }
         Traced::Matches { .. } => unreachable!("a branch line fails"),
     };
     let detail = format!(
         "the system took {} {} by itself after step {at}: {report}",
         input.action, input.args
     );
-    Failure {
-        kind,
-        at,
-        trigger: input,
-        probe: true,
-        whys,
-        fields,
-        differences,
-        detail,
-    }
+    Failure { kind, at, trigger: input, probe: true, whys, fields, differences, detail }
 }
 
 /// The failure of a system idle after `at` steps of the run, `last` the test's last input
 /// before it (the run's, or the probe waited after), `taken` the own steps since, where every
 /// state owes one of `obligations`. The signature carries the obligations, so two idle bugs
 /// after the same input are told apart.
-fn quiescent(
-    at: usize,
-    last: Option<Input>,
-    taken: &[Input],
-    obligations: Vec<String>,
-) -> Failure {
-    let trigger = last.unwrap_or_else(|| Input {
-        action: "init".into(),
-        args: serde_json::json!([]),
-    });
+fn quiescent(at: usize, last: Option<Input>, taken: &[Input], obligations: Vec<String>) -> Failure {
+    let trigger =
+        last.unwrap_or_else(|| Input { action: "init".into(), args: serde_json::json!([]) });
     let since = if taken.is_empty() {
         String::new()
     } else {
@@ -284,4 +284,57 @@ fn quiescent(
         differences: vec![],
         detail,
     }
+}
+
+/// A rig that waits but never certifies idleness: it says `Elapsed` where `T` says `Idle`.
+/// The W0 arm of F0009's measurements: what waiting finds without the quiescence verdict.
+#[derive(Clone)]
+pub struct NoCertificate<T: Target>(pub T);
+
+impl<T: Target> Target for NoCertificate<T> {
+    fn apply(&mut self, input: &Input) -> Result<Applied, DriverError> {
+        self.0.apply(input)
+    }
+    fn observe(&self) -> Result<Value, DriverError> {
+        self.0.observe()
+    }
+    fn own(&self) -> &'static [&'static str] {
+        self.0.own()
+    }
+    fn wait(&mut self) -> Result<Waited, DriverError> {
+        Ok(match self.0.wait()? {
+            Waited::Idle => Waited::Elapsed,
+            other => other,
+        })
+    }
+    fn views(&self) -> Result<Vec<View>, DriverError> {
+        self.0.views()
+    }
+    fn fields(&self) -> Fields {
+        self.0.fields()
+    }
+}
+
+/// Prints one result line of a measurement, and appends it to the file `$MEASURE_OUT` names.
+pub fn record(line: &Value) {
+    use std::io::Write;
+    println!("{line}");
+    if let Some(path) = std::env::var_os("MEASURE_OUT") {
+        let mut f = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .expect("MEASURE_OUT opens");
+        writeln!(f, "{line}").expect("MEASURE_OUT writes");
+    }
+}
+
+/// The mutant labels a file of F0009's measurement holds (`eval/quiescence/labels-*.json`,
+/// written before any run): each mutant's id and label.
+pub fn labels(path: &std::path::Path) -> Vec<(u32, String)> {
+    let text = std::fs::read_to_string(path).expect("the labels file reads");
+    let all: Value = serde_json::from_str(&text).expect("the labels file is JSON");
+    let id = |m: &Value| m["id"].as_u64().and_then(|id| u32::try_from(id).ok()).expect("an id");
+    let label = |m: &Value| m["label"].as_str().expect("a label").to_owned();
+    all["mutants"].as_array().expect("mutants").iter().map(|m| (id(m), label(m))).collect()
 }

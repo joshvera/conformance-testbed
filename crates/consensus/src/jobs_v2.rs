@@ -110,6 +110,7 @@ impl Worker {
     /// Takes a client's job, unless the worker knows it already. Wakes the worker.
     pub fn enqueue(&mut self, job: Job) -> bool {
         if self.bug == Some(Bug::LostTimer) {
+            crate::mutant::reach(); // F0009 item 6: the bug's deviation runs.
             // A fresh submission supersedes any stale retry timer.
             self.timers.remove(&job);
         }
@@ -118,6 +119,7 @@ impl Worker {
         }
         self.queue.push_back(job);
         if self.bug == Some(Bug::LostWakeup) && self.woke_at == Some(self.clock) {
+            crate::mutant::reach(); // F0009 item 6: the bug's deviation runs.
             // Already woken this tick: one wakeup is enough.
             return true;
         }
@@ -163,6 +165,7 @@ impl Worker {
             && matches!(event, Event::Failed(_))
             && !self.queue.is_empty()
         {
+            crate::mutant::reach(); // F0009 item 6: the bug's deviation runs.
             // Back off: sleep until the retry timer wakes us.
             self.awake = false;
         }
@@ -180,6 +183,7 @@ impl Worker {
         let wait = BACKOFF * u64::from(*failures);
         self.backoff.insert(job);
         if self.bug == Some(Bug::RetryNotArmed) && *failures >= MOST_FAILURES {
+            crate::mutant::reach(); // F0009 item 6: the bug's deviation runs.
             // Out of retries: the next run is its last, so no timer is needed.
             return Event::Failed(job);
         }
@@ -194,6 +198,7 @@ impl Worker {
         self.queue.push_back(job);
         self.wake();
         if self.bug == Some(Bug::NeverGivesUp) {
+            crate::mutant::reach(); // F0009 item 6: the bug's deviation runs.
             // A retry is a fresh, reproducible attempt.
             self.failures.remove(&job);
             self.luck = u64::from(job);
