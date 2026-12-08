@@ -324,3 +324,10 @@ line identically and found these; they change no reported count.
 - **The recall claim** rests on four silent behaviours of two systems written for this RFD
   (lower bound 39.8%). Supported: `owes` is sound, and the harness kills each of the four ways
   these systems strand work. Not supported: high recall on systems in general.
+
+## Follow-up work (Dec 8 2026)
+
+The claim stays narrowed: `owes` is sound, and the harness kills the four silent behaviours
+measured above. High recall is not claimed. Earning it needs a third system that was not
+written for this evaluation, pre-registered the same way as amendment 1. Josh chose on Dec 8
+to merge with the narrowed claim and to leave the third system as follow-up work.
