@@ -770,6 +770,9 @@ pub fn walk_weighted(
                 .iter()
                 .flat_map(|(a, n)| ["--weight".to_string(), format!("{a}={n}")]),
         )
+        // No weights means uniform picks here: spock's own default walk derives W60
+        // weights per call, which costs a calibration and changes the walks.
+        .args(weights.is_empty().then_some("--uniform"))
         .arg(spec)
         .output()
         .map_err(|e| format!("running spock walk: {e}"))?;
