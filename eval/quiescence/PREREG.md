@@ -298,3 +298,29 @@ and 13 (with the client only logged, each looks like loss to the model) and rela
 Reading: the single-statement operators on these two small systems produce four ways of
 leaving work stuck (no wakeup, no worker, no timer, no retry), each killed as quiescent. Bar A3.3 asked for eight and the generator produced four, so the
 recall claim stands on four behaviours, lower bound 39.8%.
+
+### Corrections after the amendment's review (Dec 8 2026)
+
+The review (project report "Quiescence F0010 amendment 1 review (Fable)", 4.75/5) reran every
+line identically and found these; they change no reported count.
+
+- **What the idle fix did.** A control with the old closed frontier (`{"owes": true}` after the
+  idle line; the review's run) gives the same verdicts on every W and W0 line, the clean line
+  and mutant 7's bar-5 kills included. The drop from 21.6% to 8.9% inconclusive comes from the
+  two-retransmission relay and the distinct seeds, not the idle frontier, and A1.3's kill comes
+  from the never-match operator and the logged inbox. What the fix changed is the inbox arm's
+  counts: inconclusive waits become settled on 14 mutants (mutant 6: 1,156 to 0).
+- **Wider frontiers:** 188 of the 2,000 idle-line queries, not "188 of 8,164".
+- Unsafe mutants 8 and 13 survive the inbox arm too.
+- **Operators:** `break;` deletion was added beside `return;` (no site exists); the boundary
+  flip skips comparisons whose operands contain a closure (`at <= t` in the relay's match
+  guard).
+- **Budget.** Past the budget `owes` said `none` where the truth is `all` on about a quarter of
+  the budget models (the review, capping the counter below the budget). Fixed in spock c3c70c4:
+  a candidate past the budget is `undecided` and makes `holds` `some`, so the wait counts as
+  inconclusive; `results/a1-owes-budget-undecided*`: 2,000 of 2,000 models answer `some` with
+  the candidate undecided. Also in c3c70c4: `{"owes": "idle"}` after a named line is refused,
+  since `Last::Idle` is only sound after the unnamed idle line (the harness always pushes one).
+- **The recall claim** rests on four silent behaviours of two systems written for this RFD
+  (lower bound 39.8%). Supported: `owes` is sound, and the harness kills each of the four ways
+  these systems strand work. Not supported: high recall on systems in general.
