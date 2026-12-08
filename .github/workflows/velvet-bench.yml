@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
 jobs:
   velvet:
+    if: false  # results collected in run 47981626775 / 47982063672
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -40,6 +41,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: velvet, path: out }
   velvet-case-studies:
+    if: false  # results collected in run 47981626775 / 47982063672
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -73,6 +75,7 @@ jobs:
         run: |
           lake exe cache get || true
           /usr/bin/time -f "WALL %e s MAXRSS %M KB" lake build 2>&1 | tail -5
+          /usr/bin/time -f "WALL %e s MAXRSS %M KB" lake build CaseStudies.Velvet.Std CaseStudies.Velvet.Syntax CaseStudies.TestingUtil 2>&1 | tail -5
           ls -la .lake/build
       - name: shim solvers to log each call
         working-directory: loom
@@ -94,12 +97,14 @@ jobs:
           for f in Examples Examples_Total SpMSpV_Example SmallHeartBeats SubstringSearch GCD IsSorted; do
             echo "### $f" >> $GITHUB_WORKSPACE/out/smt-calls.log
             ../research/velvet-bench/profile.sh ../out/loom CaseStudies/Velvet/VelvetExamples/$f.lean
+            grep -E "error|sorry|declaration uses" ../out/loom/CaseStudies_Velvet_VelvetExamples_$f.lean.prof | head -5 || true
           done
           python3 ../research/velvet-bench/summarize.py ../out/loom | tee ../out/summary-loom.md
           awk '/^###/{f=$2;next}{n[f]++; t[f]+=$2} END{for(k in n) print k, n[k], "calls", t[k], "s in solvers"}' ../out/smt-calls.log | tee ../out/smt-totals.txt
       - uses: actions/upload-artifact@v4
         with: { name: loom-smt, path: out }
   veil:
+    if: false  # results collected in run 47981626775 / 47982063672
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
