@@ -762,7 +762,6 @@ were known.
       (specs/ and examples/: 515 findings in 58 files, 443 of them write goals) and before
       any finding was rated. One bar over all kinds would have been decided by the write
       goals.
-
     - **Withdrawn (Dec 8, Josh's decision card).** The census ran at spock `aecf6c7`: zero
       wrong findings, and every rated kind failed the floor (actions 5 useful over 2 files;
       guards 54 of 56 intended; conditions 8 of 11 intended; writes unrated). An adversarial
@@ -770,6 +769,7 @@ were known.
       shipped `dead-action` and `redundant-guard` lints already fire on 5 of 5 action and 48
       of 56 guard findings. So no `unreachable-goal` lint is built, at either stage, and item
       16's consequence is now: no new lint. F0008 records the rejection (spock PR 84).
+
 ---
 
 # Evidence program: the pre-registered rule (3a, amended for 3b)
