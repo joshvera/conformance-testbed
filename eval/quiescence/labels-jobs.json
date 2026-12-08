@@ -1,0 +1,246 @@
+{
+  "longest": 6,
+  "module": "jobs",
+  "mutants": [
+    {
+      "example": {
+        "inputs": "[Give(0)]",
+        "seed": 0
+      },
+      "id": 0,
+      "kind": "negate",
+      "label": "unsafe",
+      "line": 77,
+      "src": "if self.knows(job) {"
+    },
+    {
+      "example": {
+        "inputs": "[Give(0)]",
+        "seed": 0
+      },
+      "id": 1,
+      "kind": "delete",
+      "label": "unsafe",
+      "line": 80,
+      "src": "self.queue.push_back(job);"
+    },
+    {
+      "example": {
+        "inputs": "[Give(0), Drain]",
+        "seed": 0
+      },
+      "id": 2,
+      "kind": "delete",
+      "label": "silent",
+      "line": 81,
+      "src": "self.awake = true;"
+    },
+    {
+      "example": {
+        "inputs": "[Give(0), Drain]",
+        "seed": 0
+      },
+      "id": 3,
+      "kind": "negate",
+      "label": "silent",
+      "line": 92,
+      "src": "if self.awake {"
+    },
+    {
+      "example": {
+        "inputs": "[Give(0), Step]",
+        "seed": 0
+      },
+      "id": 4,
+      "kind": "delete",
+      "label": "unsafe",
+      "line": 94,
+      "src": "self.running = Some(job);"
+    },
+    {
+      "example": null,
+      "id": 5,
+      "kind": "delete",
+      "label": "equivalent",
+      "line": 97,
+      "src": "self.awake = false;"
+    },
+    {
+      "example": null,
+      "id": 6,
+      "kind": "delete",
+      "label": "equivalent",
+      "line": 100,
+      "src": "self.clock = self.clock.max(at);"
+    },
+    {
+      "example": {
+        "inputs": "[Give(2), Give(1), Give(0), Drain]",
+        "seed": 0
+      },
+      "id": 7,
+      "kind": "negate",
+      "label": "busy",
+      "line": 114,
+      "src": "if failures < MOST_FAILURES && self.unlucky() {"
+    },
+    {
+      "example": {
+        "inputs": "[Give(0), Drain]",
+        "seed": 0
+      },
+      "id": 8,
+      "kind": "delete",
+      "label": "unsafe",
+      "line": 122,
+      "src": "self.done.insert(job);"
+    },
+    {
+      "example": null,
+      "id": 9,
+      "kind": "delete",
+      "label": "equivalent",
+      "line": 128,
+      "src": "*failures += 1;"
+    },
+    {
+      "example": {
+        "inputs": "[Give(0), Drain]",
+        "seed": 0
+      },
+      "id": 10,
+      "kind": "delete",
+      "label": "unsafe",
+      "line": 130,
+      "src": "self.backoff.insert(job);"
+    },
+    {
+      "example": {
+        "inputs": "[Give(0), Drain]",
+        "seed": 0
+      },
+      "id": 11,
+      "kind": "delete",
+      "label": "silent",
+      "line": 131,
+      "src": "self.timers.insert(job, self.clock + wait);"
+    },
+    {
+      "example": {
+        "inputs": "[Give(0), Drain]",
+        "seed": 0
+      },
+      "id": 12,
+      "kind": "delete",
+      "label": "unsafe",
+      "line": 137,
+      "src": "self.timers.remove(&job);"
+    },
+    {
+      "example": {
+        "inputs": "[Give(0), Drain]",
+        "seed": 0
+      },
+      "id": 13,
+      "kind": "delete",
+      "label": "unsafe",
+      "line": 138,
+      "src": "self.backoff.remove(&job);"
+    },
+    {
+      "example": {
+        "inputs": "[Give(0), Drain]",
+        "seed": 0
+      },
+      "id": 14,
+      "kind": "delete",
+      "label": "unsafe",
+      "line": 139,
+      "src": "self.queue.push_back(job);"
+    },
+    {
+      "example": {
+        "inputs": "[Give(0), Drain]",
+        "seed": 0
+      },
+      "id": 15,
+      "kind": "delete",
+      "label": "silent",
+      "line": 140,
+      "src": "self.awake = true;"
+    },
+    {
+      "example": null,
+      "id": 16,
+      "kind": "delete",
+      "label": "equivalent",
+      "line": 147,
+      "src": "x ^= x << 13;"
+    },
+    {
+      "example": null,
+      "id": 17,
+      "kind": "delete",
+      "label": "equivalent",
+      "line": 148,
+      "src": "x ^= x >> 7;"
+    },
+    {
+      "example": null,
+      "id": 18,
+      "kind": "delete",
+      "label": "equivalent",
+      "line": 149,
+      "src": "x ^= x << 17;"
+    },
+    {
+      "example": null,
+      "id": 19,
+      "kind": "delete",
+      "label": "equivalent",
+      "line": 150,
+      "src": "self.luck = x;"
+    },
+    {
+      "example": null,
+      "id": 20,
+      "kind": "negate",
+      "label": "equivalent",
+      "line": 158,
+      "src": "if self.running.is_some() {"
+    },
+    {
+      "example": null,
+      "id": 21,
+      "kind": "delete",
+      "label": "equivalent",
+      "line": 164,
+      "src": "self.running = Some(job);"
+    },
+    {
+      "example": null,
+      "id": 22,
+      "kind": "delete",
+      "label": "equivalent",
+      "line": 173,
+      "src": "self.finish(job);"
+    },
+    {
+      "example": null,
+      "id": 23,
+      "kind": "delete",
+      "label": "equivalent",
+      "line": 182,
+      "src": "self.fail(job);"
+    },
+    {
+      "example": null,
+      "id": 24,
+      "kind": "delete",
+      "label": "equivalent",
+      "line": 191,
+      "src": "self.fire(job);"
+    }
+  ],
+  "seeds": 10
+}
