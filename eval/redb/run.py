@@ -40,15 +40,17 @@ def classify(v):
     if v.startswith("FAIL: refused"):
         return "refused"
     if '"kind":"ops"' in v:
-        return "ops"
+        # A step's reads (`Disk.reads`) or its writes and syncs (`Disk.io`).
+        return "reads" if re.search(r'"ops":\[\["Disk\.reads', v) else "ops"
     if '"kind":"diverges"' in v:
         return "state"
     return "other"
 
 
-def run(model, seed0, walks, steps, fault=None):
+def run(model, seed0, walks, steps, fault=None, cache=None):
     env = dict(os.environ, REDB_MODEL=model, REDB_SEED0=str(seed0), REDB_WALKS=str(walks),
-               REDB_STEPS=str(steps), REDB_FAULT=fault or "", HARNESS_PARTIAL_FIELDS="1")
+               REDB_STEPS=str(steps), REDB_FAULT=fault or "", HARNESS_PARTIAL_FIELDS="1",
+               REDB_CACHE=str(cache or ""))
     t = time.time()
     p = subprocess.run([binary(), "walks_conform", "--nocapture", "--test-threads", "1"],
                        cwd=os.path.join(ROOT, "crates/drivers/redb"), env=env,
@@ -63,7 +65,7 @@ def run(model, seed0, walks, steps, fault=None):
                         "line": int(line.group(1)) if line else None, "ops": int(m.group(4)),
                         "busy": int(m.group(5)), "lost": int(m.group(6)), "detail": v[:400]})
     panic = None if out or p.returncode == 0 else p.stderr[-2000:]
-    return {"model": model, "fault": fault, "seed0": seed0, "walks": out,
+    return {"model": model, "fault": fault, "cache": cache, "seed0": seed0, "walks": out,
             "seconds": round(time.time() - t, 1), "exit": p.returncode, "panic": panic}
 
 
@@ -84,27 +86,42 @@ def main():
     ap.add_argument("--model", default="walk")
     ap.add_argument("--seed0", type=int, default=0)
     ap.add_argument("--faults", default="")
+    ap.add_argument("--cache", type=int, default=None,
+                    help="redb's cache size in bytes (REDB_CACHE); small, e.g. 16384, makes redb "
+                         "write back pages early and read back pages it wrote")
     a = ap.parse_args()
     if a.mode == "clean":
-        tasks = [(a.model, a.seed0 + s, min(a.chunk, a.walks - s), a.steps, None)
+        tasks = [(a.model, a.seed0 + s, min(a.chunk, a.walks - s), a.steps, None, a.cache)
                  for s in range(0, a.walks, a.chunk)]
     else:
-        tasks = [("walk", a.seed0, a.walks, a.steps, f) for f in (a.faults.split(",") if a.faults else faults())]
+        tasks = [("walk", a.seed0 + s, min(a.chunk, a.walks - s), a.steps, f, a.cache)
+                 for f in (a.faults.split(",") if a.faults else faults())
+                 for s in range(0, a.walks, a.chunk)]
     with cf.ThreadPoolExecutor(a.jobs) as ex:
         results = list(ex.map(lambda t: run(*t), tasks))
     if a.mode == "clean":
         walks = [w for r in results for w in r["walks"]]
-        summary = dict(totals(walks), model=a.model,
+        summary = dict(totals(walks), model=a.model, cache=a.cache,
                        rejected=[w for w in walks if w["verdict"] != "pass"],
                        broken=[{"seed0": r["seed0"], "panic": r["panic"]} for r in results if r["panic"]])
     else:
         by = {}
         for r in results:
+            v = by.setdefault(r["fault"], {"walks_failed": 0, "walks": 0, "how": {}, "first": None,
+                                           "panic": None})
             failed = [w for w in r["walks"] if w["verdict"] != "pass"]
-            by[r["fault"]] = {"caught": bool(failed), "walks_failed": len(failed),
-                              "walks": len(r["walks"]), "how": sorted({w["verdict"] for w in failed}),
-                              "first": failed[0] if failed else None, "panic": r["panic"]}
-        summary = {"faults": len(results), "caught": sum(v["caught"] for v in by.values()),
+            v["walks_failed"] += len(failed)
+            v["walks"] += len(r["walks"])
+            for w in failed:
+                v["how"][w["verdict"]] = v["how"].get(w["verdict"], 0) + 1
+            v["first"] = v["first"] or (failed[0] if failed else None)
+            v["panic"] = v["panic"] or r["panic"]
+        for v in by.values():
+            v["caught"] = v["walks_failed"] > 0
+            # Caught by the trace: some walk the trace rejects (not only redb refusing).
+            v["by_trace"] = any(k != "refused" for k in v["how"])
+        summary = {"faults": len(by), "caught": sum(v["caught"] for v in by.values()),
+                   "by_trace": sum(v["by_trace"] for v in by.values()), "cache": a.cache,
                    "broken": [f for f, v in by.items() if v["panic"]], "by_fault": by}
     json.dump({"summary": summary, "runs": results}, open(a.out, "w"), indent=1)
     print(json.dumps({k: v for k, v in summary.items() if k not in ("by_fault", "rejected")}, indent=1))

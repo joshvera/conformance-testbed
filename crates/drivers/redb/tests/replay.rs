@@ -113,17 +113,20 @@ fn walks_conform() {
         let mut refused = None;
         let (mut ops, mut busy, mut lost) = (0, 0, 0);
         for _ in 0..steps {
-            let up = target.0.observe().expect("observe").up == Some(true);
+            let up = match target.0.observe() {
+                Ok(o) => o.up == Some(true),
+                Err(e) => {
+                    refused = Some(format!("observe: {e:?}"));
+                    break;
+                }
+            };
             let action = pick(&mut rng, up, checks);
             let input = Input {
                 action: action.name().to_string(),
                 args: action.args(),
             };
-            match target
-                .apply(&input)
-                .unwrap_or_else(|e| panic!("{} {}: {e:?}", input.action, input.args))
-            {
-                harness::Applied::Took => {}
+            match target.apply(&input) {
+                Ok(harness::Applied::Took) => {}
                 other => {
                     refused = Some(format!("{} {}: {other:?}", input.action, input.args));
                     break;
@@ -137,17 +140,34 @@ fn walks_conform() {
             ops += these.len();
             busy += usize::from(!these.is_empty());
             lost += usize::from(these.iter().any(|o| o["args"][1] == true));
-            run.step_ops(
-                &input,
-                &target.observe().expect("observe"),
-                target.ops().filter(|_| with_ops),
-            );
+            let observed = match target.observe() {
+                Ok(o) => o,
+                Err(e) => {
+                    refused = Some(format!("observe after {}: {e:?}", input.action));
+                    break;
+                }
+            };
+            run.step_ops(&input, &observed, target.ops().filter(|_| with_ops));
         }
+        // A walk redb stopped (it refused a step, or panicked reading) is still checked up to
+        // there, and the reads of the step it stopped in by an audit line: a read that returned
+        // what the disk does not hold leaves the model.
+        if refused.is_some() && with_ops {
+            let audit = Input {
+                action: Action::Audit.name().to_string(),
+                args: Action::Audit.args(),
+            };
+            if let Ok(harness::Applied::Took) = target.apply(&audit) {
+                run.step_ops(&audit, &serde_json::json!({}), target.ops());
+            }
+        }
+        let traced = harness::check(&spec(), &model(), &run)
+            .expect("spock trace")
+            .to_string();
         let verdict = match &refused {
-            Some(why) => format!("FAIL: refused {why}"),
-            None => harness::check(&spec(), &model(), &run)
-                .expect("spock trace")
-                .to_string(),
+            Some(why) if traced == "pass" => format!("FAIL: refused {why}"),
+            Some(why) => format!("{traced} (then refused {why})"),
+            None => traced,
         };
         eprintln!(
             "walk {seed}: {} steps  {verdict}  (op lines so far {}; ops {ops}, lines with ops {busy}, power losses {lost})",

@@ -28,6 +28,9 @@ const VMAX: Int;
 
 // How many values a key takes, absent (0) included.
 const NV: Int;
+// Whether redb's cache may write pages back early (evict them): before and between a
+// transaction's file extensions, including an aborted transaction's (`W::Evict`).
+const EVICT: Bool;
 
 // A key's value: 0 is absent.
 type V = 0..NV;
@@ -43,8 +46,10 @@ struct Hdr {
 }
 
 // One call at the StorageBackend boundary: `set_len` up or down, a header write (offset 0),
-// a run of data-page writes for a version, `sync_data`.
-type W = | Grow | Trim | Header(Hdr) | Pages(Int) | Sync;
+// a run of data-page writes for a version, a run of data pages of a version written before
+// the action's first header write (pages redb's cache wrote back early; -1 for an aborted
+// transaction's), `sync_data`.
+type W = | Grow | Trim | Header(Hdr) | Pages(Int) | Evict(Int) | Sync;
 
 // What a disk holds: the last header written and the versions whose pages are all there.
 struct Img {
@@ -57,6 +62,10 @@ type Power = | On | Off(Img);
 interface Disk {
     action new() -> Disk;
     action io(self, w: W, fail: Bool) -> (Disk, Power);
+    // The reads of an action (redb's `read` calls, from the end of the last action to the end
+    // of this one): whether every one returned what the disk holds, the bytes last written
+    // there since the image a power loss left.
+    action reads(self) -> (Disk, Bool);
 }
 
 fn init_hdr() -> Hdr {
@@ -69,6 +78,7 @@ fn apply(img: Img, w: W) -> Img {
         W::Pages(c) => Img { ..img, pages: img.pages | {c} },
         W::Grow => img,
         W::Trim => img,
+        W::Evict(c) => img,
         W::Sync => img,
     }
 }
@@ -78,12 +88,17 @@ fn apply_all(img: Img, ws: Seq<W>) -> Img {
 }
 
 // Every image a power loss can leave: the synced image plus some subset of the writes since,
-// in order.
+// in order. Pages of a version the cache wrote back early may be all its tree needs (whether
+// they are is redb's checksums' to say), so one kept makes the version whole or not.
 fn survivors(img: Img, ws: Seq<W>) -> Set<Img> {
     if ws.len() == 0 {
         {img}
     } else {
-        survivors(img, ws.tail()) | survivors(apply(img, ws.head()), ws.tail())
+        let early = match ws.head() {
+            W::Evict(c) => if c >= 0 { survivors(Img { ..img, pages: img.pages | {c} }, ws.tail()) } else { ({}) },
+            _ => ({}),
+        };
+        survivors(img, ws.tail()) | survivors(apply(img, ws.head()), ws.tail()) | early
     }
 }
 
@@ -100,6 +115,10 @@ impl Reorder {
         Reorder { durable: Img { hdr: init_hdr(), pages: {0} }, pending: [], dead: false }
     }
 
+    action reads(self) -> (Reorder, Bool) {
+        (self, true)
+    }
+
     action io(self, w: W, fail: Bool) -> (Reorder, Power) {
         if fail && self.dead {
             (self, Power::Off(self.durable))
@@ -113,6 +132,7 @@ impl Reorder {
                 W::Header(h) => (Reorder { ..self, pending: self.pending.push(w), dead: false }, Power::On),
                 W::Pages(c) => (Reorder { ..self, pending: self.pending.push(w), dead: false }, Power::On),
                 W::Grow => (Reorder { ..self, dead: false }, Power::On),
+                W::Evict(c) => (Reorder { ..self, pending: self.pending.push(w), dead: false }, Power::On),
                 W::Trim => (Reorder { ..self, dead: false }, Power::On),
             }
         }
@@ -131,6 +151,10 @@ impl Strict {
         Strict { durable: Img { hdr: init_hdr(), pages: {0} }, pending: [], dead: false }
     }
 
+    action reads(self) -> (Strict, Bool) {
+        (self, true)
+    }
+
     action io(self, w: W, fail: Bool) -> (Strict, Power) {
         if fail {
             (Strict { durable: self.durable, pending: [], dead: true }, Power::Off(self.durable))
@@ -140,6 +164,7 @@ impl Strict {
                 W::Header(h) => (Strict { ..self, pending: self.pending.push(w), dead: false }, Power::On),
                 W::Pages(c) => (Strict { ..self, pending: self.pending.push(w), dead: false }, Power::On),
                 W::Grow => (Strict { ..self, dead: false }, Power::On),
+                W::Evict(c) => (Strict { ..self, dead: false }, Power::On),
                 W::Trim => (Strict { ..self, dead: false }, Power::On),
             }
         }
@@ -162,12 +187,26 @@ fn sec(h: Hdr) -> Int {
     slot(h, 1 - h.primary)
 }
 
-fn grows(g: Int) -> Seq<W> {
-    if g == 0 { [] } else if g == 1 { [W::Grow, W::Sync] } else { [W::Grow, W::Sync, W::Grow, W::Sync] }
-}
-
 fn opt(b: Bool, w: W) -> Seq<W> {
     if b { [w] } else { [] }
+}
+
+// A transaction body's operations: `g` file extensions (each synced before anything is
+// written), and before each and after the last, if bit k of `m` is set, a run `w` of data
+// pages that redb's cache wrote back early (evicted). `m` ranges over 0..evictions(g).
+fn body(g: Int, m: Int, w: W) -> Seq<W> {
+    let e = opt(m % 2 == 1, w);
+    if g == 0 {
+        e
+    } else if g == 1 {
+        e ++ [W::Grow, W::Sync] ++ opt((m / 2) % 2 == 1, w)
+    } else {
+        e ++ [W::Grow, W::Sync] ++ opt((m / 2) % 2 == 1, w) ++ [W::Grow, W::Sync] ++ opt((m / 4) % 2 == 1, w)
+    }
+}
+
+fn evictions(g: Int) -> Int {
+    if !EVICT { 1 } else if g == 0 { 2 } else if g == 1 { 4 } else { 8 }
 }
 
 fn swap(h: Hdr) -> Hdr {
@@ -255,8 +294,16 @@ impl State {
     }
 
     // Does the operations `ws` in order, the one at index `at` (if any) and every later one
-    // after the power is lost. The power after the last one says whether it was.
+    // after the power is lost, then the action's reads. The power after the last operation
+    // says whether it was lost.
     action run(self, ws: Seq<W>, at: Int) -> (State, Power) {
+        let (s, pw) = self.writes(ws, at);
+        // The handlers say every read is fresh; a trace that says otherwise has no behavior.
+        let (d, fresh) = s.disk.reads();
+        (State { ..s, disk: d }, pw)
+    }
+
+    action writes(self, ws: Seq<W>, at: Int) -> (State, Power) {
         if ws.len() == 0 {
             (self, Power::On)
         } else {
@@ -305,7 +352,12 @@ impl State {
                                                         (State { ..self, disk: d10 }, p10)
                                                     } else {
                                                         let (d11, p11) = d10.io(ws[11], at <= 11);
-                                                        (State { ..self, disk: d11 }, p11)
+                                                        if ws.len() == 12 {
+                                                            (State { ..self, disk: d11 }, p11)
+                                                        } else {
+                                                            let (d12, p12) = d11.io(ws[12], at <= 12);
+                                                            (State { ..self, disk: d12 }, p12)
+                                                        }
                                                     }
                                                 }
                                             }
@@ -321,9 +373,9 @@ impl State {
     }
 
     // A write transaction that sets both keys (0 deletes) and commits, durably or not, in one
-    // or two phases. What else redb does is the handler's to choose and the log's to say: `g`
-    // file extensions (each synced before anything is written), a data page the cache wrote
-    // back before the header (`lead`), and a trim of free space at the end of the file.
+    // or two phases. What else redb does is the handler's to choose and the log's to say: the
+    // body's file extensions and evicted pages (`g`, `m`), and a trim of free space at the
+    // end of the file.
     action commit(self, a: V, b: V, durable: Bool, two_phase: Bool, at: At) -> State {
         require self.up && self.n < VMAX;
         let c = self.n + 1;
@@ -331,14 +383,14 @@ impl State {
         let h1 = with_slot(self.hdr, 1 - p, c);
         let h2 = Hdr { ..h1, primary: 1 - p, two_phase: two_phase };
         any g in 0..3 {
-            any lead: Bool {
+            any m in 0..evictions(g) {
                 any shrink: Bool {
                     let ws = if !durable {
-                        grows(g)
+                        body(g, m, W::Evict(c))
                     } else if two_phase {
-                        grows(g) ++ opt(lead, W::Pages(c)) ++ [W::Header(h1), W::Pages(c), W::Sync, W::Header(h2), W::Sync] ++ opt(shrink, W::Trim)
+                        body(g, m, W::Evict(c)) ++ [W::Header(h1), W::Pages(c), W::Sync, W::Header(h2), W::Sync] ++ opt(shrink, W::Trim)
                     } else {
-                        grows(g) ++ opt(lead, W::Pages(c)) ++ [W::Header(h2), W::Pages(c), W::Sync] ++ opt(shrink, W::Trim)
+                        body(g, m, W::Evict(c)) ++ [W::Header(h2), W::Pages(c), W::Sync] ++ opt(shrink, W::Trim)
                     };
                     let (s, pw) = self.run(ws, at);
                     match pw {
@@ -358,16 +410,19 @@ impl State {
         }
     }
 
-    // A write transaction that sets both keys and aborts: what it grew is given back.
+    // A write transaction that sets both keys and aborts: what it grew is given back. Pages
+    // the cache evicted belong to no version.
     action abort(self, a: V, b: V, at: At) -> State {
         require self.up;
         any g in 0..3 {
+            any m in 0..evictions(g) {
             any t: Bool {
-                let (s, pw) = self.run(grows(g) ++ opt(t, W::Trim), at);
+                let (s, pw) = self.run(body(g, m, W::Evict(0 - 1)) ++ opt(t, W::Trim), at);
                 match pw {
                     Power::On => s,
                     Power::Off(img) => State { ..s, up: false, img: img },
                 }
+            }
             }
         }
     }
@@ -381,10 +436,11 @@ impl State {
         let c = self.n + 1;
         let h = Hdr { ..with_slot(self.hdr, 1 - p, c), primary: 1 - p, two_phase: false };
         any g in 0..3 {
+            any m in 0..(if self.pend >= 0 { evictions(g) } else { 1 }) {
             any pages: Bool {
                 any shrink: Bool {
                     let ws = if self.pend >= 0 {
-                        grows(g) ++ [W::Header(h)] ++ opt(pages, W::Pages(c)) ++ [W::Sync] ++ opt(shrink, W::Trim)
+                        body(g, m, W::Evict(c)) ++ [W::Header(h)] ++ opt(pages, W::Pages(c)) ++ [W::Sync] ++ opt(shrink, W::Trim)
                     } else {
                         [W::Sync, W::Header(Hdr { ..self.hdr, recovery: false }), W::Sync, W::Header(self.hdr), W::Sync]
                     };
@@ -396,6 +452,7 @@ impl State {
                         Power::Off(img) => State { ..s, up: false, img: img, hist: hist, n: n },
                     }
                 }
+            }
             }
         }
     }
@@ -433,8 +490,16 @@ impl State {
         store::State { a: self.a, b: self.b, up: self.up, dur: self.hist[d] }
     }
 
+    // The reads redb made since the last step's own, checked on their own (after a step redb
+    // refused or panicked in, whose line the trace cannot have): nothing else changes.
+    action audit(self) -> State {
+        let (d, fresh) = self.disk.reads();
+        State { ..self, disk: d }
+    }
+
     action next(self) -> State {
         any {
+            self.audit(),
             any a: V { any b: V { any durable: Bool { any two_phase: Bool { any at: At {
                 self.commit(a, b, durable, two_phase, at)
             } } } } },
@@ -449,6 +514,7 @@ model walk {
     type Disk = Reorder;
     const VMAX = 1000000000;
     const NV = 3;
+    const EVICT = true;
     init = State::init;
     next = State::next;
 }
@@ -474,8 +540,14 @@ model cert_strict {
 }
 
 // Longer runs with fewer values: four and five versions, a key absent or holding one value.
-model cert4 {
+// Without evictions (redb's default cache in these walks writes nothing back early).
+model cert_noevict {
     ..cert;
+    const EVICT = false;
+}
+
+model cert4 {
+    ..cert_noevict;
     const VMAX = 4;
     const NV = 2;
 }

@@ -46,6 +46,8 @@ pub enum Action {
     Check { at: i64 },
     /// `State::reopen`
     Reopen { at: i64 },
+    /// `State::audit`
+    Audit,
 }
 
 impl Action {
@@ -56,6 +58,7 @@ impl Action {
             Action::Abort { .. } => "State::abort",
             Action::Check { .. } => "State::check",
             Action::Reopen { .. } => "State::reopen",
+            Action::Audit => "State::audit",
         }
     }
 
@@ -66,6 +69,7 @@ impl Action {
             Action::Abort { a: a0, b: a1, at: a2 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON"), serde_json::to_value(a2).expect("an argument is JSON")]),
             Action::Check { at: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::Reopen { at: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
+            Action::Audit => serde_json::Value::Array(vec![]),
         }
     }
 
@@ -80,6 +84,7 @@ impl Action {
             "State::abort" | "abort" => Ok(Action::Abort { a: serde_json::from_value(arg(0)?).map_err(|e| format!("State::abort argument 0: {e}"))?, b: serde_json::from_value(arg(1)?).map_err(|e| format!("State::abort argument 1: {e}"))?, at: serde_json::from_value(arg(2)?).map_err(|e| format!("State::abort argument 2: {e}"))? }),
             "State::check" | "check" => Ok(Action::Check { at: serde_json::from_value(arg(0)?).map_err(|e| format!("State::check argument 0: {e}"))? }),
             "State::reopen" | "reopen" => Ok(Action::Reopen { at: serde_json::from_value(arg(0)?).map_err(|e| format!("State::reopen argument 0: {e}"))? }),
+            "State::audit" | "audit" => Ok(Action::Audit),
             other => Err(format!("no step action is named {other}")),
         }
     }
@@ -107,7 +112,7 @@ impl Action {
 }
 
 /// Each step action's arguments over their finite domains, the first varying slowest.
-const INPUTS: &str = r#"[["State::commit",[[0,1,2],[0,1,2],[false,true],[false,true],[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]]],["State::abort",[[0,1,2],[0,1,2],[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]]],["State::check",[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]]],["State::reopen",[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]]]]"#;
+const INPUTS: &str = r#"[["State::commit",[[0,1,2],[0,1,2],[false,true],[false,true],[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]]],["State::abort",[[0,1,2],[0,1,2],[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]]],["State::check",[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]]],["State::reopen",[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]]],["State::audit",[]]]"#;
 
 /// Step actions `Action::all()` leaves out, and why.
 pub const OMITTED: &[(&str, &str)] = &[];
@@ -184,6 +189,8 @@ pub trait Driver: Sized {
     fn check(&mut self, at: i64) -> Result<Applied, DriverError>;
     /// Take a step of `State::reopen`.
     fn reopen(&mut self, at: i64) -> Result<Applied, DriverError>;
+    /// Take a step of `State::audit`.
+    fn audit(&mut self) -> Result<Applied, DriverError>;
     /// The implementation's state now, read through its own API, never computed from the
     /// model.
     fn observe(&self) -> Result<Observation, DriverError>;
@@ -200,6 +207,7 @@ pub fn dispatch<D: Driver>(driver: &mut D, action: &Action) -> Result<Applied, D
         Action::Abort { a: a0, b: a1, at: a2 } => driver.abort(a0, a1, a2),
         Action::Check { at: a0 } => driver.check(a0),
         Action::Reopen { at: a0 } => driver.reopen(a0),
+        Action::Audit => driver.audit(),
     }
 }
 
@@ -249,6 +257,8 @@ pub enum W {
     Header(Box<Hdr>),
     #[serde(rename = "Pages")]
     Pages(i64),
+    #[serde(rename = "Evict")]
+    Evict(i64),
     #[serde(rename = "Sync")]
     Sync,
 }

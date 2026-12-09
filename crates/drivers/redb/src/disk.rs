@@ -51,12 +51,24 @@ pub struct Op {
     raw: Vec<Raw>,
     /// At or after the power loss.
     pub cut: bool,
+    /// For an `Evict` run, whose pages it holds: the version this action makes
+    /// (`Some(v)`), none (an abort: `Some(NO_VERSION)`), or unknown (written between actions:
+    /// `None`).
+    of: Option<i64>,
 }
+
+/// The `Op::of` of an aborted transaction's evicted pages.
+const NO_VERSION: i64 = -1;
 
 #[derive(Debug, Default)]
 struct Inner {
     /// What redb reads: every write lands here, cut or not.
     live: Vec<u8>,
+    /// What a disk without the seeded fault would return to a read: every call as redb made
+    /// it, since the image the last power loss left.
+    want: Vec<u8>,
+    /// Whether every read since the last action ended returned `want`'s bytes.
+    reads_fresh: bool,
     /// The bytes that survive a power loss: synced, or kept at the cut.
     durable: Vec<u8>,
     /// The model's view of `durable`.
@@ -79,8 +91,17 @@ struct Inner {
     header: Option<Vec<u8>>,
     /// Whether this action named its fresh version (a header slot or a run of pages).
     used: bool,
-    /// Calls after the action ended (Database::drop of a lost database) go nowhere.
+    /// Between actions. Writes then go nowhere if the power was lost (Database::drop of a lost
+    /// database); otherwise they are redb's cache writing pages back while the driver reads
+    /// (a small cache), pending like any other write but in no action's operations.
     detached: bool,
+    /// The last action lost the power.
+    down: bool,
+    /// A version whose pages may or may not all be in the image a power loss left: some of
+    /// its action's page runs (early, evicted, or not) survived and some did not, and only
+    /// redb's checksums say whether the ones lost were needed (the driver asks redb, on a
+    /// copy).
+    torn: Option<i64>,
     /// The seeded fault, if any.
     fault: Option<Fault>,
     /// Data writes so far, for the faults that hit every k-th one.
@@ -99,6 +120,10 @@ pub struct Ended {
     pub lost: Option<(Vec<u8>, Img)>,
     /// A call the driver could not classify.
     pub error: Option<String>,
+    /// Whether every read since the last action ended returned what the disk holds.
+    pub fresh: bool,
+    /// The durable image's torn version, if any (see `Inner::torn`).
+    pub torn: Option<i64>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -110,6 +135,8 @@ impl Disk {
         Disk(Arc::new(Mutex::new(Inner {
             header: (bytes.len() >= HEADER_LEN).then(|| bytes[..HEADER_LEN].to_vec()),
             live: bytes.clone(),
+            want: bytes.clone(),
+            reads_fresh: true,
             durable: bytes,
             durable_img: Some(img),
             versions,
@@ -137,10 +164,13 @@ impl Disk {
     pub fn end(&self) -> Ended {
         let mut d = self.0.lock().unwrap();
         d.detached = true;
+        d.down = d.lost.is_some();
         Ended {
             ops: d.ops.clone(),
             lost: d.lost.take(),
             error: d.error.take(),
+            torn: d.torn.take(),
+            fresh: std::mem::replace(&mut d.reads_fresh, true),
         }
     }
 
@@ -155,6 +185,11 @@ impl Disk {
         d.ops.clear();
     }
 
+    /// Whether every read since the last action ended (or the last call) was fresh; resets.
+    pub fn take_fresh(&self) -> bool {
+        std::mem::replace(&mut self.0.lock().unwrap().reads_fresh, true)
+    }
+
     /// Whether the action named its fresh version.
     pub fn used(&self) -> bool {
         self.0.lock().unwrap().used
@@ -162,6 +197,24 @@ impl Disk {
 
     pub fn versions(&self) -> Versions {
         self.0.lock().unwrap().versions.clone()
+    }
+
+    /// The first header the current action wrote with the recovery flag clear: in an open,
+    /// the header it serves from (written once the allocator is rebuilt).
+    pub fn served_header(&self) -> Option<Hdr> {
+        let d = self.0.lock().unwrap();
+        d.ops.iter().find_map(|o| match &o.w {
+            W::Header(h) if !h.recovery => Some((**h).clone()),
+            _ => None,
+        })
+    }
+
+    /// Detaches a disk whose database the driver is about to drop: what the drop writes goes
+    /// nowhere.
+    pub fn retire(&self) {
+        let mut d = self.0.lock().unwrap();
+        d.detached = true;
+        d.down = true;
     }
 
     /// Frees the buffers of a disk the driver is done with.
@@ -272,17 +325,22 @@ impl Inner {
             self.cut();
         }
         let cut = self.lost.is_some();
+        let of = match w {
+            W::Evict(_) => Some(self.fresh.unwrap_or(NO_VERSION)),
+            _ => None,
+        };
         self.ops.push(Op {
             w: w.clone(),
             raw,
             cut,
+            of,
         });
         if cut {
             return;
         }
         match w {
             W::Sync => self.sync(),
-            W::Grow | W::Trim | W::Header(_) | W::Pages(_) => {
+            W::Grow | W::Trim | W::Header(_) | W::Pages(_) | W::Evict(_) => {
                 self.pending.push(self.ops[idx].clone())
             }
         }
@@ -299,7 +357,7 @@ impl Inner {
                 .partition(|(k, op)| match self.fault {
                     Some(Fault::SyncNoop) => true,
                     Some(Fault::SyncHeaderOnly) => !matches!(op.w, W::Header(_)),
-                    Some(Fault::SyncDataOnly) => !matches!(op.w, W::Pages(_)),
+                    Some(Fault::SyncDataOnly) => !matches!(op.w, W::Pages(_) | W::Evict(_)),
                     Some(Fault::SyncDropsLast) => *k == last,
                     _ => false,
                 });
@@ -319,8 +377,17 @@ impl Inner {
         let mut bytes = self.durable.clone();
         let mut img = self.durable_img.clone().expect("a durable image");
         let pending = std::mem::take(&mut self.pending);
+        // This action's version is torn if some of its page runs are kept and some are not:
+        // whether its pages are all there is for redb's checksums to say (`Inner::torn`).
+        let mine = |op: &Op| match (op.w.clone(), self.fresh) {
+            (W::Pages(c), Some(v)) => c == v,
+            (W::Evict(_), Some(v)) => op.of == Some(v),
+            _ => false,
+        };
+        let mut dropped = false;
         for (k, op) in pending.iter().enumerate() {
             if mix(self.seed ^ (k as u64).wrapping_mul(0x1000_0000_01B3)) & 1 == 0 {
+                dropped |= mine(op);
                 continue;
             }
             for r in &op.raw {
@@ -328,13 +395,24 @@ impl Inner {
             }
             apply_img(&mut img, &op.w);
         }
+        // Or if the cache wrote some of them back early: those may be all it needs, even when
+        // the action's own `Pages` run is lost or not yet written.
+        let evicted = self
+            .ops
+            .iter()
+            .any(|op| matches!(op.w, W::Evict(_)) && mine(op));
+        if dropped || evicted {
+            self.torn = self.fresh;
+        }
         self.lost = Some((bytes, img));
     }
 
-    /// Adds a data write to the current `Pages` run, or starts one.
+    /// Adds a data write to the current `Pages` (or `Evict`) run, or starts one. Before the
+    /// action's first header write (or in an action with no version, an abort) the pages are
+    /// ones redb's cache evicted, part of a transaction at most: `Evict`.
     fn data(&mut self, off: u64, data: &[u8]) {
         if let Some(last) = self.ops.last_mut()
-            && matches!(last.w, W::Pages(_))
+            && matches!(last.w, W::Pages(_) | W::Evict(_))
         {
             last.raw.push(Raw::Write(off, data.to_vec()));
             // A run before the cut is the last pending operation: it grows there too.
@@ -347,13 +425,15 @@ impl Inner {
             }
             return;
         }
-        let Some(v) = self.fresh else {
-            let ops: Vec<&W> = self.ops.iter().map(|o| &o.w).collect();
-            self.error = Some(format!(
-                "a data write at {off} ({} bytes) in an action with no version, after {ops:?}",
-                data.len()
-            ));
-            return;
+        let v = match self.fresh {
+            Some(v) if self.ops.iter().any(|o| matches!(o.w, W::Header(_))) => v,
+            _ => {
+                self.record(
+                    W::Evict(self.fresh.unwrap_or(NO_VERSION)),
+                    vec![Raw::Write(off, data.to_vec())],
+                );
+                return;
+            }
         };
         self.used = true;
         self.record(W::Pages(v), vec![Raw::Write(off, data.to_vec())]);
@@ -393,29 +473,36 @@ impl Inner {
 }
 
 impl redb::StorageBackend for Disk {
+    /// A read of the file's length: fresh if it is the length the calls so far give it.
     fn len(&self) -> Result<u64, BackendError> {
-        let d = self.0.lock().unwrap();
+        let mut d = self.0.lock().unwrap();
         let extra = if d.fault(Fault::LenLies) { 4096 } else { 0 };
-        Ok(d.live.len() as u64 + extra)
+        let len = d.live.len() + extra;
+        d.reads_fresh &= len == d.want.len();
+        Ok(len as u64)
     }
 
     fn read(&self, offset: u64, out: &mut [u8]) -> Result<(), BackendError> {
-        let d = self.0.lock().unwrap();
+        let mut d = self.0.lock().unwrap();
         let o = offset as usize;
         let from = if d.fault(Fault::ReadStale) && o + out.len() <= d.durable.len() {
             &d.durable
         } else {
             &d.live
         };
-        if o + out.len() > from.len() {
+        let got = from.get(o..o + out.len()).map(<[u8]>::to_vec);
+        let fresh = got.as_deref() == d.want.get(o..o + out.len());
+        d.reads_fresh &= fresh;
+        let Some(got) = got else {
             return Err(std::io::Error::from(std::io::ErrorKind::UnexpectedEof).into());
-        }
-        out.copy_from_slice(&from[o..o + out.len()]);
+        };
+        out.copy_from_slice(&got);
         Ok(())
     }
 
     fn set_len(&self, len: u64) -> Result<(), BackendError> {
         let mut d = self.0.lock().unwrap();
+        d.want.resize(len as usize, 0);
         let old = d.live.len() as u64;
         if (d.fault(Fault::GrowIgnored) && len > old) || (d.fault(Fault::TrimIgnored) && len < old)
         {
@@ -452,8 +539,22 @@ impl redb::StorageBackend for Disk {
 
     fn write(&self, offset: u64, data: &[u8]) -> Result<(), BackendError> {
         let mut d = self.0.lock().unwrap();
+        let o = offset as usize;
+        if d.want.len() < o + data.len() {
+            d.want.resize(o + data.len(), 0);
+        }
+        d.want[o..o + data.len()].copy_from_slice(data);
         if d.detached {
             d.write_live(offset, data);
+            if !d.down {
+                assert!(offset != 0, "a header write between actions");
+                d.pending.push(Op {
+                    w: W::Evict(NO_VERSION),
+                    raw: vec![Raw::Write(offset, data.to_vec())],
+                    cut: false,
+                    of: None,
+                });
+            }
             return Ok(());
         }
         if offset == 0 {

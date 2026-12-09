@@ -96,13 +96,34 @@ pub struct Redb {
     ops: Value,
     /// Every action taken, for `Clone`.
     history: Vec<Action>,
+    /// Whether the last action's reads were all fresh (for an audit after a refusal).
+    last_fresh: bool,
+}
+
+/// The version a header's primary slot holds.
+fn prim(h: &Hdr) -> i64 {
+    if h.primary == 0 { h.s0 } else { h.s1 }
+}
+
+/// The version an open of a header picks before checking it (the model's `sel`): a one-phase
+/// header's newer secondary, else the primary.
+fn picked(h: &Hdr) -> i64 {
+    let sec = if h.primary == 0 { h.s1 } else { h.s0 };
+    if !h.two_phase && sec > prim(h) {
+        sec
+    } else {
+        prim(h)
+    }
 }
 
 /// A database builder. `REDB_CACHE` sets redb's cache size in bytes (default redb's own); a
 /// small cache makes redb read back pages it has written, so read faults can show.
 fn builder() -> redb::Builder {
     let mut b = Database::builder();
-    if let Some(bytes) = std::env::var("REDB_CACHE").ok().and_then(|v| v.parse().ok()) {
+    if let Some(bytes) = std::env::var("REDB_CACHE")
+        .ok()
+        .and_then(|v| v.parse().ok())
+    {
         b.set_cache_size(bytes);
     }
     b
@@ -117,7 +138,9 @@ impl Redb {
         let db = builder()
             .create_with_backend(disk.clone())
             .map_err(|e| format!("create: {e}"))?;
-        let disk::Ended { ops, lost, error } = disk.end();
+        let disk::Ended {
+            ops, lost, error, ..
+        } = disk.end();
         if let Some(e) = error {
             return Err(DriverError::Broken(format!("create: {e}")));
         }
@@ -140,6 +163,7 @@ impl Redb {
             steps: 0,
             ops: json!([]),
             history: vec![],
+            last_fresh: true,
         })
     }
 
@@ -167,13 +191,32 @@ impl Redb {
     /// Ends the disk's action: records its operations and, if the power was lost, takes the
     /// database down on the image left.
     fn finish(&mut self) -> Result<bool, DriverError> {
-        let disk::Ended { ops, lost, error } = self.disk.end();
+        let disk::Ended {
+            ops,
+            mut lost,
+            error,
+            torn,
+            fresh,
+        } = self.disk.end();
+        // A torn version is whole if an open that would pick it serves it, and not whole if
+        // such an open falls back; when no open would pick it, the operations decide.
+        if let (Some(c), Some((bytes, img))) = (torn, lost.as_mut())
+            && picked(&img.hdr) == c
+        {
+            if self.served(bytes, img) == Some(c) {
+                img.pages.insert(c);
+            } else {
+                img.pages.remove(&c);
+            }
+        }
         let off = lost.as_ref().map(|(_, img)| img);
-        self.ops = Value::Array(
-            ops.iter()
-                .map(|o| op_json(o, off))
-                .collect::<Result<_, _>>()?,
-        );
+        let mut lines = ops
+            .iter()
+            .map(|o| op_json(o, off))
+            .collect::<Result<Vec<_>, _>>()?;
+        lines.push(json!({ "op": "Disk.reads", "args": [], "res": fresh }));
+        self.last_fresh = fresh;
+        self.ops = Value::Array(lines);
         if let Some(e) = error {
             let last = format!(
                 "{:?}",
@@ -189,6 +232,22 @@ impl Redb {
         };
         self.down(bytes, img);
         Ok(true)
+    }
+
+    /// The version an open of `bytes` serves (the primary of the header it serves from),
+    /// asked of redb on a copy: whether a torn version's missing early bytes were needed is
+    /// for redb's checksums to say. `None` if the copy does not open or writes no header.
+    fn served(&self, bytes: &[u8], img: &Img) -> Option<i64> {
+        let probe = Disk::new(bytes.to_vec(), img.clone(), self.disk.versions(), None);
+        probe.begin(i64::MAX, 0, Some(i64::MAX));
+        let db = catch_unwind(AssertUnwindSafe(|| {
+            builder().create_with_backend(probe.clone())
+        }));
+        let first = probe.served_header();
+        probe.retire();
+        drop(db);
+        probe.release();
+        first.map(|h| prim(&h))
     }
 
     fn down(&mut self, bytes: Vec<u8>, img: Img) {
@@ -230,7 +289,17 @@ impl Redb {
         SIZES.get(k).copied().unwrap_or_else(big)
     }
 
+    /// The two keys, as a read transaction sees them. A panic in redb is a broken database.
     fn read(&self) -> Result<(i64, i64), DriverError> {
+        catch_unwind(AssertUnwindSafe(|| self.read_db())).unwrap_or_else(|e| {
+            Err(DriverError::Broken(format!(
+                "read: panic: {}",
+                panic_text(e)
+            )))
+        })
+    }
+
+    fn read_db(&self) -> Result<(i64, i64), DriverError> {
         let db = self.db.as_ref().ok_or("the database is down")?;
         let txn = db.begin_read().map_err(|e| format!("begin_read: {e}"))?;
         let t = match txn.open_table(TABLE) {
@@ -366,14 +435,12 @@ impl Driver for Redb {
         self.disk = Disk::new(bytes.clone(), img.clone(), versions, fault());
         self.disk.begin(at, self.step_seed(), Some(r));
         let disk = self.disk.clone();
-        let opened = catch_unwind(AssertUnwindSafe(|| {
-            builder().create_with_backend(disk)
-        }))
-        .unwrap_or_else(|e| {
-            Err(redb::DatabaseError::Storage(redb::StorageError::Io(
-                std::io::Error::other(panic_text(e)),
-            )))
-        });
+        let opened = catch_unwind(AssertUnwindSafe(|| builder().create_with_backend(disk)))
+            .unwrap_or_else(|e| {
+                Err(redb::DatabaseError::Storage(redb::StorageError::Io(
+                    std::io::Error::other(panic_text(e)),
+                )))
+            });
         match opened {
             Ok(db) => self.db = Some(db),
             Err(e) => {
@@ -391,6 +458,12 @@ impl Driver for Redb {
             (self.a, self.b) = self.read()?;
         }
         self.took(Action::Reopen { at })
+    }
+
+    fn audit(&mut self) -> Result<Applied, DriverError> {
+        let fresh = std::mem::replace(&mut self.last_fresh, true) && self.disk.take_fresh();
+        self.ops = json!([{ "op": "Disk.reads", "args": [], "res": fresh }]);
+        self.took(Action::Audit)
     }
 
     fn observe(&self) -> Result<Observation, DriverError> {
@@ -418,7 +491,7 @@ impl Clone for Redb {
 
 impl Drop for Redb {
     fn drop(&mut self) {
-        self.disk.end();
+        self.disk.retire();
         if let Some(db) = self.db.take() {
             let _ = catch_unwind(AssertUnwindSafe(|| drop(db)));
         }
