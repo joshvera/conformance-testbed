@@ -158,7 +158,9 @@ pub struct Subject<'a, T: Target> {
     pub model: &'a str,
     /// The model the default tier walks and its walks replay against.
     pub walk_model: &'a str,
-    /// Every input, tried in every state by strict probing.
+    /// Every input of `model` (or of the plan's model, when it names one), tried in every
+    /// state by strict probing. Walks on a walk model with wider types are also probed with
+    /// the inputs only it has ([`walk_probes`]).
     pub probes: Vec<Input>,
     pub make: &'a (dyn Fn() -> T + Sync),
     /// Extra `spock check` arguments per family (a `--max-distinct` for a big model).
@@ -760,7 +762,7 @@ fn replay_corpora<T: Target>(s: &Subject<T>, plan: &Plan, sink: &std::sync::Mute
 /// `time` mode: each frozen family and each corpus replayed in full, one witness at a time,
 /// `repeat` times. A corpus's walks are walked before its clock starts: a saved corpus is
 /// replayed from its saved inputs.
-fn time_replays<T: Target>(s: &Subject<T>, plan: &Plan, sink: &mut Sink) {
+fn time_replays<T: Target>(s: &Subject<T>, walking: &Subject<T>, plan: &Plan, sink: &mut Sink) {
     let repeat = plan.repeat.unwrap_or(1);
     let families: Vec<FrozenFamily> = plan
         .families
@@ -777,7 +779,7 @@ fn time_replays<T: Target>(s: &Subject<T>, plan: &Plan, sink: &mut Sink) {
             let walks = c
                 .walks
                 .iter()
-                .map(|&w| corpus_walk(s, plan, c, w))
+                .map(|&w| corpus_walk(walking, plan, c, w))
                 .collect();
             (c, walks)
         })
@@ -806,7 +808,7 @@ fn time_replays<T: Target>(s: &Subject<T>, plan: &Plan, sink: &mut Sink) {
             let mut seen = HashSet::new();
             let killed = walks
                 .iter()
-                .map(|w| replay_one(s, walk_model(s, plan), w, &mut seen))
+                .map(|w| replay_one(walking, walk_model(s, plan), w, &mut seen))
                 .fold(false, |k, o| k | o.kills());
             sink.emit(json!({
                 "kind": "corpus_done",
@@ -823,10 +825,33 @@ fn time_replays<T: Target>(s: &Subject<T>, plan: &Plan, sink: &mut Sink) {
 
 /// The eval process's whole job, per its plan.
 pub fn run<T: Target>(s: &Subject<T>, plan: &Plan) {
+    // Walks and the corpora (saved walks) replay on the walk model, with its inputs.
+    let walking = Subject {
+        spec: s.spec.clone(),
+        model: s.model,
+        walk_model: s.walk_model,
+        probes: walk_probes(s, plan),
+        make: s.make,
+        cover_args: s.cover_args,
+    };
+    run_with(s, &walking, plan);
+}
+
+/// The probes of walks: `s.probes`, plus every input of the walk model that the cover model
+/// doesn't have (a walk on Paxos's `three_ballots` takes ballot-2 steps that `three_acceptors`'
+/// inputs never try); [`crate::walk_probes`].
+pub fn walk_probes<T: Target>(s: &Subject<T>, plan: &Plan) -> Vec<Input> {
+    let cover = plan.model.as_deref().unwrap_or(s.model);
+    let walk = walk_model(s, plan);
+    crate::walk_probes(&s.spec, cover, walk, &s.probes)
+        .unwrap_or_else(|e| panic!("the probes of walks on {walk}: {e}"))
+}
+
+fn run_with<T: Target>(s: &Subject<T>, walking: &Subject<T>, plan: &Plan) {
     let mut sink = Sink::open(&plan.out);
     std::fs::create_dir_all(&plan.witnesses).expect("create the witnesses directory");
     if plan.mode == Mode::Time {
-        return time_replays(s, plan, &mut sink);
+        return time_replays(s, walking, plan, &mut sink);
     }
     let mut killers = vec![];
     if plan.mode == Mode::Mutant {
@@ -866,7 +891,7 @@ pub fn run<T: Target>(s: &Subject<T>, plan: &Plan) {
             .collect();
         let locked = std::sync::Mutex::new(sink);
         killers = replay_families_parallel(s, &families, &locked);
-        replay_corpora(s, plan, &locked);
+        replay_corpora(walking, plan, &locked);
         sink = locked.into_inner().unwrap();
     }
     for &family in plan.families.iter().filter(|_| plan.mode == Mode::Measure) {
@@ -930,9 +955,9 @@ pub fn run<T: Target>(s: &Subject<T>, plan: &Plan) {
                     let Some(&seed) = plan.seeds.get(i) else {
                         break;
                     };
-                    walk_seed_run(s, plan, seed, limit, &sink);
+                    walk_seed_run(walking, plan, seed, limit, &sink);
                     if plan.mode == Mode::Mutant && plan.plain {
-                        plain_seed_run(s, plan, seed, &sink);
+                        plain_seed_run(walking, plan, seed, &sink);
                     }
                 }
             });

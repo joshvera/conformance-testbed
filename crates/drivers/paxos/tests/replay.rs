@@ -254,9 +254,42 @@ fn shrink_walks() {
     let init = init();
     let make = || Impl(Paxos::init(&init).expect("start the implementation"));
     let plan = harness::shrink::Plan::from_env();
+    let probes = harness::walk_probes(&spec(), MODEL, WALK_MODEL, &probes()).expect("spock types");
     let records =
-        harness::shrink::walks(&spec(), WALK_MODEL, &make, &probes(), &plan).expect("spock");
+        harness::shrink::walks(&spec(), WALK_MODEL, &make, &probes, &plan).expect("spock");
     harness::shrink::emit(&records);
+}
+
+/// `harness::inputs` lists the generated `Action::all()`, in its order.
+#[test]
+fn inputs_are_the_generated_list() {
+    assert_eq!(
+        harness::inputs(&spec(), MODEL).expect("spock types"),
+        probes()
+    );
+}
+
+/// Walks on `three_ballots` are probed with its ballot-2 inputs too, and with nothing else
+/// new: 1 phase1a, 3 phase1b, 2 phase2a, and 3 x 2 phase2b of a ballot-2 proposal.
+#[test]
+fn walk_probes_add_the_third_ballot() {
+    let probes = probes();
+    let walk = harness::walk_probes(&spec(), MODEL, "three_ballots", &probes).expect("spock types");
+    assert_eq!(&walk[..probes.len()], &probes[..]);
+    let added = &walk[probes.len()..];
+    assert_eq!(added.len(), 12, "{added:?}");
+    assert!(
+        added.iter().all(|i| i.args.to_string().contains('2')),
+        "{added:?}"
+    );
+    assert!(added.contains(&Input {
+        action: "State::phase2a".into(),
+        args: serde_json::json!([2, "v1"]),
+    }));
+    assert_eq!(
+        harness::walk_probes(&spec(), MODEL, MODEL, &probes).expect("spock types"),
+        probes
+    );
 }
 
 /// The golden pins (`cargo xtask golden`: one shrunk case per mutant, with its passing input)
