@@ -39,13 +39,7 @@ pub struct Observation {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Action {
     /// `State::commit`
-    Commit {
-        a: i64,
-        b: i64,
-        durable: bool,
-        two_phase: bool,
-        at: i64,
-    },
+    Commit { a: i64, b: i64, durable: bool, two_phase: bool, at: i64 },
     /// `State::abort`
     Abort { a: i64, b: i64, at: i64 },
     /// `State::check`
@@ -68,78 +62,24 @@ impl Action {
     /// The arguments as a trace line's `args`.
     pub fn args(&self) -> serde_json::Value {
         match self {
-            Action::Commit {
-                a: a0,
-                b: a1,
-                durable: a2,
-                two_phase: a3,
-                at: a4,
-            } => serde_json::Value::Array(vec![
-                serde_json::to_value(a0).expect("an argument is JSON"),
-                serde_json::to_value(a1).expect("an argument is JSON"),
-                serde_json::to_value(a2).expect("an argument is JSON"),
-                serde_json::to_value(a3).expect("an argument is JSON"),
-                serde_json::to_value(a4).expect("an argument is JSON"),
-            ]),
-            Action::Abort {
-                a: a0,
-                b: a1,
-                at: a2,
-            } => serde_json::Value::Array(vec![
-                serde_json::to_value(a0).expect("an argument is JSON"),
-                serde_json::to_value(a1).expect("an argument is JSON"),
-                serde_json::to_value(a2).expect("an argument is JSON"),
-            ]),
-            Action::Check { at: a0 } => serde_json::Value::Array(vec![
-                serde_json::to_value(a0).expect("an argument is JSON"),
-            ]),
-            Action::Reopen { at: a0 } => serde_json::Value::Array(vec![
-                serde_json::to_value(a0).expect("an argument is JSON"),
-            ]),
+            Action::Commit { a: a0, b: a1, durable: a2, two_phase: a3, at: a4 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON"), serde_json::to_value(a2).expect("an argument is JSON"), serde_json::to_value(a3).expect("an argument is JSON"), serde_json::to_value(a4).expect("an argument is JSON")]),
+            Action::Abort { a: a0, b: a1, at: a2 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON"), serde_json::to_value(a1).expect("an argument is JSON"), serde_json::to_value(a2).expect("an argument is JSON")]),
+            Action::Check { at: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
+            Action::Reopen { at: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
         }
     }
 
     /// The action a trace line or a pinned step names, by its full or short name, with
     /// its arguments.
     pub fn from_step(action: &str, args: &serde_json::Value) -> Result<Action, String> {
-        let args = args
-            .as_array()
-            .ok_or_else(|| format!("{action}: args aren't an array"))?;
-        let arg = |i: usize| {
-            args.get(i)
-                .cloned()
-                .ok_or_else(|| format!("{action}: missing argument {i}"))
-        };
+        let args = args.as_array().ok_or_else(|| format!("{action}: args aren't an array"))?;
+        let arg = |i: usize| args.get(i).cloned().ok_or_else(|| format!("{action}: missing argument {i}"));
         let _ = &arg;
         match action {
-            "State::commit" | "commit" => Ok(Action::Commit {
-                a: serde_json::from_value(arg(0)?)
-                    .map_err(|e| format!("State::commit argument 0: {e}"))?,
-                b: serde_json::from_value(arg(1)?)
-                    .map_err(|e| format!("State::commit argument 1: {e}"))?,
-                durable: serde_json::from_value(arg(2)?)
-                    .map_err(|e| format!("State::commit argument 2: {e}"))?,
-                two_phase: serde_json::from_value(arg(3)?)
-                    .map_err(|e| format!("State::commit argument 3: {e}"))?,
-                at: serde_json::from_value(arg(4)?)
-                    .map_err(|e| format!("State::commit argument 4: {e}"))?,
-            }),
-            "State::abort" | "abort" => Ok(Action::Abort {
-                a: serde_json::from_value(arg(0)?)
-                    .map_err(|e| format!("State::abort argument 0: {e}"))?,
-                b: serde_json::from_value(arg(1)?)
-                    .map_err(|e| format!("State::abort argument 1: {e}"))?,
-                at: serde_json::from_value(arg(2)?)
-                    .map_err(|e| format!("State::abort argument 2: {e}"))?,
-            }),
-            "State::check" | "check" => Ok(Action::Check {
-                at: serde_json::from_value(arg(0)?)
-                    .map_err(|e| format!("State::check argument 0: {e}"))?,
-            }),
-            "State::reopen" | "reopen" => Ok(Action::Reopen {
-                at: serde_json::from_value(arg(0)?)
-                    .map_err(|e| format!("State::reopen argument 0: {e}"))?,
-            }),
+            "State::commit" | "commit" => Ok(Action::Commit { a: serde_json::from_value(arg(0)?).map_err(|e| format!("State::commit argument 0: {e}"))?, b: serde_json::from_value(arg(1)?).map_err(|e| format!("State::commit argument 1: {e}"))?, durable: serde_json::from_value(arg(2)?).map_err(|e| format!("State::commit argument 2: {e}"))?, two_phase: serde_json::from_value(arg(3)?).map_err(|e| format!("State::commit argument 3: {e}"))?, at: serde_json::from_value(arg(4)?).map_err(|e| format!("State::commit argument 4: {e}"))? }),
+            "State::abort" | "abort" => Ok(Action::Abort { a: serde_json::from_value(arg(0)?).map_err(|e| format!("State::abort argument 0: {e}"))?, b: serde_json::from_value(arg(1)?).map_err(|e| format!("State::abort argument 1: {e}"))?, at: serde_json::from_value(arg(2)?).map_err(|e| format!("State::abort argument 2: {e}"))? }),
+            "State::check" | "check" => Ok(Action::Check { at: serde_json::from_value(arg(0)?).map_err(|e| format!("State::check argument 0: {e}"))? }),
+            "State::reopen" | "reopen" => Ok(Action::Reopen { at: serde_json::from_value(arg(0)?).map_err(|e| format!("State::reopen argument 0: {e}"))? }),
             other => Err(format!("no step action is named {other}")),
         }
     }
@@ -155,18 +95,11 @@ impl Action {
             for values in &domains {
                 tuples = tuples
                     .iter()
-                    .flat_map(|t| {
-                        values
-                            .iter()
-                            .map(move |v| t.iter().chain([v]).cloned().collect())
-                    })
+                    .flat_map(|t| values.iter().map(move |v| t.iter().chain([v]).cloned().collect()))
                     .collect();
             }
             for args in tuples {
-                out.push(
-                    Action::from_step(&action, &serde_json::Value::Array(args))
-                        .expect("a listed input is an action"),
-                );
+                out.push(Action::from_step(&action, &serde_json::Value::Array(args)).expect("a listed input is an action"));
             }
         }
         out
@@ -212,10 +145,7 @@ impl std::fmt::Display for DriverError {
         match self {
             DriverError::Broken(why) => f.write_str(why),
             DriverError::Unmodelled(what) => {
-                write!(
-                    f,
-                    "the system produced what the model's types exclude: {what}"
-                )
+                write!(f, "the system produced what the model's types exclude: {what}")
             }
         }
     }
@@ -247,14 +177,7 @@ pub trait Driver: Sized {
     /// A fresh system in `state`, an initial state of the model.
     fn init(state: &State) -> Result<Self, DriverError>;
     /// Take a step of `State::commit`.
-    fn commit(
-        &mut self,
-        a: i64,
-        b: i64,
-        durable: bool,
-        two_phase: bool,
-        at: i64,
-    ) -> Result<Applied, DriverError>;
+    fn commit(&mut self, a: i64, b: i64, durable: bool, two_phase: bool, at: i64) -> Result<Applied, DriverError>;
     /// Take a step of `State::abort`.
     fn abort(&mut self, a: i64, b: i64, at: i64) -> Result<Applied, DriverError>;
     /// Take a step of `State::check`.
@@ -273,18 +196,8 @@ pub trait Driver: Sized {
 /// Take `action`'s step on `driver`.
 pub fn dispatch<D: Driver>(driver: &mut D, action: &Action) -> Result<Applied, DriverError> {
     match action.clone() {
-        Action::Commit {
-            a: a0,
-            b: a1,
-            durable: a2,
-            two_phase: a3,
-            at: a4,
-        } => driver.commit(a0, a1, a2, a3, a4),
-        Action::Abort {
-            a: a0,
-            b: a1,
-            at: a2,
-        } => driver.abort(a0, a1, a2),
+        Action::Commit { a: a0, b: a1, durable: a2, two_phase: a3, at: a4 } => driver.commit(a0, a1, a2, a3, a4),
+        Action::Abort { a: a0, b: a1, at: a2 } => driver.abort(a0, a1, a2),
         Action::Check { at: a0 } => driver.check(a0),
         Action::Reopen { at: a0 } => driver.reopen(a0),
     }

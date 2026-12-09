@@ -20,6 +20,12 @@
 // says which writes it kept; the handler checks that some subset of the unsynced writes,
 // applied in order, gives it).
 
+use store;
+
+// Versions a model may name: a step that would name a newer one is not taken (a bound for
+// checking; the walks' is out of reach).
+const VMAX: Int;
+
 // A key's value: 0 is absent.
 type V = 0..3;
 // Where a power loss cuts an action's operations (past the last one: no crash).
@@ -316,7 +322,7 @@ impl State {
     // file extensions (each synced before anything is written), a data page the cache wrote
     // back before the header (`lead`), and a trim of free space at the end of the file.
     action commit(self, a: V, b: V, durable: Bool, two_phase: Bool, at: At) -> State {
-        require self.up;
+        require self.up && self.n < VMAX;
         let c = self.n + 1;
         let p = self.hdr.primary;
         let h1 = with_slot(self.hdr, 1 - p, c);
@@ -367,7 +373,7 @@ impl State {
     // one-phase commit of the live data, a new version; otherwise the header is written clear
     // of the recovery flag and set again.
     action check(self, at: At) -> State {
-        require self.up;
+        require self.up && self.n < VMAX;
         let p = self.hdr.primary;
         let c = self.n + 1;
         let h = Hdr { ..with_slot(self.hdr, 1 - p, c), primary: 1 - p, two_phase: false };
@@ -393,7 +399,7 @@ impl State {
 
     // Opens the image the power loss left (Database::create on the same backend).
     action reopen(self, at: At) -> State {
-        require !self.up;
+        require !self.up && self.n < VMAX;
         let img = self.img;
         let h = served(img, self.base);
         let rec = prim(h);
@@ -417,6 +423,13 @@ impl State {
         }
     }
 
+    // The store this is: what it shows, and what an open would serve (the primary while up;
+    // what recovery serves from the image while down).
+    fn as_store(self) -> store::State {
+        let d = if self.up { prim(self.hdr) } else { prim(served(self.img, self.base)) };
+        store::State { a: self.a, b: self.b, up: self.up, dur: self.hist[d] }
+    }
+
     action next(self) -> State {
         any {
             any a: V { any b: V { any durable: Bool { any two_phase: Bool { any at: At {
@@ -431,6 +444,7 @@ impl State {
 
 model walk {
     type Disk = Reorder;
+    const VMAX = 1000000000;
     init = State::init;
     next = State::next;
 }
@@ -438,4 +452,25 @@ model walk {
 model strict {
     ..walk;
     type Disk = Strict;
+}
+
+// Bounded to `VMAX` versions, the store refines `store::main`: commits are atomic, and a power
+// loss leaves the last durable state or the one being made durable (Reorder and Strict alike).
+model cert {
+    ..walk;
+    const VMAX = 3;
+    // At the bound, nothing is enabled.
+    deadlock = false;
+    refines = [store::main via State::as_store];
+}
+
+model cert_strict {
+    ..cert;
+    type Disk = Strict;
+}
+
+// The certificate's size: past a million states.
+model cert4 {
+    ..cert;
+    const VMAX = 4;
 }

@@ -8,6 +8,7 @@
 
 pub mod disk;
 pub mod fault;
+#[rustfmt::skip]
 pub mod generated;
 
 #[cfg(feature = "v4")]
