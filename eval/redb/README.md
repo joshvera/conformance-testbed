@@ -54,9 +54,11 @@ Campaigns ran on Jog runners (16 vCPU) at testbed 4ccee77.
 sync semantics (4), lost or misdirected writes (2), stale reads, grow/trim/len (3),
 header bits and slots (8), write and sync ordering (4). Caught by the trace (ops or
 state): 18. Caught only because redb itself refused the image: `write_lost`,
-`page_misdirect`, `len_lies`. Missed: `read_stale`; reads are not ops in the model,
-so a stale read shows only if it changes a later write or the observed state, and it
-did not in 100 walks. Detection rates below 100 of 100 walks: `sync_noop` 92,
+`page_misdirect`, `len_lies`. Missed: `read_stale`, which is equivalent on these
+workloads: in 200 clean walks redb made 23,559 reads and none read a byte whose synced
+and latest values differ, because redb keeps the pages it has written but not synced in
+its own cache. A workload that evicts that cache (larger than redb's cache size) would
+be needed to make the fault observable. Detection rates below 100 of 100 walks: `sync_noop` 92,
 `sync_header_only` 92, `trim_ignored` 82, `sync_data_only` 74, `sync_drops_last` 71.
 `extra_sync` and `header_twice` do not lose data; they are caught because the ops
 differ from the protocol, which measures op precision, not durability.
