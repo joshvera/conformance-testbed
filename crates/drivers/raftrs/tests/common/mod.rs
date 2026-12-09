@@ -23,7 +23,8 @@ fn written(input: &Input) -> Option<Node> {
 
 impl Target for Impl {
     fn apply(&mut self, input: &Input) -> Result<harness::Applied, harness::DriverError> {
-        let action = Action::from_step(&input.action, &input.args).map_err(harness::DriverError::Broken)?;
+        let action =
+            Action::from_step(&input.action, &input.args).map_err(harness::DriverError::Broken)?;
         let generated = harness::from_generated!(raftrs_driver::generated::DriverError);
         let node = written(input);
         // A restart reads n's MemStorage back first (the model's `load`).
@@ -41,21 +42,29 @@ impl Target for Impl {
             let on = serde_json::to_value(n).expect("a node");
             if let Some(d) = loaded {
                 let res = serde_json::to_value(d).expect("what storage holds");
-                self.0.ops.push(serde_json::json!({ "op": "load", "on": on, "res": res }));
+                self.0
+                    .ops
+                    .push(serde_json::json!({ "op": "load", "on": on, "res": res }));
             }
             // The application's `App`: the policy a set_policy input asks for, then what it did
             // with the input's Readys (a `ready` input takes them whatever the policy says).
             if let Action::SetPolicy { p, .. } = &action {
                 let p = serde_json::to_value(p).expect("a policy");
-                self.0.ops.push(serde_json::json!({ "op": "set", "on": on, "args": [p] }));
+                self.0
+                    .ops
+                    .push(serde_json::json!({ "op": "set", "on": on, "args": [p] }));
             }
             if !matches!(action, Action::Ready { .. }) {
                 let res = if self.0.defers(n) { "Defer" } else { "Handle" };
-                self.0.ops.push(serde_json::json!({ "op": "handle", "on": on, "res": res }));
+                self.0
+                    .ops
+                    .push(serde_json::json!({ "op": "handle", "on": on, "res": res }));
             }
             let d = self.0.saved(n).map_err(generated)?;
             let args = serde_json::json!([d.term, d.vote, d.commit, d.log]);
-            self.0.ops.push(serde_json::json!({ "op": "save", "on": on, "args": args }));
+            self.0
+                .ops
+                .push(serde_json::json!({ "op": "save", "on": on, "args": args }));
         }
         Ok(applied)
     }
@@ -69,7 +78,9 @@ impl Target for Impl {
     }
 
     fn observe(&self) -> Result<Value, harness::DriverError> {
-        let observed = self.0.observe().map_err(harness::from_generated!(raftrs_driver::generated::DriverError))?;
+        let observed = self.0.observe().map_err(harness::from_generated!(
+            raftrs_driver::generated::DriverError
+        ))?;
         serde_json::to_value(observed).map_err(|e| harness::DriverError::Broken(e.to_string()))
     }
 
@@ -82,7 +93,9 @@ impl Target for Impl {
         Ok(self
             .0
             .views()
-            .map_err(harness::from_generated!(raftrs_driver::generated::DriverError))?
+            .map_err(harness::from_generated!(
+                raftrs_driver::generated::DriverError
+            ))?
             .into_iter()
             .map(|(name, fields)| harness::views::View { name, fields })
             .collect())

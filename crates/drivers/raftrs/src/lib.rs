@@ -497,7 +497,9 @@ fn fetch_of(c: &GetEntriesContext) -> Result<Fetch, DriverError> {
         Ok(rest.split([',', ' ', '}']).next().unwrap_or(""))
     };
     if !text.contains("SendAppend") {
-        return Err(DriverError::Broken(format!("a fetch context not for an append: {text}")));
+        return Err(DriverError::Broken(format!(
+            "a fetch context not for an append: {text}"
+        )));
     }
     let num = |name: &str| -> Result<u64, DriverError> {
         field(name)?
@@ -738,10 +740,15 @@ impl RaftRs {
             if fault("append_drop_last") && ents.len() > 1 {
                 ents.pop();
             }
-            if fault("append_bump_term") && let Some(e) = ents.last_mut() {
+            if fault("append_bump_term")
+                && let Some(e) = ents.last_mut()
+            {
                 e.term += 1;
             }
-            let skip = fault("append_skip_odd") && ents.first().is_some_and(|e| e.index % 2 == 1 && e.index > 1);
+            let skip = fault("append_skip_odd")
+                && ents
+                    .first()
+                    .is_some_and(|e| e.index % 2 == 1 && e.index > 1);
             if !skip {
                 store
                     .wl()
@@ -752,7 +759,9 @@ impl RaftRs {
                 // Appends the batch again with the first entry's index one lower when it can:
                 // an off-by-one in the application's conflict handling.
                 let first = ents[0].index;
-                let prev = all_entries(&store).into_iter().find(|e| e.index == first - 1);
+                let prev = all_entries(&store)
+                    .into_iter()
+                    .find(|e| e.index == first - 1);
                 if let Some(p) = prev {
                     let mut again = vec![p];
                     again.extend(ents.iter().take(1).cloned());
@@ -790,7 +799,13 @@ impl RaftRs {
                 rn.advance(rd)
             };
             if let Some(c) = light.commit_index() {
-                let c = if fault("commit_plus") { c + 1 } else if fault("commit_zero") { 0 } else { c };
+                let c = if fault("commit_plus") {
+                    c + 1
+                } else if fault("commit_zero") {
+                    0
+                } else {
+                    c
+                };
                 if !fault("commit_skip") {
                     store.wl().mut_hard_state().set_commit(c);
                 }
@@ -947,27 +962,30 @@ impl RaftRs {
                 .map(str::to_string)
                 .unwrap_or_else(|| format!("{n:?}"));
             let at = |f: &str| format!("node.{name}.{f}");
+            // MemStorage lags raft-rs's memory while the application defers n's Readys.
             let hs = rn.store().rl().hard_state().clone();
-            storage.push((at("term"), serde_json::json!(hs.term as i64)));
-            storage.push((at("vote"), json(&opt(hs.vote)?)));
-            storage.push((at("commit"), serde_json::json!(hs.commit as i64)));
-            let first = rn
-                .store()
-                .first_index()
-                .map_err(|e| DriverError::Broken(e.to_string()))?;
-            let last = rn
-                .store()
-                .last_index()
-                .map_err(|e| DriverError::Broken(e.to_string()))?;
-            let raw = if last < first {
-                vec![]
-            } else {
-                rn.store()
-                    .entries(first, last + 1, None, raft::GetEntriesContext::empty(false))
-                    .map_err(|e| DriverError::Broken(e.to_string()))?
-            };
-            let ents = log_of(first, rn.store().term(first - 1), &raw)?;
-            storage.push((at("log"), json(&ents)));
+            if !self.defers(n) {
+                storage.push((at("term"), serde_json::json!(hs.term as i64)));
+                storage.push((at("vote"), json(&opt(hs.vote)?)));
+                storage.push((at("commit"), serde_json::json!(hs.commit as i64)));
+                let first = rn
+                    .store()
+                    .first_index()
+                    .map_err(|e| DriverError::Broken(e.to_string()))?;
+                let last = rn
+                    .store()
+                    .last_index()
+                    .map_err(|e| DriverError::Broken(e.to_string()))?;
+                let raw = if last < first {
+                    vec![]
+                } else {
+                    rn.store()
+                        .entries(first, last + 1, None, raft::GetEntriesContext::empty(false))
+                        .map_err(|e| DriverError::Broken(e.to_string()))?
+                };
+                let ents = log_of(first, rn.store().term(first - 1), &raw)?;
+                storage.push((at("log"), json(&ents)));
+            }
             let handed = self.applied.get(n).cloned().unwrap_or_default();
             applied.push((
                 at("applied"),
@@ -1045,16 +1063,19 @@ impl RaftRs {
             let ss = r.soft_state();
             getters.push((at("role"), json(&role_of(ss.raft_state))));
             getters.push((at("leader"), json(&opt(ss.leader_id)?)));
-            // The handed reads, then one placeholder per read state raft-rs still holds (an
-            // empty array has no `.len` path to compare, so the whole array is the field).
+            // The handed reads, then as many of the read states raft-rs still holds as
+            // ready_read_count says (an empty array has no `.len` path to compare, so the
+            // whole array is the field).
             let mut reads: Vec<serde_json::Value> = self
                 .reads
                 .get(n)
                 .map_or(vec![], |rs| rs.iter().map(|x| json(x)).collect());
-            reads.extend(std::iter::repeat_n(
-                serde_json::Value::Null,
-                r.ready_read_count(),
-            ));
+            for rs in r.read_states.iter().take(r.ready_read_count()) {
+                reads.push(json(&RS {
+                    index: rs.index as i64,
+                    ctx: ctx_of(&rs.request_ctx)?,
+                }));
+            }
             getters.push((at("reads"), serde_json::Value::Array(reads)));
             if let Some(index) = self.restored.get(n) {
                 getters.push((at("commit"), serde_json::json!(*index as i64)));
@@ -1253,7 +1274,9 @@ impl RaftRs {
             log_unavailable: self.unavailable.get(n).copied().unwrap_or(false),
             snap_unavailable: self.snap_unavailable.get(n).copied().unwrap_or(false),
             own: match r.prs().get(id(n)) {
-                Some(pr) if self.instance == Instance::Persist => SpockOption::Some(pr.matched as i64),
+                Some(pr) if self.instance == Instance::Persist => {
+                    SpockOption::Some(pr.matched as i64)
+                }
                 _ => SpockOption::None,
             },
             fetch: match self.fetch.get(n) {
@@ -1454,7 +1477,9 @@ impl generated::Driver for RaftRs {
         // application does not ask (a restarted node that removed itself reaches this).
         let r = &self.nodes[&n].raft;
         if r.state != StateRole::Leader && r.prs().get(id(&n)).is_none() {
-            return Ok(Applied::Refused("no member: the model keeps it from campaigning".into()));
+            return Ok(Applied::Refused(
+                "no member: the model keeps it from campaigning".into(),
+            ));
         }
         self.input(&n, |rn| rn.campaign())
     }
@@ -1678,21 +1703,25 @@ impl generated::Driver for RaftRs {
     }
 
     fn set_policy(&mut self, n: Node, p: Policy) -> Result<Applied, DriverError> {
-        self.history
-            .push(generated::Action::SetPolicy { n: n.clone(), p: p.clone() });
+        self.history.push(generated::Action::SetPolicy {
+            n: n.clone(),
+            p: p.clone(),
+        });
         if self.instance != Instance::Defer {
-            return Ok(Applied::Refused("Readys are handled after every input".into()));
+            return Ok(Applied::Refused(
+                "Readys are handled after every input".into(),
+            ));
         }
-        self.deferring
-            .insert(n.clone(), p == Policy::Defer);
+        self.deferring.insert(n.clone(), p == Policy::Defer);
         self.input(&n, |_| Ok(()))
     }
 
     fn ready(&mut self, n: Node) -> Result<Applied, DriverError> {
-        self.history
-            .push(generated::Action::Ready { n: n.clone() });
+        self.history.push(generated::Action::Ready { n: n.clone() });
         if self.instance != Instance::Defer {
-            return Ok(Applied::Refused("Readys are handled after every input".into()));
+            return Ok(Applied::Refused(
+                "Readys are handled after every input".into(),
+            ));
         }
         self.handle(&n, true)?;
         Ok(Applied::Took)
@@ -1716,7 +1745,9 @@ impl generated::Driver for RaftRs {
     fn set_timeout(&mut self, n: Node, t: i64) -> Result<Applied, DriverError> {
         self.history
             .push(generated::Action::SetTimeout { n: n.clone(), t });
-        let Some(t) = usize::try_from(t).ok().filter(|t| (ELECTION..ELECTION + 2).contains(t))
+        let Some(t) = usize::try_from(t)
+            .ok()
+            .filter(|t| (ELECTION..ELECTION + 2).contains(t))
         else {
             return Ok(Applied::Refused("no such timeout".into()));
         };
@@ -1725,10 +1756,8 @@ impl generated::Driver for RaftRs {
     }
 
     fn set_batch_append(&mut self, n: Node, b: bool) -> Result<Applied, DriverError> {
-        self.history.push(generated::Action::SetBatchAppend {
-            n: n.clone(),
-            b,
-        });
+        self.history
+            .push(generated::Action::SetBatchAppend { n: n.clone(), b });
         self.input(&n, |rn| {
             rn.set_batch_append(b);
             Ok(())
@@ -1736,10 +1765,8 @@ impl generated::Driver for RaftRs {
     }
 
     fn set_unavailable(&mut self, n: Node, b: bool) -> Result<Applied, DriverError> {
-        self.history.push(generated::Action::SetUnavailable {
-            n: n.clone(),
-            b,
-        });
+        self.history
+            .push(generated::Action::SetUnavailable { n: n.clone(), b });
         self.unavailable.insert(n.clone(), b);
         self.input(&n, |rn| {
             rn.mut_store().wl().trigger_log_unavailable(b);
@@ -1867,7 +1894,14 @@ impl generated::Driver for RaftRs {
             .collect::<Result<Map<_, _>, DriverError>>()?;
         let disk = NODES
             .iter()
-            .map(|n| Ok((n.clone(), Disk { saved: self.saved(n)? })))
+            .map(|n| {
+                Ok((
+                    n.clone(),
+                    Disk {
+                        saved: self.saved(n)?,
+                    },
+                ))
+            })
             .collect::<Result<Map<_, _>, DriverError>>()?;
         Ok(Observation {
             node: Some(node),
@@ -1878,7 +1912,11 @@ impl generated::Driver for RaftRs {
                 NODES
                     .iter()
                     .map(|n| {
-                        let policy = if self.defers(n) { Policy::Defer } else { Policy::Handle };
+                        let policy = if self.defers(n) {
+                            Policy::Defer
+                        } else {
+                            Policy::Handle
+                        };
                         (n.clone(), Pump { policy })
                     })
                     .collect(),
