@@ -3,8 +3,11 @@
 // state, or the state an interrupted commit or check was making durable, and nothing else.
 // `dur` is what the next open serves.
 
+// How many values a key takes, absent (0) included.
+const NV: Int;
+
 // A key's value: 0 is absent.
-type V = 0..3;
+type V = 0..NV;
 
 struct State {
     a: Int,

@@ -20,14 +20,17 @@
 // says which writes it kept; the handler checks that some subset of the unsynced writes,
 // applied in order, gives it).
 
-use store;
+use store { const NV = NV; }
 
 // Versions a model may name: a step that would name a newer one is not taken (a bound for
 // checking; the walks' is out of reach).
 const VMAX: Int;
 
+// How many values a key takes, absent (0) included.
+const NV: Int;
+
 // A key's value: 0 is absent.
-type V = 0..3;
+type V = 0..NV;
 // Where a power loss cuts an action's operations (past the last one: no crash).
 type At = 0..16;
 
@@ -445,6 +448,7 @@ impl State {
 model walk {
     type Disk = Reorder;
     const VMAX = 1000000000;
+    const NV = 3;
     init = State::init;
     next = State::next;
 }
@@ -469,8 +473,14 @@ model cert_strict {
     type Disk = Strict;
 }
 
-// The certificate's size: past a million states.
+// Longer runs with fewer values: four and five versions, a key absent or holding one value.
 model cert4 {
     ..cert;
     const VMAX = 4;
+    const NV = 2;
+}
+
+model cert5 {
+    ..cert4;
+    const VMAX = 5;
 }
