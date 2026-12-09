@@ -1,0 +1,22 @@
+[package]
+name = "redb-ops-spike"
+version = "0.1.0"
+edition = "2024"
+
+# Standalone: not a member of the testbed workspace.
+[workspace]
+
+[features]
+default = ["v5"]
+v5 = ["dep:redb5"]
+v4 = ["dep:redb4"]
+
+[dependencies]
+# redb HEAD on Dec 9 (v5.0.1 line) and v4.1.0 (before the 4.2.0 crash fixes).
+redb5 = { package = "redb", git = "https://github.com/cberner/redb", rev = "5f36b26e3ab2c95380c91cbcf59d17fb4bf6073e", optional = true }
+redb4 = { package = "redb", git = "https://github.com/cberner/redb", rev = "6ed1f981ba4deab0b2adbdd7bccb46ec409b2191", optional = true }
+rand = { version = "0.8", features = ["small_rng"] }
+
+[profile.release]
+debug-assertions = true
+overflow-checks = true
