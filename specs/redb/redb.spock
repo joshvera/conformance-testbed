@@ -1,0 +1,441 @@
+// redb (cberner/redb) as a key-value store over a disk that is an effect (Vrai, F0014).
+//
+// The model is a two-key store whose commits go through redb's commit protocol at the
+// `StorageBackend` boundary: every call the database makes there is one operation `io` of
+// the interface `Disk`, and the disk's crash behaviour is the handler. A commit writes the
+// header (two commit slots, the primary bit, the two-phase and recovery flags), the data
+// pages, and syncs; a crash keeps the synced image plus any subset of the writes since the
+// last sync; reopening reads that image and runs redb's recovery (finalize the header,
+// rebuild the allocator unless the primary is the creation, a two-phase repair commit,
+// mark the file in use). See crates/drivers/redb for the driver and spikes/redb-ops for how
+// the protocol was read off redb 5f36b26.
+//
+// Versions. Every commit gets a version id (`n`), durable or not, and so does the repair
+// commit an open makes; `hist` is each version's data. A header slot names a version. The
+// driver maps redb's transaction ids to versions in the order they first appear.
+//
+// What a power loss takes is an argument: `at` is the index, in the action's own list of
+// `io` operations, of the first one the disk does not perform; `at` past the end is no crash.
+// Every operation from `at` on is called with `fail` and reports `Off(img)`, `img` the image that survived (the driver
+// says which writes it kept; the handler checks that some subset of the unsynced writes,
+// applied in order, gives it).
+
+// A key's value: 0 is absent.
+type V = 0..3;
+// Where a power loss cuts an action's operations (past the last one: no crash).
+type At = 0..16;
+
+struct Hdr {
+    primary: Int,
+    s0: Int,
+    s1: Int,
+    two_phase: Bool,
+    recovery: Bool,
+}
+
+// One call at the StorageBackend boundary: `set_len` up or down, a header write (offset 0),
+// a run of data-page writes for a version, `sync_data`.
+type W = | Grow | Trim | Header(Hdr) | Pages(Int) | Sync;
+
+// What a disk holds: the last header written and the versions whose pages are all there.
+struct Img {
+    hdr: Hdr,
+    pages: Set<Int>,
+}
+
+type Power = | On | Off(Img);
+
+interface Disk {
+    action new() -> Disk;
+    action io(self, w: W, fail: Bool) -> (Disk, Power);
+}
+
+fn init_hdr() -> Hdr {
+    Hdr { primary: 0, s0: 0, s1: 0, two_phase: true, recovery: true }
+}
+
+fn apply(img: Img, w: W) -> Img {
+    match w {
+        W::Header(h) => Img { ..img, hdr: h },
+        W::Pages(c) => Img { ..img, pages: img.pages | {c} },
+        W::Grow => img,
+        W::Trim => img,
+        W::Sync => img,
+    }
+}
+
+fn apply_all(img: Img, ws: Seq<W>) -> Img {
+    if ws.len() == 0 { img } else { apply_all(apply(img, ws.head()), ws.tail()) }
+}
+
+// Every image a power loss can leave: the synced image plus some subset of the writes since,
+// in order.
+fn survivors(img: Img, ws: Seq<W>) -> Set<Img> {
+    if ws.len() == 0 {
+        {img}
+    } else {
+        survivors(img, ws.tail()) | survivors(apply(img, ws.head()), ws.tail())
+    }
+}
+
+// A disk whose writes since the last sync survive a power loss in any subset (the page cache
+// writes back in any order).
+struct Reorder {
+    durable: Img,
+    pending: Seq<W>,
+    dead: Bool,
+}
+
+impl Reorder {
+    action new() -> Reorder {
+        Reorder { durable: Img { hdr: init_hdr(), pages: {0} }, pending: [], dead: false }
+    }
+
+    action io(self, w: W, fail: Bool) -> (Reorder, Power) {
+        if fail && self.dead {
+            (self, Power::Off(self.durable))
+        } else if fail {
+            any img in survivors(self.durable, self.pending) {
+                (Reorder { durable: img, pending: [], dead: true }, Power::Off(img))
+            }
+        } else {
+            match w {
+                W::Sync => (Reorder { durable: apply_all(self.durable, self.pending), pending: [], dead: false }, Power::On),
+                W::Header(h) => (Reorder { ..self, pending: self.pending.push(w), dead: false }, Power::On),
+                W::Pages(c) => (Reorder { ..self, pending: self.pending.push(w), dead: false }, Power::On),
+                W::Grow => (Reorder { ..self, dead: false }, Power::On),
+                W::Trim => (Reorder { ..self, dead: false }, Power::On),
+            }
+        }
+    }
+}
+
+// A disk that loses everything since the last sync (writes reach it only at a sync).
+struct Strict {
+    durable: Img,
+    pending: Seq<W>,
+    dead: Bool,
+}
+
+impl Strict {
+    action new() -> Strict {
+        Strict { durable: Img { hdr: init_hdr(), pages: {0} }, pending: [], dead: false }
+    }
+
+    action io(self, w: W, fail: Bool) -> (Strict, Power) {
+        if fail {
+            (Strict { durable: self.durable, pending: [], dead: true }, Power::Off(self.durable))
+        } else {
+            match w {
+                W::Sync => (Strict { durable: apply_all(self.durable, self.pending), pending: [], dead: false }, Power::On),
+                W::Header(h) => (Strict { ..self, pending: self.pending.push(w), dead: false }, Power::On),
+                W::Pages(c) => (Strict { ..self, pending: self.pending.push(w), dead: false }, Power::On),
+                W::Grow => (Strict { ..self, dead: false }, Power::On),
+                W::Trim => (Strict { ..self, dead: false }, Power::On),
+            }
+        }
+    }
+}
+
+fn slot(h: Hdr, i: Int) -> Int {
+    if i == 0 { h.s0 } else { h.s1 }
+}
+
+fn with_slot(h: Hdr, i: Int, c: Int) -> Hdr {
+    if i == 0 { Hdr { ..h, s0: c } } else { Hdr { ..h, s1: c } }
+}
+
+fn prim(h: Hdr) -> Int {
+    slot(h, h.primary)
+}
+
+fn sec(h: Hdr) -> Int {
+    slot(h, 1 - h.primary)
+}
+
+fn grows(g: Int) -> Seq<W> {
+    if g == 0 { [] } else if g == 1 { [W::Grow, W::Sync] } else { [W::Grow, W::Sync, W::Grow, W::Sync] }
+}
+
+fn opt(b: Bool, w: W) -> Seq<W> {
+    if b { [w] } else { [] }
+}
+
+fn swap(h: Hdr) -> Hdr {
+    Hdr { ..h, primary: 1 - h.primary }
+}
+
+// The header an open finalizes: a one-phase primary loses to a newer secondary (a crash after
+// the first header write of a commit; the slots are ordered by version).
+fn sel(h: Hdr) -> Hdr {
+    if !h.two_phase && sec(h) > prim(h) { swap(h) } else { h }
+}
+
+// Whether version `v`'s pages are all on the disk: an open's repair commit writes no pages, its
+// roots are those of the version it repaired (`base`).
+fn has(pages: Set<Int>, base: Map<Int, Int>, v: Int) -> Bool {
+    if v in pages { true } else if base.contains_key(v) { has(pages, base, base[v]) } else { false }
+}
+
+// The header an open serves from: the finalized one, unless its one-phase primary's pages did
+// not all reach the disk (the root checksum fails), then the other slot.
+fn served(img: Img, base: Map<Int, Int>) -> Hdr {
+    let h = sel(img.hdr);
+    if h.two_phase || has(img.pages, base, prim(h)) { h } else { swap(h) }
+}
+
+// Nothing was ever committed: both slots are creation's.
+fn never(h: Hdr) -> Bool {
+    h.s0 == 0 && h.s1 == 0
+}
+
+// The operations of an open of `img` that serves header `h`, `r` the repair commit's version: finalize the header
+// (if the image needs recovery), then, unless nothing was ever committed, clear the recovery
+// flag after rebuilding the allocator, a two-phase repair commit, and set the flag again.
+fn open_ops(img: Img, h: Hdr, r: Int) -> Seq<W> {
+    let fin = if img.hdr.recovery { [W::Header(sel(img.hdr)), W::Sync] } else { [] };
+    if never(h) {
+        fin ++ [W::Header(Hdr { ..h, recovery: true }), W::Sync]
+    } else {
+        let hc = Hdr { ..h, recovery: false };
+        let hr1 = with_slot(hc, 1 - hc.primary, r);
+        let hr2 = Hdr { ..hr1, primary: 1 - hr1.primary, two_phase: true };
+        fin ++ [W::Header(hc), W::Sync, W::Header(hr1), W::Sync, W::Header(hr2), W::Sync,
+                W::Header(Hdr { ..hr2, recovery: true }), W::Sync]
+    }
+}
+
+// The in-memory header after a successful open that serves header `h`.
+fn open_hdr(h: Hdr, r: Int) -> Hdr {
+    if never(h) {
+        Hdr { ..h, recovery: true }
+    } else {
+        let hr1 = with_slot(h, 1 - h.primary, r);
+        Hdr { ..hr1, primary: 1 - hr1.primary, two_phase: true, recovery: true }
+    }
+}
+
+struct State {
+    // What the database shows (observed while it is up).
+    a: Int,
+    b: Int,
+    up: Bool,
+    // Version -> (a, b).
+    hist: Map<Int, (Int, Int)>,
+    n: Int,
+    // redb's in-memory header.
+    hdr: Hdr,
+    // The latest non-durable commit not yet made durable, or -1.
+    pend: Int,
+    // The image a power loss left.
+    img: Img,
+    // The version each repair commit an open made was made from (it has that version's
+    // roots; the next open from the same version, finding it the secondary still, makes the
+    // same commit again).
+    base: Map<Int, Int>,
+    disk: Disk,
+}
+
+impl State {
+    action init() -> State {
+        let d = Disk::new();
+        State {
+            a: 0, b: 0, up: true, hist: {0 -> (0, 0)}, n: 0, hdr: init_hdr(), pend: -1,
+            img: Img { hdr: init_hdr(), pages: {0} }, base: {}, disk: d,
+        }
+    }
+
+    // Does the operations `ws` in order, the one at index `at` (if any) and every later one
+    // after the power is lost. The power after the last one says whether it was.
+    action run(self, ws: Seq<W>, at: Int) -> (State, Power) {
+        if ws.len() == 0 {
+            (self, Power::On)
+        } else {
+            let (d0, p0) = self.disk.io(ws[0], at <= 0);
+            if ws.len() == 1 {
+                (State { ..self, disk: d0 }, p0)
+            } else {
+                let (d1, p1) = d0.io(ws[1], at <= 1);
+                if ws.len() == 2 {
+                    (State { ..self, disk: d1 }, p1)
+                } else {
+                    let (d2, p2) = d1.io(ws[2], at <= 2);
+                    if ws.len() == 3 {
+                        (State { ..self, disk: d2 }, p2)
+                    } else {
+                        let (d3, p3) = d2.io(ws[3], at <= 3);
+                        if ws.len() == 4 {
+                            (State { ..self, disk: d3 }, p3)
+                        } else {
+                            let (d4, p4) = d3.io(ws[4], at <= 4);
+                            if ws.len() == 5 {
+                                (State { ..self, disk: d4 }, p4)
+                            } else {
+                                let (d5, p5) = d4.io(ws[5], at <= 5);
+                                if ws.len() == 6 {
+                                    (State { ..self, disk: d5 }, p5)
+                                } else {
+                                    let (d6, p6) = d5.io(ws[6], at <= 6);
+                                    if ws.len() == 7 {
+                                        (State { ..self, disk: d6 }, p6)
+                                    } else {
+                                        let (d7, p7) = d6.io(ws[7], at <= 7);
+                                        if ws.len() == 8 {
+                                            (State { ..self, disk: d7 }, p7)
+                                        } else {
+                                            let (d8, p8) = d7.io(ws[8], at <= 8);
+                                            if ws.len() == 9 {
+                                                (State { ..self, disk: d8 }, p8)
+                                            } else {
+                                                let (d9, p9) = d8.io(ws[9], at <= 9);
+                                                if ws.len() == 10 {
+                                                    (State { ..self, disk: d9 }, p9)
+                                                } else {
+                                                    let (d10, p10) = d9.io(ws[10], at <= 10);
+                                                    if ws.len() == 11 {
+                                                        (State { ..self, disk: d10 }, p10)
+                                                    } else {
+                                                        let (d11, p11) = d10.io(ws[11], at <= 11);
+                                                        (State { ..self, disk: d11 }, p11)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // A write transaction that sets both keys (0 deletes) and commits, durably or not, in one
+    // or two phases. What else redb does is the handler's to choose and the log's to say: `g`
+    // file extensions (each synced before anything is written), a data page the cache wrote
+    // back before the header (`lead`), and a trim of free space at the end of the file.
+    action commit(self, a: V, b: V, durable: Bool, two_phase: Bool, at: At) -> State {
+        require self.up;
+        let c = self.n + 1;
+        let p = self.hdr.primary;
+        let h1 = with_slot(self.hdr, 1 - p, c);
+        let h2 = Hdr { ..h1, primary: 1 - p, two_phase: two_phase };
+        any g in 0..3 {
+            any lead: Bool {
+                any shrink: Bool {
+                    let ws = if !durable {
+                        grows(g)
+                    } else if two_phase {
+                        grows(g) ++ opt(lead, W::Pages(c)) ++ [W::Header(h1), W::Pages(c), W::Sync, W::Header(h2), W::Sync] ++ opt(shrink, W::Trim)
+                    } else {
+                        grows(g) ++ opt(lead, W::Pages(c)) ++ [W::Header(h2), W::Pages(c), W::Sync] ++ opt(shrink, W::Trim)
+                    };
+                    let (s, pw) = self.run(ws, at);
+                    match pw {
+                        // A durable commit that freed pages leaves a non-durable epilogue
+                        // commit of the same data (`epi`), which a check makes durable.
+                        Power::On => any epi: Bool {
+                            State {
+                                ..s, a: a, b: b, hist: s.hist.update(c, (a, b)), n: c,
+                                hdr: if durable { h2 } else { h1 },
+                                pend: if durable && !epi { -1 } else { c },
+                            }
+                        },
+                        Power::Off(img) => State { ..s, up: false, img: img, hist: s.hist.update(c, (a, b)), n: c },
+                    }
+                }
+            }
+        }
+    }
+
+    // A write transaction that sets both keys and aborts: what it grew is given back.
+    action abort(self, a: V, b: V, at: At) -> State {
+        require self.up;
+        any g in 0..3 {
+            any t: Bool {
+                let (s, pw) = self.run(grows(g) ++ opt(t, W::Trim), at);
+                match pw {
+                    Power::On => s,
+                    Power::Off(img) => State { ..s, up: false, img: img },
+                }
+            }
+        }
+    }
+
+    // Database::check_integrity: a non-durable commit still pending is made durable by a
+    // one-phase commit of the live data, a new version; otherwise the header is written clear
+    // of the recovery flag and set again.
+    action check(self, at: At) -> State {
+        require self.up;
+        let p = self.hdr.primary;
+        let c = self.n + 1;
+        let h = Hdr { ..with_slot(self.hdr, 1 - p, c), primary: 1 - p, two_phase: false };
+        any g in 0..3 {
+            any pages: Bool {
+                any shrink: Bool {
+                    let ws = if self.pend >= 0 {
+                        grows(g) ++ [W::Header(h)] ++ opt(pages, W::Pages(c)) ++ [W::Sync] ++ opt(shrink, W::Trim)
+                    } else {
+                        [W::Sync, W::Header(Hdr { ..self.hdr, recovery: false }), W::Sync, W::Header(self.hdr), W::Sync]
+                    };
+                    let (s, pw) = self.run(ws, at);
+                    let hist = if self.pend >= 0 { s.hist.update(c, (self.a, self.b)) } else { s.hist };
+                    let n = if self.pend >= 0 { c } else { s.n };
+                    match pw {
+                        Power::On => if self.pend >= 0 { State { ..s, hist: hist, n: n, hdr: h, pend: -1 } } else { s },
+                        Power::Off(img) => State { ..s, up: false, img: img, hist: hist, n: n },
+                    }
+                }
+            }
+        }
+    }
+
+    // Opens the image the power loss left (Database::create on the same backend).
+    action reopen(self, at: At) -> State {
+        require !self.up;
+        let img = self.img;
+        let h = served(img, self.base);
+        let rec = prim(h);
+        // Nothing was ever committed: no repair commit.
+        let fresh = never(h);
+        // The repair commit from `rec` is the same commit as an earlier open's from `rec` (same
+        // roots, same transaction id), when that one is still the secondary: no new version.
+        let again = self.base.contains_key(sec(h)) && self.base[sec(h)] == rec;
+        let new = !fresh && !again;
+        let r = if fresh { self.n } else if again { sec(h) } else { self.n + 1 };
+        let (ra, rb) = self.hist[rec];
+        let hist = if new { self.hist.update(r, (ra, rb)) } else { self.hist };
+        let base = if new { self.base.update(r, rec) } else { self.base };
+        let n = if new { r } else { self.n };
+        let (s, pw) = self.run(open_ops(img, h, r), at);
+        match pw {
+            Power::On => State {
+                ..s, up: true, a: ra, b: rb, hist: hist, n: n, base: base, hdr: open_hdr(h, r), pend: -1,
+            },
+            Power::Off(img2) => State { ..s, img: img2, hist: hist, n: n, base: base },
+        }
+    }
+
+    action next(self) -> State {
+        any {
+            any a: V { any b: V { any durable: Bool { any two_phase: Bool { any at: At {
+                self.commit(a, b, durable, two_phase, at)
+            } } } } },
+            any a: V { any b: V { any at: At { self.abort(a, b, at) } } },
+            any at: At { self.check(at) },
+            any at: At { self.reopen(at) },
+        }
+    }
+}
+
+model walk {
+    type Disk = Reorder;
+    init = State::init;
+    next = State::next;
+}
+
+model strict {
+    ..walk;
+    type Disk = Strict;
+}

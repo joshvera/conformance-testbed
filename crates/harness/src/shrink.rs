@@ -772,7 +772,12 @@ pub fn walk_weighted(
         )
         // No weights means uniform picks here: spock's own default walk derives W60
         // weights per call, which costs a calibration and changes the walks.
-        .args(weights.is_empty().then_some("--uniform"))
+        // `SPOCK_WALK_ARGS`, when set, replaces that flag (a Spock without `--uniform`, or
+        // weights for every walk of a run).
+        .args(match std::env::var("SPOCK_WALK_ARGS") {
+            Ok(extra) => extra.split_whitespace().map(str::to_string).collect::<Vec<_>>(),
+            Err(_) => weights.is_empty().then(|| "--uniform".to_string()).into_iter().collect(),
+        })
         .arg(spec)
         .output()
         .map_err(|e| format!("running spock walk: {e}"))?;

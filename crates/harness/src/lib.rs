@@ -480,6 +480,21 @@ impl Run {
         self.lines.push(Run::line(input, observed));
     }
 
+    /// [`Run::step`], with the interface operations the step did, if known.
+    pub fn step_ops<O: Serialize>(&mut self, input: &Input, observed: &O, ops: Option<Value>) {
+        let mut line = Run::line(input, observed);
+        if let Some(ops) = ops {
+            line["ops"] = ops;
+            OP_LINES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+        self.lines.push(line);
+    }
+
+    /// How many lines say which operations their step did.
+    pub fn op_lines(&self) -> usize {
+        self.lines.iter().filter(|l| l.get("ops").is_some()).count()
+    }
+
     /// The line of a step that took `input` to `observed`.
     fn line<O: Serialize>(input: &Input, observed: &O) -> Value {
         serde_json::json!({ "action": input.action, "args": input.args, "state": observed })
@@ -782,6 +797,9 @@ impl From<RunError> for String {
 
 static UNSUPPORTED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
+/// How many run lines so far said which interface operations their step did (`Target::ops`).
+pub static OP_LINES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
 /// How many inputs (witness steps and probes) drivers in this process said were unsupported.
 pub fn unsupported() -> usize {
     UNSUPPORTED.load(std::sync::atomic::Ordering::Relaxed)
@@ -828,6 +846,11 @@ impl Traced {
 pub trait Target: Clone {
     fn apply(&mut self, input: &Input) -> Result<Applied, DriverError>;
     fn observe(&self) -> Result<Value, DriverError>;
+    /// The interface operations the last input did, as a trace line's `ops` (F0014 §3), if
+    /// the target records them. None by default: the line says nothing of them.
+    fn ops(&self) -> Option<Value> {
+        None
+    }
 }
 
 /// Strict mode reads a trace line that names a refused input and still matches as "the model
@@ -1123,7 +1146,7 @@ fn probing_run<T: Target>(
                 });
             }
         }
-        run.step(input, &target.observe()?);
+        run.step_ops(input, &target.observe()?, target.ops());
         if let Some(fail) = probe(&target, &run, some(i + 1))? {
             return Ok(fail);
         }
@@ -1205,10 +1228,15 @@ pub fn check(spec: &Path, model: &str, run: &Run) -> Result<Verdict, String> {
 
 /// Runs `spock trace --require-all-fields --json` on `run` and reads its outcome. A coverage
 /// gate that fails, or an error, is an `Err`: neither says the implementation is wrong.
+/// `HARNESS_PARTIAL_FIELDS=1` drops `--require-all-fields`, for drivers whose operations say
+/// what the observation leaves out (a model's handler state).
 pub fn trace(spec: &Path, model: &str, run: &Run) -> Result<Traced, String> {
     TRACE_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let all = std::env::var("HARNESS_PARTIAL_FIELDS").is_err();
     let mut child = Command::new(spock())
-        .args(["trace", "--require-all-fields", "--json", "--model", model])
+        .arg("trace")
+        .args(all.then_some("--require-all-fields"))
+        .args(["--json", "--model", model])
         .arg(spec)
         .arg("-")
         .stdin(Stdio::piped())
@@ -1222,6 +1250,10 @@ pub fn trace(spec: &Path, model: &str, run: &Run) -> Result<Traced, String> {
         .unwrap()
         .write_all(run.jsonl().as_bytes())
         .map_err(|e| e.to_string())?;
+    // `HARNESS_KEEP=path`: the last run checked, for debugging.
+    if let Ok(path) = std::env::var("HARNESS_KEEP") {
+        let _ = std::fs::write(path, run.jsonl());
+    }
     let out = child.wait_with_output().map_err(|e| e.to_string())?;
     let report: Value = serde_json::from_slice(&out.stdout).map_err(|e| {
         format!(
