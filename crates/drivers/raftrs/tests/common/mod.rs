@@ -10,7 +10,7 @@ use serde_json::Value;
 #[derive(Clone)]
 pub struct Impl(pub RaftRs);
 
-/// The node whose MemStorage an input writes (the model's `self.disk[n]`): its node
+/// The node whose MemStorage and App an input uses (the model's `self.disk[n]`, `self.app[n]`): its node
 /// argument, a delivered message's receiver, and none for a dropped message.
 fn written(input: &Input) -> Option<Node> {
     let arg = match input.action.as_str() {
@@ -42,6 +42,16 @@ impl Target for Impl {
             if let Some(d) = loaded {
                 let res = serde_json::to_value(d).expect("what storage holds");
                 self.0.ops.push(serde_json::json!({ "op": "load", "on": on, "res": res }));
+            }
+            // The application's `App`: the policy a set_policy input asks for, then what it did
+            // with the input's Readys (a `ready` input takes them whatever the policy says).
+            if let Action::SetPolicy { p, .. } = &action {
+                let p = serde_json::to_value(p).expect("a policy");
+                self.0.ops.push(serde_json::json!({ "op": "set", "on": on, "args": [p] }));
+            }
+            if !matches!(action, Action::Ready { .. }) {
+                let res = if self.0.defers(n) { "Defer" } else { "Handle" };
+                self.0.ops.push(serde_json::json!({ "op": "handle", "on": on, "res": res }));
             }
             let d = self.0.saved(n).map_err(generated)?;
             let args = serde_json::json!([d.term, d.vote, d.commit, d.log]);
@@ -98,6 +108,7 @@ pub fn probes(model: &str) -> Vec<Input> {
                 )
         })
         .filter(|a| model == "wide_multi" || !matches!(a, Action::ProposePair { .. }))
+        .filter(|a| model == "wide_defer" || !matches!(a, Action::SetPolicy { .. } | Action::Ready { .. }))
         // Five conf changes per node stand for the 28 (a simple add and remove, entering a
         // joint config with and without auto-leave, leaving): probing each input in each state
         // costs a replay, and the CC's kind and size are what the checks read.

@@ -18,7 +18,8 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use generated::{
     Applied, CC, Change, Conf, Data, Disk, DriverError, Ent, Fetch, Fwd, Idle, Kind, Map, Msg,
-    Node, Observation, Pend, PrState, Prog, RS, Raft, Role, Saved, Snap, SpockOption, State,
+    Node, Observation, Pend, Policy, PrState, Prog, Pump, RS, Raft, Role, Saved, Snap, SpockOption,
+    State,
 };
 use raft::eraftpb::{
     ConfChangeSingle, ConfChangeTransition, ConfChangeType, ConfChangeV2, ConfState, Entry,
@@ -157,10 +158,13 @@ pub enum Instance {
     Persist,
     /// `wide_multi`: `wide_conf`'s Config; a leader also takes two-entry proposals.
     Multi,
+    /// `wide_defer`: `wide`'s Config; the application may defer a node's Readys (leave
+    /// RawNode::ready uncalled) and take them on its `ready` input.
+    Defer,
 }
 
 impl Instance {
-    pub const ALL: [Instance; 15] = [
+    pub const ALL: [Instance; 16] = [
         Instance::Wide,
         Instance::Forward,
         Instance::NoPreVote,
@@ -176,6 +180,7 @@ impl Instance {
         Instance::Fetch,
         Instance::Persist,
         Instance::Multi,
+        Instance::Defer,
     ];
 
     /// The model the instance walks (all of them with `restart`).
@@ -196,6 +201,7 @@ impl Instance {
             Instance::Fetch => "wide_fetch",
             Instance::Persist => "wide_persist",
             Instance::Multi => "wide_multi",
+            Instance::Defer => "wide_defer",
         }
     }
 
@@ -540,6 +546,8 @@ pub struct RaftRs {
     /// for it before the `Ready` that carried it (0: none). Only n's own pump changes n's log
     /// and commit, so the entry stays true until then.
     restored: BTreeMap<Node, u64>,
+    /// The nodes whose Readys the application defers (`set_policy`).
+    deferring: BTreeMap<Node, bool>,
     /// The randomized election timeout the application pins each node to (`set_timeout`;
     /// the election timeout until then).
     timeout: BTreeMap<Node, usize>,
@@ -614,6 +622,7 @@ impl RaftRs {
             snap_unavailable: BTreeMap::new(),
             restored: BTreeMap::new(),
             timeout: BTreeMap::new(),
+            deferring: BTreeMap::new(),
             ops: vec![],
         };
         for n in NODES {
@@ -659,6 +668,19 @@ impl RaftRs {
     /// for `Persist`, writing to MemStorage and leaving on_persist_ready to the `persist`
     /// input), then takes the fetch context the storage recorded, if any.
     fn pump(&mut self, n: &Node) -> Result<(), DriverError> {
+        let deferring = self.deferring.get(n).copied().unwrap_or(false);
+        self.handle(n, !deferring)
+    }
+
+    /// Whether the application deferred n's Readys after its last input: the policy `App`
+    /// logs (`handle`).
+    pub fn defers(&self, n: &Node) -> bool {
+        self.deferring.get(n).copied().unwrap_or(false)
+    }
+
+    /// The end of an input: with `take`, n's Readys as `pump` describes; without, none
+    /// (the application defers them), and only what MemStorage and the timeout need.
+    fn handle(&mut self, n: &Node, take: bool) -> Result<(), DriverError> {
         let mut out: Vec<Message> = vec![];
         let mut applied: Vec<(u64, u64)> = vec![];
         // A restored snapshot replaces what the application applied.
@@ -674,7 +696,7 @@ impl RaftRs {
         let number = self.number.entry(n.clone()).or_default();
         let rn = self.nodes.get_mut(n).expect("every node runs");
         let apply_ccs = apply_conf_changes;
-        while rn.has_ready() {
+        while take && rn.has_ready() {
             announced = rn.snap().map_or(0, |s| s.get_metadata().index);
             let mut rd = rn.ready();
             for rs in rd.take_read_states() {
@@ -1049,6 +1071,7 @@ impl RaftRs {
 
     fn observe_node(&self, n: &Node) -> Result<Raft, DriverError> {
         let r = &self.nodes[n].raft;
+        let saved = self.saved(n)?;
         let last = r.raft_log.last_index();
         let first = r.raft_log.first_index();
         let raw = if last < first {
@@ -1121,7 +1144,20 @@ impl RaftRs {
             election_elapsed: r.election_elapsed as i64,
             heartbeat_elapsed: r.heartbeat_elapsed() as i64,
             uncommitted: r.uncommitted_size() as i64,
-            reads: self.reads.get(n).cloned().unwrap_or_default(),
+            // The read states the application was handed, then those raft-rs still holds.
+            reads: {
+                let mut reads = self.reads.get(n).cloned().unwrap_or_default();
+                for rs in &r.read_states {
+                    reads.push(RS {
+                        index: rs.index as i64,
+                        ctx: ctx_of(&rs.request_ctx)?,
+                    });
+                }
+                reads
+            },
+            handed: self.reads.get(n).map_or(0, Vec::len) as i64,
+            read_count: Some(r.ready_read_count() as i64),
+            outbox: r.msgs.iter().map(seen).collect::<Result<_, _>>()?,
             read_queue: r
                 .read_only
                 .read_index_queue
@@ -1225,6 +1261,9 @@ impl RaftRs {
                 Some(c) => SpockOption::Some(fetch_of(c)?),
             },
             stored: self.nodes[n].store().rl().hard_state().commit as i64,
+            saved_term: saved.term,
+            saved_vote: saved.vote,
+            saved_log: saved.log,
             stored_conf: conf_of(
                 &self.nodes[n]
                     .store()
@@ -1638,6 +1677,27 @@ impl generated::Driver for RaftRs {
         })
     }
 
+    fn set_policy(&mut self, n: Node, p: Policy) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::SetPolicy { n: n.clone(), p: p.clone() });
+        if self.instance != Instance::Defer {
+            return Ok(Applied::Refused("Readys are handled after every input".into()));
+        }
+        self.deferring
+            .insert(n.clone(), p == Policy::Defer);
+        self.input(&n, |_| Ok(()))
+    }
+
+    fn ready(&mut self, n: Node) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::Ready { n: n.clone() });
+        if self.instance != Instance::Defer {
+            return Ok(Applied::Refused("Readys are handled after every input".into()));
+        }
+        self.handle(&n, true)?;
+        Ok(Applied::Took)
+    }
+
     fn set_apply_limit(&mut self, n: Node, l: i64) -> Result<Applied, DriverError> {
         self.history
             .push(generated::Action::SetApplyLimit { n: n.clone(), l });
@@ -1813,6 +1873,16 @@ impl generated::Driver for RaftRs {
             node: Some(node),
             net: Some(self.net.keys().cloned().collect()),
             disk: Some(disk),
+            // The application's policy (Pump's is always Handle).
+            app: Some(
+                NODES
+                    .iter()
+                    .map(|n| {
+                        let policy = if self.defers(n) { Policy::Defer } else { Policy::Handle };
+                        (n.clone(), Pump { policy })
+                    })
+                    .collect(),
+            ),
         })
     }
 }
