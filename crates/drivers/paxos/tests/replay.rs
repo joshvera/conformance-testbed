@@ -55,10 +55,11 @@ impl Target for Impl {
 }
 
 /// Every input of `three_acceptors`: each action with each argument its types allow, as the
-/// generated `Action::all()` lists them.
+/// generated `Action::all()` lists them, without the acceptors only bigger models have.
 fn probes() -> Vec<Input> {
     Action::all()
         .iter()
+        .filter(|a| paxos_driver::in_model(MODEL, &a.args()))
         .map(|a| Input {
             action: a.name().to_string(),
             args: a.args(),
@@ -67,12 +68,22 @@ fn probes() -> Vec<Input> {
 }
 
 fn run(witnesses: &[Witness], init: &State, probes: &[Input], strict: bool) -> Vec<String> {
+    run_on(MODEL, witnesses, init, probes, strict)
+}
+
+fn run_on(
+    model: &str,
+    witnesses: &[Witness],
+    init: &State,
+    probes: &[Input],
+    strict: bool,
+) -> Vec<String> {
     let mut seen = HashSet::new();
     let mut failed = vec![];
     for w in witnesses {
         let target = Impl(Paxos::init(init).expect("start the implementation"));
         let verdict =
-            harness::replay(&spec(), MODEL, target, w, probes, strict, &mut seen).expect("spock");
+            harness::replay(&spec(), model, target, w, probes, strict, &mut seen).expect("spock");
         eprintln!("{:<26} {} steps  {verdict}", w.action, w.inputs.len());
         if let Verdict::Fail(failure) = &verdict {
             eprintln!("  signature: {}", failure.signature());
@@ -159,10 +170,64 @@ fn every_write_witness_conforms_strictly() {
     assert!(failed.is_empty(), "failed: {failed:?}");
 }
 
+/// The write tier on the walk model, `three_ballots`, every input probed (eval/sizes/PREREG.md,
+/// experiment W): with a third ballot a leader can hear of votes in two ballots with different
+/// values, the only models where the highest vote and the lowest differ.
+#[test]
+fn every_write_witness_conforms_strictly_at_three_ballots() {
+    let started = std::time::Instant::now();
+    let witnesses =
+        harness::writes(&spec(), "three_ballots").expect("spock check --cover writes");
+    let generated = started.elapsed().as_secs_f64();
+    let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
+    let init: State = serde_json::from_value(cover.init).expect("an initial state");
+    let started = std::time::Instant::now();
+    let failed = run_on("three_ballots", &witnesses, &init, &probes(), true);
+    eprintln!(
+        "writes at three_ballots: {} witnesses, generated in {generated:.2}s, replayed in {:.2}s, {} failed",
+        witnesses.len(),
+        started.elapsed().as_secs_f64(),
+        failed.len()
+    );
+    assert!(failed.is_empty(), "failed: {failed:?}");
+}
+
+/// Every input of `three_ballots`: `probes()` plus the third ballot's, which the generated
+/// `Action::all()` (over `four_acceptors`' two ballots) leaves out.
+fn three_ballot_probes() -> Vec<Input> {
+    let mut all = probes();
+    let input = |action: &str, args: Value| Input {
+        action: format!("State::{action}"),
+        args,
+    };
+    all.push(input("phase1a", serde_json::json!([2])));
+    for a in ["a1", "a2", "a3"] {
+        all.push(input("phase1b", serde_json::json!([a, 2])));
+        for v in ["v1", "v2"] {
+            all.push(input("phase2b", serde_json::json!([a, {"bal": 2, "val": v}])));
+        }
+    }
+    for v in ["v1", "v2"] {
+        all.push(input("phase2a", serde_json::json!([2, v])));
+    }
+    all
+}
+
+/// Experiment W's hand-written goal (eval/sizes/PREREG.md): `seek_mixed_votes`'
+/// counterexample, every `three_ballots` input probed.
+#[test]
+fn mixed_votes_witness_conforms_strictly() {
+    let cover = harness::cover(&spec(), MODEL).expect("spock check --cover actions");
+    let init: State = serde_json::from_value(cover.init).expect("an initial state");
+    let witness = harness::seek(&spec(), "seek_mixed_votes").expect("a counterexample");
+    let failed = run_on("three_ballots", &[witness], &init, &three_ballot_probes(), true);
+    assert!(failed.is_empty(), "failed: {failed:?}");
+}
+
 #[test]
 fn generated_code_is_current() {
     let out = std::process::Command::new(harness::spock())
-        .args(["types", "--lang", "rust", "--model", MODEL])
+        .args(["types", "--lang", "rust", "--model", "four_acceptors"])
         .arg(spec())
         .output()
         .expect("run spock types");

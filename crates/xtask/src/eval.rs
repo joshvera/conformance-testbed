@@ -87,6 +87,8 @@ enum Cmd {
         /// The first seed measured (run 3c: 1000, so no eval seed is a measure seed).
         #[arg(long, default_value_t = 0)]
         first_seed: u64,
+        #[command(flatten)]
+        instance: Instance,
     },
     /// Run each mutant of a frozen set in a scratch copy.
     Run {
@@ -120,6 +122,8 @@ enum Cmd {
         /// four by default, as in 3c.
         #[arg(long = "family", value_parser = ["actions", "guards", "writes", "conditions"])]
         families: Vec<String>,
+        #[command(flatten)]
+        instance: Instance,
     },
     /// List and freeze a protocol's assignment deletions (eval/RULE.md v4, item 3), each
     /// checked to compile.
@@ -147,6 +151,36 @@ enum Cmd {
     },
     /// Fold every run into eval/report.md and apply the rule.
     Report,
+}
+
+/// Another model size for `run` (eval/sizes/PREREG.md): the walks run on `walk_model`,
+/// starting from `model`'s initial state, into their own runs directory.
+#[derive(clap::Args, Clone, Default)]
+struct Instance {
+    /// The model the implementation starts from and probes are drawn for (with --walk-model).
+    #[arg(long, requires = "walk_model")]
+    model: Option<String>,
+    /// The model walks run on, instead of the target's own.
+    #[arg(long, requires = "model")]
+    walk_model: Option<String>,
+    /// `run`: walks per seed, instead of the equal-time count.
+    #[arg(long)]
+    walks_per_seed: Option<u32>,
+}
+
+impl Instance {
+    fn overrides(&self) -> Value {
+        match (&self.model, &self.walk_model) {
+            (Some(m), Some(w)) => json!({"model": m, "walk_model": w}),
+            _ => json!({}),
+        }
+    }
+
+    fn suffix(&self) -> String {
+        self.walk_model
+            .as_ref()
+            .map_or(String::new(), |w| format!("-at-{w}"))
+    }
 }
 
 #[derive(clap::Args)]
@@ -1198,6 +1232,7 @@ fn merged(mut base: Value, extra: Value) -> Value {
     base
 }
 
+#[allow(clippy::too_many_arguments)]
 fn measure(
     p: Protocol,
     roots: &Roots,
@@ -1206,7 +1241,15 @@ fn measure(
     threads: usize,
     arm: Arm,
     first_seed: u64,
+    instance: &Instance,
 ) -> ExitCode {
+    // Another model size measures only its walks on the clean implementation, into its own
+    // file: it must not replace the target's measure or witnesses.
+    let sized = instance.walk_model.is_some();
+    if sized && arm == Arm::D60 {
+        eprintln!("--walk-model measures W60/D300/S60 walks only: d60 also generates families");
+        return ExitCode::FAILURE;
+    }
     let swarm = if arm == Arm::S60 {
         match swarm_actions(p, roots) {
             Ok(a) => a,
@@ -1233,6 +1276,11 @@ fn measure(
         return ExitCode::FAILURE;
     }
     let out = measure_path(p, arm);
+    let out = out.with_file_name(format!(
+        "{}{}.jsonl",
+        out.file_stem().unwrap().to_string_lossy(),
+        instance.suffix()
+    ));
     let witnesses = eval_dir().join("witnesses").join(p.name());
     let _ = std::fs::remove_file(&out);
     // Only d60 generates (and so replaces) the families' witnesses.
@@ -1253,7 +1301,7 @@ fn measure(
             "swarm": swarm,
             "measure_threads": threads,
         }),
-        p.model_overrides(),
+        merged(p.model_overrides(), instance.overrides()),
     ));
     let ok = scratch.run(p, Duration::from_secs(6 * 3600));
     let records = read_jsonl(&out);
@@ -1408,6 +1456,7 @@ fn run(
     base_only: bool,
     seed_range: Option<(u64, u64)>,
     family_filter: &[String],
+    instance: &Instance,
 ) -> ExitCode {
     let keep = |f: &str| family_filter.is_empty() || family_filter.iter().any(|g| g == f);
     let replayed: Vec<&str> = FAMILIES.iter().copied().filter(|f| keep(f)).collect();
@@ -1481,7 +1530,9 @@ fn run(
             .collect(),
     };
     // Run 3c (seeds given): every arm walks the same time per seed as D60's 10 walks.
-    let walks = if seed_range.is_some() {
+    let walks = if let Some(n) = instance.walks_per_seed {
+        n
+    } else if seed_range.is_some() {
         let t_d60 = if arm == Arm::D60 {
             budget.walk
         } else {
@@ -1509,6 +1560,11 @@ fn run(
     let clean = replay_seconds + seeds.len() as f64 * f64::from(walks + most_extra) * budget.walk;
     let limit = Duration::from_secs_f64(clean * TIMEOUT_FACTOR) + TIMEOUT_SLACK;
     let runs = runs_dir(p, arm, base_only, seed_range);
+    let runs = runs.with_file_name(format!(
+        "{}{}",
+        runs.file_name().unwrap().to_string_lossy(),
+        instance.suffix()
+    ));
     std::fs::create_dir_all(&runs).unwrap();
     let d60_runs = runs_dir(p, Arm::D60, false, seed_range);
     let slot = shard.map_or("all".into(), |(k, n)| format!("{k}of{n}"));
@@ -1610,7 +1666,7 @@ fn run(
                     vec![]
                 },
             }),
-            p.model_overrides(),
+            merged(p.model_overrides(), instance.overrides()),
         ));
         let started = Instant::now();
         let status = match scratch.run(p, limit) {
@@ -2066,7 +2122,10 @@ pub fn main() -> ExitCode {
             threads,
             arm,
             first_seed,
-        } => measure(protocol, &roots, seeds, walks, threads, arm, first_seed),
+            instance,
+        } => measure(
+            protocol, &roots, seeds, walks, threads, arm, first_seed, &instance,
+        ),
         Cmd::Run {
             protocol,
             roots,
@@ -2078,8 +2137,10 @@ pub fn main() -> ExitCode {
             base_only,
             seeds,
             families,
+            instance,
         } => run(
             protocol, &roots, set, shard, &mutants, resume, arm, base_only, seeds, &families,
+            &instance,
         ),
         Cmd::ReplayTime {
             protocol,

@@ -1,7 +1,9 @@
-//! A driver for `consensus::paxos` against `specs/paxos/paxos.spock`'s `three_acceptors`.
+//! A driver for `consensus::paxos` against `specs/paxos/paxos.spock`'s models of 1 to 4
+//! acceptors (`three_acceptors` is the cover model).
 //!
-//! `generated.rs` is `spock types specs/paxos/paxos.spock --model three_acceptors --lang rust`
-//! (a test checks it is current). The driver plays the network: it holds the messages ever
+//! `generated.rs` is `spock types specs/paxos/paxos.spock --model four_acceptors --lang rust`
+//! (a test checks it is current), so its types name every acceptor any model has; [`in_model`]
+//! keeps a model's probes to its own acceptors and values. The driver plays the network: it holds the messages ever
 //! sent and delivers the one each step names. It observes acceptor state by asking the
 //! acceptors, never from the model.
 
@@ -10,9 +12,43 @@ pub mod generated;
 
 
 use consensus::paxos::{self, Accept};
+use serde_json::Value as Json;
 use generated::{
     Acceptor, Applied, DriverError, Map, Observation, Phase1b, Phase2a, Phase2b, State, Value,
 };
+
+/// Whether every acceptor and value an input's arguments name is one of `model`'s.
+/// `generated::Action::all()` lists inputs over `four_acceptors`' types; a model of fewer
+/// acceptors (or, for `one_acceptor_walk`, one value) must not be probed with the others.
+pub fn in_model(model: &str, args: &Json) -> bool {
+    fn names(v: &Json, out: &mut Vec<String>) {
+        match v {
+            Json::String(s) => out.push(s.clone()),
+            Json::Array(xs) => xs.iter().for_each(|x| names(x, out)),
+            Json::Object(m) => m.values().for_each(|x| names(x, out)),
+            _ => {}
+        }
+    }
+    let (acceptors, values): (usize, usize) = match model {
+        "one_acceptor_walk" | "one_acceptor" => (1, 1),
+        "two_acceptors" | "two_acceptors_walk" => (2, 2),
+        "four_acceptors" | "four_acceptors_walk" => (4, 2),
+        _ => (3, 2),
+    };
+    let mut seen = vec![];
+    names(args, &mut seen);
+    seen.iter().all(|n| {
+        let index = |prefix: char| {
+            n.strip_prefix(prefix)
+                .and_then(|i| i.parse::<usize>().ok())
+        };
+        match (index('a'), index('v')) {
+            (Some(i), _) => i <= acceptors,
+            (_, Some(i)) => i <= values,
+            _ => true,
+        }
+    })
+}
 
 /// The environment the driver plays, as the model's message sets describe it: every message
 /// ever sent stays deliverable. Delivering a message never sent is refused here, by the
