@@ -98,13 +98,23 @@ pub struct Redb {
     history: Vec<Action>,
 }
 
+/// A database builder. `REDB_CACHE` sets redb's cache size in bytes (default redb's own); a
+/// small cache makes redb read back pages it has written, so read faults can show.
+fn builder() -> redb::Builder {
+    let mut b = Database::builder();
+    if let Some(bytes) = std::env::var("REDB_CACHE").ok().and_then(|v| v.parse().ok()) {
+        b.set_cache_size(bytes);
+    }
+    b
+}
+
 impl Redb {
     /// A fresh database whose disk choices follow `seed`.
     pub fn start(seed: u64) -> Result<Redb, DriverError> {
         // Creation is fault-free: the run starts from the model's initial state.
         let disk = Disk::new(vec![], init_img(), BTreeMap::new(), None);
         disk.begin(i64::MAX, 0, Some(0));
-        let db = Database::builder()
+        let db = builder()
             .create_with_backend(disk.clone())
             .map_err(|e| format!("create: {e}"))?;
         let disk::Ended { ops, lost, error } = disk.end();
@@ -357,7 +367,7 @@ impl Driver for Redb {
         self.disk.begin(at, self.step_seed(), Some(r));
         let disk = self.disk.clone();
         let opened = catch_unwind(AssertUnwindSafe(|| {
-            Database::builder().create_with_backend(disk)
+            builder().create_with_backend(disk)
         }))
         .unwrap_or_else(|e| {
             Err(redb::DatabaseError::Storage(redb::StorageError::Io(

@@ -57,8 +57,10 @@ state): 18. Caught only because redb itself refused the image: `write_lost`,
 `page_misdirect`, `len_lies`. Missed: `read_stale`, which is equivalent on these
 workloads: in 200 clean walks redb made 23,559 reads and none read a byte whose synced
 and latest values differ, because redb keeps the pages it has written but not synced in
-its own cache. A workload that evicts that cache (larger than redb's cache size) would
-be needed to make the fault observable. Detection rates below 100 of 100 walks: `sync_noop` 92,
+its own cache. With `REDB_CACHE=16384` (a 16 KiB cache) about half of the
+reads are of unsynced bytes, but redb then also writes pages of uncommitted and aborted
+transactions when it evicts them, which the model does not yet allow: the driver stops on
+"a data write in an action with no version". Detection rates below 100 of 100 walks: `sync_noop` 92,
 `sync_header_only` 92, `trim_ignored` 82, `sync_data_only` 74, `sync_drops_last` 71.
 `extra_sync` and `header_twice` do not lose data; they are caught because the ops
 differ from the protocol, which measures op precision, not durability.
