@@ -84,7 +84,7 @@ impl Target for Impl {
 pub fn probes(model: &str) -> Vec<Input> {
     Action::all()
         .iter()
-        .filter(|a| model != "wide" || !matches!(a, Action::Restart { .. }))
+        .filter(|a| model != "wide" || !matches!(a, Action::Restart { .. } | Action::RestartCorrupt { .. }))
         // Compaction and the snapshot inputs are in wide_snap's next only.
         .filter(|a| {
             model == "wide_snap"
@@ -121,6 +121,7 @@ pub fn probes(model: &str) -> Vec<Input> {
                     Action::SetCheckQuorum { .. }
                         | Action::SetSkipBcast { .. }
                         | Action::SetPriority { .. }
+                        | Action::SetTimeout { .. }
                 )
         })
         // The inflight window's inputs are in wide_inflight's next only.
@@ -138,7 +139,9 @@ pub fn probes(model: &str) -> Vec<Input> {
             model == "wide_fetch"
                 || !matches!(a, Action::SetUnavailable { .. } | Action::Fetched { .. })
         })
-        .filter(|a| model == "wide_persist" || !matches!(a, Action::Persist { .. }))
+        .filter(|a| {
+            model == "wide_persist" || !matches!(a, Action::Persist { .. } | Action::SetApplyLimit { .. })
+        })
         // Group commit's inputs are in wide_group's next only.
         .filter(|a| {
             model == "wide_group"

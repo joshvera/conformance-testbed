@@ -4,9 +4,9 @@
 // function by function; each function below names the raft-rs function it follows.
 //
 // What the model leaves out, and the configuration that makes that exact:
-// - ticks are the `tick` input (RawNode::tick) with a fixed election timeout
-//   (min_election_tick = ELECTION, max_election_tick = ELECTION + 1, so the randomized
-//   timeout is ELECTION); `campaign` (RawNode::campaign) and `beat` (RawNode::ping) stay
+// - ticks are the `tick` input (RawNode::tick); raft-rs draws the randomized election timeout
+//   from [ELECTION, ELECTION + 2), and the application pins it to ELECTION (or what
+//   `set_timeout` asked for) after every input; `campaign` (RawNode::campaign) and `beat` (RawNode::ping) stay
 //   inputs of their own; check_quorum is CHECK_QUORUM; a proposal carries one byte, and
 //   max_uncommitted_size is MAX_UNCOMMITTED (0 for NO_LIMIT);
 // - no snapshots, no compaction, no conf changes, no read index; a proposal is one entry;
@@ -278,7 +278,8 @@ struct Raft {
     skip_bcast: Bool,
     priority: Int,
     // What the application reads: Raft::in_lease, election_timeout, heartbeat_timeout and
-    // randomized_election_timeout (min 3, max 4: always the election timeout).
+    // randomized_election_timeout (raft-rs draws it from [ELECTION, ELECTION + 2) on every
+    // reset; the application pins it back to ELECTION, or to what `set_timeout` asked for).
     in_lease: Bool = self.role == Leader && self.check_quorum,
     election_timeout: Int,
     heartbeat_timeout: Int,
@@ -292,6 +293,10 @@ struct Raft {
     // inputs both are the last index when every Ready is persisted.
     persisted: Int,
     stable: Int,
+    // RaftLog::max_apply_unpersisted_log_limit (Raft::set_max_apply_unpersisted_log_limit):
+    // how far past the persisted index a Ready may hand committed entries to apply. Zero from
+    // the Config, and become_follower sets it back to zero.
+    apply_limit: Int,
     // Messages of Readys not yet persisted (Ready::persisted_messages of a node that does not
     // lead), which the application sends once it persists them (PERSIST_ASYNC).
     held: Set<Msg>,
@@ -825,7 +830,7 @@ fn reset(r: Raft, term: Int) -> Raft {
 
 // Raft::become_follower keeps a snapshot request.
 fn become_follower(r: Raft, term: Int, leader: Option<Node>) -> Raft {
-    Raft { ..reset(r, term), leader, role: Follower, pending_req: r.pending_req }
+    Raft { ..reset(r, term), leader, role: Follower, pending_req: r.pending_req, apply_limit: 0 }
 }
 
 fn become_candidate(r: Raft, me: Node) -> Raft {
@@ -1324,10 +1329,10 @@ fn apply_range(r: Raft, me: Node, i: Int, hi: Int) -> Out {
     }
 }
 
-// The last entry a Ready hands to apply: the commit index, or the persisted index if lower
-// when persisting asynchronously (RaftLog::next_entries_since, max_apply_unpersisted_log_limit 0).
+// The last entry a Ready hands to apply: the commit index, or the persisted index plus the
+// apply limit if lower when persisting asynchronously (RaftLog::applied_index_upper_bound).
 fn top(r: Raft) -> Int {
-    if PERSIST_ASYNC && r.persisted < r.commit { r.persisted } else { r.commit }
+    if PERSIST_ASYNC && r.persisted + r.apply_limit < r.commit { r.persisted + r.apply_limit } else { r.commit }
 }
 
 // Every committed entry from lo on, including those a conf change commits.
@@ -1995,6 +2000,7 @@ impl State {
                     batch_append: BATCH,
                     persisted: 0,
                     stable: 0,
+                    apply_limit: 0,
                     held: {},
                     log_unavailable: false,
                     fetch: None,
@@ -2079,7 +2085,7 @@ impl State {
         let r = self.node[n];
         if r.role != Leader {
             let ee = r.election_elapsed + 1;
-            if ee >= ELECTION && r.promotable {
+            if ee >= r.rand_timeout && r.promotable {
                 { let x = self.settled(n, hup(Raft { ..r, election_elapsed: 0 }, n, PRE_VOTE, false), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
             } else {
                 { let x = self.settled(n, same(Raft { ..r, election_elapsed: ee }), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
@@ -2212,10 +2218,24 @@ impl State {
         { let x = self.settled(n, same(Raft { ..self.node[n], skip_bcast: b }), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
     }
 
-    // RawNode::set_priority(p), p in 0..=2.
+    // RawNode::set_priority(p), p in -1..=2. A negative priority goes out only in
+    // Message::priority (deprecated_priority stays 0).
     action set_priority(self, n: Node, p: Int) -> State {
-        require p >= 0 && p <= 2;
+        require p >= -1 && p <= 2;
         { let x = self.settled(n, same(Raft { ..self.node[n], priority: p }), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+    }
+
+    // Raft::set_max_apply_unpersisted_log_limit(l), l in 0..=2, persisting asynchronously.
+    action set_apply_limit(self, n: Node, l: Int) -> State {
+        require PERSIST_ASYNC && l >= 0 && l <= 2;
+        { let x = self.settled(n, same(Raft { ..self.node[n], apply_limit: l }), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+    }
+
+    // Raft::set_randomized_election_timeout(t), t in [ELECTION, ELECTION + 2): the timeout a
+    // follower or candidate campaigns at, which the application keeps pinned from now on.
+    action set_timeout(self, n: Node, t: Int) -> State {
+        require t >= ELECTION && t <= ELECTION + 1;
+        { let x = self.settled(n, same(Raft { ..self.node[n], rand_timeout: t }), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
     }
 
     // Raft::set_batch_append(b)
@@ -2294,6 +2314,14 @@ impl State {
         { let x = self.settled(n, step(self.node[n], n, m), self.net - {m}); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
     }
 
+    // The application restarts n from a MemStorage whose hard state's commit is past its last
+    // entry (a torn write): Raft::load_state must refuse to start (it panics, and the driver
+    // reports the input refused). Never enabled.
+    action restart_corrupt(self, n: Node) -> State {
+        require false;
+        Self { ..self }
+    }
+
     // The network loses m.
     action drop(self, m: Msg) -> State {
         require m in self.net;
@@ -2337,7 +2365,7 @@ impl State {
     action next_restart(self) -> State {
         any {
             self.next(),
-            any n: Node { self.restart(n) },
+            any n: Node { any { self.restart(n), self.restart_corrupt(n) } },
         }
     }
 
@@ -2400,7 +2428,8 @@ impl State {
                     self.set_check_quorum(n, false),
                     self.set_skip_bcast(n, true),
                     self.set_skip_bcast(n, false),
-                    any p in 0..=2 { self.set_priority(n, p) },
+                    any p in -1..=2 { self.set_priority(n, p) },
+                    any t in ELECTION..=ELECTION + 1 { self.set_timeout(n, t) },
                 }
             },
         }
@@ -2437,7 +2466,7 @@ impl State {
     action next_persist(self) -> State {
         any {
             self.next_restart(),
-            any n: Node { self.persist(n) },
+            any n: Node { any { self.persist(n), any l in 0..=2 { self.set_apply_limit(n, l) } } },
         }
     }
 

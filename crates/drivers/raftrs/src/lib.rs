@@ -14,6 +14,7 @@
 pub mod generated;
 
 use std::collections::BTreeMap;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use generated::{
     Applied, CC, Change, Conf, Data, Disk, DriverError, Ent, Fetch, Fwd, Idle, Kind, Map, Msg,
@@ -29,6 +30,8 @@ use raft::storage::MemStorage;
 use raft::{Error, GetEntriesContext, ProgressState, StateRole, Storage};
 
 const NODES: [Node; 3] = [Node::N1, Node::N2, Node::N3];
+/// Config::election_tick and min_election_tick (the model's ELECTION).
+const ELECTION: usize = 3;
 
 /// Seeded faults in the application's storage handling (the implementation's `Storage`
 /// handler, F0014 case study): `$RAFTRS_FAULT` names one of [`FAULTS`], or none.
@@ -211,10 +214,13 @@ impl Instance {
         );
         Config {
             id: id(n),
-            election_tick: 3,
+            election_tick: ELECTION,
             heartbeat_tick: 2,
-            min_election_tick: 3,
-            max_election_tick: 4,
+            // raft-rs draws the randomized timeout from [3, 5); the application pins it with
+            // set_randomized_election_timeout after every input (`pin_timeout`), to 3 or to
+            // what its last `set_timeout` asked for.
+            min_election_tick: ELECTION,
+            max_election_tick: ELECTION + 2,
             pre_vote: self != Instance::NoPreVote,
             check_quorum: true,
             // Two one-byte proposals (the model's MAX_UNCOMMITTED).
@@ -534,6 +540,9 @@ pub struct RaftRs {
     /// for it before the `Ready` that carried it (0: none). Only n's own pump changes n's log
     /// and commit, so the entry stays true until then.
     restored: BTreeMap<Node, u64>,
+    /// The randomized election timeout the application pins each node to (`set_timeout`;
+    /// the election timeout until then).
+    timeout: BTreeMap<Node, usize>,
     /// The `Storage` operations the last input did (F0014 §3), as a trace line's `ops`: the
     /// test target fills it in (`tests/common`), from `saved` before and after the input.
     pub ops: Vec<serde_json::Value>,
@@ -589,7 +598,7 @@ impl RaftRs {
             let store = MemStorage::new_with_conf_state(ConfState::from((vec![1, 2, 3], vec![])));
             nodes.insert(n.clone(), Self::node_on(instance, &n, store)?);
         }
-        Ok(RaftRs {
+        let mut driver = RaftRs {
             nodes,
             net: BTreeMap::new(),
             history: vec![],
@@ -604,8 +613,13 @@ impl RaftRs {
             unavailable: BTreeMap::new(),
             snap_unavailable: BTreeMap::new(),
             restored: BTreeMap::new(),
+            timeout: BTreeMap::new(),
             ops: vec![],
-        })
+        };
+        for n in NODES {
+            driver.pin_timeout(&n);
+        }
+        Ok(driver)
     }
 
     fn node_on(
@@ -625,6 +639,16 @@ impl RaftRs {
         r.state == StateRole::Leader
             && to != n
             && r.prs().get(id(to)).is_some_and(|pr| pr.state == state)
+    }
+
+    /// Sets n's randomized election timeout back to the one the application wants: raft-rs
+    /// draws a new one at random whenever a node's term or role changes.
+    fn pin_timeout(&mut self, n: &Node) {
+        let want = self.timeout.get(n).copied().unwrap_or(ELECTION);
+        let r = &mut self.raw(n).raft;
+        if r.randomized_election_timeout() != want {
+            r.set_randomized_election_timeout(want);
+        }
     }
 
     fn raw(&mut self, n: &Node) -> &mut RawNode<MemStorage> {
@@ -779,6 +803,7 @@ impl RaftRs {
             self.applied.insert(n.clone(), vec![]);
             self.restored.insert(n.clone(), announced);
         }
+        self.pin_timeout(n);
         let c = self.raw(n).raft.check_group_commit_consistent();
         self.consistent.insert(n.clone(), c);
         self.applied.entry(n.clone()).or_default().extend(applied);
@@ -1183,6 +1208,7 @@ impl RaftRs {
                 .iter()
                 .any(|(k, v)| k == "batch_append" && v == "true"),
             persisted: r.raft_log.persisted as i64,
+            apply_limit: r.raft_log.max_apply_unpersisted_log_limit as i64,
             stable: r.raft_log.unstable.offset as i64 - 1,
             held: self
                 .held
@@ -1353,6 +1379,32 @@ impl generated::Driver for RaftRs {
         self.fetch.remove(&n);
         self.pump(&n)?;
         Ok(Applied::Took)
+    }
+
+    /// Restarts n from its MemStorage with the hard state's commit one past the last entry:
+    /// clean raft-rs panics in Raft::load_state, which is the refusal the model expects. The
+    /// running node and its storage stay as they were.
+    fn restart_corrupt(&mut self, n: Node) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::RestartCorrupt { n: n.clone() });
+        let store = self.nodes[&n].store().clone();
+        let hs = store.rl().hard_state().clone();
+        let last = store
+            .last_index()
+            .map_err(|e| DriverError::Broken(e.to_string()))?;
+        store.wl().mut_hard_state().commit = last + 1;
+        let mut cfg = self.instance.config(&n);
+        cfg.applied = self.nodes[&n].raft.raft_log.applied;
+        let logger = slog::Logger::root(slog::Discard, slog::o!());
+        let started = catch_unwind(AssertUnwindSafe(|| {
+            RawNode::new(&cfg, store.clone(), &logger).is_ok()
+        }));
+        store.wl().set_hardstate(hs);
+        Ok(match started {
+            Ok(true) => Applied::Took,
+            Ok(false) => Applied::Refused("RawNode::new failed on corrupt storage".into()),
+            Err(_) => Applied::Refused("Raft::load_state refused corrupt storage".into()),
+        })
     }
 
     fn campaign(&mut self, n: Node) -> Result<Applied, DriverError> {
@@ -1577,13 +1629,39 @@ impl generated::Driver for RaftRs {
     fn set_priority(&mut self, n: Node, p: i64) -> Result<Applied, DriverError> {
         self.history
             .push(generated::Action::SetPriority { n: n.clone(), p });
-        if !(0..=2).contains(&p) {
+        if !(-1..=2).contains(&p) {
             return Ok(Applied::Refused("no such priority".into()));
         }
         self.input(&n, |rn| {
             rn.set_priority(p);
             Ok(())
         })
+    }
+
+    fn set_apply_limit(&mut self, n: Node, l: i64) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::SetApplyLimit { n: n.clone(), l });
+        if self.instance != Instance::Persist {
+            return Ok(Applied::Refused("Readys are persisted at once".into()));
+        }
+        let Some(l) = u64::try_from(l).ok().filter(|l| *l <= 2) else {
+            return Ok(Applied::Refused("no such limit".into()));
+        };
+        self.input(&n, |rn| {
+            rn.raft.set_max_apply_unpersisted_log_limit(l);
+            Ok(())
+        })
+    }
+
+    fn set_timeout(&mut self, n: Node, t: i64) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::SetTimeout { n: n.clone(), t });
+        let Some(t) = usize::try_from(t).ok().filter(|t| (ELECTION..ELECTION + 2).contains(t))
+        else {
+            return Ok(Applied::Refused("no such timeout".into()));
+        };
+        self.timeout.insert(n.clone(), t);
+        self.input(&n, |_| Ok(()))
     }
 
     fn set_batch_append(&mut self, n: Node, b: bool) -> Result<Applied, DriverError> {
