@@ -698,17 +698,34 @@ impl RaftRs {
         let number = self.number.entry(n.clone()).or_default();
         let rn = self.nodes.get_mut(n).expect("every node runs");
         let apply_ccs = apply_conf_changes;
+        // Two consumers of a Ready: the deferring application reads it through the borrowing
+        // getters, every other one takes its parts. Both see the same Ready unless raft-rs's
+        // accessors disagree, so the model needs no notion of which one ran.
+        let borrow = self.instance == Instance::Defer;
         while take && rn.has_ready() {
             announced = rn.snap().map_or(0, |s| s.get_metadata().index);
             let mut rd = rn.ready();
-            for rs in rd.take_read_states() {
+            let states = if borrow {
+                rd.read_states().clone()
+            } else {
+                rd.take_read_states()
+            };
+            for rs in states {
                 reads.push(RS {
                     index: rs.index as i64,
                     ctx: ctx_of(&rs.request_ctx)?,
                 });
             }
-            out.extend(rd.take_messages());
-            let committed = rd.take_committed_entries();
+            if borrow {
+                out.extend(rd.messages().iter().cloned());
+            } else {
+                out.extend(rd.take_messages());
+            }
+            let committed = if borrow {
+                rd.committed_entries().clone()
+            } else {
+                rd.take_committed_entries()
+            };
             if asynchronous {
                 queued.extend(committed);
             } else {
@@ -736,7 +753,11 @@ impl RaftRs {
                     }
                 }
             }
-            let mut ents: Vec<Entry> = rd.entries().to_vec();
+            let mut ents: Vec<Entry> = if borrow {
+                rd.entries().to_vec()
+            } else {
+                rd.take_entries()
+            };
             if fault("append_drop_last") && ents.len() > 1 {
                 ents.pop();
             }
@@ -786,13 +807,21 @@ impl RaftRs {
             if persist_async {
                 // The entries are in MemStorage (raft-rs reads them back), not persisted:
                 // what must wait for that waits for the `persist` input.
-                held.extend(rd.take_persisted_messages());
+                if borrow {
+                    held.extend(rd.persisted_messages().iter().cloned());
+                } else {
+                    held.extend(rd.take_persisted_messages());
+                }
                 *number = rd.number();
                 rn.advance_append_async(rd);
                 rn.advance_apply();
                 continue;
             }
-            out.extend(rd.take_persisted_messages());
+            if borrow {
+                out.extend(rd.persisted_messages().iter().cloned());
+            } else {
+                out.extend(rd.take_persisted_messages());
+            }
             let mut light = if asynchronous {
                 rn.advance_append(rd)
             } else {
@@ -810,8 +839,16 @@ impl RaftRs {
                     store.wl().mut_hard_state().set_commit(c);
                 }
             }
-            out.extend(light.take_messages());
-            let committed = light.take_committed_entries();
+            if borrow {
+                out.extend(light.messages().iter().cloned());
+            } else {
+                out.extend(light.take_messages());
+            }
+            let committed = if borrow {
+                light.committed_entries().clone()
+            } else {
+                light.take_committed_entries()
+            };
             if asynchronous {
                 queued.extend(committed);
             } else {
