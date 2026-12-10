@@ -1,0 +1,22 @@
+[package]
+name = "redb-driver"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+description = "Drives redb (cberner/redb) from specs/redb/redb.spock, its StorageBackend as the model's Disk interface."
+
+[features]
+default = ["v5"]
+# redb at the commit the model was read off (5f36b26, the 5.0.1 line).
+v5 = ["dep:redb5"]
+# redb 4.1.0, before the 4.2.0 crash fixes: `--no-default-features --features v4`.
+v4 = ["dep:redb4"]
+
+[dependencies]
+redb5 = { package = "redb", git = "https://github.com/cberner/redb", rev = "5f36b26e3ab2c95380c91cbcf59d17fb4bf6073e", optional = true }
+redb4 = { package = "redb", git = "https://github.com/cberner/redb", rev = "6ed1f981ba4deab0b2adbdd7bccb46ec409b2191", optional = true }
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+harness.workspace = true

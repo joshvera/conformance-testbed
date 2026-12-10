@@ -1,0 +1,72 @@
+// The store redb's commit protocol implements (specs/redb/redb.spock refines it): two keys,
+// written together by commits that are atomic, and a power loss that keeps the last durable
+// state, or the state an interrupted commit or check was making durable, and nothing else.
+// `dur` is what the next open serves.
+
+// How many values a key takes, absent (0) included.
+const NV: Int;
+
+// A key's value: 0 is absent.
+type V = 0..NV;
+
+struct State {
+    a: Int,
+    b: Int,
+    up: Bool,
+    dur: (Int, Int),
+}
+
+impl State {
+    action init() -> State {
+        State { a: 0, b: 0, up: true, dur: (0, 0) }
+    }
+
+    // A commit that returns: a durable one is what an open serves from now on.
+    action commit(self, a: V, b: V, durable: Bool) -> State {
+        require self.up;
+        State { a: a, b: b, up: true, dur: if durable { (a, b) } else { self.dur } }
+    }
+
+    // check_integrity makes what the database shows durable.
+    action check(self) -> State {
+        require self.up;
+        State { ..self, dur: (self.a, self.b) }
+    }
+
+    // The power goes while the database writes `(a, b)` durably (a commit or a check): the
+    // next open serves it or the durable state before.
+    action crash(self, a: V, b: V) -> State {
+        require self.up;
+        any keep: Bool {
+            State { ..self, up: false, dur: if keep { (a, b) } else { self.dur } }
+        }
+    }
+
+    // The power goes while nothing is made durable.
+    action halt(self) -> State {
+        require self.up;
+        State { ..self, up: false }
+    }
+
+    // An open serves the durable state.
+    action open(self) -> State {
+        require !self.up;
+        let (a, b) = self.dur;
+        State { ..self, a: a, b: b, up: true }
+    }
+
+    action next(self) -> State {
+        any {
+            any a: V { any b: V { any durable: Bool { self.commit(a, b, durable) } } },
+            self.check(),
+            any a: V { any b: V { self.crash(a, b) } },
+            self.halt(),
+            self.open(),
+        }
+    }
+}
+
+spec main {
+    init = State::init;
+    next = State::next;
+}
