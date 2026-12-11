@@ -57,3 +57,39 @@ engine. The evidence for the F0021 machinery itself is thin:
 - the per-key ordered monitors mostly caught non-bugs (`commit`) or faults that raft-rs
   catches;
 - the production question, judgeable keys on lossy pipelines, is untested.
+
+## Follow-up: catches through a lossy pipeline (lossy.py, test_monitors.py)
+
+`lossy.py` replays the campaign's own logs for the clean runs and the two real catches through
+a simulated shipper, then re-runs the monitors. Lines are dropped, duplicated and swapped
+independently; `begin` lines are always kept.
+
+| pipeline | clean false alarms | clean restarts judged | apply_uncommitted caught | append_twice_stale caught |
+|---|---|---|---|---|
+| perfect | 0 of 20 | 250 of 250 (100%) | 5 of 5 | 5 of 5 |
+| dup1%+swap1% | 0 of 20 | 245 of 246 (100%) | 5 of 5 | 5 of 5 |
+| drop0.1% | 0 of 20 | 249 of 250 (100%) | 5 of 5 | 5 of 5 |
+| drop1% | 0 of 20 | 246 of 248 (99%) | 5 of 5 | 5 of 5 |
+| drop1%+dup1%+swap1% | 0 of 20 | 239 of 244 (98%) | 5 of 5 | 5 of 5 |
+| drop5% | 0 of 20 | 228 of 242 (94%) | 5 of 5 | 5 of 5 |
+
+**A bug in the script.** The first replay found one: `monitors.py` judged `term_monotone`
+across out-of-order and missing lines, which F0021 rev 3 forbids. That gave 1 to 2 false
+alarms in 20 clean runs under duplicates and swaps. It also threw away a restart's judgement
+on any gap anywhere in the previous incarnation; rev 3 only needs the tail after the last
+save. The fixed script follows the stream automaton:
+- duplicates and late lines are dropped by a high-water mark;
+- no property is judged across a gap;
+- `load_not_older` needs only the last save's tail and `prev_last`.
+
+The campaign table is unchanged under the fix. `test_monitors.py` pins the behaviour: it
+fails on the old script and passes on the new one.
+
+**What the replay shows:**
+- The lattice catches survive 5% loss in every run. A divergence is logged by many lines
+  across nodes, so losing a few doesn't hide it.
+- Loss never created an alarm, as the lattice argument predicts.
+- With `prev_last`, ordered monitors still judge 94% of restarts at 5% loss.
+
+The replay models loss as independent per line. Real pipelines lose bursts and whole
+connections, which this does not test.

@@ -17,7 +17,11 @@ from collections import defaultdict
 
 
 def runs_of(path):
-    """A producer's runs in order: lists of (seq, event) per incarnation, and how each began."""
+    """A producer's runs in order. Within a run, lines are taken in sequence order as the
+    stream automaton of F0021 rev 3 takes them: a line at or below the high-water mark is a
+    duplicate or a late arrival and is dropped; a line past the next expected seq opens a gap.
+    Each kept line carries `after_gap`: whether a gap came just before it, so that no property
+    is judged across it."""
     runs, cur = [], None
     malformed = 0
     with open(path, errors="replace") as f:
@@ -27,17 +31,21 @@ def runs_of(path):
             except ValueError:
                 malformed += 1
                 if cur is not None:
-                    cur["broken"] = True
+                    cur["pending_gap"] = True
                 continue
             if v["kind"] == "begin":
-                cur = {"begin": v, "lines": [], "broken": False, "next": 1}
+                cur = {"begin": v, "lines": [], "next": 1, "pending_gap": False, "last_gap_at": 0}
                 runs.append(cur)
                 continue
             seq = int(v["seq"])
-            if seq != cur["next"]:
-                cur["broken"] = True
+            if seq < cur["next"]:
+                continue
+            gap = cur["pending_gap"] or seq != cur["next"]
+            if gap:
+                cur["last_gap_at"] = len(cur["lines"])
+            cur["pending_gap"] = False
             cur["next"] = seq + 1
-            cur["lines"].append((seq, v["event"]))
+            cur["lines"].append((seq, v["event"], gap))
     return runs, malformed
 
 
@@ -64,10 +72,14 @@ def main():
         for r in runs:
             b = r["begin"]
             # load_not_older: judge only if the previous incarnation reached us whole.
-            load = next((e for _, e in r["lines"] if e["action"] == "load"), None)
+            load = next((e for _, e, _ in r["lines"] if e["action"] == "load"), None)
             if prev is not None and load is not None:
-                continuous = (not prev["broken"]) and b.get("prev_last") == str(prev["next"] - 1)
-                last_save = next((e for _, e in reversed(prev["lines"]) if e["action"] == "save"), None)
+                saves = [i for i, (_, e, _) in enumerate(prev["lines"]) if e["action"] == "save"]
+                last_save = prev["lines"][saves[-1]][1] if saves else None
+                # The last save we saw is the last one made only if nothing after it was lost:
+                # no gap after it, and the new incarnation's prev_last is the last seq we hold.
+                continuous = (bool(saves) and prev["last_gap_at"] <= saves[-1]
+                              and b.get("prev_last") == str(prev["next"] - 1))
                 if continuous and last_save is not None:
                     restarts["judged"] += 1
                     st, sv, sc, sl = last_save["args"]
@@ -88,8 +100,10 @@ def main():
                     restarts["gap"] += 1
             prev = r
             term = None
-            for seq, e in r["lines"]:
+            for seq, e, gap in r["lines"]:
                 a, args = e["action"], e.get("args")
+                if gap:
+                    term = None
                 fired[a] += 1
                 where = f"{b['run']}:{seq}"
                 if a == "save":
