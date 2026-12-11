@@ -1,9 +1,10 @@
 name: findings
 on:
   push:
+    branches: [main]
     paths: ["findings/**", ".github/workflows/findings.yml"]
-  pull_request:
-    paths: ["findings/**", ".github/workflows/findings.yml"]
+  # Pull requests run it through gate.yml.
+  workflow_call:
   workflow_dispatch:
 jobs:
   raftrs:
