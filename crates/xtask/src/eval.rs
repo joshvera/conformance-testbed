@@ -49,6 +49,17 @@ pub const OPERATOR_TARGETS: usize = 2;
 /// A mutant's run may take this many times its clean cost, plus `TIMEOUT_SLACK`.
 pub const TIMEOUT_FACTOR: f64 = 5.0;
 pub const TIMEOUT_SLACK: Duration = Duration::from_secs(300);
+/// Caps the per-mutant time limit at this many seconds when set, so a CI job's wall time is
+/// bounded by its runner's timeout rather than by the slowest mutant's measured cost.
+pub const MUTANT_TIMEOUT_ENV: &str = "EVAL_MUTANT_TIMEOUT";
+
+/// `limit`, capped by `EVAL_MUTANT_TIMEOUT` (seconds) when that is set to a number.
+fn mutant_limit(limit: Duration) -> Duration {
+    std::env::var(MUTANT_TIMEOUT_ENV)
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+        .map_or(limit, |cap| limit.min(Duration::from_secs(cap)))
+}
 
 #[derive(Parser)]
 #[command(name = "cargo xtask eval")]
@@ -911,7 +922,10 @@ fn del_freeze(p: Protocol, roots: &Roots) -> ExitCode {
     let file = match p.target().0 {
         [file] => *file,
         _ => {
-            eprintln!("{} mutates more than one file: del-freeze takes one", p.name());
+            eprintln!(
+                "{} mutates more than one file: del-freeze takes one",
+                p.name()
+            );
             return ExitCode::FAILURE;
         }
     };
@@ -1574,7 +1588,7 @@ fn run(
         .sum();
     let most_extra = families.iter().map(|(_, n)| *n).max().unwrap_or(0);
     let clean = replay_seconds + seeds.len() as f64 * f64::from(walks + most_extra) * budget.walk;
-    let limit = Duration::from_secs_f64(clean * TIMEOUT_FACTOR) + TIMEOUT_SLACK;
+    let limit = mutant_limit(Duration::from_secs_f64(clean * TIMEOUT_FACTOR) + TIMEOUT_SLACK);
     let runs = runs_dir(p, arm, base_only, seed_range);
     std::fs::create_dir_all(&runs).unwrap();
     let d60_runs = runs_dir(p, Arm::D60, false, seed_range);
