@@ -1,0 +1,40 @@
+redb case study run outputs, copied from Josh's Mac
+(~/github/conformance-testbed/.worktrees/claude/project-thread-y9raim/eval/redb/out/).
+Home paths in logs were rewritten to ~. No file was over 5 MB, so none is gzipped.
+
+Provenance is inferred, not recorded by the runs themselves:
+- Testbed commit: 8ccdb07 (branch claude/project-thread-y9raim) for every run. That was the
+  worktree's HEAD, its tree was clean apart from out/, and every output is newer than 8ccdb07
+  (2026-12-09 05:44 local). The cache16k runs need REDB_CACHE, added in e1203a3, so they cannot
+  be from 4ccee77, the commit eval/redb/README.md names for the Jog-runner campaigns.
+- SPOCK_BIN: not recorded in any log or output. eval/redb/README.md names
+  spock-composed-semantics (now joshvera/vrai) a5f3b91 on claude/project-thread-y9raim for
+  the Jog-runner campaigns; whether the Mac runs used that build is unknown.
+- Command lines: not recorded. Below, "mode/flags" is read off each output's summary
+  (model, cache, walks) and the log that sits beside it, matched by mtime; seed0 0, steps 60
+  (run.py defaults, and every walk shows steps <= 60).
+- logs/run_chunked.py, throttle.py and analyze.py are the helper scripts the later runs used.
+
+file                              log      redb      mode/flags (inferred)                          cache   walks  result
+2026-12-09/clean.json             a.log    5f36b26   run.py clean --walks 4800 --model walk          none    4800   0 rejected
+2026-12-09/clean-cache16k.json    b.log    5f36b26   run.py clean --walks 4800 --cache 16384         16384   4800   0 rejected
+2026-12-09/faults.json            c.log    5f36b26   run.py faults (22 faults x 100 walks)           none    2200   21/22 caught, read_stale missed
+2026-12-09/faults-cache16k.json   d.log    5f36b26   run.py faults --cache 16384                     16384   2167*  22/22 caught; page_misdirect broken (67 walks)
+2026-12-09/strict.json            e.log    5f36b26   run.py clean --walks 400 --model strict         none    400    242 rejected
+2026-12-09/v4-check.json          f1.log   4.1.0     run.py clean --walks 400, driver --features v4  none    400    400 rejected
+                                           (6ed1f98) (v4-build.log)
+2026-12-09/v4-check-state.json    f3.log   4.1.0     run_chunked.py --walks 400 --chunk 10           none    400    201 rejected; 40/40 chunks exit 101
+          + .parts.jsonl
+2026-12-09/v4-grow.json           f2.log   4.1.0     run_chunked.py --walks 1000 --chunk 10, stopped none    650    20 rejected; 65/100 chunks done, 17 exit 101
+          + .parts.jsonl                             at 65/100 (throttle.py paused jobs)
+logs/d-page_misdirect-seed50-repro.log: redb 5f36b26 panic (btree_cursor.rs:463, slice index
+  20016 > 4096) reproducing faults-cache16k page_misdirect at seed 50.
+
+* page_misdirect ran 67 walks, not 100, in faults-cache16k (see d.log).
+What distinguishes v4-check-state from v4-check and v4-grow (check_integrity, value size) is not
+recorded; see eval/redb/README.md's 4.1.0 rows.
+
+Added when these outputs were committed (2026-12-11): eval/redb/check_faults.py replays walk 0 of
+every fault and cache size, plus walk 0 of both clean runs, at testbed main 4fe6f53 with Spock
+built from joshvera/vrai 9053281. All 46 give the verdict, line and op count recorded here, so
+that build reproduces these runs on those walks.

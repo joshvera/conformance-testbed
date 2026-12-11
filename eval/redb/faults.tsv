@@ -1,0 +1,51 @@
+# One walk per seeded fault and cache size, from the committed campaign outputs (runs/): the
+# first walk that caught the fault, or for a fault no walk caught, walk 0. check_faults.py
+# replays each and asserts the same verdict, at the same line, with the same number of ops.
+# fault '-' is the unfaulted driver. cache '' is redb's default.
+fault	cache	seed	verdict	line	ops	source
+sync_noop		0	state	24	88	2026-12-09/faults.json
+sync_header_only		0	state	24	173	2026-12-09/faults.json
+sync_data_only		0	state	24	88	2026-12-09/faults.json
+sync_drops_last		0	state	42	173	2026-12-09/faults.json
+write_lost		0	ops	11	33	2026-12-09/faults.json
+page_misdirect		0	ops	6	33	2026-12-09/faults.json
+read_stale		0	pass	-	269	2026-12-09/faults.json
+grow_ignored		0	ops	6	303	2026-12-09/faults.json
+trim_ignored		0	state	18	56	2026-12-09/faults.json
+len_lies		0	ops	6	33	2026-12-09/faults.json
+header_no_two_phase		0	ops	6	269	2026-12-09/faults.json
+header_force_two_phase		0	state	3	222	2026-12-09/faults.json
+header_keep_primary		0	state	3	195	2026-12-09/faults.json
+header_no_recovery		0	state	3	245	2026-12-09/faults.json
+header_swap_slots		0	state	3	195	2026-12-09/faults.json
+header_skip_flip		0	ops	6	219	2026-12-09/faults.json
+header_stale_slot		0	ops	6	271	2026-12-09/faults.json
+header_twice		0	state	3	392	2026-12-09/faults.json
+pages_after_sync		0	state	3	271	2026-12-09/faults.json
+first_sync_skipped		0	state	3	205	2026-12-09/faults.json
+grow_sync_skipped		0	ops	6	267	2026-12-09/faults.json
+extra_sync		0	state	2	356	2026-12-09/faults.json
+sync_noop	16384	0	state	24	110	2026-12-09/faults-cache16k.json
+sync_header_only	16384	0	state	24	110	2026-12-09/faults-cache16k.json
+sync_data_only	16384	0	state	24	110	2026-12-09/faults-cache16k.json
+sync_drops_last	16384	0	state	35	207	2026-12-09/faults-cache16k.json
+write_lost	16384	0	reads	3	2	2026-12-09/faults-cache16k.json
+page_misdirect	16384	0	reads	3	7	2026-12-09/faults-cache16k.json
+read_stale	16384	0	reads	2	2	2026-12-09/faults-cache16k.json
+grow_ignored	16384	0	ops	6	364	2026-12-09/faults-cache16k.json
+trim_ignored	16384	0	state	18	71	2026-12-09/faults-cache16k.json
+len_lies	16384	0	ops	6	42	2026-12-09/faults-cache16k.json
+header_no_two_phase	16384	0	ops	6	340	2026-12-09/faults-cache16k.json
+header_force_two_phase	16384	0	state	3	209	2026-12-09/faults-cache16k.json
+header_keep_primary	16384	0	state	3	134	2026-12-09/faults-cache16k.json
+header_no_recovery	16384	0	state	3	304	2026-12-09/faults-cache16k.json
+header_swap_slots	16384	0	state	3	134	2026-12-09/faults-cache16k.json
+header_skip_flip	16384	0	ops	6	124	2026-12-09/faults-cache16k.json
+header_stale_slot	16384	0	ops	6	342	2026-12-09/faults-cache16k.json
+header_twice	16384	0	state	3	438	2026-12-09/faults-cache16k.json
+pages_after_sync	16384	0	state	3	274	2026-12-09/faults-cache16k.json
+first_sync_skipped	16384	0	state	3	230	2026-12-09/faults-cache16k.json
+grow_sync_skipped	16384	0	ops	6	339	2026-12-09/faults-cache16k.json
+extra_sync	16384	0	state	2	402	2026-12-09/faults-cache16k.json
+-		0	pass	-	269	2026-12-09/clean.json
+-	16384	0	pass	-	342	2026-12-09/clean-cache16k.json

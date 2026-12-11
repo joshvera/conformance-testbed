@@ -1,0 +1,29 @@
+{
+ "faults": 22,
+ "caught": 21,
+ "by_trace": 21,
+ "cache": null,
+ "broken": []
+}
+sync_noop                    CAUGHT  92/100 {'state': 81, 'ops': 11}
+sync_header_only             CAUGHT  92/100 {'state': 79, 'ops': 12, 'refused': 1}
+sync_data_only               CAUGHT  74/100 {'state': 50, 'ops': 6, 'refused': 18}
+sync_drops_last              CAUGHT  71/100 {'state': 64, 'ops': 7}
+write_lost                   CAUGHT  100/100 {'ops': 8, 'refused': 18, 'reads': 47, 'state': 27}
+page_misdirect               CAUGHT  100/100 {'ops': 9, 'refused': 15, 'reads': 49, 'state': 27}
+read_stale                   missed  0/100 {}
+grow_ignored                 CAUGHT  100/100 {'ops': 11, 'state': 85, 'reads': 4}
+trim_ignored                 CAUGHT  86/100 {'state': 75, 'ops': 4, 'reads': 7}
+len_lies                     CAUGHT  100/100 {'ops': 8, 'reads': 31, 'state': 61}
+header_no_two_phase          CAUGHT  100/100 {'ops': 29, 'state': 71}
+header_force_two_phase       CAUGHT  100/100 {'state': 75, 'ops': 25}
+header_keep_primary          CAUGHT  100/100 {'state': 72, 'ops': 28}
+header_no_recovery           CAUGHT  100/100 {'state': 73, 'ops': 27}
+header_swap_slots            CAUGHT  100/100 {'state': 72, 'ops': 28}
+header_skip_flip             CAUGHT  100/100 {'ops': 21, 'state': 79}
+header_stale_slot            CAUGHT  100/100 {'ops': 28, 'state': 72}
+header_twice                 CAUGHT  100/100 {'state': 73, 'ops': 27}
+pages_after_sync             CAUGHT  100/100 {'state': 72, 'ops': 28}
+first_sync_skipped           CAUGHT  100/100 {'state': 76, 'ops': 24}
+grow_sync_skipped            CAUGHT  100/100 {'ops': 11, 'state': 85, 'reads': 4}
+extra_sync                   CAUGHT  100/100 {'state': 78, 'ops': 16, 'reads': 6}
