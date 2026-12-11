@@ -25,7 +25,13 @@ LINE = re.compile(r"walk (\d+): (\d+) steps  (.*)  \(op lines so far \d+; ops (\
 def binary():
     if os.environ.get("REDB_REPLAY_BIN"):
         return os.environ["REDB_REPLAY_BIN"]
-    bins = [b for b in glob.glob(os.path.join(ROOT, "target/release/deps/replay-*")) if not b.endswith(".d")]
+    # Cargo puts test binaries in deps/ or, with the newer build-dir layout, under build/.
+    patterns = ("target/release/deps/replay-*", "target/release/build/redb-driver/*/out/replay-*")
+    bins = [b for p in patterns for b in glob.glob(os.path.join(ROOT, p))
+            if not b.endswith(".d") and os.access(b, os.X_OK)]
+    if not bins:
+        raise SystemExit("no replay test binary: run `cargo test --release -p redb-driver --test replay "
+                         "--no-run`, or set REDB_REPLAY_BIN")
     return max(bins, key=os.path.getmtime)
 
 

@@ -40,6 +40,9 @@ jobs:
           cargo build --release --locked -p spock-cli --manifest-path vrai/spock/Cargo.toml
           echo "SPOCK_BIN=$PWD/vrai/spock/target/release/spock" >> "$GITHUB_ENV"
       - name: Build the replay test
-        run: cargo test --release --locked -p redb-driver --test replay --no-run
+        run: |
+          bin=$(cargo test --release --locked -p redb-driver --test replay --no-run --message-format=json \
+            | jq -r 'select(.reason == "compiler-artifact" and .target.name == "replay" and .executable) | .executable')
+          echo "REDB_REPLAY_BIN=$bin" >> "$GITHUB_ENV"
       - name: One walk per fault
         run: python3 eval/redb/check_faults.py
