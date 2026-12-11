@@ -48,6 +48,12 @@ The walks found five protocol facts the redb docs do not state, now in the model
 
 ## Results
 
+The campaign outputs are committed in [`runs/`](runs/MANIFEST.txt). Every number below is
+asserted against them by [`test_runs.py`](test_runs.py), and
+[`check_faults.py`](check_faults.py) replays one walk per fault and cache size
+([`faults.tsv`](faults.tsv)) against redb and Spock and asserts the verdict, line and op
+count the campaign recorded. `.github/workflows/redb.yml` runs both.
+
 Campaigns ran on an M4 Max (16 cores) at testbed 8ccdb07, shared with other jobs (load
 90 to 270), so wall times are not benchmarks. Walks are 60 steps unless noted.
 
@@ -97,9 +103,9 @@ difference between versions, so the remaining runs check observable state only
 (`REDB_OPS=0`). Both known bugs then show through Spock after a conforming prefix:
 
 - check_integrity drops a pending non-durable commit (fixed in 4.2.0). Of 400 walks,
-  188 are refused at `check` (119 "check_integrity found the database corrupt", 69
-  "Primary is corrupted despite 2-phase commit") and 13 diverge on state at `check` (9)
-  or `reopen` (4). Four refusals are a panic `assertion failed: bit < self.len`.
+  188 are refused at `check` (116 "check_integrity found the database corrupt", 68
+  "Primary is corrupted despite 2-phase commit", 4 a panic `assertion failed: bit <
+  self.len`) and 13 diverge on state.
 - A crash after growing the file without a sync leaves a header longer than the file:
   20 of 650 walks are refused at `reopen` with `assertion failed:
   storage.raw_file_len()? >= header.layout().len()`, and no walk diverges before it.
@@ -135,5 +141,11 @@ python3 eval/redb/run.py clean|faults [--cache N]   # needs SPOCK_BIN = the F001
 # faults with the default cache: add --expect-missed read_stale; exits 1 on any other miss
 ```
 
-`REDB_CACHE` sets redb's cache size in bytes. Campaigns run locally; the CI workflow
-is to return when the vrai repository is public.
+`REDB_CACHE` sets redb's cache size in bytes. Campaigns run locally. CI
+(`.github/workflows/redb.yml`) runs `test_runs.py` and `check_faults.py` with Spock built
+from joshvera/vrai 9053281:
+
+```
+python3 -m unittest eval/redb/test_runs.py
+SPOCK_BIN=path/to/spock python3 eval/redb/check_faults.py
+```

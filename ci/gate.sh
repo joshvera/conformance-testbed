@@ -16,8 +16,10 @@ export SPOCK_BIN
 start=$(date +%s)
 step() { printf '\n== %s (%ss)\n' "$1" "$(( $(date +%s) - start ))"; }
 
-step "testbed: all drivers but Multi-Paxos and Lossy"
-cargo test --locked --workspace --exclude multipaxos-driver --exclude lossy-driver
+step "testbed: all drivers but Multi-Paxos, Lossy and redb"
+# redb's model is a Vrai effect model: spock test-generation has no effects, so it can't read
+# specs/redb/redb.spock. Its replay tests need a Vrai spock (joshvera/vrai spock/).
+cargo test --locked --workspace --exclude multipaxos-driver --exclude lossy-driver --exclude redb-driver
 
 step "testbed: Multi-Paxos without the slow tiers"
 # --skip matches substrings: the second also skips ..._at_three_ballots.

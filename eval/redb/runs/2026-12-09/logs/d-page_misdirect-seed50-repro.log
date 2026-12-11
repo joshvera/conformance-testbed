@@ -1,0 +1,42 @@
+
+running 1 test
+test walks_conform ... 
+thread 'walks_conform' (301440476) panicked at ~/.cargo/git/checkouts/redb-0aaddfafb2dcb04c/5f36b26/src/tree_store/btree_cursor.rs:463:42:
+range end index 20016 out of range for slice of length 4096
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'walks_conform' (301440476) panicked at ~/.cargo/git/checkouts/redb-0aaddfafb2dcb04c/5f36b26/src/tree_store/btree_base.rs:712:31:
+range end index 20016 out of range for slice of length 4096
+stack backtrace:
+   0:        0x104713d58 - <std::sys::backtrace::BacktraceLock::print::DisplayBacktrace as core::fmt::Display>::fmt::hcde33371d8bba08b
+   1:        0x104720d94 - core::fmt::write::h8a52dffc4df6d016
+   2:        0x1046f073c - std::io::Write::write_fmt::h2fd0abc6933d662d
+   3:        0x1046fad94 - std::panicking::default_hook::{{closure}}::h1af7615be47c43ab
+   4:        0x1046fac94 - std::panicking::default_hook::hdcc779fdbf67ae29
+   5:        0x1046fb18c - std::panicking::panic_with_hook::h455d3ea9bab4bcbd
+   6:        0x1046fae40 - std::panicking::panic_handler::{{closure}}::h2068a0d88ec25e56
+   7:        0x1046f85f0 - std::sys::backtrace::__rust_end_short_backtrace::h7bea34f9056001ee
+   8:        0x1046e9b40 - __rustc[4425a7e20b4c8619]::rust_begin_unwind
+   9:        0x104732f70 - core::panicking::panic_fmt::hc9b4228954207328
+  10:        0x104732c4c - core::slice::index::slice_index_fail::h5480dafd3d82e600
+  11:        0x10468105c - redb::tree_store::btree_base::LeafAccessor::entry::h0e0bb4cb57e8a758
+  12:        0x1046ae3ac - redb::tree_store::btree_cursor::key_data::hfbdf46fb291de4f0
+  13:        0x1046aa710 - redb::tree_store::btree_cursor::RangeMut<K,V>::park::h43e1912c6caea039
+  14:        0x1046abf50 - redb::tree_store::btree_cursor::RangeMut<K,V>::flush_end::h5ee5b304d631f435
+  15:        0x10468ac88 - redb::tree_store::extract_if::BtreeExtractIf<K,V,F>::close::hd5c4da91e3df3b7a
+  16:        0x104693178 - core::ptr::drop_in_place<redb::table::ExtractIf<redb::transactions::TransactionIdWithPagination,redb::transactions::PageList,redb::transactions::WriteTransaction::extract_freed_pages<redb::transactions::WriteTransaction::process_data_freed_pages_after_commit::{{closure}}>::{{closure}}>>::hf048811e81662629
+  17:        0x10469b9a4 - redb::transactions::WriteTransaction::process_data_freed_pages_after_commit::h7bc34f32106c0950
+  18:        0x104697d84 - redb::transactions::WriteTransaction::commit_inner_helper::h4d980d98f36477af
+  19:        0x10469556c - redb::transactions::WriteTransaction::commit_with::h1f3edfcd02127939
+  20:        0x10463c24c - <redb_driver::Redb as redb_driver::generated::Driver>::commit::h6ef3c0a3b98291d2
+  21:        0x1045edb0c - core::ops::function::FnOnce::call_once::h5ba1ef52b2d805c6
+  22:        0x1046102ac - test::__rust_begin_short_backtrace::ha0e48c1a0658e118
+  23:        0x10461f398 - test::run_test::{{closure}}::hb3350d8e162b7432
+  24:        0x104600818 - std::sys::backtrace::__rust_begin_short_backtrace::he121e5b5ae94324a
+  25:        0x1046037e4 - core::ops::function::FnOnce::call_once{{vtable.shim}}::h3cdfab2e71d5a0b4
+  26:        0x1046f5b54 - std::sys::thread::unix::Thread::new::thread_start::hb5c7d2a38fab9e31
+  27:        0x18b464ce4 - __pthread_exit
+
+thread 'walks_conform' (301440476) panicked at /rustc/4a4ef493e3a1488c6e321570238084b38948f6db/library/core/src/panicking.rs:233:5:
+panic in a destructor during cleanup
+thread caused non-unwinding panic. aborting.
