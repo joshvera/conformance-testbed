@@ -33,3 +33,8 @@ logs/d-page_misdirect-seed50-repro.log: redb 5f36b26 panic (btree_cursor.rs:463,
 * page_misdirect ran 67 walks, not 100, in faults-cache16k (see d.log).
 What distinguishes v4-check-state from v4-check and v4-grow (check_integrity, value size) is not
 recorded; see eval/redb/README.md's 4.1.0 rows.
+
+Added when these outputs were committed (2026-12-11): eval/redb/check_faults.py replays walk 0 of
+every fault and cache size, plus walk 0 of both clean runs, at testbed main 4fe6f53 with Spock
+built from joshvera/vrai 9053281. All 46 give the verdict, line and op count recorded here, so
+that build reproduces these runs on those walks.

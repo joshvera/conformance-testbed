@@ -1,0 +1,45 @@
+# redb case study (eval/redb): the committed campaign outputs against the README's numbers, and
+# one replayed walk per seeded fault and cache size against redb and Spock (eval/redb/faults.tsv).
+name: redb
+
+on:
+  push:
+    paths: [eval/redb/**, crates/drivers/redb/**, crates/harness/**, specs/redb/**, Cargo.lock, .github/workflows/redb.yml]
+  pull_request:
+    paths: [eval/redb/**, crates/drivers/redb/**, crates/harness/**, specs/redb/**, Cargo.lock, .github/workflows/redb.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The Spock with Vrai effects (F0014) the campaigns used.
+  VRAI_REF: 9053281b960eb7ee2c17f5bc47ec2058ce69404a
+
+jobs:
+  redb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Campaign outputs match the README
+        run: python3 -m unittest eval/redb/test_runs.py -v
+      - uses: actions/checkout@v4
+        with:
+          repository: joshvera/vrai
+          ref: ${{ env.VRAI_REF }}
+          path: vrai
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            vrai/spock
+            .
+      - name: Build spock
+        run: |
+          cargo build --release --locked -p spock-cli --manifest-path vrai/spock/Cargo.toml
+          echo "SPOCK_BIN=$PWD/vrai/spock/target/release/spock" >> "$GITHUB_ENV"
+      - name: Build the replay test
+        run: cargo test --release --locked -p redb-driver --test replay --no-run
+      - name: One walk per fault
+        run: python3 eval/redb/check_faults.py
