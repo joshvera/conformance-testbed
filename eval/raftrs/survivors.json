@@ -1,0 +1,82 @@
+{
+ "note": "The 57 counted mutants both Arm A and the default walks miss (eval/raftrs/score.py), sorted by hand Dec 7.",
+ "groups": {
+  "equivalent_or_log_only": {
+   "ids": [
+    "raftrs-032",
+    "raftrs-102",
+    "raftrs-114",
+    "raftrs-115",
+    "raftrs-116",
+    "raftrs-235",
+    "raftrs-237",
+    "raftrs-239",
+    "raftrs-240",
+    "raftrs-241",
+    "raftrs-242",
+    "raftrs-314",
+    "raftrs-315",
+    "raftrs-390",
+    "raftrs-398"
+   ],
+   "why": "log-line batching and log calls (campaign voters array, log_vote_*, poll's info!, candidate's debug arm for MsgTimeoutNow); deprecated_priority stamping and get_priority's fallback, which agree whenever priorities are positive; the #511 fix's && -> || where no other term-0 message is ever sent"
+  },
+  "modelled_not_reached": {
+   "ids": [
+    "raftrs-265",
+    "raftrs-266",
+    "raftrs-317",
+    "raftrs-320",
+    "raftrs-375",
+    "raftrs-378",
+    "raftrs-386"
+   ],
+   "why": "higher-term heartbeat setting the leader (step), the reject-hint fast path needing divergent logs with log_term>0 (handle_append_response), commit fast-forward from a vote's commit info (maybe_commit_by_vote): in the model and observable, but random walks of <=60 steps don't reach them"
+  },
+  "outside_cheap": {
+   "ids": [
+    "raftrs-001",
+    "raftrs-011",
+    "raftrs-016",
+    "raftrs-018",
+    "raftrs-020",
+    "raftrs-050",
+    "raftrs-051",
+    "raftrs-052",
+    "raftrs-053",
+    "raftrs-058",
+    "raftrs-059",
+    "raftrs-060",
+    "raftrs-218",
+    "raftrs-333",
+    "raftrs-335",
+    "raftrs-070",
+    "raftrs-076",
+    "raftrs-046",
+    "raftrs-047",
+    "raftrs-167",
+    "raftrs-399",
+    "raftrs-130"
+   ],
+   "why": "uncommitted-size limit (driver runs NO_LIMIT), ticks and heartbeat timing, check_quorum/lease, group commit, read index, append batching"
+  },
+  "outside_expensive": {
+   "ids": [
+    "raftrs-040",
+    "raftrs-396",
+    "raftrs-440",
+    "raftrs-441",
+    "raftrs-442",
+    "raftrs-446",
+    "raftrs-447",
+    "raftrs-360",
+    "raftrs-451",
+    "raftrs-454",
+    "raftrs-471",
+    "raftrs-092",
+    "raftrs-198"
+   ],
+   "why": "snapshots/restore, conf changes, load_state, async persistence and apply limits"
+  }
+ }
+}

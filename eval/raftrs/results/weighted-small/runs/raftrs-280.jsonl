@@ -1,0 +1,33 @@
+{"family":"actions","group":"actions","id":"State::transfer#3efaa423f104","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.108546362}
+{"family":"actions","group":"actions","id":"State::beat#d262abf98540","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.109932244}
+{"family":"actions","group":"actions","id":"State::campaign#8bca18f32435","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.214862588}
+{"family":"actions","group":"actions","id":"State::propose#4510b5f230fd","kind":"witness","length":6,"result":{"at":2,"outcome":"fail","signature":"Diverged State::campaign whys={\"differs\"} fields={\"net\"}"},"seconds":0.215766138}
+{"family":"actions","group":"actions","id":"State::deliver#26458c3fff56","kind":"witness","length":2,"result":{"at":2,"outcome":"fail","signature":"Diverged State::campaign whys={\"differs\"} fields={\"net\"}"},"seconds":0.115604964}
+{"family":"guards","group":"guards","id":"State::propose#4fdcaa0dfd22","kind":"witness","length":0,"result":{"outcome":"pass"},"seconds":0.104966334}
+{"family":"actions","group":"actions","id":"State::drop#ce408a980e89","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.22170209}
+{"family":"conditions","group":"conditions","id":"State::propose#2afa06cc59a9","kind":"witness","length":6,"result":{"at":2,"outcome":"fail","signature":"Diverged State::campaign whys={\"differs\"} fields={\"net\"}"},"seconds":0.211079671}
+{"family":"conditions","group":"conditions","id":"State::propose#1e3ba9fe1cdf","kind":"witness","length":6,"result":{"at":2,"outcome":"fail","signature":"Diverged State::campaign whys={\"differs\"} fields={\"net\"}"},"seconds":0.210272476}
+{"family":"conditions","group":"conditions","id":"State::propose#6a8cdcd08cce","kind":"witness","length":6,"result":{"at":2,"outcome":"fail","signature":"Diverged State::campaign whys={\"differs\"} fields={\"net\"}"},"seconds":0.187921038}
+{"family":"conditions","group":"conditions","id":"State::propose#8530e138daef","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.185031829}
+{"index":0,"kind":"walk","result":{"at":2,"outcome":"fail","signature":"Diverged State::campaign whys={\"differs\"} fields={\"net\"}"},"seconds":0.230923138,"seed":1,"walk_seed":1000000}
+{"index":0,"kind":"walk","result":{"at":2,"outcome":"fail","signature":"Diverged State::campaign whys={\"differs\"} fields={\"net\"}"},"seconds":0.23891886,"seed":0,"walk_seed":0}
+{"index":0,"kind":"plain_walk","result":{"at":3,"outcome":"fail","signature":"RefusedEnabled State::drop whys={} fields={}"},"seed":1,"walk_seed":1000000}
+{"index":0,"kind":"plain_walk","result":{"at":3,"outcome":"fail","signature":"RefusedEnabled State::drop whys={} fields={}"},"seed":0,"walk_seed":0}
+{"index":0,"kind":"walk","result":{"at":3,"outcome":"fail","signature":"Diverged State::campaign whys={\"differs\"} fields={\"net\"}"},"seconds":0.350227851,"seed":2,"walk_seed":2000000}
+{"index":0,"kind":"plain_walk","result":{"at":3,"outcome":"fail","signature":"RefusedEnabled State::deliver whys={} fields={}"},"seed":2,"walk_seed":2000000}
+{"index":0,"kind":"walk","result":{"at":2,"outcome":"fail","signature":"Diverged State::campaign whys={\"differs\"} fields={\"net\"}"},"seconds":0.232557472,"seed":5,"walk_seed":5000000}
+{"index":0,"kind":"plain_walk","result":{"at":3,"outcome":"fail","signature":"RefusedEnabled State::deliver whys={} fields={}"},"seed":5,"walk_seed":5000000}
+{"index":0,"kind":"walk","result":{"at":3,"outcome":"fail","signature":"Diverged State::campaign whys={\"differs\"} fields={\"net\"}"},"seconds":0.347099759,"seed":4,"walk_seed":4000000}
+{"index":0,"kind":"walk","result":{"at":2,"outcome":"fail","signature":"Diverged State::campaign whys={\"differs\"} fields={\"net\"}"},"seconds":0.238864037,"seed":6,"walk_seed":6000000}
+{"index":0,"kind":"plain_walk","result":{"at":5,"outcome":"fail","signature":"RefusedEnabled State::deliver whys={} fields={}"},"seed":4,"walk_seed":4000000}
+{"index":0,"kind":"plain_walk","result":{"at":6,"outcome":"fail","signature":"RefusedEnabled State::drop whys={} fields={}"},"seed":6,"walk_seed":6000000}
+{"index":0,"kind":"walk","result":{"at":9,"outcome":"fail","signature":"Diverged State::campaign whys={\"differs\"} fields={\"net\"}"},"seconds":0.824931311,"seed":3,"walk_seed":3000000}
+{"index":0,"kind":"plain_walk","result":{"at":9,"outcome":"fail","signature":"RefusedEnabled State::deliver whys={} fields={}"},"seed":3,"walk_seed":3000000}
+{"index":0,"kind":"walk","result":{"at":6,"outcome":"fail","signature":"Diverged State::campaign whys={\"differs\"} fields={\"net\"}"},"seconds":0.678534652,"seed":7,"walk_seed":7000000}
+{"index":0,"kind":"plain_walk","result":{"at":7,"outcome":"fail","signature":"RefusedEnabled State::deliver whys={} fields={}"},"seed":7,"walk_seed":7000000}
+{"index":0,"kind":"walk","result":{"at":7,"outcome":"fail","signature":"Diverged State::campaign whys={\"differs\"} fields={\"net\"}"},"seconds":0.734821965,"seed":8,"walk_seed":8000000}
+{"index":0,"kind":"plain_walk","result":{"at":13,"outcome":"fail","signature":"RefusedEnabled State::drop whys={} fields={}"},"seed":8,"walk_seed":8000000}
+{"index":0,"kind":"walk","result":{"at":7,"outcome":"fail","signature":"Diverged State::campaign whys={\"differs\"} fields={\"net\"}"},"seconds":0.732061585,"seed":9,"walk_seed":9000000}
+{"index":0,"kind":"plain_walk","result":{"at":10,"outcome":"fail","signature":"RefusedEnabled State::deliver whys={} fields={}"},"seed":9,"walk_seed":9000000}
+{"kind":"done","walk_limit":22}
+{"detail":{"seconds":2.000683583},"id":"raftrs-280","kind":"end","status":"finished"}

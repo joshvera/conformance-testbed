@@ -1,0 +1,53 @@
+{
+ "id": "paxos-012",
+ "name": "crates/consensus/src/paxos.rs:88:23: replace < with <= in Acceptor<A, V>::on_accept",
+ "applied_differs": 670,
+ "class": "observed",
+ "events": 22445,
+ "first": {
+  "applied": [
+   "took",
+   "refused"
+  ],
+  "internals": [
+   "acceptor/0",
+   "network"
+  ],
+  "observed": [
+   "max_val.a1",
+   "max_vbal.a1",
+   "phase2b",
+   "max_val.a1.Some",
+   "phase2b.len"
+  ],
+  "probe": null,
+  "step": 9,
+  "walk": 0
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 5335,
+ "missing": 8328,
+ "observed_differs": 5335,
+ "observed_groups": {
+  "max_val.a1": 2743,
+  "max_val.a1.Some": 2743,
+  "max_val.a2": 3269,
+  "max_val.a2.Some": 3269,
+  "max_val.a3": 3168,
+  "max_val.a3.Some": 3169,
+  "max_vbal.a1": 2776,
+  "max_vbal.a2": 3278,
+  "max_vbal.a3": 3304,
+  "phase1b": 3239,
+  "phase2a": 8,
+  "phase2a.len": 8,
+  "phase2b": 5335,
+  "phase2b.len": 5335
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 3.1
+}

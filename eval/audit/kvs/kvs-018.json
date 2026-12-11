@@ -1,0 +1,61 @@
+{
+ "id": "kvs-018",
+ "name": "crates/consensus/src/kvs.rs:121:58: replace += with *= in Store<K, V, T>::commit",
+ "applied_differs": 459,
+ "class": "observed",
+ "events": 107695,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [
+   "store"
+  ],
+  "observed": [
+   "missed.t3",
+   "missed.t3.len"
+  ],
+  "probe": 36,
+  "step": 11,
+  "walk": 0
+ },
+ "hidden_groups": {
+  "store": 63848
+ },
+ "hidden_only": 63848,
+ "internals_differs": 86939,
+ "missing": 3822,
+ "observed_differs": 23091,
+ "observed_groups": {
+  "missed.t1": 8060,
+  "missed.t1.len": 8060,
+  "missed.t2": 9696,
+  "missed.t2.len": 9696,
+  "missed.t3": 10223,
+  "missed.t3.len": 10223,
+  "snapshot_store.t1.k1": 79,
+  "snapshot_store.t1.k2": 72,
+  "snapshot_store.t2.k1": 90,
+  "snapshot_store.t2.k2": 80,
+  "snapshot_store.t3.k1": 95,
+  "snapshot_store.t3.k2": 89,
+  "store.k1": 156,
+  "store.k1.Some": 232,
+  "store.k2": 167,
+  "store.k2.Some": 230,
+  "tx": 459,
+  "tx.len": 459,
+  "written.t1": 141,
+  "written.t1.len": 141,
+  "written.t2": 153,
+  "written.t2.len": 153,
+  "written.t3": 165,
+  "written.t3.len": 165
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 4.7
+}
