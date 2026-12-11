@@ -44,3 +44,13 @@ index, revision)`, polled from the status API. The baseline check is
 - **Stronger evidence:** in those runs, the baseline misses or is at least 10x slower.
 - **Against:** the monitor fires in fewer than 5 of 10 v3.5.5 runs, the bug can't be
   reproduced, or the baseline catches every run within the monitor's delay.
+
+## Amendment 1 (before any run)
+
+etcd's status call reads the applied index and the revision at different moments, so under
+load one sample can pair an index with a later revision. That would be a scraper artifact,
+not a member fault. So:
+- A sample counts only when two back-to-back status reads of a member agree on both values.
+- The load runs in bursts with 0.4 s quiet gaps, which is where such samples come from.
+
+The property and the bars are unchanged.
