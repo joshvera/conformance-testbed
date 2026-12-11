@@ -54,3 +54,21 @@ not a member fault. So:
 - The load runs in bursts with 0.4 s quiet gaps, which is where such samples come from.
 
 The property and the bars are unchanged.
+
+## Amendment 2 (after the first campaign, before the confirmation campaign)
+
+The first campaign (seeds 0-9, RESULTS.md) failed the false-alarm bar as written: the monitor
+fired on 2 of 10 v3.5.6 runs and 1 of 5 clean runs. Each of those three pairs is outside the
+bound by exactly one revision, and the same applied index was seen with two revisions one
+apart. Amendment 1's double read did not remove the tear: etcd raises the revision before it
+sets the applied index, and two reads can both land in that window. One entry is applied at a
+time, so a sample's revision is at most one ahead of its index.
+
+So the monitor allows one revision of tear per sample (`monitor.py --slack 1`): for i <= j,
+-1 <= s - r <= j - i + 1, and one index may show two revisions one apart. This variant was
+chosen after seeing the data, so the first campaign cannot confirm it. A confirmation
+campaign with new seeds (10-19 buggy and fixed, 10-14 clean) runs it unchanged. Its bars are
+the original ones: 0 false alarms; at least 5 of 10 v3.5.5 runs detected; then delays.
+Detection delay is measured from the last member restart before the first detection by either
+check, because a kill shortly after a defrag returns also triggers the bug (the "mid-defrag"
+flag in events.jsonl undercounts the faulty restarts).

@@ -183,11 +183,12 @@ def main():
             p.send_signal(signal.SIGKILL)
             p.wait()
     # Baseline in the members' own logs: the corruption checks' messages.
-    pat = re.compile(r"corrupt|data inconsistency|hash mismatch", re.I)
+    pat = re.compile(r"inconsisten|CORRUPT|corrupted|hash mismatch|mismatch", re.I)
+    skip = re.compile(r"enabled corruption checking|corruption checking passed|initial corruption check|starting initial corruption check|corrupt-check")
     for i in (1, 2, 3):
         with open(os.path.join(out, f"m{i}.log"), errors="replace") as f:
             for line in f:
-                if pat.search(line) and "corrupt-check" not in line and "initial corruption checking passed" not in line:
+                if pat.search(line) and not skip.search(line):
                     note("log", member=i, line=line.strip()[:300])
                     break
     events.close()
