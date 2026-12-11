@@ -1,0 +1,80 @@
+# Every pull request into main runs this workflow, and its last job, `required`, is the one
+# status check the main ruleset requires. `testbed` is MERGING.md's quick gate (ci/gate.sh)
+# against a spock build from joshvera/spock test-generation; `findings` (raft-rs bug
+# reproductions) runs when the pull request touches findings/. `required` passes only when
+# every job passed or was skipped for its paths, so a skipped job never leaves the check
+# pending and a failed one always blocks the merge.
+name: Gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: gate-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      findings: ${{ steps.filter.outputs.findings }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            findings:
+              - "findings/**"
+              - ".github/workflows/findings.yml"
+              - ".github/workflows/gate.yml"
+
+  testbed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: spock test-generation head
+        id: spock
+        run: echo "sha=$(git ls-remote https://github.com/joshvera/spock refs/heads/test-generation | cut -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        with:
+          repository: joshvera/spock
+          ref: ${{ steps.spock.outputs.sha }}
+          path: spock
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            spock
+            .
+      - name: build spock ${{ steps.spock.outputs.sha }}
+        run: cargo build --release --locked -p spock-cli --manifest-path spock/Cargo.toml
+      - name: ci/gate.sh
+        run: SPOCK_BIN=$PWD/spock/target/release/spock ci/gate.sh
+
+  findings:
+    needs: changes
+    if: needs.changes.outputs.findings == 'true'
+    uses: ./.github/workflows/findings.yml
+
+  required:
+    if: always()
+    needs: [changes, testbed, findings]
+    runs-on: ubuntu-latest
+    steps:
+      - name: every job passed or was skipped for its paths
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' > /dev/null
