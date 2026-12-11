@@ -3,7 +3,10 @@
 runs, with known per-walk kill rates, in a temporary copy of eval/. Checks the report runs end
 to end and that planted cases land where the rule puts them.
 
-Usage: python3 -I eval/test_report3c.py
+Usage: python3 -I eval/test_report3c.py   (or pytest eval/test_report3c.py)
+
+Also checks that a run with a problem (a mutant's run file missing) exits nonzero while
+still writing the report.
 """
 import json
 import random
@@ -107,7 +110,21 @@ def main():
     assert res["verdict"]["guards"]["verdict"] == "moves", res["verdict"]["guards"]
     assert res["verdict"]["writes"]["verdict"] == "stays"
     print("ok:", res["verdict"], res["A"]["result"])
+    # A run with a problem: drop one mutant's run. The report is still written, and the
+    # script exits 1, so nothing reads its verdicts as final.
+    victim = next(ev.glob("runs/*-seeds0-*/*.jsonl"))
+    victim.unlink()
+    out = subprocess.run([sys.executable, "-I", str(EVAL / "report3c.py"), "--eval", str(ev)],
+                         capture_output=True, text=True)
+    res = json.loads((ev / "report3c.json").read_text())
+    assert res["problems"], f"no problem after removing {victim}"
+    assert out.returncode == 1, (out.returncode, out.stderr[-300:])
+    print("ok: a report with problems exits 1:", res["problems"][:1])
     shutil.rmtree(tmp)
+
+
+def test_synthetic_run():
+    main()
 
 
 if __name__ == "__main__":

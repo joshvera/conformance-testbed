@@ -15,6 +15,11 @@ how, and at which line. Needs `$SPOCK_BIN` (the F0014 Spock) and a release build
 (`cargo test --release -p redb-driver --test replay --no-run`): the newest one, or
 `$REDB_REPLAY_BIN` (for redb 4.1.0, a build with `--no-default-features --features v4`).
 Knobs the test reads pass through: REDB_CHECK=0, REDB_OPS=0, REDB_BIG.
+
+Exit status: 1 when a walk batch panicked; under `clean --model walk`, when any walk is
+rejected (a false rejection); under `faults`, when a fault no walk catches is not listed in
+`--expect-missed`, or a listed one is caught (so the list only shrinks). The default-cache
+run misses `read_stale` (eval/redb/README.md), so that run passes `--expect-missed read_stale`.
 """
 import argparse, concurrent.futures as cf, glob, json, os, re, subprocess, time
 
@@ -86,6 +91,8 @@ def main():
     ap.add_argument("--model", default="walk")
     ap.add_argument("--seed0", type=int, default=0)
     ap.add_argument("--faults", default="")
+    ap.add_argument("--expect-missed", default="",
+                    help="comma-separated faults this run is known to miss; any other miss fails")
     ap.add_argument("--cache", type=int, default=None,
                     help="redb's cache size in bytes (REDB_CACHE); small, e.g. 16384, makes redb "
                          "write back pages early and read back pages it wrote")
@@ -130,7 +137,27 @@ def main():
     else:
         for f, v in summary["by_fault"].items():
             print(f"{f:28} {'CAUGHT' if v['caught'] else 'missed'}  {v['walks_failed']}/{v['walks']} {v['how']}")
+    problems = problems_of(a, summary)
+    for p in problems:
+        print("problem:", p)
+    return 1 if problems else 0
+
+
+def problems_of(a, summary):
+    out = [f"panic in {b}" for b in summary["broken"]]
+    if a.mode == "clean":
+        if a.model == "walk" and summary["rejected"]:
+            out.append(f"{len(summary['rejected'])} walks rejected under the Reorder disk: false rejections")
+        return out
+    expect = {f for f in a.expect_missed.split(",") if f}
+    for f, v in summary["by_fault"].items():
+        if not v["caught"] and f not in expect:
+            out.append(f"{f}: no walk caught it")
+        if v["caught"] and f in expect:
+            out.append(f"{f}: caught, drop it from --expect-missed")
+    out += [f"{f}: in --expect-missed but not run" for f in sorted(expect - set(summary["by_fault"]))]
+    return out
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

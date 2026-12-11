@@ -132,6 +132,7 @@ out of 64 GB during emission.
 ```
 cargo test -p redb-driver --release --test replay   # knobs: REDB_MODEL WALKS SEED0 STEPS FAULT CHECK OPS TRACE DUMP
 python3 eval/redb/run.py clean|faults [--cache N]   # needs SPOCK_BIN = the F0014 spock
+# faults with the default cache: add --expect-missed read_stale; exits 1 on any other miss
 ```
 
 `REDB_CACHE` sets redb's cache size in bytes. Campaigns run locally; the CI workflow
