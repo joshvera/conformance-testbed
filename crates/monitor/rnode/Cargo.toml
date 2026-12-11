@@ -1,0 +1,13 @@
+[package]
+name = "rnode"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+description = "One tikv/raft-rs node as an OS process, on disk and UDP, logging F0021 monitor events (eval/monitor)."
+
+[dependencies]
+raft = { path = "../../../vendor/raft-rs", default-features = false, features = ["protobuf-codec"] }
+protobuf = "2"
+slog = "2.2"
+serde.workspace = true
+serde_json.workspace = true
