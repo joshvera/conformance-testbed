@@ -1,0 +1,65 @@
+{"t": 0.0, "kind": "start", "member": 1}
+{"t": 0.003, "kind": "start", "member": 2}
+{"t": 0.005, "kind": "start", "member": 3}
+{"t": 70.295, "kind": "filled", "revision": 64002}
+{"t": 6.756, "kind": "defrag", "member": 2}
+{"t": 7.542, "kind": "kill", "member": 2, "defrag_done": true}
+{"t": 8.543, "kind": "start", "member": 2}
+{"t": 14.137, "kind": "defrag", "member": 3}
+{"t": 15.034, "kind": "kill", "member": 3, "defrag_done": true}
+{"t": 16.035, "kind": "start", "member": 3}
+{"t": 22.44, "kind": "defrag", "member": 2}
+{"t": 22.848, "kind": "kill", "member": 2, "defrag_done": false}
+{"t": 23.852, "kind": "start", "member": 2}
+{"t": 29.184, "kind": "defrag", "member": 3}
+{"t": 30.448, "kind": "kill", "member": 3, "defrag_done": true}
+{"t": 31.45, "kind": "start", "member": 3}
+{"t": 38.582, "kind": "defrag", "member": 3}
+{"t": 38.631, "kind": "kill", "member": 3, "defrag_done": false}
+{"t": 39.632, "kind": "start", "member": 3}
+{"t": 46.128, "kind": "defrag", "member": 2}
+{"t": 47.531, "kind": "kill", "member": 2, "defrag_done": true}
+{"t": 48.531, "kind": "start", "member": 2}
+{"t": 52.515, "kind": "alarm", "member": 1, "alarm": {"memberID": "5653043216851695671", "alarm": "CORRUPT"}}
+{"t": 53.022, "kind": "defrag", "member": 3}
+{"t": 53.628, "kind": "kill", "member": 3, "defrag_done": true}
+{"t": 54.635, "kind": "start", "member": 3}
+{"t": 61.619, "kind": "defrag", "member": 2}
+{"t": 62.267, "kind": "kill", "member": 2, "defrag_done": true}
+{"t": 63.269, "kind": "start", "member": 2}
+{"t": 67.69, "kind": "defrag", "member": 3}
+{"t": 68.839, "kind": "kill", "member": 3, "defrag_done": true}
+{"t": 69.841, "kind": "start", "member": 3}
+{"t": 75.466, "kind": "defrag", "member": 3}
+{"t": 76.338, "kind": "kill", "member": 3, "defrag_done": true}
+{"t": 77.338, "kind": "start", "member": 3}
+{"t": 83.371, "kind": "defrag", "member": 2}
+{"t": 84.571, "kind": "kill", "member": 2, "defrag_done": true}
+{"t": 85.571, "kind": "start", "member": 2}
+{"t": 93.401, "kind": "defrag", "member": 2}
+{"t": 94.587, "kind": "kill", "member": 2, "defrag_done": true}
+{"t": 95.588, "kind": "start", "member": 2}
+{"t": 101.923, "kind": "defrag", "member": 2}
+{"t": 103.159, "kind": "kill", "member": 2, "defrag_done": true}
+{"t": 104.159, "kind": "start", "member": 2}
+{"t": 109.75, "kind": "defrag", "member": 2}
+{"t": 109.965, "kind": "kill", "member": 2, "defrag_done": false}
+{"t": 110.968, "kind": "start", "member": 2}
+{"t": 116.947, "kind": "defrag", "member": 3}
+{"t": 116.975, "kind": "kill", "member": 3, "defrag_done": false}
+{"t": 147.969, "kind": "start", "member": 3}
+{"t": 153.807, "kind": "defrag", "member": 3}
+{"t": 154.721, "kind": "kill", "member": 3, "defrag_done": true}
+{"t": 155.722, "kind": "start", "member": 3}
+{"t": 161.849, "kind": "defrag", "member": 3}
+{"t": 162.424, "kind": "kill", "member": 3, "defrag_done": true}
+{"t": 163.425, "kind": "start", "member": 3}
+{"t": 171.06, "kind": "defrag", "member": 2}
+{"t": 172.42, "kind": "kill", "member": 2, "defrag_done": true}
+{"t": 173.421, "kind": "start", "member": 2}
+{"t": 178.449, "kind": "defrag", "member": 2}
+{"t": 179.172, "kind": "kill", "member": 2, "defrag_done": true}
+{"t": 180.172, "kind": "start", "member": 2}
+{"t": 180.777, "kind": "log", "member": 1, "line": "{\"level\":\"info\",\"ts\":\"2026-12-11T17:25:13.966Z\",\"caller\":\"etcdserver/corrupt.go:255\",\"msg\":\"finished peer corruption check\",\"number-of-peers-checked\":2}"}
+{"t": 180.78, "kind": "log", "member": 2, "line": "{\"level\":\"warn\",\"ts\":\"2026-12-11T17:26:14.204Z\",\"caller\":\"etcdserver/apply.go:752\",\"msg\":\"alarm raised\",\"alarm\":\"CORRUPT\",\"from\":\"4e73a4dac8607837\"}"}
+{"t": 180.783, "kind": "log", "member": 3, "line": "{\"level\":\"warn\",\"ts\":\"2026-12-11T17:26:14.204Z\",\"caller\":\"etcdserver/apply.go:752\",\"msg\":\"alarm raised\",\"alarm\":\"CORRUPT\",\"from\":\"4e73a4dac8607837\"}"}
