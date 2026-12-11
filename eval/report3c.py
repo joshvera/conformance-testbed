@@ -1145,6 +1145,15 @@ def main():
     (EVAL / "report3c.json").write_text(json.dumps(res, indent=1, sort_keys=True, default=str) + "\n")
     (EVAL / "report3c.md").write_text(markdown(res))
     print(markdown(res))
+    return problems_exit(res)
+
+
+def problems_exit(res):
+    """1 when the report lists problems: it is written, but its verdicts are not final."""
+    if res["problems"]:
+        print(f"{len(res['problems'])} problems: resolve them before reading the verdicts", file=sys.stderr)
+        return 1
+    return 0
 
 
 def main18():
@@ -1181,7 +1190,7 @@ def main18():
     (EVAL / "report18.md").write_text(markdown18(res))
     if "--json-only" not in sys.argv:
         print(markdown18(res))
-    return 0
+    return problems_exit(res)
 
 
 def selftest():
