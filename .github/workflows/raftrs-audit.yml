@@ -1,0 +1,92 @@
+# Infection audit of every raft-rs mutant (thread "Make drivers observe more state"):
+# eval/raftrs/audit.py records the default tier's walks on the clean code, then replays them
+# on each mutant and compares observation, full internals and views (harness::audit,
+# harness::views). Nothing is judged; no spock trace runs.
+#
+# Started by a push that changes eval/raftrs/audit-dispatch.json on a branch:
+#   {"spock_ref": "<joshvera/spock commit>", "walk_args": "--weight ...", "model": "wide",
+#    "shards": 20, "ids": ["raftrs-001", ...]}  (ids: optional, only these mutants)
+#   "models": ["wide", "wide_snap", ...] audits every mutant against each driver instance
+#   (the config matrix); "views": "1" turns the driver views on, as RAFTRS_VIEWS=1 does.
+# Each shard prints its results as a base64 tar.gz between =====BEGIN-TGZ===== markers.
+name: raft-rs infection audit
+
+on:
+  push:
+    branches-ignore: [main]
+    paths: [eval/raftrs/audit-dispatch.json]
+
+env:
+  CARGO_TERM_COLOR: never
+
+permissions:
+  contents: read
+
+jobs:
+  spock:
+    runs-on: ubuntu-24.04
+    outputs:
+      ref: ${{ steps.c.outputs.ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: testbed
+      - id: c
+        run: echo "ref=$(jq -r .spock_ref testbed/eval/raftrs/audit-dispatch.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: joshvera/spock
+          ref: ${{ steps.c.outputs.ref }}
+          path: spock
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: spock
+          key: spock-${{ steps.c.outputs.ref }}
+      - run: cd spock && cargo build --release --locked -p spock-cli
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spock
+          path: spock/target/release/spock
+          retention-days: 3
+
+  audit:
+    needs: spock
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: audit
+      - uses: actions/download-artifact@v4
+        with:
+          name: spock
+          path: bin
+      - run: chmod +x bin/spock && echo "SPOCK_BIN=$PWD/bin/spock" >> "$GITHUB_ENV"
+      - run: |
+          export SPOCK_VM=1
+          export SPOCK_WALK_ARGS="$(jq -r '.walk_args // ""' eval/raftrs/audit-dispatch.json)"
+          export AUDIT_MODEL="$(jq -r '.model // "wide"' eval/raftrs/audit-dispatch.json)"
+          export RAFTRS_VIEWS="$(jq -r '.views // ""' eval/raftrs/audit-dispatch.json)"
+          models="$(jq -r '(.models // []) | join(",")' eval/raftrs/audit-dispatch.json)"
+          m=""; [ -n "$models" ] && m="--models $models"
+          n=$(jq -r '.shards // 20' eval/raftrs/audit-dispatch.json)
+          python3 eval/raftrs/audit.py record --dir /tmp/audit-base $m
+          if [ -z "$models" ]; then cp /tmp/audit-base/record.json eval/raftrs/audit-record.json; fi
+          ids=$(jq -r '(.ids // []) | join(",")' eval/raftrs/audit-dispatch.json)
+          # A mutant that allocates without bound must not take the runner down.
+          ulimit -v 12000000
+          if [ -n "$ids" ]; then
+            python3 eval/raftrs/audit.py run --dir /tmp/audit-base --out eval/raftrs/audit --ids "$ids" --shard ${{ matrix.shard }}/$n $m
+          else
+            python3 eval/raftrs/audit.py run --dir /tmp/audit-base --out eval/raftrs/audit --shard ${{ matrix.shard }}/$n $m
+          fi
+      - if: always()
+        run: |
+          echo "=====BEGIN-TGZ====="; tar czf - eval/raftrs/audit eval/raftrs/audit-record.json 2>/dev/null | base64 -w0; echo; echo "=====END-TGZ====="

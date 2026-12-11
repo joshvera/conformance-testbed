@@ -1,0 +1,54 @@
+{
+ "id": "paxos-032",
+ "name": "crates/consensus/src/paxos.rs:146:57: replace == with != in Proposer<A>::propose",
+ "applied_differs": 2654,
+ "class": "observed",
+ "events": 25301,
+ "first": {
+  "applied": [
+   "refused",
+   "took"
+  ],
+  "internals": [
+   "network",
+   "proposer"
+  ],
+  "observed": [
+   "phase2a",
+   "phase2a.len"
+  ],
+  "probe": 8,
+  "step": 5,
+  "walk": 0
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 9086,
+ "missing": 5472,
+ "observed_differs": 9086,
+ "observed_groups": {
+  "max_bal.a1": 159,
+  "max_bal.a2": 81,
+  "max_bal.a3": 89,
+  "max_val.a1": 2968,
+  "max_val.a1.Some": 2968,
+  "max_val.a2": 3218,
+  "max_val.a2.Some": 3218,
+  "max_val.a3": 2999,
+  "max_val.a3.Some": 2999,
+  "max_vbal.a1": 2968,
+  "max_vbal.a2": 3218,
+  "max_vbal.a3": 2999,
+  "phase1b": 5249,
+  "phase1b.len": 20,
+  "phase2a": 8876,
+  "phase2a.len": 8088,
+  "phase2b": 6295,
+  "phase2b.len": 6295
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 3.2
+}

@@ -1,0 +1,39 @@
+{
+ "id": "kvs-028",
+ "name": "crates/consensus/src/kvs.rs:145:9: replace Store<K, V, T>::missed -> BTreeSet<K> with BTreeSet::new()",
+ "applied_differs": 0,
+ "class": "observed",
+ "events": 107695,
+ "first": {
+  "applied": [
+   "took",
+   "took"
+  ],
+  "internals": [],
+  "observed": [
+   "missed.t3",
+   "missed.t3.len"
+  ],
+  "probe": 36,
+  "step": 11,
+  "walk": 0
+ },
+ "hidden_groups": {},
+ "hidden_only": 0,
+ "internals_differs": 0,
+ "missing": 3822,
+ "observed_differs": 23091,
+ "observed_groups": {
+  "missed.t1": 8060,
+  "missed.t1.len": 8060,
+  "missed.t2": 9696,
+  "missed.t2.len": 9696,
+  "missed.t3": 10223,
+  "missed.t3.len": 10223
+ },
+ "unmatched": 0,
+ "view_fails": 0,
+ "view_first": null,
+ "view_groups": {},
+ "seconds": 4.6
+}

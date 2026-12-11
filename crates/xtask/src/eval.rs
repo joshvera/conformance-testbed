@@ -205,6 +205,12 @@ pub enum Protocol {
     Admit,
     /// A 3c addendum candidate for guards (eval/targets/candidates.md).
     Placement,
+    /// raft-rs (`vendor/raft-rs`), mutated in `raft.rs`; not in 3c.
+    RaftRs,
+    /// raft-rs again, mutated where the application meets `RawNode` (the Ready protocol)
+    /// and `MemStorage`: `raw_node.rs`, `raft_log.rs`, `storage.rs`. A case study (F0014),
+    /// not in 3c.
+    RaftRsReady,
 }
 
 impl Protocol {
@@ -224,6 +230,8 @@ impl Protocol {
                 | Protocol::Ckpt
                 | Protocol::Admit
                 | Protocol::Placement
+                | Protocol::RaftRs
+                | Protocol::RaftRsReady
         )
     }
 
@@ -231,12 +239,17 @@ impl Protocol {
     pub fn tier(self) -> &'static str {
         match self {
             Protocol::Paxos | Protocol::Paxos1 => "medium",
-            Protocol::Inbox | Protocol::Kvs | Protocol::Multipaxos | Protocol::Raft => "large",
+            Protocol::Inbox
+            | Protocol::Kvs
+            | Protocol::Multipaxos
+            | Protocol::Raft
+            | Protocol::RaftRs
+            | Protocol::RaftRsReady => "large",
             _ => "small",
         }
     }
 
-    pub const ALL: [Protocol; 22] = [
+    pub const ALL: [Protocol; 24] = [
         Protocol::Paxos,
         Protocol::Paxos1,
         Protocol::Multipaxos,
@@ -259,6 +272,8 @@ impl Protocol {
         Protocol::Ckpt,
         Protocol::Admit,
         Protocol::Placement,
+        Protocol::RaftRs,
+        Protocol::RaftRsReady,
     ];
 }
 
@@ -309,6 +324,17 @@ impl Protocol {
             Protocol::Ckpt => "ckpt",
             Protocol::Admit => "admit",
             Protocol::Placement => "placement",
+            Protocol::RaftRs => "raftrs",
+            Protocol::RaftRsReady => "raftrs_ready",
+        }
+    }
+
+    /// The protocol whose clean measurement (budget, seeds, family witnesses) this one's
+    /// mutants run with: the same driver and spec measure once.
+    fn measured_as(self) -> Protocol {
+        match self {
+            Protocol::RaftRsReady => Protocol::RaftRs,
+            p => p,
         }
     }
 
@@ -322,30 +348,39 @@ impl Protocol {
         }
     }
 
-    /// The implementation file cargo-mutants mutates, and its package.
-    fn target(self) -> (&'static str, &'static str) {
+    /// The implementation files cargo-mutants mutates, and their package.
+    fn target(self) -> (&'static [&'static str], &'static str) {
         match self {
-            Protocol::Paxos | Protocol::Paxos1 => ("crates/consensus/src/paxos.rs", "consensus"),
-            Protocol::Multipaxos => ("crates/consensus/src/multipaxos.rs", "consensus"),
-            Protocol::Raft => ("crates/raft/src/lib.rs", "raft"),
-            Protocol::Ring => ("crates/consensus/src/ring.rs", "consensus"),
-            Protocol::Circbuf => ("crates/consensus/src/circbuf.rs", "consensus"),
-            Protocol::Inbox => ("crates/consensus/src/inbox.rs", "consensus"),
-            Protocol::Memref => ("crates/consensus/src/memref.rs", "consensus"),
-            Protocol::Unrelated => ("crates/consensus/src/unrelated.rs", "consensus"),
-            Protocol::Abp => ("crates/consensus/src/abp.rs", "consensus"),
-            Protocol::TwoPhase => ("crates/consensus/src/two_phase.rs", "consensus"),
-            Protocol::Kvs => ("crates/consensus/src/kvs.rs", "consensus"),
-            Protocol::Lsm => ("crates/consensus/src/lsm.rs", "consensus"),
-            Protocol::Locks => ("crates/consensus/src/locks.rs", "consensus"),
-            Protocol::Hints => ("crates/consensus/src/hints.rs", "consensus"),
-            Protocol::HintsControl => ("crates/consensus/src/hints_control.rs", "consensus"),
-            Protocol::HintsV3 => ("crates/consensus/src/hints_v3.rs", "consensus"),
-            Protocol::Sweep => ("crates/consensus/src/sweep.rs", "consensus"),
-            Protocol::Defrag => ("crates/consensus/src/defrag.rs", "consensus"),
-            Protocol::Ckpt => ("crates/consensus/src/ckpt.rs", "consensus"),
-            Protocol::Admit => ("crates/consensus/src/admit.rs", "consensus"),
-            Protocol::Placement => ("crates/consensus/src/placement.rs", "consensus"),
+            Protocol::Paxos | Protocol::Paxos1 => (&["crates/consensus/src/paxos.rs"], "consensus"),
+            Protocol::Multipaxos => (&["crates/consensus/src/multipaxos.rs"], "consensus"),
+            Protocol::Raft => (&["crates/raft/src/lib.rs"], "raft"),
+            Protocol::Ring => (&["crates/consensus/src/ring.rs"], "consensus"),
+            Protocol::Circbuf => (&["crates/consensus/src/circbuf.rs"], "consensus"),
+            Protocol::Inbox => (&["crates/consensus/src/inbox.rs"], "consensus"),
+            Protocol::Memref => (&["crates/consensus/src/memref.rs"], "consensus"),
+            Protocol::Unrelated => (&["crates/consensus/src/unrelated.rs"], "consensus"),
+            Protocol::Abp => (&["crates/consensus/src/abp.rs"], "consensus"),
+            Protocol::TwoPhase => (&["crates/consensus/src/two_phase.rs"], "consensus"),
+            Protocol::Kvs => (&["crates/consensus/src/kvs.rs"], "consensus"),
+            Protocol::Lsm => (&["crates/consensus/src/lsm.rs"], "consensus"),
+            Protocol::Locks => (&["crates/consensus/src/locks.rs"], "consensus"),
+            Protocol::Hints => (&["crates/consensus/src/hints.rs"], "consensus"),
+            Protocol::HintsControl => (&["crates/consensus/src/hints_control.rs"], "consensus"),
+            Protocol::HintsV3 => (&["crates/consensus/src/hints_v3.rs"], "consensus"),
+            Protocol::Sweep => (&["crates/consensus/src/sweep.rs"], "consensus"),
+            Protocol::Defrag => (&["crates/consensus/src/defrag.rs"], "consensus"),
+            Protocol::Ckpt => (&["crates/consensus/src/ckpt.rs"], "consensus"),
+            Protocol::Admit => (&["crates/consensus/src/admit.rs"], "consensus"),
+            Protocol::Placement => (&["crates/consensus/src/placement.rs"], "consensus"),
+            Protocol::RaftRs => (&["vendor/raft-rs/src/raft.rs"], "raft"),
+            Protocol::RaftRsReady => (
+                &[
+                    "vendor/raft-rs/src/raw_node.rs",
+                    "vendor/raft-rs/src/raft_log.rs",
+                    "vendor/raft-rs/src/storage.rs",
+                ],
+                "raft",
+            ),
         }
     }
 
@@ -383,6 +418,9 @@ impl Protocol {
             Protocol::Ckpt => ("specs/ckpt/ckpt.spock", "small", "small"),
             Protocol::Admit => ("specs/admit/admit.spock", "deep", "deep"),
             Protocol::Placement => ("specs/placement/placement.spock", "small", "small"),
+            Protocol::RaftRs | Protocol::RaftRsReady => {
+                ("specs/raftrs/raftrs.spock", "wide_bounded", "wide")
+            }
         }
     }
 
@@ -418,6 +456,7 @@ impl Protocol {
             Protocol::Ckpt => "ckpt-driver",
             Protocol::Admit => "admit-driver",
             Protocol::Placement => "placement-driver",
+            Protocol::RaftRs | Protocol::RaftRsReady => "raftrs-driver",
         }
     }
 
@@ -454,6 +493,9 @@ struct FrozenMutant {
     genre: Option<String>,
     /// Whether it compiles (cargo-mutants `--check`); one that doesn't is never run.
     viable: bool,
+    /// The file the change is to, when the set mutates more than one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    file: Option<String>,
     change: Change,
 }
 
@@ -527,10 +569,11 @@ fn weights_path(p: Protocol) -> PathBuf {
         .join(format!("{}.json", p.name()))
 }
 
+/// Where `p`'s clean measurement for `arm` is: [`Protocol::measured_as`]'s.
 fn measure_path(p: Protocol, arm: Arm) -> PathBuf {
     eval_dir()
         .join("measure")
-        .join(format!("{}{}.jsonl", p.name(), arm.suffix()))
+        .join(format!("{}{}.jsonl", p.measured_as().name(), arm.suffix()))
 }
 
 /// Run 3c's saved corpora R (eval/RULE.md v4, item 14), written by eval/corpus3c.py.
@@ -690,6 +733,7 @@ fn seeded(p: Protocol) -> &'static [Seeded] {
         Protocol::Circbuf => crate::CIRCBUF_MUTANTS,
         Protocol::Memref => crate::MEMREF_MUTANTS,
         Protocol::Unrelated => crate::UNRELATED_MUTANTS,
+        Protocol::RaftRs => crate::RAFTRS_MUTANTS,
         Protocol::Raft
         | Protocol::Abp
         | Protocol::TwoPhase
@@ -703,13 +747,15 @@ fn seeded(p: Protocol) -> &'static [Seeded] {
         | Protocol::Defrag
         | Protocol::Ckpt
         | Protocol::Admit
-        | Protocol::Placement => &[],
+        | Protocol::Placement
+        | Protocol::RaftRsReady => &[],
     }
 }
 
 fn freeze(p: Protocol, roots: &Roots) -> ExitCode {
     let root = p.root(roots);
-    let (file, package) = p.target();
+    let (files, package) = p.target();
+    let file_args: Vec<&str> = files.iter().flat_map(|f| ["--file", *f]).collect();
     let version = Command::new("cargo")
         .args(["mutants", "--version"])
         .output()
@@ -720,9 +766,9 @@ fn freeze(p: Protocol, roots: &Roots) -> ExitCode {
         return ExitCode::FAILURE;
     }
     let listed = Command::new("cargo")
-        .args([
-            "mutants", "--list", "--json", "--diff", "--file", file, "-p", package,
-        ])
+        .args(["mutants", "--list", "--json", "--diff"])
+        .args(&file_args)
+        .args(["-p", package])
         .current_dir(&root)
         .output()
         .expect("run cargo mutants --list");
@@ -736,16 +782,9 @@ fn freeze(p: Protocol, roots: &Roots) -> ExitCode {
     let out_dir = std::env::temp_dir().join(format!("eval-freeze-{}", p.name()));
     let _ = std::fs::remove_dir_all(&out_dir);
     let status = Command::new("cargo")
-        .args([
-            "mutants",
-            "--check",
-            "--no-shuffle",
-            "--file",
-            file,
-            "-p",
-            package,
-            "--output",
-        ])
+        .args(["mutants", "--check", "--no-shuffle"])
+        .args(&file_args)
+        .args(["-p", package, "--output"])
         .arg(&out_dir)
         .current_dir(&root)
         .stdout(Stdio::null())
@@ -771,6 +810,7 @@ fn freeze(p: Protocol, roots: &Roots) -> ExitCode {
                 viable: !unviable.contains(&name),
                 genre: m["genre"].as_str().map(str::to_string),
                 name,
+                file: (files.len() > 1).then(|| m["file"].as_str().unwrap_or_default().to_string()),
                 change: Change::Diff {
                     diff: m["diff"].as_str().unwrap_or_default().to_string(),
                 },
@@ -782,7 +822,7 @@ fn freeze(p: Protocol, roots: &Roots) -> ExitCode {
         protocol: p,
         tool: version,
         source_commit: git_head(&root),
-        file: file.to_string(),
+        file: files.join(", "),
         mutants,
     };
     write_json(&set_path(p, Set::Machine), &set);
@@ -803,6 +843,7 @@ fn freeze(p: Protocol, roots: &Roots) -> ExitCode {
             name: format!("{}: {}", m.name, m.bug),
             genre: None,
             viable: true,
+            file: None,
             change: Change::Replace {
                 from: m.from.to_string(),
                 to: m.to.to_string(),
@@ -816,7 +857,7 @@ fn freeze(p: Protocol, roots: &Roots) -> ExitCode {
                 protocol: p,
                 tool: "cargo xtask mutants (hand-seeded)".into(),
                 source_commit: git_head(&root),
-                file: file.to_string(),
+                file: files.join(", "),
                 mutants: seeded,
             },
         );
@@ -867,7 +908,13 @@ fn del_freeze(p: Protocol, roots: &Roots) -> ExitCode {
         return ExitCode::FAILURE;
     }
     let root = p.root(roots);
-    let (file, _) = p.target();
+    let file = match p.target().0 {
+        [file] => *file,
+        _ => {
+            eprintln!("{} mutates more than one file: del-freeze takes one", p.name());
+            return ExitCode::FAILURE;
+        }
+    };
     let text = std::fs::read_to_string(root.join(file)).unwrap();
     let scratch = Scratch::new(p, &root, "del-freeze");
     let mut mutants = Vec::new();
@@ -877,7 +924,7 @@ fn del_freeze(p: Protocol, roots: &Roots) -> ExitCode {
             end: d.end,
             text: d.text,
         };
-        let viable = scratch.apply(Some(&change)).is_ok() && scratch.build(p).is_ok();
+        let viable = scratch.apply(None, Some(&change)).is_ok() && scratch.build(p).is_ok();
         eprintln!(
             "{}-del-{i:03} {} {}",
             p.name(),
@@ -889,10 +936,11 @@ fn del_freeze(p: Protocol, roots: &Roots) -> ExitCode {
             name: d.name,
             genre: Some("assignment deletion".into()),
             viable,
+            file: None,
             change,
         });
     }
-    scratch.apply(None).unwrap();
+    scratch.apply(None, None).unwrap();
     let viable = mutants.iter().filter(|m| m.viable).count();
     let n = mutants.len();
     write_json(
@@ -976,6 +1024,7 @@ fn spec_freeze(p: Protocol, roots: &Roots) -> ExitCode {
             name: m.name.clone(),
             genre: Some(kind.clone()),
             viable: kind == "wrong" || kind == "same-counts",
+            file: None,
             change: Change::Diff {
                 diff: unified_diff(file, &text, &m.text),
             },
@@ -1031,8 +1080,8 @@ fn unified_diff(file: &str, before: &str, after: &str) -> String {
 struct Scratch {
     dir: PathBuf,
     target_dir: PathBuf,
-    file: PathBuf,
-    original: String,
+    /// Each file mutants change (in the copy), and its clean text.
+    originals: Vec<(PathBuf, String)>,
 }
 
 impl Scratch {
@@ -1040,12 +1089,12 @@ impl Scratch {
         Scratch::of(p, root, slot, p.target().0)
     }
 
-    /// A scratch copy whose mutants change `file` (a path relative to `root`).
-    fn of(p: Protocol, root: &Path, slot: &str, file: &str) -> Scratch {
+    /// A scratch copy whose mutants change `files` (paths relative to `root`).
+    fn of(p: Protocol, root: &Path, slot: &str, files: &[&str]) -> Scratch {
         let base = crate::root().join("target/eval");
         let dir = base.join(format!("scratch-{}-{slot}", p.name()));
         let _ = std::fs::remove_dir_all(&dir);
-        let files = Command::new("git")
+        let listed = Command::new("git")
             .args([
                 "ls-files",
                 "-z",
@@ -1056,42 +1105,60 @@ impl Scratch {
             .current_dir(root)
             .output()
             .expect("run git ls-files");
-        for f in files.stdout.split(|b| *b == 0).filter(|f| !f.is_empty()) {
+        for f in listed.stdout.split(|b| *b == 0).filter(|f| !f.is_empty()) {
             let rel = Path::new(std::str::from_utf8(f).unwrap());
             let to = dir.join(rel);
             std::fs::create_dir_all(to.parent().unwrap()).unwrap();
             std::fs::copy(root.join(rel), &to)
                 .unwrap_or_else(|e| panic!("copy {}: {e}", rel.display()));
         }
-        let file = dir.join(file);
-        let original = std::fs::read_to_string(&file).unwrap();
+        let originals = files
+            .iter()
+            .map(|f| {
+                let file = dir.join(f);
+                let original = std::fs::read_to_string(&file).unwrap();
+                (file, original)
+            })
+            .collect();
         Scratch {
             dir,
             target_dir: base.join(format!("target-{}-{slot}", p.name())),
-            file,
-            original,
+            originals,
         }
     }
 
-    /// Puts the implementation file back and applies `change`; false when it doesn't apply.
-    fn apply(&self, change: Option<&Change>) -> Result<(), String> {
-        std::fs::write(&self.file, &self.original).unwrap();
+    /// Puts the files back and applies `change` to `file` (a path relative to the repository;
+    /// the first file when `None`); an error when it doesn't apply.
+    fn apply(&self, file: Option<&str>, change: Option<&Change>) -> Result<(), String> {
+        for (f, text) in &self.originals {
+            std::fs::write(f, text).unwrap();
+        }
+        let (file, original) = match file {
+            None => &self.originals[0],
+            Some(f) => {
+                let at = self.dir.join(f);
+                self.originals
+                    .iter()
+                    .find(|(g, _)| *g == at)
+                    .ok_or_else(|| format!("{f} is not a file of the set"))?
+            }
+        };
         match change {
             None => Ok(()),
             Some(Change::Replace { from, to }) => {
-                if self.original.matches(from.as_str()).count() != 1 {
+                if original.matches(from.as_str()).count() != 1 {
                     return Err(format!("`{from}` must occur once"));
                 }
-                std::fs::write(&self.file, self.original.replace(from.as_str(), to)).unwrap();
+                std::fs::write(file, original.replace(from.as_str(), to)).unwrap();
                 Ok(())
             }
             Some(Change::Delete { start, end, text }) => {
-                if self.original.get(*start..*end) != Some(text.as_str()) {
+                if original.get(*start..*end) != Some(text.as_str()) {
                     return Err(format!("bytes {start}..{end} don't read `{text}`"));
                 }
-                let mut changed = self.original.clone();
+                let mut changed = original.clone();
                 changed.replace_range(*start..*end, "");
-                std::fs::write(&self.file, changed).unwrap();
+                std::fs::write(file, changed).unwrap();
                 Ok(())
             }
             Some(Change::Diff { diff }) => {
@@ -1103,7 +1170,7 @@ impl Scratch {
                         "-r",
                         "-",
                     ])
-                    .arg(&self.file)
+                    .arg(file)
                     .stdin(Stdio::piped())
                     .spawn()
                     .map_err(|e| format!("run patch: {e}"))?;
@@ -1227,13 +1294,13 @@ fn measure(
     };
     let root = p.root(roots);
     let scratch = Scratch::new(p, &root, "measure");
-    scratch.apply(None).unwrap();
+    scratch.apply(None, None).unwrap();
     if let Err(log) = scratch.build(p) {
         eprintln!("the clean implementation doesn't build:\n{log}");
         return ExitCode::FAILURE;
     }
     let out = measure_path(p, arm);
-    let witnesses = eval_dir().join("witnesses").join(p.name());
+    let witnesses = eval_dir().join("witnesses").join(p.measured_as().name());
     let _ = std::fs::remove_file(&out);
     // Only d60 generates (and so replaces) the families' witnesses.
     let families: &[&str] = if arm == Arm::D60 { &FAMILIES } else { &[] };
@@ -1284,7 +1351,7 @@ fn measure(
 fn replay_time(p: Protocol, roots: &Roots, repeat: u32) -> ExitCode {
     let root = p.root(roots);
     let scratch = Scratch::new(p, &root, "replay-time");
-    scratch.apply(None).unwrap();
+    scratch.apply(None, None).unwrap();
     if let Err(log) = scratch.build(p) {
         eprintln!("the clean implementation doesn't build:\n{log}");
         return ExitCode::FAILURE;
@@ -1297,7 +1364,7 @@ fn replay_time(p: Protocol, roots: &Roots, repeat: u32) -> ExitCode {
         json!({
             "mode": "time",
             "out": out,
-            "witnesses": eval_dir().join("witnesses").join(p.name()),
+            "witnesses": eval_dir().join("witnesses").join(p.measured_as().name()),
             "families": FAMILIES,
             "seeds": [],
             "walks": 0,
@@ -1513,7 +1580,7 @@ fn run(
     let d60_runs = runs_dir(p, Arm::D60, false, seed_range);
     let slot = shard.map_or("all".into(), |(k, n)| format!("{k}of{n}"));
     let scratch = if set.of_spec() {
-        Scratch::of(p, &root, &format!("spec-{slot}"), p.spec().0)
+        Scratch::of(p, &root, &format!("spec-{slot}"), &[p.spec().0])
     } else {
         Scratch::new(p, &root, &slot)
     };
@@ -1562,7 +1629,7 @@ fn run(
             );
             continue;
         }
-        if let Err(e) = scratch.apply(Some(&m.change)) {
+        if let Err(e) = scratch.apply(m.file.as_deref(), Some(&m.change)) {
             end("unapplied", json!(e));
             continue;
         }
@@ -1593,7 +1660,7 @@ fn run(
             json!({
                 "mode": "mutant",
                 "out": out,
-                "witnesses": eval_dir().join("witnesses").join(p.name()),
+                "witnesses": eval_dir().join("witnesses").join(p.measured_as().name()),
                 "families": if replays { replayed.as_slice() } else { &[] },
                 "seeds": seeds,
                 "walks": walks,
@@ -1628,7 +1695,7 @@ fn run(
         );
         end(status, json!({"seconds": started.elapsed().as_secs_f64()}));
     }
-    scratch.apply(None).unwrap();
+    scratch.apply(None, None).unwrap();
     ExitCode::SUCCESS
 }
 

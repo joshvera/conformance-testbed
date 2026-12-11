@@ -10,10 +10,7 @@ naming a feature well and judging what it costs to model belongs to an agent (Sp
 Versions: tikv/raft-rs 975ce71 as vendored here (with the #511 and #597 fixes); spock
 f1a3448 for model `small`; spock PR 76 (a058ad7) plus `eval/raftrs/spock-walk-weight.patch`
 for model `wide` (conformance-testbed 761087d, branch claude/project-thread-3g3305).
-The raft-rs experiment (`specs/raftrs`, `crates/drivers/raftrs`, `vendor/raft-rs`, `eval/raftrs/`)
-is not on main: its inputs are on branches claude/project-thread-3g3305 (models, driver, `wide`
-kills) and claude/project-thread-txywa4 (`coverage.py`, `coverage.json`); the results here are
-the record. Mutants and kills: `eval/raftrs/coverage.json` (A = raft-rs's tests with trace validation, D =
+Mutants and kills: `eval/raftrs/coverage.json` (A = raft-rs's tests with trace validation, D =
 default walks, as in `eval/raftrs/RULE.md`).
 
 ## Method

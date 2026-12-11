@@ -1,0 +1,72 @@
+{
+ "id": "raftrs-040",
+ "name": "vendor/raft-rs/src/raft.rs:444:9: replace Raft<T>::snap -> Option<&Snapshot> with None",
+ "class": "clean",
+ "by_model": {
+  "wide_snap": {
+   "applied_differs": 0,
+   "class": "clean",
+   "events": 122070,
+   "first": null,
+   "hidden_groups": {},
+   "hidden_only": 0,
+   "internals_differs": 0,
+   "missing": 0,
+   "observed_differs": 0,
+   "observed_groups": {},
+   "unmatched": 0,
+   "view_fails": 2270,
+   "view_first": {
+    "disagree": [
+     {
+      "in_view": "0",
+      "observed": "7",
+      "path": "node.n3.commit",
+      "view": "getters"
+     }
+    ],
+    "probe": null,
+    "step": 56,
+    "walk": 9
+   },
+   "view_groups": {
+    "getters:node.n1.commit": 708,
+    "getters:node.n2.commit": 354,
+    "getters:node.n3.commit": 1298
+   }
+  },
+  "wide_forward": {
+   "applied_differs": 0,
+   "class": "clean",
+   "events": 66570,
+   "first": null,
+   "hidden_groups": {},
+   "hidden_only": 0,
+   "internals_differs": 0,
+   "missing": 0,
+   "observed_differs": 0,
+   "observed_groups": {},
+   "unmatched": 0,
+   "view_fails": 0,
+   "view_first": null,
+   "view_groups": {}
+  },
+  "wide_async": {
+   "applied_differs": 0,
+   "class": "clean",
+   "events": 72516,
+   "first": null,
+   "hidden_groups": {},
+   "hidden_only": 0,
+   "internals_differs": 0,
+   "missing": 0,
+   "observed_differs": 0,
+   "observed_groups": {},
+   "unmatched": 0,
+   "view_fails": 0,
+   "view_first": null,
+   "view_groups": {}
+  }
+ },
+ "seconds": 248.9
+}

@@ -1,0 +1,194 @@
+{
+ "id": "raftrs-047",
+ "name": "vendor/raft-rs/src/raft.rs:460:9: replace Raft<T>::ready_read_count -> usize with 1",
+ "class": "clean",
+ "by_model": {
+  "wide_snap": {
+   "applied_differs": 0,
+   "class": "clean",
+   "events": 122070,
+   "first": null,
+   "hidden_groups": {},
+   "hidden_only": 0,
+   "internals_differs": 0,
+   "missing": 0,
+   "observed_differs": 0,
+   "observed_groups": {},
+   "unmatched": 0,
+   "view_fails": 122070,
+   "view_first": {
+    "disagree": [
+     {
+      "in_view": "1",
+      "observed": null,
+      "path": "node.n1.reads.len",
+      "view": "getters"
+     },
+     {
+      "in_view": "null",
+      "observed": null,
+      "path": "node.n1.reads[0]",
+      "view": "getters"
+     },
+     {
+      "in_view": "1",
+      "observed": null,
+      "path": "node.n2.reads.len",
+      "view": "getters"
+     },
+     {
+      "in_view": "null",
+      "observed": null,
+      "path": "node.n2.reads[0]",
+      "view": "getters"
+     },
+     {
+      "in_view": "1",
+      "observed": null,
+      "path": "node.n3.reads.len",
+      "view": "getters"
+     },
+     {
+      "in_view": "null",
+      "observed": null,
+      "path": "node.n3.reads[0]",
+      "view": "getters"
+     }
+    ],
+    "probe": null,
+    "step": 0,
+    "walk": 0
+   },
+   "view_groups": {
+    "getters:node.n1.reads": 244140,
+    "getters:node.n2.reads": 244140,
+    "getters:node.n3.reads": 244140
+   }
+  },
+  "wide_forward": {
+   "applied_differs": 0,
+   "class": "clean",
+   "events": 66570,
+   "first": null,
+   "hidden_groups": {},
+   "hidden_only": 0,
+   "internals_differs": 0,
+   "missing": 0,
+   "observed_differs": 0,
+   "observed_groups": {},
+   "unmatched": 0,
+   "view_fails": 66570,
+   "view_first": {
+    "disagree": [
+     {
+      "in_view": "1",
+      "observed": null,
+      "path": "node.n1.reads.len",
+      "view": "getters"
+     },
+     {
+      "in_view": "null",
+      "observed": null,
+      "path": "node.n1.reads[0]",
+      "view": "getters"
+     },
+     {
+      "in_view": "1",
+      "observed": null,
+      "path": "node.n2.reads.len",
+      "view": "getters"
+     },
+     {
+      "in_view": "null",
+      "observed": null,
+      "path": "node.n2.reads[0]",
+      "view": "getters"
+     },
+     {
+      "in_view": "1",
+      "observed": null,
+      "path": "node.n3.reads.len",
+      "view": "getters"
+     },
+     {
+      "in_view": "null",
+      "observed": null,
+      "path": "node.n3.reads[0]",
+      "view": "getters"
+     }
+    ],
+    "probe": null,
+    "step": 0,
+    "walk": 0
+   },
+   "view_groups": {
+    "getters:node.n1.reads": 133140,
+    "getters:node.n2.reads": 133140,
+    "getters:node.n3.reads": 133140
+   }
+  },
+  "wide_async": {
+   "applied_differs": 0,
+   "class": "clean",
+   "events": 72516,
+   "first": null,
+   "hidden_groups": {},
+   "hidden_only": 0,
+   "internals_differs": 0,
+   "missing": 0,
+   "observed_differs": 0,
+   "observed_groups": {},
+   "unmatched": 0,
+   "view_fails": 72516,
+   "view_first": {
+    "disagree": [
+     {
+      "in_view": "1",
+      "observed": null,
+      "path": "node.n1.reads.len",
+      "view": "getters"
+     },
+     {
+      "in_view": "null",
+      "observed": null,
+      "path": "node.n1.reads[0]",
+      "view": "getters"
+     },
+     {
+      "in_view": "1",
+      "observed": null,
+      "path": "node.n2.reads.len",
+      "view": "getters"
+     },
+     {
+      "in_view": "null",
+      "observed": null,
+      "path": "node.n2.reads[0]",
+      "view": "getters"
+     },
+     {
+      "in_view": "1",
+      "observed": null,
+      "path": "node.n3.reads.len",
+      "view": "getters"
+     },
+     {
+      "in_view": "null",
+      "observed": null,
+      "path": "node.n3.reads[0]",
+      "view": "getters"
+     }
+    ],
+    "probe": null,
+    "step": 0,
+    "walk": 0
+   },
+   "view_groups": {
+    "getters:node.n1.reads": 145032,
+    "getters:node.n2.reads": 145032,
+    "getters:node.n3.reads": 145032
+   }
+  }
+ },
+ "seconds": 243.3
+}

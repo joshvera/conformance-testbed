@@ -1,0 +1,18 @@
+machine mutants with runs: 501; status: {'finished': 486, 'unviable': 11, 'crashed': 4}
+counted (generated run finished, A not timeout/unviable): 451
+A kills 385 (tests 384, trace-only 1)
+B guards: kills 22
+actions: kills 109
+conditions: kills 115
+D base (10 walks/seed): kills 180
+C = A or B: 387
+pitch: B or C kills that A misses: ['raftrs-113', 'raftrs-160']
+A kills B misses: 365 ; A kills D misses: 216
+D kills A misses: ['raftrs-103', 'raftrs-106', 'raftrs-113', 'raftrs-159', 'raftrs-160', 'raftrs-287', 'raftrs-291', 'raftrs-378', 'raftrs-386', 'raftrs-393', 'raftrs-394']
+survive A and D: ['raftrs-001', 'raftrs-011', 'raftrs-016', 'raftrs-018', 'raftrs-020', 'raftrs-032', 'raftrs-040', 'raftrs-046', 'raftrs-047', 'raftrs-050', 'raftrs-051', 'raftrs-052', 'raftrs-053', 'raftrs-058', 'raftrs-059', 'raftrs-060', 'raftrs-070', 'raftrs-076', 'raftrs-092', 'raftrs-102', 'raftrs-114', 'raftrs-115', 'raftrs-116', 'raftrs-130', 'raftrs-167', 'raftrs-198', 'raftrs-218', 'raftrs-235', 'raftrs-237', 'raftrs-239', 'raftrs-240', 'raftrs-241', 'raftrs-242', 'raftrs-265', 'raftrs-266', 'raftrs-314', 'raftrs-315', 'raftrs-317', 'raftrs-320', 'raftrs-333', 'raftrs-335', 'raftrs-360', 'raftrs-375', 'raftrs-390', 'raftrs-396', 'raftrs-398', 'raftrs-399', 'raftrs-440', 'raftrs-441', 'raftrs-442', 'raftrs-446', 'raftrs-447', 'raftrs-451', 'raftrs-454', 'raftrs-471']
+3b family vs D (candidates before triage):
+  actions: 0 []  (D unknown: [])
+  guards: 0 []  (D unknown: [])
+  conditions: 0 []  (D unknown: [])
+seeded raftrs-seeded-issue-511-prevote-term-zero A False D kill fam {'actions': False, 'guards': False, 'conditions': False}
+seeded raftrs-seeded-pr-597-priority-blocks-transfer A False D kill fam {'actions': False, 'guards': False, 'conditions': False}

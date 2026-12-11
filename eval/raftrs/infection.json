@@ -1,0 +1,2254 @@
+{
+ "raftrs-000": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace UncommittedState::is_no_limit -> bool with true",
+  "function": "UncommittedState::is_no_limit",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-001": {
+  "config": "uniform",
+  "class": "unobserved",
+  "compared": 102076,
+  "fields": {
+   "N1.uncommitted_size": 1543,
+   "N2.uncommitted_size": 4734
+  },
+  "first_internal": [
+   "1/3/15/State::propose [\"n2\"]",
+   [
+    "N2.uncommitted_size"
+   ]
+  ],
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "explain": {
+   "event": "1/3/15/State::propose [\"n2\"]",
+   "fields": {
+    "N2.uncommitted_size": {
+     "clean": "0",
+     "mutant": "1"
+    }
+   }
+  },
+  "mutation": "replace UncommittedState::is_no_limit -> bool with false",
+  "function": "UncommittedState::is_no_limit",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-002": {
+  "config": "uniform",
+  "class": "unobserved",
+  "compared": 102076,
+  "fields": {
+   "N1.uncommitted_size": 1543,
+   "N2.uncommitted_size": 4734
+  },
+  "first_internal": [
+   "1/3/15/State::propose [\"n2\"]",
+   [
+    "N2.uncommitted_size"
+   ]
+  ],
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "explain": {
+   "event": "1/3/15/State::propose [\"n2\"]",
+   "fields": {
+    "N2.uncommitted_size": {
+     "clean": "0",
+     "mutant": "1"
+    }
+   }
+  },
+  "mutation": "replace == with != in UncommittedState::is_no_limit",
+  "function": "UncommittedState::is_no_limit",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-003": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace UncommittedState::maybe_increase_uncommitted_size -> bool with true",
+  "function": "UncommittedState::maybe_increase_uncommitted_size",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-014": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace UncommittedState::maybe_reduce_uncommitted_size -> bool with true",
+  "function": "UncommittedState::maybe_reduce_uncommitted_size",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-016": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace || with && in UncommittedState::maybe_reduce_uncommitted_size",
+  "function": "UncommittedState::maybe_reduce_uncommitted_size",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-032": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace != with == in get_priority",
+  "function": "get_priority",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-040": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace Raft<T>::snap -> Option<&Snapshot> with None",
+  "function": "Raft<T>::snap",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-041": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace Raft<T>::snap -> Option<&Snapshot> with Some(Box::leak(Box::new(Default::default())))",
+  "function": "Raft<T>::snap",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-049": {
+  "config": "uniform",
+  "class": "unobserved",
+  "compared": 102076,
+  "fields": {
+   "N1.store.state": 61414,
+   "N2.store.state": 62980,
+   "N3.store.state": 46077
+  },
+  "first_internal": [
+   "0/0/15",
+   [
+    "N1.store.state"
+   ]
+  ],
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "explain": {
+   "event": "0/0/15",
+   "fields": {
+    "N1.store.state": {
+     "clean": "Ok(RaftState { hard_state: term: 1 vote: 1, conf_state: voters: 1 voters: 2 voters: 3 })",
+     "mutant": "Ok(RaftState { hard_state: , conf_state: voters: 1 voters: 2 voters: 3 })"
+    }
+   }
+  },
+  "mutation": "replace Raft<T>::hard_state -> HardState with Default::default()",
+  "function": "Raft<T>::hard_state",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-094": {
+  "config": "uniform",
+  "class": "stopped",
+  "compared": 70,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0"
+  ],
+  "unmatched": 150,
+  "mutation": "replace == with != in RaftCore<T>::send",
+  "function": "RaftCore<T>::send",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-102": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace && with || in RaftCore<T>::send",
+  "function": "RaftCore<T>::send",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-108": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace && with || in RaftCore<T>::send",
+  "function": "RaftCore<T>::send",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-114": {
+  "config": "uniform",
+  "class": "unobserved",
+  "compared": 102076,
+  "fields": {
+   "net": 97928
+  },
+  "first_internal": [
+   "0/0/0/State::campaign [\"n1\"]",
+   [
+    "net"
+   ]
+  ],
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "explain": {
+   "event": "0/0/0/State::campaign [\"n1\"]",
+   "fields": {
+    "net": {
+     "clean": "[msg_type: MsgRequestPreVote to: 2 from: 1 term: 1 deprecated_priority: 2 priority: 2, msg_type: MsgRequestPreVote to: 3 from: 1 term: 1 deprecated_priority: 2 priority: 2]",
+     "mutant": "[msg_type: MsgRequestPreVote to: 2 from: 1 term: 1 priority: 2, msg_type: MsgRequestPreVote to: 3 from: 1 term: 1 priority: 2]"
+    }
+   }
+  },
+  "mutation": "replace > with == in RaftCore<T>::send",
+  "function": "RaftCore<T>::send",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-115": {
+  "config": "uniform",
+  "class": "unobserved",
+  "compared": 102076,
+  "fields": {
+   "net": 97928
+  },
+  "first_internal": [
+   "0/0/0/State::campaign [\"n1\"]",
+   [
+    "net"
+   ]
+  ],
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "explain": {
+   "event": "0/0/0/State::campaign [\"n1\"]",
+   "fields": {
+    "net": {
+     "clean": "[msg_type: MsgRequestPreVote to: 2 from: 1 term: 1 deprecated_priority: 2 priority: 2, msg_type: MsgRequestPreVote to: 3 from: 1 term: 1 deprecated_priority: 2 priority: 2]",
+     "mutant": "[msg_type: MsgRequestPreVote to: 2 from: 1 term: 1 priority: 2, msg_type: MsgRequestPreVote to: 3 from: 1 term: 1 priority: 2]"
+    }
+   }
+  },
+  "mutation": "replace > with < in RaftCore<T>::send",
+  "function": "RaftCore<T>::send",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-116": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace > with >= in RaftCore<T>::send",
+  "function": "RaftCore<T>::send",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-122": {
+  "config": "uniform",
+  "class": "stopped",
+  "compared": 93185,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [
+   "stop a node sent MsgHup, which the model has no kind for",
+   "stop a node sent MsgHup, which the model has no kind for",
+   "stop a node sent MsgHup, which the model has no kind for",
+   "stop a node sent MsgHup, which the model has no kind for",
+   "stop a node sent MsgHup, which the model has no kind for",
+   "stop a node sent MsgHup, which the model has no kind for",
+   "stop a node sent MsgHup, which the model has no kind for",
+   "stop a node sent MsgHup, which the model has no kind for",
+   "stop a node sent MsgHup, which the model has no kind for",
+   "stop a node sent MsgHup, which the model has no kind for",
+   "stop a node sent MsgHup, which the model has no kind for",
+   "stop a node sent MsgHup, which the model has no kind for",
+   "stop a node sent MsgHup, which the model has no kind for",
+   "stop a node sent MsgHup, which the model has no kind for",
+   "stop a node sent MsgHup, which the model has no kind for"
+  ],
+  "unmatched": 0,
+  "mutation": "replace RaftCore<T>::prepare_send_entries with ()",
+  "function": "RaftCore<T>::prepare_send_entries",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-134": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace RaftCore<T>::send_append_aggressively with ()",
+  "function": "RaftCore<T>::send_append_aggressively",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-139": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "delete ! in RaftCore<T>::maybe_send_append",
+  "function": "RaftCore<T>::maybe_send_append",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-146": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace && with || in RaftCore<T>::maybe_send_append",
+  "function": "RaftCore<T>::maybe_send_append",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-155": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace Raft<T>::send_append with ()",
+  "function": "Raft<T>::send_append",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-156": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace Raft<T>::send_append_aggressively with ()",
+  "function": "Raft<T>::send_append_aggressively",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-166": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace Raft<T>::release_pending_read_index_messages with ()",
+  "function": "Raft<T>::release_pending_read_index_messages",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-173": {
+  "config": "uniform",
+  "class": "unobserved",
+  "compared": 102076,
+  "fields": {
+   "N1.log.applied": 380,
+   "N2.log.applied": 837,
+   "N3.log.applied": 95
+  },
+  "first_internal": [
+   "1/9/50",
+   [
+    "N2.log.applied"
+   ]
+  ],
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "explain": {
+   "event": "1/9/50",
+   "fields": {
+    "N2.log.applied": {
+     "clean": "1",
+     "mutant": "0"
+    }
+   }
+  },
+  "mutation": "replace Raft<T>::commit_apply with ()",
+  "function": "Raft<T>::commit_apply",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-174": {
+  "config": "uniform",
+  "class": "unobserved",
+  "compared": 102076,
+  "fields": {
+   "N1.log.applied": 380,
+   "N2.log.applied": 837,
+   "N3.log.applied": 95
+  },
+  "first_internal": [
+   "1/9/50",
+   [
+    "N2.log.applied"
+   ]
+  ],
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "explain": {
+   "event": "1/9/50",
+   "fields": {
+    "N2.log.applied": {
+     "clean": "1",
+     "mutant": "0"
+    }
+   }
+  },
+  "mutation": "replace Raft<T>::commit_apply_internal with ()",
+  "function": "Raft<T>::commit_apply_internal",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-187": {
+  "config": "uniform",
+  "class": "unobserved",
+  "compared": 102076,
+  "fields": {
+   "N1.prs.progress": 419,
+   "N3.prs.progress": 364
+  },
+  "first_internal": [
+   "1/9/49",
+   [
+    "N1.prs.progress"
+   ]
+  ],
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "explain": {
+   "event": "1/9/49",
+   "fields": {
+    "N1.prs.progress": {
+     "clean": "{1: Progress { matched: 1, next_idx: 2, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }, 2: Progress { matched: 0, next_idx: 2, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }, 3: Progress { matched: 0, next_idx: 2, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }}",
+     "mutant": "{1: Progress { matched: 0, next_idx: 2, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }, 2: Progress { matched: 1, next_idx: 2, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }, 3: Progress { matched: 1, next_idx: 2, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }}"
+    }
+   }
+  },
+  "mutation": "replace == with != in Raft<T>::reset",
+  "function": "Raft<T>::reset",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-191": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace + with - in Raft<T>::append_entry",
+  "function": "Raft<T>::append_entry",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-196": {
+  "config": "uniform",
+  "class": "unobserved",
+  "compared": 102076,
+  "fields": {
+   "N1.prs.progress": 1716,
+   "N2.prs.progress": 592,
+   "N3.prs.progress": 2858
+  },
+  "first_internal": [
+   "1/9/23",
+   [
+    "N3.prs.progress"
+   ]
+  ],
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "explain": {
+   "event": "1/9/23",
+   "fields": {
+    "N3.prs.progress": {
+     "clean": "{1: Progress { matched: 0, next_idx: 1, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }, 2: Progress { matched: 0, next_idx: 1, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }, 3: Progress { matched: 0, next_idx: 1, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }}",
+     "mutant": "{1: Progress { matched: 0, next_idx: 1, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }, 2: Progress { matched: 0, next_idx: 1, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }, 3: Progress { matched: 1, next_idx: 2, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }}"
+    }
+   }
+  },
+  "mutation": "replace && with || in Raft<T>::on_persist_entries",
+  "function": "Raft<T>::on_persist_entries",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-198": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace != with == in Raft<T>::on_persist_entries",
+  "function": "Raft<T>::on_persist_entries",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-235": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace == with != in Raft<T>::campaign",
+  "function": "Raft<T>::campaign",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-237": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace += with *= in Raft<T>::campaign",
+  "function": "Raft<T>::campaign",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-238": {
+  "config": "uniform",
+  "class": "unobserved",
+  "compared": 102076,
+  "fields": {
+   "net": 97928
+  },
+  "first_internal": [
+   "0/0/0/State::campaign [\"n1\"]",
+   [
+    "net"
+   ]
+  ],
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "explain": {
+   "event": "0/0/0/State::campaign [\"n1\"]",
+   "fields": {
+    "net": {
+     "clean": "[msg_type: MsgRequestPreVote to: 2 from: 1 term: 1 deprecated_priority: 2 priority: 2, msg_type: MsgRequestPreVote to: 3 from: 1 term: 1 deprecated_priority: 2 priority: 2]",
+     "mutant": "[msg_type: MsgRequestPreVote to: 2 from: 1 term: 1 context: \"CampaignPreElection\" deprecated_priority: 2 priority: 2, msg_type: MsgRequestPreVote to: 3 from: 1 term: 1 context: \"CampaignPreElection\" deprecated_priority: 2 priority: 2]"
+    }
+   }
+  },
+  "mutation": "replace == with != in Raft<T>::campaign",
+  "function": "Raft<T>::campaign",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-239": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace > with == in Raft<T>::campaign",
+  "function": "Raft<T>::campaign",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-240": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace > with < in Raft<T>::campaign",
+  "function": "Raft<T>::campaign",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-241": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace > with >= in Raft<T>::campaign",
+  "function": "Raft<T>::campaign",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-242": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace Raft<T>::log_broadcast_vote with ()",
+  "function": "Raft<T>::log_broadcast_vote",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-248": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace || with && in Raft<T>::step",
+  "function": "Raft<T>::step",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-249": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace == with != in Raft<T>::step",
+  "function": "Raft<T>::step",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-250": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace == with != in Raft<T>::step",
+  "function": "Raft<T>::step",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-251": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace == with != in Raft<T>::step",
+  "function": "Raft<T>::step",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-259": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "delete ! in Raft<T>::step",
+  "function": "Raft<T>::step",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-265": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace || with && in Raft<T>::step",
+  "function": "Raft<T>::step",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-266": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace || with && in Raft<T>::step",
+  "function": "Raft<T>::step",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-274": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace || with && in Raft<T>::step",
+  "function": "Raft<T>::step",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-275": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace || with && in Raft<T>::step",
+  "function": "Raft<T>::step",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-305": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace + with * in Raft<T>::hup",
+  "function": "Raft<T>::hup",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-307": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace + with * in Raft<T>::hup",
+  "function": "Raft<T>::hup",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-309": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace Raft<T>::has_unapplied_conf_changes -> bool with false",
+  "function": "Raft<T>::has_unapplied_conf_changes",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-310": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace >= with < in Raft<T>::has_unapplied_conf_changes",
+  "function": "Raft<T>::has_unapplied_conf_changes",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-312": {
+  "config": "weighted",
+  "class": "stopped",
+  "compared": 106395,
+  "fields": {
+   "N1.lead_transferee": 6,
+   "N1.leader_id": 57,
+   "N1.log.persisted": 57,
+   "N1.log.unstable": 57,
+   "N1.pending_conf_index": 57,
+   "N1.prs.progress": 323,
+   "N1.prs.votes": 273,
+   "N1.state": 327,
+   "N1.store.entries": 57,
+   "N1.store.state": 19,
+   "N1.term": 19,
+   "N1.vote": 19,
+   "N2.prs.progress": 285,
+   "N2.prs.votes": 288,
+   "N2.state": 288,
+   "N2.store.state": 19,
+   "N2.term": 19,
+   "N3.prs.progress": 494,
+   "N3.prs.votes": 432,
+   "N3.state": 432,
+   "N3.store.state": 19,
+   "N3.term": 19,
+   "net": 114
+  },
+  "first_internal": [
+   "0/2/47",
+   [
+    "N3.prs.progress",
+    "N3.prs.votes",
+    "N3.state"
+   ]
+  ],
+  "first_observed": "0/2/47",
+  "stops": [
+   "stop 0/2/50: walk input Input { action: \"State::drop\", args: Array [Object {\"commit\": Number(3), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(3), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(1), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(3), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 4/1/27: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(2), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(2), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(2), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 4/4/28: walk input Input { action: \"State::propose\", args: Array [String(\"n1\")] } Refused(\"raft: proposal dropped\")",
+   "stop 8/8/56: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(2), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(2), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(2), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(3), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 9/8/53: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(0), \"entries\": Array [Number(2)], \"from\": String(\"n1\"), \"index\": Number(1), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")"
+  ],
+  "unmatched": 0,
+  "explain": {
+   "event": "0/2/47",
+   "fields": {
+    "N3.prs.progress": {
+     "clean": "{1: Progress { matched: 0, next_idx: 4, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }, 2: Progress { matched: 0, next_idx: 4, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }, 3: Progress { matched: 3, next_idx: 4, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }}",
+     "mutant": "{1: Progress { matched: 0, next_idx: 4, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }, 2: Progress { matched: 0, next_idx: 4, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }, 3: Progress { matched: 3, next_idx: 4, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 3 }}"
+    },
+    "N3.prs.votes": {
+     "clean": "{1: false, 3: true}",
+     "mutant": "{}"
+    },
+    "N3.state": {
+     "clean": "PreCandidate",
+     "mutant": "Follower"
+    }
+   }
+  },
+  "mutation": "replace == with != in Raft<T>::has_unapplied_conf_changes",
+  "function": "Raft<T>::has_unapplied_conf_changes",
+  "A": true,
+  "coverage_class": "walk_shape"
+ },
+ "raftrs-313": {
+  "config": "weighted",
+  "class": "stopped",
+  "compared": 106395,
+  "fields": {
+   "N1.lead_transferee": 6,
+   "N1.leader_id": 57,
+   "N1.log.persisted": 57,
+   "N1.log.unstable": 57,
+   "N1.pending_conf_index": 57,
+   "N1.prs.progress": 323,
+   "N1.prs.votes": 273,
+   "N1.state": 327,
+   "N1.store.entries": 57,
+   "N1.store.state": 19,
+   "N1.term": 19,
+   "N1.vote": 19,
+   "N2.prs.progress": 285,
+   "N2.prs.votes": 288,
+   "N2.state": 288,
+   "N2.store.state": 19,
+   "N2.term": 19,
+   "N3.prs.progress": 494,
+   "N3.prs.votes": 432,
+   "N3.state": 432,
+   "N3.store.state": 19,
+   "N3.term": 19,
+   "net": 114
+  },
+  "first_internal": [
+   "0/2/47",
+   [
+    "N3.prs.progress",
+    "N3.prs.votes",
+    "N3.state"
+   ]
+  ],
+  "first_observed": "0/2/47",
+  "stops": [
+   "stop 0/2/50: walk input Input { action: \"State::drop\", args: Array [Object {\"commit\": Number(3), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(3), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(1), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(3), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 4/1/27: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(2), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(2), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(2), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 4/4/28: walk input Input { action: \"State::propose\", args: Array [String(\"n1\")] } Refused(\"raft: proposal dropped\")",
+   "stop 8/8/56: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(2), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(2), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(2), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(3), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 9/8/53: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(0), \"entries\": Array [Number(2)], \"from\": String(\"n1\"), \"index\": Number(1), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")"
+  ],
+  "unmatched": 0,
+  "explain": {
+   "event": "0/2/47",
+   "fields": {
+    "N3.prs.progress": {
+     "clean": "{1: Progress { matched: 0, next_idx: 4, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }, 2: Progress { matched: 0, next_idx: 4, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }, 3: Progress { matched: 3, next_idx: 4, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }}",
+     "mutant": "{1: Progress { matched: 0, next_idx: 4, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }, 2: Progress { matched: 0, next_idx: 4, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }, 3: Progress { matched: 3, next_idx: 4, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 3 }}"
+    },
+    "N3.prs.votes": {
+     "clean": "{1: false, 3: true}",
+     "mutant": "{}"
+    },
+    "N3.state": {
+     "clean": "PreCandidate",
+     "mutant": "Follower"
+    }
+   }
+  },
+  "mutation": "replace == with != in Raft<T>::has_unapplied_conf_changes",
+  "function": "Raft<T>::has_unapplied_conf_changes",
+  "A": true,
+  "coverage_class": "walk_shape"
+ },
+ "raftrs-314": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace Raft<T>::log_vote_approve with ()",
+  "function": "Raft<T>::log_vote_approve",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-315": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace Raft<T>::log_vote_reject with ()",
+  "function": "Raft<T>::log_vote_reject",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-317": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace && with || in Raft<T>::handle_append_response",
+  "function": "Raft<T>::handle_append_response",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-318": {
+  "config": "weighted",
+  "class": "not_infected",
+  "compared": 108124,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace > with == in Raft<T>::handle_append_response",
+  "function": "Raft<T>::handle_append_response",
+  "A": true,
+  "coverage_class": "walk_shape"
+ },
+ "raftrs-319": {
+  "config": "weighted",
+  "class": "not_infected",
+  "compared": 108124,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace > with < in Raft<T>::handle_append_response",
+  "function": "Raft<T>::handle_append_response",
+  "A": true,
+  "coverage_class": "walk_shape"
+ },
+ "raftrs-320": {
+  "config": "weighted",
+  "class": "not_infected",
+  "compared": 108124,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace > with >= in Raft<T>::handle_append_response",
+  "function": "Raft<T>::handle_append_response",
+  "A": false,
+  "coverage_class": "walk_shape"
+ },
+ "raftrs-321": {
+  "config": "weighted",
+  "class": "stopped",
+  "compared": 104001,
+  "fields": {
+   "N1.prs.progress": 5968,
+   "N2.prs.progress": 9634,
+   "N3.prs.progress": 76,
+   "net": 9765
+  },
+  "first_internal": [
+   "0/6/45",
+   [
+    "N1.prs.progress"
+   ]
+  ],
+  "first_observed": "0/6/45",
+  "stops": [
+   "stop 0/8/55: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(5), \"commit_term\": Number(0), \"entries\": Array [Number(1), Number(1), Number(1), Number(1), Number(1)], \"from\": String(\"n2\"), \"index\": Number(5), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 0/9/59: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(2), \"commit_term\": Number(0), \"entries\": Array [Number(1), Number(1), Number(1)], \"from\": String(\"n1\"), \"index\": Number(2), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n2\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 1/2/45: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(0), \"entries\": Array [Number(1), Number(2), Number(2)], \"from\": String(\"n1\"), \"index\": Number(1), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 1/4/26: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(2), \"commit_term\": Number(0), \"entries\": Array [Number(1), Number(1)], \"from\": String(\"n2\"), \"index\": Number(2), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 1/6/50: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(3), \"commit_term\": Number(0), \"entries\": Array [Number(1), Number(1), Number(1), Number(1), Number(1), Number(1), Number(1)], \"from\": String(\"n1\"), \"index\": Number(3), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n2\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 2/0/50: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(3), \"commit_term\": Number(0), \"entries\": Array [Number(1), Number(1), Number(1), Number(1), Number(1)], \"from\": String(\"n2\"), \"index\": Number(3), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 2/6/60: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(3), \"commit_term\": Number(0), \"entries\": Array [Number(1), Number(1), Number(1)], \"from\": String(\"n2\"), \"index\": Number(2), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 2/7/49: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(9), \"commit_term\": Number(0), \"entries\": Array [Number(1), Number(1), Number(1), Number(1)], \"from\": String(\"n2\"), \"index\": Number(9), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 3/0/24: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(3), \"commit_term\": Number(0), \"entries\": Array [Number(1), Number(1)], \"from\": String(\"n2\"), \"index\": Number(3), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 3/5/48: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(6), \"commit_term\": Number(0), \"entries\": Array [Number(1)], \"from\": String(\"n2\"), \"index\": Number(6), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 3/7/50: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(4), \"commit_term\": Number(0), \"entries\": Array [Number(1)], \"from\": String(\"n2\"), \"index\": Number(4), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 5/1/47: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(5), \"commit_term\": Number(0), \"entries\": Array [Number(1), Number(1), Number(1)], \"from\": String(\"n1\"), \"index\": Number(2), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n2\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 6/1/54: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(3), \"commit_term\": Number(0), \"entries\": Array [Number(1), Number(2)], \"from\": String(\"n3\"), \"index\": Number(1), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n2\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 6/4/53: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(5), \"commit_term\": Number(0), \"entries\": Array [Number(1)], \"from\": String(\"n2\"), \"index\": Number(5), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 9/3/49: walk input Input { action: \"State::drop\", args: Array [Object {\"commit\": Number(4), \"commit_term\": Number(0), \"entries\": Array [Number(2), Number(2)], \"from\": String(\"n2\"), \"index\": Number(4), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(2), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 9/5/42: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(2), \"commit_term\": Number(0), \"entries\": Array [Number(1), Number(1), Number(1), Number(1), Number(1)], \"from\": String(\"n2\"), \"index\": Number(2), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 9/9/59: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(3), \"commit_term\": Number(0), \"entries\": Array [Number(1)], \"from\": String(\"n1\"), \"index\": Number(3), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n2\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")"
+  ],
+  "unmatched": 0,
+  "explain": {
+   "event": "0/6/45",
+   "fields": {
+    "N1.prs.progress": {
+     "clean": "{1: Progress { matched: 6, next_idx: 7, state: Replicate, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 4 }, 2: Progress { matched: 1, next_idx: 7, state: Replicate, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: true, ins: Inflights { start: 0, count: 3, buffer: [4, 5, 6], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 1 }, 3: Progress { matched: 4, next_idx: 5, state: Probe, paused: true, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: true, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 1 }}",
+     "mutant": "{1: Progress { matched: 6, next_idx: 7, state: Replicate, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 4 }, 2: Progress { matched: 1, next_idx: 7, state: Replicate, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: true, ins: Inflights { start: 0, count: 3, buffer: [4, 5, 6], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 1 }, 3: Progress { matched: 4, next_idx: 7, state: Replicate, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: true, ins: Inflights { start: 0, count: 2, buffer: [6, 6], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 1 }}"
+    }
+   }
+  },
+  "mutation": "replace == with != in Raft<T>::handle_append_response",
+  "function": "Raft<T>::handle_append_response",
+  "A": true,
+  "coverage_class": "walk_shape"
+ },
+ "raftrs-323": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace == with != in Raft<T>::handle_append_response",
+  "function": "Raft<T>::handle_append_response",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-326": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace && with || in Raft<T>::handle_heartbeat_response",
+  "function": "Raft<T>::handle_heartbeat_response",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-327": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace == with != in Raft<T>::handle_heartbeat_response",
+  "function": "Raft<T>::handle_heartbeat_response",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-331": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace < with <= in Raft<T>::handle_heartbeat_response",
+  "function": "Raft<T>::handle_heartbeat_response",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-332": {
+  "config": "weighted",
+  "class": "observed",
+  "compared": 108124,
+  "fields": {
+   "net": 3972
+  },
+  "first_internal": [
+   "0/0/26",
+   [
+    "net"
+   ]
+  ],
+  "first_observed": "0/0/26",
+  "stops": [],
+  "unmatched": 0,
+  "explain": {
+   "event": "0/0/26",
+   "fields": {
+    "net": {
+     "clean": "[msg_type: MsgRequestVote to: 1 from: 3 term: 2 log_term: 1 index: 1 commit: 1 commit_term: 1 context: \"CampaignTransfer\" deprecated_priority: 1 priority: 1, msg_type: MsgRequestVote to: 2 from: 3 term: 2 log_term: 1 index: 1 commit: 1 commit_term: 1 context: \"CampaignTransfer\" deprecated_priority: 1 priority: 1, msg_type: MsgAppend to: 3 from: 2 term: 1 log_term: 1 index: 1 commit: 1, msg_type: MsgHeartbeat to: 3 from: 2 term: 1]",
+     "mutant": "[msg_type: MsgRequestVote to: 1 from: 3 term: 2 log_term: 1 index: 1 commit: 1 commit_term: 1 context: \"CampaignTransfer\" deprecated_priority: 1 priority: 1, msg_type: MsgRequestVote to: 2 from: 3 term: 2 log_term: 1 index: 1 commit: 1 commit_term: 1 context: \"CampaignTransfer\" deprecated_priority: 1 priority: 1, msg_type: MsgAppend to: 1 from: 2 term: 1 log_term: 1 index: 1 commit: 1, msg_type: MsgAppend to: 3 from: 2 term: 1 log_term: 1 index: 1 commit: 1, msg_type: MsgHeartbeat to: 3 from: 2 term: 1]"
+    }
+   }
+  },
+  "mutation": "replace != with == in Raft<T>::handle_heartbeat_response",
+  "function": "Raft<T>::handle_heartbeat_response",
+  "A": true,
+  "coverage_class": "walk_shape"
+ },
+ "raftrs-333": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace || with && in Raft<T>::handle_heartbeat_response",
+  "function": "Raft<T>::handle_heartbeat_response",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-334": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace != with == in Raft<T>::handle_heartbeat_response",
+  "function": "Raft<T>::handle_heartbeat_response",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-374": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace Raft<T>::maybe_commit_by_vote with ()",
+  "function": "Raft<T>::maybe_commit_by_vote",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-375": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace || with && in Raft<T>::maybe_commit_by_vote",
+  "function": "Raft<T>::maybe_commit_by_vote",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-376": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace == with != in Raft<T>::maybe_commit_by_vote",
+  "function": "Raft<T>::maybe_commit_by_vote",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-377": {
+  "config": "weighted",
+  "class": "stopped",
+  "compared": 106014,
+  "fields": {
+   "N1.log.applied": 456,
+   "N1.log.committed": 456,
+   "N1.prs.progress": 190,
+   "N1.store.state": 456,
+   "N2.log.applied": 627,
+   "N2.log.committed": 627,
+   "N2.prs.progress": 513,
+   "N2.store.state": 627,
+   "N3.log.applied": 1083,
+   "N3.log.committed": 1083,
+   "N3.prs.progress": 589,
+   "N3.store.state": 1083,
+   "net": 1293
+  },
+  "first_internal": [
+   "0/2/47",
+   [
+    "N3.log.applied",
+    "N3.log.committed",
+    "N3.store.state"
+   ]
+  ],
+  "first_observed": "0/2/47",
+  "stops": [
+   "stop 0/2/50: walk input Input { action: \"State::drop\", args: Array [Object {\"commit\": Number(3), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(3), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(1), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(3), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 4/1/27: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(2), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(2), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(2), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 4/4/34: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(0), \"entries\": Array [Number(2)], \"from\": String(\"n1\"), \"index\": Number(1), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n2\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 4/9/44: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(1), \"kind\": String(\"MsgRequestPreVote\"), \"log_term\": Number(1), \"priority\": Number(1), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n2\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 7/6/55: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(2), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(0), \"kind\": String(\"MsgHeartbeatResponse\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 8/8/56: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(2), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(2), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(2), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(3), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 9/4/57: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(4), \"kind\": String(\"MsgAppendResponse\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(true), \"reject_hint\": Number(1), \"term\": Number(1), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 9/8/53: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(0), \"entries\": Array [Number(2)], \"from\": String(\"n1\"), \"index\": Number(1), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")"
+  ],
+  "unmatched": 0,
+  "explain": {
+   "event": "0/2/47",
+   "fields": {
+    "N3.log.applied": {
+     "clean": "3",
+     "mutant": "0"
+    },
+    "N3.log.committed": {
+     "clean": "3",
+     "mutant": "0"
+    },
+    "N3.store.state": {
+     "clean": "Ok(RaftState { hard_state: term: 2 vote: 3 commit: 3, conf_state: voters: 1 voters: 2 voters: 3 })",
+     "mutant": "Ok(RaftState { hard_state: term: 2 vote: 3, conf_state: voters: 1 voters: 2 voters: 3 })"
+    }
+   }
+  },
+  "mutation": "replace == with != in Raft<T>::maybe_commit_by_vote",
+  "function": "Raft<T>::maybe_commit_by_vote",
+  "A": true,
+  "coverage_class": "walk_shape"
+ },
+ "raftrs-378": {
+  "config": "weighted",
+  "class": "observed",
+  "compared": 108124,
+  "fields": {
+   "N1.log.applied": 95,
+   "N1.log.committed": 95,
+   "N1.store.state": 95,
+   "N3.log.applied": 19,
+   "N3.log.committed": 19,
+   "N3.store.state": 19
+  },
+  "first_internal": [
+   "1/2/42",
+   [
+    "N1.log.applied",
+    "N1.log.committed",
+    "N1.store.state"
+   ]
+  ],
+  "first_observed": "1/2/42",
+  "stops": [],
+  "unmatched": 0,
+  "explain": {
+   "event": "1/2/42",
+   "fields": {
+    "N1.log.applied": {
+     "clean": "1",
+     "mutant": "2"
+    },
+    "N1.log.committed": {
+     "clean": "1",
+     "mutant": "2"
+    },
+    "N1.store.state": {
+     "clean": "Ok(RaftState { hard_state: term: 2 vote: 1 commit: 1, conf_state: voters: 1 voters: 2 voters: 3 })",
+     "mutant": "Ok(RaftState { hard_state: term: 2 vote: 1 commit: 2, conf_state: voters: 1 voters: 2 voters: 3 })"
+    }
+   }
+  },
+  "mutation": "replace || with && in Raft<T>::maybe_commit_by_vote",
+  "function": "Raft<T>::maybe_commit_by_vote",
+  "A": false,
+  "coverage_class": "walk_shape"
+ },
+ "raftrs-379": {
+  "config": "weighted",
+  "class": "stopped",
+  "compared": 106014,
+  "fields": {
+   "N1.log.applied": 456,
+   "N1.log.committed": 456,
+   "N1.prs.progress": 190,
+   "N1.store.state": 456,
+   "N2.log.applied": 627,
+   "N2.log.committed": 627,
+   "N2.prs.progress": 513,
+   "N2.store.state": 627,
+   "N3.log.applied": 1083,
+   "N3.log.committed": 1083,
+   "N3.prs.progress": 589,
+   "N3.store.state": 1083,
+   "net": 1293
+  },
+  "first_internal": [
+   "0/2/47",
+   [
+    "N3.log.applied",
+    "N3.log.committed",
+    "N3.store.state"
+   ]
+  ],
+  "first_observed": "0/2/47",
+  "stops": [
+   "stop 0/2/50: walk input Input { action: \"State::drop\", args: Array [Object {\"commit\": Number(3), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(3), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(1), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(3), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 4/1/27: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(2), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(2), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(2), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 4/4/34: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(0), \"entries\": Array [Number(2)], \"from\": String(\"n1\"), \"index\": Number(1), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n2\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 4/9/44: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(1), \"kind\": String(\"MsgRequestPreVote\"), \"log_term\": Number(1), \"priority\": Number(1), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n2\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 7/6/55: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(2), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(0), \"kind\": String(\"MsgHeartbeatResponse\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 8/8/56: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(2), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(2), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(2), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(3), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 9/4/57: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(4), \"kind\": String(\"MsgAppendResponse\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(true), \"reject_hint\": Number(1), \"term\": Number(1), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 9/8/53: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(0), \"entries\": Array [Number(2)], \"from\": String(\"n1\"), \"index\": Number(1), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")"
+  ],
+  "unmatched": 0,
+  "explain": {
+   "event": "0/2/47",
+   "fields": {
+    "N3.log.applied": {
+     "clean": "3",
+     "mutant": "0"
+    },
+    "N3.log.committed": {
+     "clean": "3",
+     "mutant": "0"
+    },
+    "N3.store.state": {
+     "clean": "Ok(RaftState { hard_state: term: 2 vote: 3 commit: 3, conf_state: voters: 1 voters: 2 voters: 3 })",
+     "mutant": "Ok(RaftState { hard_state: term: 2 vote: 3, conf_state: voters: 1 voters: 2 voters: 3 })"
+    }
+   }
+  },
+  "mutation": "replace <= with > in Raft<T>::maybe_commit_by_vote",
+  "function": "Raft<T>::maybe_commit_by_vote",
+  "A": true,
+  "coverage_class": "walk_shape"
+ },
+ "raftrs-380": {
+  "config": "weighted",
+  "class": "stopped",
+  "compared": 106014,
+  "fields": {
+   "N1.log.applied": 551,
+   "N1.log.committed": 551,
+   "N1.prs.progress": 190,
+   "N1.store.state": 551,
+   "N2.log.applied": 627,
+   "N2.log.committed": 627,
+   "N2.prs.progress": 513,
+   "N2.store.state": 627,
+   "N3.log.applied": 1102,
+   "N3.log.committed": 1102,
+   "N3.prs.progress": 589,
+   "N3.store.state": 1102,
+   "net": 1293
+  },
+  "first_internal": [
+   "0/2/47",
+   [
+    "N3.log.applied",
+    "N3.log.committed",
+    "N3.store.state"
+   ]
+  ],
+  "first_observed": "0/2/47",
+  "stops": [
+   "stop 0/2/50: walk input Input { action: \"State::drop\", args: Array [Object {\"commit\": Number(3), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(3), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(1), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(3), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 4/1/27: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(2), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(2), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(2), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 4/4/34: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(0), \"entries\": Array [Number(2)], \"from\": String(\"n1\"), \"index\": Number(1), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n2\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 4/9/44: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(1), \"kind\": String(\"MsgRequestPreVote\"), \"log_term\": Number(1), \"priority\": Number(1), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n2\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 7/6/55: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(2), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(0), \"kind\": String(\"MsgHeartbeatResponse\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 8/8/56: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(2), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(2), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(2), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(3), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 9/4/57: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(4), \"kind\": String(\"MsgAppendResponse\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(true), \"reject_hint\": Number(1), \"term\": Number(1), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 9/8/53: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(0), \"entries\": Array [Number(2)], \"from\": String(\"n1\"), \"index\": Number(1), \"kind\": String(\"MsgAppend\"), \"log_term\": Number(1), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")"
+  ],
+  "unmatched": 0,
+  "explain": {
+   "event": "0/2/47",
+   "fields": {
+    "N3.log.applied": {
+     "clean": "3",
+     "mutant": "0"
+    },
+    "N3.log.committed": {
+     "clean": "3",
+     "mutant": "0"
+    },
+    "N3.store.state": {
+     "clean": "Ok(RaftState { hard_state: term: 2 vote: 3 commit: 3, conf_state: voters: 1 voters: 2 voters: 3 })",
+     "mutant": "Ok(RaftState { hard_state: term: 2 vote: 3, conf_state: voters: 1 voters: 2 voters: 3 })"
+    }
+   }
+  },
+  "mutation": "replace == with != in Raft<T>::maybe_commit_by_vote",
+  "function": "Raft<T>::maybe_commit_by_vote",
+  "A": true,
+  "coverage_class": "walk_shape"
+ },
+ "raftrs-381": {
+  "config": "weighted",
+  "class": "not_infected",
+  "compared": 108124,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "delete ! in Raft<T>::maybe_commit_by_vote",
+  "function": "Raft<T>::maybe_commit_by_vote",
+  "A": true,
+  "coverage_class": "walk_shape"
+ },
+ "raftrs-382": {
+  "config": "weighted",
+  "class": "not_infected",
+  "compared": 108124,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace && with || in Raft<T>::maybe_commit_by_vote",
+  "function": "Raft<T>::maybe_commit_by_vote",
+  "A": true,
+  "coverage_class": "walk_shape"
+ },
+ "raftrs-383": {
+  "config": "weighted",
+  "class": "not_infected",
+  "compared": 108124,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace != with == in Raft<T>::maybe_commit_by_vote",
+  "function": "Raft<T>::maybe_commit_by_vote",
+  "A": true,
+  "coverage_class": "walk_shape"
+ },
+ "raftrs-384": {
+  "config": "weighted",
+  "class": "not_infected",
+  "compared": 108124,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace != with == in Raft<T>::maybe_commit_by_vote",
+  "function": "Raft<T>::maybe_commit_by_vote",
+  "A": true,
+  "coverage_class": "walk_shape"
+ },
+ "raftrs-385": {
+  "config": "weighted",
+  "class": "stopped",
+  "compared": 107421,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [
+   "stop 1/1: panic error scanning unapplied entries [0, 5): Store(Compacted), raft_id: 3",
+   "stop 4/1: panic error scanning unapplied entries [0, 3): Store(Compacted), raft_id: 1"
+  ],
+  "unmatched": 0,
+  "mutation": "replace + with - in Raft<T>::maybe_commit_by_vote",
+  "function": "Raft<T>::maybe_commit_by_vote",
+  "A": true,
+  "coverage_class": "walk_shape"
+ },
+ "raftrs-386": {
+  "config": "weighted",
+  "class": "stopped",
+  "compared": 104627,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [
+   "stop 0/2: panic error scanning unapplied entries [0, 4): Store(Compacted), raft_id: 3",
+   "stop 3/1: panic error scanning unapplied entries [0, 2): Store(Compacted), raft_id: 3",
+   "stop 4/4: panic error scanning unapplied entries [0, 2): Store(Compacted), raft_id: 1",
+   "stop 4/9: panic error scanning unapplied entries [0, 2): Store(Compacted), raft_id: 3",
+   "stop 6/6: panic error scanning unapplied entries [0, 2): Store(Compacted), raft_id: 3",
+   "stop 7/6: panic error scanning unapplied entries [0, 3): Store(Compacted), raft_id: 2",
+   "stop 8/8: panic error scanning unapplied entries [0, 3): Store(Compacted), raft_id: 2",
+   "stop 9/4: panic error scanning unapplied entries [0, 2): Store(Compacted), raft_id: 3",
+   "stop 9/8: panic error scanning unapplied entries [0, 2): Store(Compacted), raft_id: 1"
+  ],
+  "unmatched": 0,
+  "mutation": "replace + with * in Raft<T>::maybe_commit_by_vote",
+  "function": "Raft<T>::maybe_commit_by_vote",
+  "A": false,
+  "coverage_class": "walk_shape"
+ },
+ "raftrs-387": {
+  "config": "weighted",
+  "class": "not_infected",
+  "compared": 108124,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace + with - in Raft<T>::maybe_commit_by_vote",
+  "function": "Raft<T>::maybe_commit_by_vote",
+  "A": true,
+  "coverage_class": "walk_shape"
+ },
+ "raftrs-388": {
+  "config": "weighted",
+  "class": "not_infected",
+  "compared": 108124,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace + with * in Raft<T>::maybe_commit_by_vote",
+  "function": "Raft<T>::maybe_commit_by_vote",
+  "A": true,
+  "coverage_class": "walk_shape"
+ },
+ "raftrs-390": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace != with == in Raft<T>::poll",
+  "function": "Raft<T>::poll",
+  "A": false,
+  "coverage_class": "reached"
+ },
+ "raftrs-398": {
+  "config": "weighted",
+  "class": "not_infected",
+  "compared": 108124,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "delete match arm MessageType::MsgTimeoutNow in Raft<T>::step_candidate",
+  "function": "Raft<T>::step_candidate",
+  "A": false,
+  "coverage_class": "walk_shape"
+ },
+ "raftrs-414": {
+  "config": "weighted",
+  "class": "stopped",
+  "compared": 97576,
+  "fields": {
+   "N1.leader_id": 216,
+   "N1.prs.progress": 228,
+   "N1.prs.votes": 216,
+   "N1.state": 216,
+   "N1.store.state": 228,
+   "N1.term": 228,
+   "N1.vote": 228,
+   "N2.leader_id": 414,
+   "N2.log.applied": 209,
+   "N2.log.committed": 209,
+   "N2.prs.progress": 494,
+   "N2.prs.votes": 414,
+   "N2.state": 414,
+   "N2.store.state": 532,
+   "N2.term": 532,
+   "N2.vote": 532,
+   "N3.leader_id": 812,
+   "N3.log.applied": 135,
+   "N3.log.committed": 135,
+   "N3.prs.progress": 857,
+   "N3.prs.votes": 812,
+   "N3.state": 812,
+   "N3.store.state": 857,
+   "N3.term": 857,
+   "N3.vote": 857,
+   "net": 1617
+  },
+  "first_internal": [
+   "0/0/25",
+   [
+    "N3.leader_id",
+    "N3.prs.progress",
+    "N3.prs.votes",
+    "N3.state",
+    "N3.store.state",
+    "N3.term",
+    "N3.vote",
+    "net"
+   ]
+  ],
+  "first_observed": "0/0/25",
+  "stops": [
+   "stop 0/0/27: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(1), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(1), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n1\"), \"transfer\": Bool(true)}] } Refused(\"the network holds no such message\")",
+   "stop 0/2/29: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(3), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(1), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n2\"), \"transfer\": Bool(true)}] } Refused(\"the network holds no such message\")",
+   "stop 0/7/40: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(2), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(1), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n2\"), \"transfer\": Bool(true)}] } Refused(\"the network holds no such message\")",
+   "stop 1/2/30: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(2), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(2), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n2\"), \"transfer\": Bool(true)}] } Refused(\"the network holds no such message\")",
+   "stop 1/3/27: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(5), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(1), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n1\"), \"transfer\": Bool(true)}] } Refused(\"the network holds no such message\")",
+   "stop 2/1/32: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(3), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(5), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(1), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n1\"), \"transfer\": Bool(true)}] } Refused(\"the network holds no such message\")",
+   "stop 2/3/59: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(0), \"kind\": String(\"MsgAppendResponse\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 2/5/27: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(1), \"kind\": String(\"MsgRequestPreVote\"), \"log_term\": Number(1), \"priority\": Number(2), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(3), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 2/8/34: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(1), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(2), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n2\"), \"transfer\": Bool(true)}] } Refused(\"the network holds no such message\")",
+   "stop 2/9/53: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(3), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(3), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(2), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n3\"), \"transfer\": Bool(true)}] } Refused(\"the network holds no such message\")",
+   "stop 3/1/30: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(1), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(1), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n1\"), \"transfer\": Bool(true)}] } Refused(\"the network holds no such message\")",
+   "stop 4/2/49: walk input Input { action: \"State::drop\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(3), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(1), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n2\"), \"transfer\": Bool(true)}] } Refused(\"the network holds no such message\")",
+   "stop 4/5/58: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(2), \"commit_term\": Number(3), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(4), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(3), \"priority\": Number(1), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(4), \"to\": String(\"n2\"), \"transfer\": Bool(true)}] } Refused(\"the network holds no such message\")",
+   "stop 5/1/57: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(5), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(5), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(2), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n1\"), \"transfer\": Bool(true)}] } Refused(\"the network holds no such message\")",
+   "stop 5/9/29: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(2), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(2), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(1), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n1\"), \"transfer\": Bool(true)}] } Refused(\"the network holds no such message\")",
+   "stop 6/1/36: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(0), \"kind\": String(\"MsgAppendResponse\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 6/8/54: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(2), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(1), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(2), \"priority\": Number(1), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(3), \"to\": String(\"n1\"), \"transfer\": Bool(true)}] } Refused(\"the network holds no such message\")",
+   "stop 7/1/30: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(1), \"commit_term\": Number(1), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(3), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(1), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n2\"), \"transfer\": Bool(true)}] } Refused(\"the network holds no such message\")",
+   "stop 7/2/31: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(0), \"kind\": String(\"MsgAppendResponse\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 7/5/37: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(1), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(1), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n1\"), \"transfer\": Bool(true)}] } Refused(\"the network holds no such message\")",
+   "stop 7/8/31: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n3\"), \"index\": Number(1), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(1), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n1\"), \"transfer\": Bool(true)}] } Refused(\"the network holds no such message\")",
+   "stop 8/8/27: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(2), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(2), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n3\"), \"transfer\": Bool(true)}] } Refused(\"the network holds no such message\")",
+   "stop 9/7/18: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(1), \"kind\": String(\"MsgRequestVote\"), \"log_term\": Number(1), \"priority\": Number(2), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n1\"), \"transfer\": Bool(true)}] } Refused(\"the network holds no such message\")"
+  ],
+  "unmatched": 0,
+  "explain": {
+   "event": "0/0/25",
+   "fields": {
+    "N3.leader_id": {
+     "clean": "0",
+     "mutant": "2"
+    },
+    "N3.prs.progress": {
+     "clean": "{1: Progress { matched: 0, next_idx: 2, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }, 2: Progress { matched: 0, next_idx: 2, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }, 3: Progress { matched: 1, next_idx: 2, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 1 }}",
+     "mutant": "{1: Progress { matched: 0, next_idx: 1, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }, 2: Progress { matched: 0, next_idx: 1, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }, 3: Progress { matched: 0, next_idx: 1, state: Probe, paused: false, pending_snapshot: 0, pending_request_snapshot: 0, recent_active: false, ins: Inflights { start: 0, count: 0, buffer: [], cap: 256, incoming_cap: None }, commit_group_id: 0, committed_index: 0 }}"
+    },
+    "N3.prs.votes": {
+     "clean": "{3: true}",
+     "mutant": "{}"
+    },
+    "N3.state": {
+     "clean": "Candidate",
+     "mutant": "Follower"
+    },
+    "N3.store.state": {
+     "clean": "Ok(RaftState { hard_state: term: 2 vote: 3 commit: 1, conf_state: voters: 1 voters: 2 voters: 3 })",
+     "mutant": "Ok(RaftState { hard_state: term: 1 vote: 2 commit: 1, conf_state: voters: 1 voters: 2 voters: 3 })"
+    },
+    "N3.term": {
+     "clean": "2",
+     "mutant": "1"
+    },
+    "N3.vote": {
+     "clean": "3",
+     "mutant": "2"
+    },
+    "net": {
+     "clean": "[msg_type: MsgRequestVote to: 1 from: 3 term: 2 log_term: 1 index: 1 commit: 1 commit_term: 1 context: \"CampaignTransfer\" deprecated_priority: 1 priority: 1, msg_type: MsgRequestVote to: 2 from: 3 term: 2 log_term: 1 index: 1 commit: 1 commit_term: 1 context: \"CampaignTransfer\" deprecated_priority: 1 priority: 1, msg_type: MsgAppend to: 3 from: 2 term: 1 log_term: 1 index: 1 commit: 1, msg_type: MsgHeartbeat to: 3 from: 2 term: 1, msg_type: MsgHeartbeatResponse to: 2 from: 1 term: 1 commit: 1]",
+     "mutant": "[msg_type: MsgAppend to: 3 from: 2 term: 1 log_term: 1 index: 1 commit: 1, msg_type: MsgHeartbeat to: 3 from: 2 term: 1, msg_type: MsgHeartbeatResponse to: 2 from: 1 term: 1 commit: 1]"
+    }
+   }
+  },
+  "mutation": "delete match arm MessageType::MsgTimeoutNow in Raft<T>::step_follower",
+  "function": "Raft<T>::step_follower",
+  "A": true,
+  "coverage_class": "walk_shape"
+ },
+ "raftrs-417": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace == with != in Raft<T>::step_follower",
+  "function": "Raft<T>::step_follower",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-418": {
+  "config": "uniform",
+  "class": "stopped",
+  "compared": 110,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0",
+   "stop no node 0"
+  ],
+  "unmatched": 99,
+  "mutation": "replace == with != in Raft<T>::step_follower",
+  "function": "Raft<T>::step_follower",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-449": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace && with || in Raft<T>::post_conf_change",
+  "function": "Raft<T>::post_conf_change",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-450": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "delete ! in Raft<T>::post_conf_change",
+  "function": "Raft<T>::post_conf_change",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-452": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace || with && in Raft<T>::post_conf_change",
+  "function": "Raft<T>::post_conf_change",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-453": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace != with == in Raft<T>::post_conf_change",
+  "function": "Raft<T>::post_conf_change",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-461": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace Raft<T>::should_bcast_commit -> bool with true",
+  "function": "Raft<T>::should_bcast_commit",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-462": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace Raft<T>::should_bcast_commit -> bool with false",
+  "function": "Raft<T>::should_bcast_commit",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-463": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace || with && in Raft<T>::should_bcast_commit",
+  "function": "Raft<T>::should_bcast_commit",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-464": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "delete ! in Raft<T>::should_bcast_commit",
+  "function": "Raft<T>::should_bcast_commit",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-481": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace Raft<T>::reset_randomized_election_timeout with ()",
+  "function": "Raft<T>::reset_randomized_election_timeout",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-484": {
+  "config": "weighted",
+  "class": "stopped",
+  "compared": 93813,
+  "fields": {
+   "net": 4953
+  },
+  "first_internal": [
+   "0/0/16/State::transfer [\"n2\",\"n1\"]",
+   [
+    "net"
+   ]
+  ],
+  "first_observed": "0/0/16/State::transfer [\"n2\",\"n1\"]",
+  "stops": [
+   "stop 0/0/25: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 0/2/24: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 0/7/34: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 1/2/26: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 1/3/25: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 2/1/30: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 2/3/57: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 2/5/20: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n2\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 2/8/30: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 2/9/49: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 3/1/25: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 4/1/23: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 4/2/23: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n2\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 4/5/55: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(3), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 5/1/52: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n2\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 5/5/59: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 5/9/28: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 6/1/29: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 6/8/52: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(2), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 7/1/28: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 7/2/18: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n2\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 7/5/33: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 7/7/56: walk input Input { action: \"State::drop\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 7/8/30: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 8/2/46: walk input Input { action: \"State::drop\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n3\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 8/6/32: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n2\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n1\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 8/8/25: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n2\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")",
+   "stop 9/7/17: walk input Input { action: \"State::deliver\", args: Array [Object {\"commit\": Number(0), \"commit_term\": Number(0), \"entries\": Array [], \"from\": String(\"n1\"), \"index\": Number(0), \"kind\": String(\"MsgTimeoutNow\"), \"log_term\": Number(0), \"priority\": Number(0), \"reject\": Bool(false), \"reject_hint\": Number(0), \"term\": Number(1), \"to\": String(\"n2\"), \"transfer\": Bool(false)}] } Refused(\"the network holds no such message\")"
+  ],
+  "unmatched": 0,
+  "explain": {
+   "event": "0/0/16/State::transfer [\"n2\",\"n1\"]",
+   "fields": {
+    "net": {
+     "clean": "[msg_type: MsgAppend to: 1 from: 2 term: 1 log_term: 1 index: 1 commit: 1, msg_type: MsgTimeoutNow to: 1 from: 2 term: 1, msg_type: MsgHeartbeatResponse to: 2 from: 1 term: 1, msg_type: MsgHeartbeatResponse to: 2 from: 3 term: 1]",
+     "mutant": "[msg_type: MsgAppend to: 1 from: 2 term: 1 log_term: 1 index: 1 commit: 1, msg_type: MsgHeartbeatResponse to: 2 from: 1 term: 1, msg_type: MsgHeartbeatResponse to: 2 from: 3 term: 1]"
+    }
+   }
+  },
+  "mutation": "replace Raft<T>::send_timeout_now with ()",
+  "function": "Raft<T>::send_timeout_now",
+  "A": true,
+  "coverage_class": "walk_shape"
+ },
+ "raftrs-492": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace Raft<T>::reduce_uncommitted_size with ()",
+  "function": "Raft<T>::reduce_uncommitted_size",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-493": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace != with == in Raft<T>::reduce_uncommitted_size",
+  "function": "Raft<T>::reduce_uncommitted_size",
+  "A": true,
+  "coverage_class": "reached"
+ },
+ "raftrs-495": {
+  "config": "uniform",
+  "class": "not_infected",
+  "compared": 102076,
+  "fields": {},
+  "first_internal": null,
+  "first_observed": null,
+  "stops": [],
+  "unmatched": 0,
+  "mutation": "replace Raft<T>::maybe_increase_uncommitted_size -> bool with true",
+  "function": "Raft<T>::maybe_increase_uncommitted_size",
+  "A": true,
+  "coverage_class": "reached"
+ }
+}

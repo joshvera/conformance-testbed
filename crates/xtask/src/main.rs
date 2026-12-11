@@ -287,6 +287,26 @@ const UNRELATED_MUTANTS: &[Mutant] = &[Mutant {
     to: "        if self.called_f && self.called_unrelated && !self.added.is_empty() {\n            return Err(\"all three were called\".to_string());\n        }\n        Ok(())\n    }\n\n    pub fn added",
 }];
 
+const RAFTRS: &str = "vendor/raft-rs/src/raft.rs";
+
+/// raft-rs's two known bugs, put back: the vendored code carries their fixes.
+const RAFTRS_MUTANTS: &[Mutant] = &[
+    Mutant {
+        name: "issue-511-prevote-term-zero",
+        bug: "a node at term 0 that rejects a pre-vote for priority panics in send() (tikv/raft-rs#511)",
+        file: RAFTRS,
+        from: "            if m.term == 0 && !term0_prevote_reject {",
+        to: "            if m.term == 0 {",
+    },
+    Mutant {
+        name: "pr-597-priority-blocks-transfer",
+        bug: "a leader-transfer vote is rejected by the priority check (tikv/raft-rs PR 597)",
+        file: RAFTRS,
+        from: "                    && (force\n                        || m.index > self.raft_log.last_index()",
+        to: "                    && (m.index > self.raft_log.last_index()",
+    },
+];
+
 const BENCH_TIERS: &[(&str, &str)] = &[(
     "guards, strict, all probes",
     "every_guard_witness_conforms_strictly_under_probes",

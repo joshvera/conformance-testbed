@@ -1,0 +1,17 @@
+{"family":"actions","group":"actions","id":"State::beat#756a21e9f640","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.023326883}
+{"family":"actions","group":"actions","id":"State::transfer#5dea51d81dd8","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.005511705}
+{"family":"actions","group":"actions","id":"State::tick#2ea47674812f","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.033371394}
+{"family":"actions","group":"actions","id":"State::campaign#bb3ed0f5ee14","kind":"witness","length":1,"result":{"outcome":"pass"},"seconds":0.037675846}
+{"family":"guards","group":"guards","id":"State::propose#d9c290a99ce2","kind":"witness","length":0,"result":{"outcome":"pass"},"seconds":0.014072169}
+{"family":"actions","group":"actions","id":"State::deliver#0a548dee55fe","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.035970969}
+{"family":"actions","group":"actions","id":"State::drop#d24a34865ecd","kind":"witness","length":2,"result":{"outcome":"pass"},"seconds":0.033264486}
+{"family":"actions","group":"actions","id":"State::propose#2a0c3c9196e1","kind":"witness","length":6,"result":{"at":4,"outcome":"fail","signature":"{\"kind\":\"diverged\",\"action\":\"State::deliver\",\"whys\":[\"differs\"],\"fields\":[\"node\"]}"},"seconds":0.086104729}
+{"index":0,"kind":"walk","result":{"at":7,"outcome":"fail","signature":"{\"kind\":\"diverged\",\"action\":\"State::deliver\",\"whys\":[\"differs\"],\"fields\":[\"node\"]}"},"seconds":0.208907786,"seed":0,"walk_seed":0}
+{"index":0,"kind":"walk","result":{"at":12,"outcome":"fail","signature":"{\"kind\":\"diverged\",\"action\":\"State::deliver\",\"whys\":[\"differs\"],\"fields\":[\"node\"]}"},"seconds":0.29727908,"seed":3,"walk_seed":3000000}
+{"index":0,"kind":"plain_walk","result":{"message":"called `Option::unwrap()` on a `None` value","outcome":"panic"},"seed":3,"walk_seed":3000000}
+{"index":0,"kind":"walk","result":{"at":23,"outcome":"fail","signature":"{\"kind\":\"diverged\",\"action\":\"State::deliver\",\"whys\":[\"differs\"],\"fields\":[\"node\"]}"},"seconds":0.484523226,"seed":2,"walk_seed":2000000}
+{"index":0,"kind":"plain_walk","result":{"at":23,"outcome":"fail","signature":"{\"kind\":\"diverged\",\"action\":\"State::deliver\",\"whys\":[\"differs\"],\"fields\":[\"node\"]}"},"seed":2,"walk_seed":2000000}
+{"index":0,"kind":"walk","result":{"at":27,"outcome":"fail","signature":"{\"kind\":\"diverged\",\"action\":\"State::deliver\",\"whys\":[\"differs\"],\"fields\":[\"node\"]}"},"seconds":0.650616548,"seed":1,"walk_seed":1000000}
+{"index":0,"kind":"walk","result":{"at":15,"outcome":"fail","signature":"{\"kind\":\"diverged\",\"action\":\"State::deliver\",\"whys\":[\"differs\"],\"fields\":[\"node\"]}"},"seconds":0.370396574,"seed":4,"walk_seed":4000000}
+{"index":0,"kind":"walk","result":{"at":16,"outcome":"fail","signature":"{\"kind\":\"diverged\",\"action\":\"State::deliver\",\"whys\":[\"differs\"],\"fields\":[\"node\"]}"},"seconds":0.361945858,"seed":5,"walk_seed":5000000}
+{"detail":{"seconds":72.535142174},"id":"raftrs-125","kind":"end","status":"crashed"}

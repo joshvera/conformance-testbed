@@ -1,0 +1,295 @@
+{
+ "id": "raftrs-449",
+ "name": "vendor/raft-rs/src/raft.rs:2847:22: replace && with || in Raft<T>::post_conf_change",
+ "class": "observed",
+ "by_model": {
+  "wide_restart": {
+   "applied_differs": 0,
+   "class": "clean",
+   "events": 222394,
+   "first": null,
+   "hidden_groups": {},
+   "hidden_only": 0,
+   "internals_differs": 0,
+   "missing": 0,
+   "observed_differs": 0,
+   "observed_groups": {},
+   "unmatched": 0,
+   "view_fails": 0,
+   "view_first": null,
+   "view_groups": {}
+  },
+  "wide_forward": {
+   "applied_differs": 7,
+   "class": "observed",
+   "events": 221302,
+   "first": {
+    "applied": [
+     "took",
+     "took"
+    ],
+    "internals": [
+     "nodes.N2.raft/lead_transferee"
+    ],
+    "observed": [
+     "node.n2.lead_transferee"
+    ],
+    "probe": null,
+    "step": 59,
+    "walk": 2
+   },
+   "hidden_groups": {},
+   "hidden_only": 0,
+   "internals_differs": 38,
+   "missing": 39,
+   "observed_differs": 38,
+   "observed_groups": {
+    "node.n2.lead_transferee": 38,
+    "node.n2.log": 7,
+    "node.n2.pending_conf": 4,
+    "node.n2.uncommitted": 6
+   },
+   "unmatched": 0,
+   "view_fails": 0,
+   "view_first": null,
+   "view_groups": {}
+  },
+  "wide_no_pre_vote": {
+   "applied_differs": 99,
+   "class": "observed",
+   "events": 224188,
+   "first": {
+    "applied": [
+     "took",
+     "took"
+    ],
+    "internals": [
+     "nodes.N2.raft/lead_transferee"
+    ],
+    "observed": [
+     "node.n2.lead_transferee"
+    ],
+    "probe": null,
+    "step": 42,
+    "walk": 30
+   },
+   "hidden_groups": {},
+   "hidden_only": 0,
+   "internals_differs": 599,
+   "missing": 117,
+   "observed_differs": 599,
+   "observed_groups": {
+    "net": 269,
+    "net.len": 269,
+    "node.n2.lead_transferee": 579,
+    "node.n2.log": 269,
+    "node.n2.pending_conf": 206,
+    "node.n2.prs": 264,
+    "node.n2.uncommitted": 253
+   },
+   "unmatched": 0,
+   "view_fails": 0,
+   "view_first": null,
+   "view_groups": {}
+  },
+  "wide_skip_bcast": {
+   "applied_differs": 0,
+   "class": "clean",
+   "events": 222238,
+   "first": null,
+   "hidden_groups": {},
+   "hidden_only": 0,
+   "internals_differs": 0,
+   "missing": 0,
+   "observed_differs": 0,
+   "observed_groups": {},
+   "unmatched": 0,
+   "view_fails": 0,
+   "view_first": null,
+   "view_groups": {}
+  },
+  "wide_lease": {
+   "applied_differs": 24,
+   "class": "observed",
+   "events": 222472,
+   "first": {
+    "applied": [
+     "took",
+     "took"
+    ],
+    "internals": [
+     "nodes.N2.raft/lead_transferee"
+    ],
+    "observed": [
+     "node.n2.lead_transferee"
+    ],
+    "probe": null,
+    "step": 57,
+    "walk": 96
+   },
+   "hidden_groups": {},
+   "hidden_only": 0,
+   "internals_differs": 148,
+   "missing": 0,
+   "observed_differs": 148,
+   "observed_groups": {
+    "net": 8,
+    "net.len": 8,
+    "node.n2.lead_transferee": 148,
+    "node.n2.log": 8,
+    "node.n2.pending_conf": 16,
+    "node.n2.prs": 8,
+    "node.n2.uncommitted": 4
+   },
+   "unmatched": 0,
+   "view_fails": 0,
+   "view_first": null,
+   "view_groups": {}
+  },
+  "wide_conf": {
+   "applied_differs": 2,
+   "class": "observed",
+   "events": 222316,
+   "first": {
+    "applied": [
+     "took",
+     "took"
+    ],
+    "internals": [
+     "nodes.N1.raft/prs",
+     "wire",
+     "wire.len"
+    ],
+    "observed": [
+     "net",
+     "node.n1.prs",
+     "net.len"
+    ],
+    "probe": null,
+    "step": 49,
+    "walk": 73
+   },
+   "hidden_groups": {},
+   "hidden_only": 0,
+   "internals_differs": 402,
+   "missing": 78,
+   "observed_differs": 402,
+   "observed_groups": {
+    "net": 402,
+    "net.len": 99,
+    "node.n1.prs": 97
+   },
+   "unmatched": 0,
+   "view_fails": 0,
+   "view_first": null,
+   "view_groups": {}
+  },
+  "wide_snap": {
+   "applied_differs": 0,
+   "class": "clean",
+   "events": 406780,
+   "first": null,
+   "hidden_groups": {},
+   "hidden_only": 0,
+   "internals_differs": 0,
+   "missing": 0,
+   "observed_differs": 0,
+   "observed_groups": {},
+   "unmatched": 0,
+   "view_fails": 0,
+   "view_first": null,
+   "view_groups": {}
+  },
+  "wide_group": {
+   "applied_differs": 101,
+   "class": "observed",
+   "events": 284116,
+   "first": {
+    "applied": [
+     "took",
+     "took"
+    ],
+    "internals": [
+     "nodes.N2.raft/lead_transferee"
+    ],
+    "observed": [
+     "node.n2.lead_transferee"
+    ],
+    "probe": null,
+    "step": 40,
+    "walk": 33
+   },
+   "hidden_groups": {},
+   "hidden_only": 0,
+   "internals_differs": 766,
+   "missing": 240,
+   "observed_differs": 766,
+   "observed_groups": {
+    "net": 402,
+    "net.len": 402,
+    "node.n1.lead_transferee": 4,
+    "node.n1.log": 52,
+    "node.n2.applied": 1,
+    "node.n2.commit": 1,
+    "node.n2.lead_transferee": 741,
+    "node.n2.log": 402,
+    "node.n2.pending_conf": 64,
+    "node.n2.prs": 395,
+    "node.n2.stored": 1
+   },
+   "unmatched": 0,
+   "view_fails": 0,
+   "view_first": null,
+   "view_groups": {}
+  },
+  "wide_inflight": {
+   "applied_differs": 0,
+   "class": "clean",
+   "events": 248860,
+   "first": null,
+   "hidden_groups": {},
+   "hidden_only": 0,
+   "internals_differs": 0,
+   "missing": 0,
+   "observed_differs": 0,
+   "observed_groups": {},
+   "unmatched": 0,
+   "view_fails": 0,
+   "view_first": null,
+   "view_groups": {}
+  },
+  "wide_config": {
+   "applied_differs": 0,
+   "class": "clean",
+   "events": 300778,
+   "first": null,
+   "hidden_groups": {},
+   "hidden_only": 0,
+   "internals_differs": 0,
+   "missing": 0,
+   "observed_differs": 0,
+   "observed_groups": {},
+   "unmatched": 0,
+   "view_fails": 0,
+   "view_first": null,
+   "view_groups": {}
+  },
+  "wide_async": {
+   "applied_differs": 0,
+   "class": "clean",
+   "events": 239284,
+   "first": null,
+   "hidden_groups": {},
+   "hidden_only": 0,
+   "internals_differs": 0,
+   "missing": 0,
+   "observed_differs": 0,
+   "observed_groups": {},
+   "unmatched": 0,
+   "view_fails": 0,
+   "view_first": null,
+   "view_groups": {}
+  }
+ },
+ "seconds": 1658.2
+}

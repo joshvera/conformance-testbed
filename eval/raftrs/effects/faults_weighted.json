@@ -1,0 +1,1883 @@
+{
+ "summary": {
+  "faults": 22,
+  "caught": 11,
+  "by_fault": {
+   "skip_snapshot": {
+    "model": "wide_snap",
+    "caught": true,
+    "walks_failed": 11,
+    "walks": 20,
+    "first": {
+     "seed": 0,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":5,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":10,\"kind\":\"MsgAppendResponse\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    }
+   },
+   "append_drop_last": {
+    "model": "wide_restart",
+    "caught": false,
+    "walks_failed": 0,
+    "walks": 20,
+    "first": null
+   },
+   "append_skip_odd": {
+    "model": "wide_restart",
+    "caught": true,
+    "walks_failed": 20,
+    "walks": 20,
+    "first": {
+     "seed": 0,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":2,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":3,\"kind\":\"MsgRequestPreVote\",\"log_term\":2,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    }
+   },
+   "append_twice_stale": {
+    "model": "wide_restart",
+    "caught": false,
+    "walks_failed": 0,
+    "walks": 20,
+    "first": null
+   },
+   "append_bump_term": {
+    "model": "wide_restart",
+    "caught": true,
+    "walks_failed": 20,
+    "walks": 20,
+    "first": {
+     "seed": 0,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":2,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    }
+   },
+   "hs_skip": {
+    "model": "wide_restart",
+    "caught": false,
+    "walks_failed": 0,
+    "walks": 0,
+    "first": null
+   },
+   "hs_no_vote": {
+    "model": "wide_restart",
+    "caught": true,
+    "walks_failed": 20,
+    "walks": 20,
+    "first": {
+     "seed": 0,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":2,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    }
+   },
+   "hs_term_minus": {
+    "model": "wide_restart",
+    "caught": true,
+    "walks_failed": 19,
+    "walks": 20,
+    "first": {
+     "seed": 0,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":2,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    }
+   },
+   "hs_old_commit": {
+    "model": "wide_restart",
+    "caught": false,
+    "walks_failed": 0,
+    "walks": 0,
+    "first": null
+   },
+   "commit_skip": {
+    "model": "wide_restart",
+    "caught": false,
+    "walks_failed": 0,
+    "walks": 20,
+    "first": null
+   },
+   "commit_plus": {
+    "model": "wide_restart",
+    "caught": false,
+    "walks_failed": 0,
+    "walks": 20,
+    "first": null
+   },
+   "commit_zero": {
+    "model": "wide_restart",
+    "caught": false,
+    "walks_failed": 0,
+    "walks": 20,
+    "first": null
+   },
+   "compact_minus": {
+    "model": "wide_snap",
+    "caught": true,
+    "walks_failed": 1,
+    "walks": 1,
+    "first": {
+     "seed": 0,
+     "verdict": "state",
+     "line": 65,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":65,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgAppendResponse\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n2\",\"tr"
+    }
+   },
+   "compact_skip": {
+    "model": "wide_snap",
+    "caught": true,
+    "walks_failed": 1,
+    "walks": 1,
+    "first": {
+     "seed": 0,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgSnapshot\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":{\"Some\":{\"conf\":{\"auto_leave\":false,\"learners\":[],\"learners_next\":[\"n3\"],\"voters\":[\"n1\",\"n2\"]"
+    }
+   },
+   "compact_plus": {
+    "model": "wide_snap",
+    "caught": false,
+    "walks_failed": 0,
+    "walks": 0,
+    "first": null
+   },
+   "restart_fresh": {
+    "model": "wide_restart",
+    "caught": true,
+    "walks_failed": 1,
+    "walks": 1,
+    "first": {
+     "seed": 0,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":1,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    }
+   },
+   "restart_drop_vote": {
+    "model": "wide_restart",
+    "caught": true,
+    "walks_failed": 20,
+    "walks": 20,
+    "first": {
+     "seed": 0,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":2,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    }
+   },
+   "restart_truncate": {
+    "model": "wide_restart",
+    "caught": false,
+    "walks_failed": 0,
+    "walks": 0,
+    "first": null
+   },
+   "restart_commit_zero": {
+    "model": "wide_restart",
+    "caught": false,
+    "walks_failed": 0,
+    "walks": 0,
+    "first": null
+   },
+   "restart_term_zero": {
+    "model": "wide_restart",
+    "caught": true,
+    "walks_failed": 20,
+    "walks": 20,
+    "first": {
+     "seed": 0,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":2,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    }
+   },
+   "conf_skip": {
+    "model": "wide_snap",
+    "caught": true,
+    "walks_failed": 1,
+    "walks": 1,
+    "first": {
+     "seed": 0,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgSnapshot\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":{\"Some\":{\"conf\":{\"auto_leave\":false,\"learners\":[],\"learners_next\":[\"n3\"],\"voters\":[\"n1\",\"n2\"]"
+    }
+   },
+   "snapshot_then_old": {
+    "model": "wide_snap",
+    "caught": false,
+    "walks_failed": 0,
+    "walks": 1,
+    "first": null
+   }
+  },
+  "walk_args": "--weight deliver=12 --weight propose=3 --weight tick=3"
+ },
+ "runs": [
+  {
+   "model": "wide_snap",
+   "fault": "skip_snapshot",
+   "walks": [
+    {
+     "seed": 0,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":5,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":10,\"kind\":\"MsgAppendResponse\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 1,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::request_snapshot [\"n2\"]: raft: request snapshot dropped"
+    },
+    {
+     "seed": 2,
+     "verdict": "state",
+     "line": 89,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":89,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":2,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n1\",\"transfer\":"
+    },
+    {
+     "seed": 3,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 4,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":4,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":4,\"kind\":\"MsgAppendResponse\",\"log_term\":1,\"priority\":0,\"reject\":true,\"reject_hint\":4,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 5,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":2,\"commit_term\":2,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":2,\"kind\":\"MsgRequestPreVote\",\"log_term\":2,\"priority\":1,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n2\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 6,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 7,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 8,
+     "verdict": "state",
+     "line": 183,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":183,\"misses\":[{\"from\":{\"action\":\"State::beat\",\"args\":[\"n3\"],\"state\":{\"disk\":[[\"n1\",{\"saved\":{\"commit\":1,\"log\":[{\"data\":\"Empty\",\"term\":2}],\"term\":5,\"vote\":{\"Some\":\"n3\"}}}],[\"n2\",{\"saved\":{\"commit\":2,\"log\":[{\"data\":\"Gone\",\"term\":-1},{\"data\":{\"Conf\":{\"Joint\":{\"auto\":fals"
+    },
+    {
+     "seed": 9,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 10,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 11,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":6,\"commit_term\":3,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":6,\"kind\":\"MsgRequestPreVote\",\"log_term\":3,\"priority\":1,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":4,\"to\":\"n2\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 12,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 13,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 14,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 15,
+     "verdict": "state",
+     "line": 129,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":129,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":1,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":"
+    },
+    {
+     "seed": 16,
+     "verdict": "state",
+     "line": 175,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":175,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":4,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":6,\"kind\":\"MsgAppendResponse\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":4,\"to\":\"n2\",\"t"
+    },
+    {
+     "seed": 17,
+     "verdict": "state",
+     "line": 110,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":110,\"misses\":[{\"from\":{\"action\":\"State::compact\",\"args\":[\"n1\"],\"state\":{\"disk\":[[\"n1\",{\"saved\":{\"commit\":7,\"log\":[{\"data\":\"Gone\",\"term\":0},{\"data\":\"Gone\",\"term\":0},{\"data\":\"Gone\",\"term\":0},{\"data\":\"Gone\",\"term\":0},{\"data\":\"Gone\",\"term\":0},{\"data\":\"Gone\",\"term\":-1},{\"d"
+    },
+    {
+     "seed": 18,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":5,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgHeartbeatResponse\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 19,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    }
+   ],
+   "op_lines": 3659,
+   "seconds": 85.8,
+   "exit": 101
+  },
+  {
+   "model": "wide_restart",
+   "fault": "append_drop_last",
+   "walks": [
+    {
+     "seed": 0,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 1,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 2,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 3,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 4,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 5,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 6,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 7,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 8,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 9,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 10,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 11,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 12,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 13,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 14,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 15,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 16,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 17,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 18,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 19,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    }
+   ],
+   "op_lines": 4000,
+   "seconds": 73.2,
+   "exit": 0
+  },
+  {
+   "model": "wide_restart",
+   "fault": "append_skip_odd",
+   "walks": [
+    {
+     "seed": 0,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":2,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":3,\"kind\":\"MsgRequestPreVote\",\"log_term\":2,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 1,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":\"Prop\",\"term\":1}],\"from\":\"n1\",\"index\":2,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"transfer\":false}]: the network holds no such"
+    },
+    {
+     "seed": 2,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":3,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":\"Prop\",\"term\":3}],\"from\":\"n1\",\"index\":4,\"kind\":\"MsgAppend\",\"log_term\":3,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n3\",\"transfer\":false}]: the network holds no such"
+    },
+    {
+     "seed": 3,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":\"Prop\",\"term\":1}],\"from\":\"n1\",\"index\":2,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n2\",\"transfer\":false}]: the network holds no such"
+    },
+    {
+     "seed": 4,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":2,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":\"Prop\",\"term\":1}],\"from\":\"n1\",\"index\":3,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n2\",\"transfer\":false}]: the network holds no such"
+    },
+    {
+     "seed": 5,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":2,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":3,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 6,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 7,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":\"Empty\",\"term\":1}],\"from\":\"n1\",\"index\":3,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"transfer\":false}]: the network holds no suc"
+    },
+    {
+     "seed": 8,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":\"Empty\",\"term\":1}],\"from\":\"n1\",\"index\":2,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n2\",\"transfer\":false}]: the network holds no suc"
+    },
+    {
+     "seed": 9,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":2,\"commit_term\":4,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":5,\"to\":\"n2\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 10,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":\"Empty\",\"term\":3}],\"from\":\"n1\",\"index\":3,\"kind\":\"MsgAppend\",\"log_term\":3,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n3\",\"transfer\":false}]: the network holds no suc"
+    },
+    {
+     "seed": 11,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":2,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":3,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 12,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":2,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":\"Prop\",\"term\":1}],\"from\":\"n1\",\"index\":3,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"transfer\":false}]: the network holds no such"
+    },
+    {
+     "seed": 13,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":\"Empty\",\"term\":3}],\"from\":\"n2\",\"index\":2,\"kind\":\"MsgAppend\",\"log_term\":2,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n3\",\"transfer\":false}]: the network holds no suc"
+    },
+    {
+     "seed": 14,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":\"Prop\",\"term\":1}],\"from\":\"n1\",\"index\":2,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n2\",\"transfer\":false}]: the network holds no such"
+    },
+    {
+     "seed": 15,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":2,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":\"Prop\",\"term\":1}],\"from\":\"n1\",\"index\":3,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"transfer\":false}]: the network holds no such"
+    },
+    {
+     "seed": 16,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":3,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":\"Empty\",\"term\":3}],\"from\":\"n3\",\"index\":5,\"kind\":\"MsgAppend\",\"log_term\":3,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n1\",\"transfer\":false}]: the network holds no suc"
+    },
+    {
+     "seed": 17,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":2,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":4,\"kind\":\"MsgAppend\",\"log_term\":2,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n2\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 18,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":2,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":3,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 19,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":3,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    }
+   ],
+   "op_lines": 1226,
+   "seconds": 62.3,
+   "exit": 101
+  },
+  {
+   "model": "wide_restart",
+   "fault": "append_twice_stale",
+   "walks": [
+    {
+     "seed": 0,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 1,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 2,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 3,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 4,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 5,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 6,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 7,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 8,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 9,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 10,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 11,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 12,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 13,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 14,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 15,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 16,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 17,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 18,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 19,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    }
+   ],
+   "op_lines": 4000,
+   "seconds": 71.2,
+   "exit": 0
+  },
+  {
+   "model": "wide_restart",
+   "fault": "append_bump_term",
+   "walks": [
+    {
+     "seed": 0,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":2,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 1,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":1,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":1,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 2,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":{\"Conf\":{\"Joint\":{\"auto\":false,\"ch\":{\"AddVoter\":\"n1\"}}}},\"term\":2}],\"from\":\"n1\",\"index\":1,\"kind\":\"MsgAppend\",\"log_term\":2,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":"
+    },
+    {
+     "seed": 3,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":\"Prop\",\"term\":1}],\"from\":\"n1\",\"index\":1,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n2\",\"transfer\":false}]: the network holds no such"
+    },
+    {
+     "seed": 4,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":{\"Conf\":{\"Joint\":{\"auto\":false,\"ch\":{\"Remove\":\"n3\"}}}},\"term\":1}],\"from\":\"n1\",\"index\":1,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n"
+    },
+    {
+     "seed": 5,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":1,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 6,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":1,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 7,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":1,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":1,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 8,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":\"Empty\",\"term\":1}],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgAppend\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n2\",\"transfer\":false}]: the network holds no suc"
+    },
+    {
+     "seed": 9,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":{\"Conf\":{\"Joint\":{\"auto\":true,\"ch\":{\"Remove\":\"n2\"}}}},\"term\":4}],\"from\":\"n1\",\"index\":1,\"kind\":\"MsgAppend\",\"log_term\":4,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":4,\"to\":\"n2"
+    },
+    {
+     "seed": 10,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":1,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 11,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":\"Prop\",\"term\":1}],\"from\":\"n2\",\"index\":1,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"transfer\":false}]: the network holds no such"
+    },
+    {
+     "seed": 12,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":1,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":1,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 13,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":1,\"kind\":\"MsgRequestVote\",\"log_term\":1,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n3\",\"transfer\":true}]: the network holds no such message"
+    },
+    {
+     "seed": 14,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgHeartbeat\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 15,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":\"Prop\",\"term\":1}],\"from\":\"n1\",\"index\":1,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n2\",\"transfer\":false}]: the network holds no such"
+    },
+    {
+     "seed": 16,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":\"Prop\",\"term\":1}],\"from\":\"n1\",\"index\":1,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"transfer\":false}]: the network holds no such"
+    },
+    {
+     "seed": 17,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":1,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n2\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 18,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":\"Prop\",\"term\":1}],\"from\":\"n2\",\"index\":1,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"transfer\":false}]: the network holds no such"
+    },
+    {
+     "seed": 19,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":1,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    }
+   ],
+   "op_lines": 634,
+   "seconds": 68.4,
+   "exit": 101
+  },
+  {
+   "model": "wide_restart",
+   "fault": "hs_skip",
+   "walks": [],
+   "op_lines": 0,
+   "seconds": 7.3,
+   "exit": 101
+  },
+  {
+   "model": "wide_restart",
+   "fault": "hs_no_vote",
+   "walks": [
+    {
+     "seed": 0,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":2,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 1,
+     "verdict": "state",
+     "line": 6,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":6,\"misses\":[{\"from\":{\"action\":\"State::tick\",\"args\":[\"n1\"],\"state\":{\"disk\":[[\"n1\",{\"saved\":{\"commit\":0,\"log\":[],\"term\":0,\"vote\":\"None\"}}],[\"n2\",{\"saved\":{\"commit\":0,\"log\":[],\"term\":0,\"vote\":\"None\"}}],[\"n3\",{\"saved\":{\"commit\":0,\"log\":[],\"term\":0,\"vote\":\"None\"}}]],\"net\":"
+    },
+    {
+     "seed": 2,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 3,
+     "verdict": "state",
+     "line": 8,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":8,\"misses\":[{\"from\":{\"action\":\"State::tick\",\"args\":[\"n2\"],\"state\":{\"disk\":[[\"n1\",{\"saved\":{\"commit\":0,\"log\":[],\"term\":0,\"vote\":\"None\"}}],[\"n2\",{\"saved\":{\"commit\":0,\"log\":[],\"term\":0,\"vote\":\"None\"}}],[\"n3\",{\"saved\":{\"commit\":0,\"log\":[],\"term\":0,\"vote\":\"None\"}}]],\"net\":"
+    },
+    {
+     "seed": 4,
+     "verdict": "state",
+     "line": 5,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":5,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgRequestPreVote\",\"log_term\":0,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n2\",\"tra"
+    },
+    {
+     "seed": 5,
+     "verdict": "state",
+     "line": 24,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":24,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVote\",\"log_term\":0,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"tr"
+    },
+    {
+     "seed": 6,
+     "verdict": "state",
+     "line": 9,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":9,\"misses\":[{\"from\":{\"action\":\"State::tick\",\"args\":[\"n2\"],\"state\":{\"disk\":[[\"n1\",{\"saved\":{\"commit\":0,\"log\":[],\"term\":0,\"vote\":\"None\"}}],[\"n2\",{\"saved\":{\"commit\":0,\"log\":[],\"term\":0,\"vote\":\"None\"}}],[\"n3\",{\"saved\":{\"commit\":0,\"log\":[],\"term\":0,\"vote\":\"None\"}}]],\"net\":"
+    },
+    {
+     "seed": 7,
+     "verdict": "state",
+     "line": 5,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":5,\"misses\":[{\"from\":{\"action\":\"State::tick\",\"args\":[\"n2\"],\"state\":{\"disk\":[[\"n1\",{\"saved\":{\"commit\":0,\"log\":[],\"term\":0,\"vote\":\"None\"}}],[\"n2\",{\"saved\":{\"commit\":0,\"log\":[],\"term\":0,\"vote\":\"None\"}}],[\"n3\",{\"saved\":{\"commit\":0,\"log\":[],\"term\":0,\"vote\":\"None\"}}]],\"net\":"
+    },
+    {
+     "seed": 8,
+     "verdict": "state",
+     "line": 16,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":16,\"misses\":[{\"from\":{\"action\":\"State::tick\",\"args\":[\"n1\"],\"state\":{\"disk\":[[\"n1\",{\"saved\":{\"commit\":0,\"log\":[],\"term\":0,\"vote\":\"None\"}}],[\"n2\",{\"saved\":{\"commit\":0,\"log\":[],\"term\":0,\"vote\":\"None\"}}],[\"n3\",{\"saved\":{\"commit\":0,\"log\":[],\"term\":0,\"vote\":\"None\"}}]],\"net\""
+    },
+    {
+     "seed": 9,
+     "verdict": "state",
+     "line": 7,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":7,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVote\",\"log_term\":0,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n1\",\"tra"
+    },
+    {
+     "seed": 10,
+     "verdict": "state",
+     "line": 10,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":10,\"misses\":[{\"from\":{\"action\":\"State::tick\",\"args\":[\"n1\"],\"state\":{\"disk\":[[\"n1\",{\"saved\":{\"commit\":0,\"log\":[],\"term\":0,\"vote\":\"None\"}}],[\"n2\",{\"saved\":{\"commit\":0,\"log\":[],\"term\":0,\"vote\":\"None\"}}],[\"n3\",{\"saved\":{\"commit\":0,\"log\":[],\"term\":0,\"vote\":\"None\"}}]],\"net\""
+    },
+    {
+     "seed": 11,
+     "verdict": "state",
+     "line": 14,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":14,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVote\",\"log_term\":0,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"tr"
+    },
+    {
+     "seed": 12,
+     "verdict": "state",
+     "line": 39,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":39,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":0,\"to\":\""
+    },
+    {
+     "seed": 13,
+     "verdict": "state",
+     "line": 6,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":6,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgRequestPreVote\",\"log_term\":0,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"tra"
+    },
+    {
+     "seed": 14,
+     "verdict": "state",
+     "line": 18,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":18,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVote\",\"log_term\":0,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"tr"
+    },
+    {
+     "seed": 15,
+     "verdict": "state",
+     "line": 17,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":17,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgRequestPreVote\",\"log_term\":0,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"tr"
+    },
+    {
+     "seed": 16,
+     "verdict": "state",
+     "line": 14,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":14,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgRequestPreVote\",\"log_term\":0,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"tr"
+    },
+    {
+     "seed": 17,
+     "verdict": "state",
+     "line": 22,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":22,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgRequestPreVote\",\"log_term\":0,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"tr"
+    },
+    {
+     "seed": 18,
+     "verdict": "state",
+     "line": 6,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":6,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVote\",\"log_term\":0,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"tra"
+    },
+    {
+     "seed": 19,
+     "verdict": "state",
+     "line": 9,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":9,\"misses\":[{\"from\":{\"action\":\"State::tick\",\"args\":[\"n2\"],\"state\":{\"disk\":[[\"n1\",{\"saved\":{\"commit\":0,\"log\":[],\"term\":0,\"vote\":\"None\"}}],[\"n2\",{\"saved\":{\"commit\":0,\"log\":[],\"term\":0,\"vote\":\"None\"}}],[\"n3\",{\"saved\":{\"commit\":0,\"log\":[],\"term\":0,\"vote\":\"None\"}}]],\"net\":"
+    }
+   ],
+   "op_lines": 3728,
+   "seconds": 68.5,
+   "exit": 101
+  },
+  {
+   "model": "wide_restart",
+   "fault": "hs_term_minus",
+   "walks": [
+    {
+     "seed": 0,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":2,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 1,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":4,\"commit_term\":2,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n2\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 2,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::drop [{\"commit\":1,\"commit_term\":2,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n2\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 3,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":4,\"commit_term\":3,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":5,\"kind\":\"MsgRequestPreVote\",\"log_term\":3,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":4,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 4,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":4,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":10,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 5,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::drop [{\"commit\":2,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":7,\"kind\":\"MsgRequestPreVote\",\"log_term\":2,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 6,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":3,\"kind\":\"MsgRequestPreVote\",\"log_term\":3,\"priority\":1,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":4,\"to\":\"n2\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 7,
+     "verdict": "state",
+     "line": 177,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":177,\"misses\":[{\"from\":{\"action\":\"State::tick\",\"args\":[\"n2\"],\"state\":{\"disk\":[[\"n1\",{\"saved\":{\"commit\":3,\"log\":[{\"data\":\"Empty\",\"term\":1},{\"data\":{\"Conf\":{\"Joint\":{\"auto\":false,\"ch\":{\"AddVoter\":\"n3\"}}}},\"term\":1},{\"data\":\"Empty\",\"term\":1},{\"data\":\"Empty\",\"term\":1},{\"da"
+    },
+    {
+     "seed": 8,
+     "verdict": "state",
+     "line": 173,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":173,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":2,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":3,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n3\",\"t"
+    },
+    {
+     "seed": 9,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVote\",\"log_term\":0,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 10,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n2\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 11,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":2,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":2,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 12,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n2\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 13,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 14,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":2,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":2,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":4,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 15,
+     "verdict": "state",
+     "line": 94,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":94,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":4,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":4,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n1\",\"tr"
+    },
+    {
+     "seed": 16,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":0,\"kind\":\"MsgAppendResponse\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 17,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":4,\"commit_term\":2,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 18,
+     "verdict": "state",
+     "line": 184,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":184,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":2,\"entries\":[],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgReadIndex\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":0,\"to\":\"n2\",\"transf"
+    },
+    {
+     "seed": 19,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    }
+   ],
+   "op_lines": 2838,
+   "seconds": 68.7,
+   "exit": 101
+  },
+  {
+   "model": "wide_restart",
+   "fault": "hs_old_commit",
+   "walks": [],
+   "op_lines": 0,
+   "seconds": 5.8,
+   "exit": 101
+  },
+  {
+   "model": "wide_restart",
+   "fault": "commit_skip",
+   "walks": [
+    {
+     "seed": 0,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 1,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 2,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 3,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 4,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 5,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 6,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 7,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 8,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 9,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 10,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 11,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 12,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 13,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 14,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 15,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 16,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 17,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 18,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 19,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    }
+   ],
+   "op_lines": 4000,
+   "seconds": 74.0,
+   "exit": 0
+  },
+  {
+   "model": "wide_restart",
+   "fault": "commit_plus",
+   "walks": [
+    {
+     "seed": 0,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 1,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 2,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 3,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 4,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 5,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 6,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 7,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 8,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 9,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 10,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 11,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 12,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 13,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 14,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 15,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 16,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 17,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 18,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 19,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    }
+   ],
+   "op_lines": 4000,
+   "seconds": 65.7,
+   "exit": 0
+  },
+  {
+   "model": "wide_restart",
+   "fault": "commit_zero",
+   "walks": [
+    {
+     "seed": 0,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 1,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 2,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 3,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 4,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 5,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 6,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 7,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 8,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 9,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 10,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 11,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 12,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 13,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 14,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 15,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 16,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 17,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 18,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    },
+    {
+     "seed": 19,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    }
+   ],
+   "op_lines": 4000,
+   "seconds": 61.8,
+   "exit": 0
+  },
+  {
+   "model": "wide_snap",
+   "fault": "compact_minus",
+   "walks": [
+    {
+     "seed": 0,
+     "verdict": "state",
+     "line": 65,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":65,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgAppendResponse\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n2\",\"tr"
+    }
+   ],
+   "op_lines": 200,
+   "seconds": 11.1,
+   "exit": 101
+  },
+  {
+   "model": "wide_snap",
+   "fault": "compact_skip",
+   "walks": [
+    {
+     "seed": 0,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgSnapshot\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":{\"Some\":{\"conf\":{\"auto_leave\":false,\"learners\":[],\"learners_next\":[\"n3\"],\"voters\":[\"n1\",\"n2\"]"
+    }
+   ],
+   "op_lines": 133,
+   "seconds": 12.6,
+   "exit": 101
+  },
+  {
+   "model": "wide_snap",
+   "fault": "compact_plus",
+   "walks": [],
+   "op_lines": 0,
+   "seconds": 6.1,
+   "exit": 101
+  },
+  {
+   "model": "wide_restart",
+   "fault": "restart_fresh",
+   "walks": [
+    {
+     "seed": 0,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":1,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    }
+   ],
+   "op_lines": 27,
+   "seconds": 7.4,
+   "exit": 101
+  },
+  {
+   "model": "wide_restart",
+   "fault": "restart_drop_vote",
+   "walks": [
+    {
+     "seed": 0,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":2,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 1,
+     "verdict": "state",
+     "line": 30,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":30,\"misses\":[{\"from\":{\"action\":\"State::drop\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":0,\"kind\":\"MsgRequestVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n1\",\"t"
+    },
+    {
+     "seed": 2,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 3,
+     "verdict": "state",
+     "line": 16,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":16,\"misses\":[{\"from\":{\"action\":\"State::propose\",\"args\":[\"n1\"],\"state\":{\"disk\":[[\"n1\",{\"saved\":{\"commit\":0,\"log\":[{\"data\":\"Empty\",\"term\":1},{\"data\":\"Prop\",\"term\":1},{\"data\":\"Prop\",\"term\":1}],\"term\":1,\"vote\":{\"Some\":\"n1\"}}}],[\"n2\",{\"saved\":{\"commit\":0,\"log\":[],\"term\":1,"
+    },
+    {
+     "seed": 4,
+     "verdict": "state",
+     "line": 26,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":26,\"misses\":[{\"from\":{\"action\":\"State::propose\",\"args\":[\"n1\"],\"state\":{\"disk\":[[\"n1\",{\"saved\":{\"commit\":2,\"log\":[{\"data\":\"Empty\",\"term\":1},{\"data\":{\"Conf\":{\"Joint\":{\"auto\":false,\"ch\":{\"Remove\":\"n3\"}}}},\"term\":1},{\"data\":\"Prop\",\"term\":1},{\"data\":\"Prop\",\"term\":1}],\"term"
+    },
+    {
+     "seed": 5,
+     "verdict": "state",
+     "line": 77,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":77,\"misses\":[{\"from\":{\"action\":\"State::campaign\",\"args\":[\"n3\"],\"state\":{\"disk\":[[\"n1\",{\"saved\":{\"commit\":1,\"log\":[{\"data\":\"Empty\",\"term\":1}],\"term\":1,\"vote\":{\"Some\":\"n2\"}}}],[\"n2\",{\"saved\":{\"commit\":2,\"log\":[{\"data\":\"Empty\",\"term\":1},{\"data\":\"Prop\",\"term\":1},{\"data\":\""
+    },
+    {
+     "seed": 6,
+     "verdict": "state",
+     "line": 14,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":14,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":0,\"kind\":\"MsgRequestVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n1"
+    },
+    {
+     "seed": 7,
+     "verdict": "state",
+     "line": 46,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":46,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":\"Empty\",\"term\":1}],\"from\":\"n1\",\"index\":4,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term"
+    },
+    {
+     "seed": 8,
+     "verdict": "state",
+     "line": 81,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":81,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":2,\"kind\":\"MsgAppendResponse\",\"log_term\":1,\"priority\":0,\"reject\":true,\"reject_hint\":1,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n1\",\"tra"
+    },
+    {
+     "seed": 9,
+     "verdict": "state",
+     "line": 16,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":16,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVote\",\"log_term\":0,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n1\",\"tr"
+    },
+    {
+     "seed": 10,
+     "verdict": "state",
+     "line": 34,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":34,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":\"Empty\",\"term\":1}],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgAppend\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term"
+    },
+    {
+     "seed": 11,
+     "verdict": "state",
+     "line": 42,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":42,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":2,\"kind\":\"MsgAppendResponse\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n2\",\"tr"
+    },
+    {
+     "seed": 12,
+     "verdict": "state",
+     "line": 66,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":66,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":"
+    },
+    {
+     "seed": 13,
+     "verdict": "state",
+     "line": 27,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":27,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":1,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":1,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n2\",\"tr"
+    },
+    {
+     "seed": 14,
+     "verdict": "state",
+     "line": 74,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":74,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":1,\"commit_term\":0,\"ctx\":0,\"entries\":[{\"data\":\"Prop\",\"term\":1}],\"from\":\"n1\",\"index\":1,\"kind\":\"MsgAppend\",\"log_term\":1,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\""
+    },
+    {
+     "seed": 15,
+     "verdict": "state",
+     "line": 56,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":56,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":0,\"kind\":\"MsgTransferLeader\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n1\",\"tr"
+    },
+    {
+     "seed": 16,
+     "verdict": "state",
+     "line": 33,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":33,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgTimeoutNow\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"transf"
+    },
+    {
+     "seed": 17,
+     "verdict": "state",
+     "line": 88,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":88,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":3,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":4,\"kind\":\"MsgAppend\",\"log_term\":2,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n1\",\"transfer\":"
+    },
+    {
+     "seed": 18,
+     "verdict": "state",
+     "line": 71,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":71,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgTransferLeader\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n2\",\"tr"
+    },
+    {
+     "seed": 19,
+     "verdict": "state",
+     "line": 163,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":163,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":3,\"commit_term\":0,\"ctx\":2,\"entries\":[],\"from\":\"n3\",\"index\":0,\"kind\":\"MsgHeartbeatResponse\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n1\""
+    }
+   ],
+   "op_lines": 3728,
+   "seconds": 47.7,
+   "exit": 101
+  },
+  {
+   "model": "wide_restart",
+   "fault": "restart_truncate",
+   "walks": [],
+   "op_lines": 0,
+   "seconds": 5.6,
+   "exit": 101
+  },
+  {
+   "model": "wide_restart",
+   "fault": "restart_commit_zero",
+   "walks": [],
+   "op_lines": 0,
+   "seconds": 3.9,
+   "exit": 101
+  },
+  {
+   "model": "wide_restart",
+   "fault": "restart_term_zero",
+   "walks": [
+    {
+     "seed": 0,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":2,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 1,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 2,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 3,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":4,\"commit_term\":3,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":5,\"kind\":\"MsgRequestPreVote\",\"log_term\":3,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":4,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 4,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":4,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":5,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":1,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n2\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 5,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":1,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 6,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":1,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 7,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":3,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":1,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 8,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 9,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVote\",\"log_term\":0,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 10,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":1,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 11,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":4,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":7,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 12,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":1,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n2\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 13,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 14,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":2,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n2\",\"index\":2,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":2,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 15,
+     "verdict": "state",
+     "line": 56,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":56,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":0,\"kind\":\"MsgTransferLeader\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n1\",\"tr"
+    },
+    {
+     "seed": 16,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":0,\"kind\":\"MsgAppendResponse\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n1\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 17,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":4,\"commit_term\":2,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgRequestPreVoteResponse\",\"log_term\":0,\"priority\":0,\"reject\":true,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":3,\"to\":\"n3\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 18,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":3,\"commit_term\":1,\"ctx\":0,\"entries\":[],\"from\":\"n3\",\"index\":5,\"kind\":\"MsgRequestPreVote\",\"log_term\":1,\"priority\":1,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":2,\"to\":\"n2\",\"transfer\":false}]: the network holds no such message"
+    },
+    {
+     "seed": 19,
+     "verdict": "state",
+     "line": 163,
+     "detail": "FAIL: {\"kind\":\"diverges\",\"line\":163,\"misses\":[{\"from\":{\"action\":\"State::deliver\",\"args\":[{\"commit\":3,\"commit_term\":0,\"ctx\":2,\"entries\":[],\"from\":\"n3\",\"index\":0,\"kind\":\"MsgHeartbeatResponse\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":\"None\",\"term\":1,\"to\":\"n1\""
+    }
+   ],
+   "op_lines": 1994,
+   "seconds": 43.5,
+   "exit": 101
+  },
+  {
+   "model": "wide_snap",
+   "fault": "conf_skip",
+   "walks": [
+    {
+     "seed": 0,
+     "verdict": "refused",
+     "line": null,
+     "detail": "FAIL: refused State::deliver [{\"commit\":0,\"commit_term\":0,\"ctx\":0,\"entries\":[],\"from\":\"n1\",\"index\":0,\"kind\":\"MsgSnapshot\",\"log_term\":0,\"priority\":0,\"reject\":false,\"reject_hint\":0,\"request_snapshot\":0,\"snap\":{\"Some\":{\"conf\":{\"auto_leave\":false,\"learners\":[],\"learners_next\":[\"n3\"],\"voters\":[\"n1\",\"n2\"]"
+    }
+   ],
+   "op_lines": 133,
+   "seconds": 9.1,
+   "exit": 101
+  },
+  {
+   "model": "wide_snap",
+   "fault": "snapshot_then_old",
+   "walks": [
+    {
+     "seed": 0,
+     "verdict": "pass",
+     "line": null,
+     "detail": "pass"
+    }
+   ],
+   "op_lines": 200,
+   "seconds": 7.0,
+   "exit": 101
+  }
+ ]
+}
