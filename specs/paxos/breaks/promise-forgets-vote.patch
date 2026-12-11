@@ -1,0 +1,24 @@
+Breaks State::inv5: promising a higher ballot resets the acceptor's record of its last vote.
+
+--- a/paxos.spock
++++ b/paxos.spock
+@@ -81,7 +81,7 @@
+         require b in self.phase1a;
+         require b > self.max_bal[a];
+         let promise = Phase1b { acc: a, bal: b, mbal: self.max_vbal[a], mval: self.max_val[a] };
+-        Self { ..self, max_bal: self.max_bal.update(a, b), phase1b: self.phase1b | {promise} }
++        Self { ..self, max_bal: self.max_bal.update(a, b), max_vbal: self.max_vbal.update(a, -1), max_val: self.max_val.update(a, None), phase1b: self.phase1b | {promise} }
+     }
+ 
+     // With promises from a quorum, the leader of ballot b proposes v if no one in the quorum
+@@ -350,3 +350,10 @@
+     invariants = [State::inv2, State::inv3, State::inv4];
+     refines = [voting::main via State::as_voting];
+ }
++
++model break_promise_forgets_vote {
++    ..three_acceptors;
++    invariants = [State::inv5];
++    refines = [];
++    expect = invariant(State::inv5);
++}

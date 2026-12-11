@@ -1,7 +1,8 @@
 // The store redb's commit protocol implements (specs/redb/redb.spock refines it): two keys,
 // written together by commits that are atomic, and a power loss that keeps the last durable
 // state, or the state an interrupted commit or check was making durable, and nothing else.
-// `dur` is what the next open serves.
+// `dur` is what the next open serves. While the power is off, `(a, b)` is the write the
+// power loss interrupted, so the state says which write a crash may make durable.
 
 // How many values a key takes, absent (0) included.
 const NV: Int;
@@ -33,12 +34,15 @@ impl State {
         State { ..self, dur: (self.a, self.b) }
     }
 
-    // The power goes while the database writes `(a, b)` durably (a commit or a check): the
-    // next open serves it or the durable state before.
+    // The power goes while the database makes `(a, b)` durable: a commit of `(a, b)`, or a
+    // check, which makes what the database shows durable (`(a, b)` is `(self.a, self.b)`).
+    // The write in flight is what the store shows until the next open, which serves it or
+    // the durable state before. So a power loss never serves a value no write carried, and
+    // never drops a durable commit: `specs/redb/breaks/torn.spock` does both and must fail.
     action crash(self, a: V, b: V) -> State {
         require self.up;
         any keep: Bool {
-            State { ..self, up: false, dur: if keep { (a, b) } else { self.dur } }
+            State { a: a, b: b, up: false, dur: if keep { (a, b) } else { self.dur } }
         }
     }
 

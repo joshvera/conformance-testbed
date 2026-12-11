@@ -11,6 +11,11 @@ struct State {
     v: Map<Key, Int>,
 }
 
+// The counters' total, mod M.
+fn total(s: State) -> Int {
+    (sum k: Key { s.v[k] }) % M
+}
+
 impl State {
     action init() -> State {
         State { v: { k -> 0 for k: Key } }
@@ -37,8 +42,11 @@ impl State {
         }
     }
 
-    fn in_range(self) -> Bool {
-        all k: Key { self.v[k] >= 0 && self.v[k] < M }
+    // Each operation is atomic, as with a lock per key: a move conserves the total, an
+    // increment adds one, and nothing else changes it (mod M). A lost update breaks this.
+    fn atomic_total(self, next: State) -> Bool {
+        let d = (total(next) + M - total(self)) % M;
+        d == 0 || d == 1
     }
 }
 
@@ -46,6 +54,6 @@ model two_keys {
     type Key = {A, B};
     init = State::init;
     next = State::next;
-    invariants = [State::in_range];
+    step_properties = [State::atomic_total];
     deadlock = false;
 }

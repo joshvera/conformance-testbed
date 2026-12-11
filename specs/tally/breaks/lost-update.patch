@@ -1,0 +1,23 @@
+Breaks State::atomic_total: a move loses its increment of `to`, as when it writes `to` back
+from a read taken before a concurrent increment (a lost update).
+
+--- a/tally.spock
++++ b/tally.spock
+@@ -27,7 +27,7 @@
+ 
+     action move(self, from: Key, to: Key) -> State {
+         require from != to;
+-        Self { v: self.v.update(from, (self.v[from] + M - 1) % M).update(to, (self.v[to] + 1) % M) }
++        Self { v: self.v.update(from, (self.v[from] + M - 1) % M) }
+     }
+ 
+     action sum(self) -> State {
+@@ -57,3 +57,8 @@
+     step_properties = [State::atomic_total];
+     deadlock = false;
+ }
++
++model break_lost_update {
++    ..two_keys;
++    expect = step_property(State::atomic_total);
++}

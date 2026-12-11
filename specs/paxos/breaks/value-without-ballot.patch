@@ -1,0 +1,23 @@
+Breaks State::inv2: a vote records the value but not the ballot it was cast at.
+
+--- a/paxos.spock
++++ b/paxos.spock
+@@ -105,7 +105,6 @@
+             Self {
+                 ..self,
+                 max_bal: self.max_bal.update(a, m.bal),
+-                max_vbal: self.max_vbal.update(a, m.bal),
+                 max_val: self.max_val.update(a, Some(m.val)),
+                 phase2b: self.phase2b | {Phase2b { acc: a, bal: m.bal, val: m.val }},
+             }
+@@ -350,3 +349,10 @@
+     invariants = [State::inv2, State::inv3, State::inv4];
+     refines = [voting::main via State::as_voting];
+ }
++
++model break_value_without_ballot {
++    ..one_acceptor;
++    invariants = [State::inv2];
++    refines = [];
++    expect = invariant(State::inv2);
++}

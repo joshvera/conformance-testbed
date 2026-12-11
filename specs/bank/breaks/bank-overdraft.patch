@@ -1,0 +1,22 @@
+Breaks State::no_overdraft: a transfer that checks the destination's room but not the
+source's balance (the lost `require self.bal[from] >= n`).
+
+--- a/bank.spock
++++ b/bank.spock
+@@ -22,7 +22,6 @@
+ 
+     action transfer(self, from: Account, to: Account, n: 1..=2) -> State {
+         require from != to;
+-        require self.bal[from] >= n;
+         require self.bal[to] + n <= CAP;
+         Self { bal: self.bal.update(from, self.bal[from] - n).update(to, self.bal[to] + n) }
+     }
+@@ -73,3 +72,8 @@
+     invariants = [State::no_overdraft];
+     deadlock = false;
+ }
++
++model break_overdraft {
++    ..two_accounts;
++    expect = invariant(State::no_overdraft);
++}

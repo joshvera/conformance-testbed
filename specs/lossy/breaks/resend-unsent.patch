@@ -1,0 +1,23 @@
+Breaks State::inflight_sent: the network "resends" a prepare for a ballot no proposer sent.
+
+--- a/paxos_lossy.spock
++++ b/paxos_lossy.spock
+@@ -118,7 +118,7 @@
+ 
+     // The network resends a 1a message it lost: this only enables.
+     action resend_1a(self, b: Ballot) -> State {
+-        require b in self.phase1a && !(b in self.inflight_1a);
++        require !(b in self.inflight_1a);
+         Self { ..self, inflight_1a: self.inflight_1a | {b} }
+     }
+ 
+@@ -243,3 +243,9 @@
+     invariants = [State::trap_prepare_lost];
+     expect = invariant(State::trap_prepare_lost);
+ }
++
++model break_resend_unsent {
++    ..lossy;
++    invariants = [State::inflight_sent];
++    expect = invariant(State::inflight_sent);
++}

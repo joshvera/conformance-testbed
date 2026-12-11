@@ -1,0 +1,22 @@
+Breaks State::inv: an acceptor votes without a quorum showing the value safe at the ballot.
+
+--- a/voting.spock
++++ b/voting.spock
+@@ -78,7 +78,6 @@
+         require self.max_bal[a] <= b;
+         require all vt in self.votes[a] { vt.0 != b };
+         require all c: Acceptor { c != a ==> all vt in self.votes[c] { vt.0 == b ==> vt.1 == v } };
+-        require exists q in QUORUMS { self.shows_safe_at(q, b, v) };
+         Self {
+             ..self,
+             votes: self.votes.update(a, self.votes[a] | {(b, v)}),
+@@ -149,3 +148,9 @@
+     refines = [consensus::main via State::as_consensus];
+     deadlock = false;
+ }
++
++model break_vote_unsafe {
++    ..three_acceptors;
++    refines = [];
++    expect = invariant(State::inv);
++}

@@ -1,0 +1,23 @@
+Breaks State::inv: a value may be chosen after another was.
+
+--- a/consensus.spock
++++ b/consensus.spock
+@@ -30,8 +30,7 @@
+     }
+ 
+     action next(self) -> State {
+-        require self.chosen.is_empty();
+-        any v: Value { State { chosen: {v} } }
++        any v: Value { State { chosen: self.chosen | {v} } }
+     }
+ 
+     fn inv(self) -> Bool {
+@@ -76,3 +75,8 @@
+     fairness = [weakly_fair(State::next)];
+     deadlock = false;
+ }
++
++model break_choose_twice {
++    ..three_values;
++    expect = invariant(State::inv);
++}

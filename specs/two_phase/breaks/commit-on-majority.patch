@@ -1,0 +1,23 @@
+Breaks State::consistent: the transaction manager commits once two of three resource
+managers have prepared, so the third may already have chosen to abort.
+
+--- a/two_phase.spock
++++ b/two_phase.spock
+@@ -36,7 +36,7 @@
+     }
+ 
+     action tm_commit(self) -> State {
+-        require self.tm_state == Init && all rm: RM { rm in self.tm_prepared };
++        require self.tm_state == Init && self.tm_prepared.len() >= 2;
+         Self { ..self, tm_state: Done { committed: true }, msgs: self.msgs | {Commit} }
+     }
+ 
+@@ -97,3 +97,8 @@
+     next = State::next;
+     invariants = [State::consistent];
+ }
++
++model break_majority {
++    ..three_rms;
++    expect = invariant(State::consistent);
++}

@@ -1,0 +1,25 @@
+Breaks State::inv3: a promise reports the ballot of the acceptor's last vote but not its
+value.
+
+--- a/paxos.spock
++++ b/paxos.spock
+@@ -80,7 +80,7 @@
+     action phase1b(self, a: Acceptor, b: Ballot) -> State {
+         require b in self.phase1a;
+         require b > self.max_bal[a];
+-        let promise = Phase1b { acc: a, bal: b, mbal: self.max_vbal[a], mval: self.max_val[a] };
++        let promise = Phase1b { acc: a, bal: b, mbal: self.max_vbal[a], mval: None };
+         Self { ..self, max_bal: self.max_bal.update(a, b), phase1b: self.phase1b | {promise} }
+     }
+ 
+@@ -350,3 +350,10 @@
+     invariants = [State::inv2, State::inv3, State::inv4];
+     refines = [voting::main via State::as_voting];
+ }
++
++model break_promise_drops_value {
++    ..one_acceptor;
++    invariants = [State::inv3];
++    refines = [];
++    expect = invariant(State::inv3);
++}

@@ -1,0 +1,25 @@
+Breaks State::linearizable: a leader commits a slot on its own accept reply, without a
+majority, so a later leader can fill the slot with another command after the client was
+answered.
+
+--- a/multipaxos.spock
++++ b/multipaxos.spock
+@@ -396,7 +396,7 @@
+         let s = n.commit_up_to + 1;
+         let c = n.insts[s].cmd;
+         let ars = { m for m in self.accept_replies if m.slot == s && m.bal == n.bal_prepared };
+-        require ars.len() >= MAJORITY;
++        require ars.len() >= 1;
+         Self {
+             ..self,
+             node: self.node.update(r, Node {
+@@ -514,3 +514,9 @@
+     ..small;
+     const MAX_BALLOT = 3;
+ }
++
++model break_commit_without_majority {
++    ..small;
++    invariants = [State::linearizable];
++    expect = invariant(State::linearizable);
++}

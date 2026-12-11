@@ -1,0 +1,23 @@
+Breaks State::acked_was_applied: a poll acks the whole batch but delivers all but its last
+row, which is then never applied.
+
+--- a/inbox.spock
++++ b/inbox.spock
+@@ -48,7 +48,7 @@
+     action poll_ok(self) -> State {
+         require self.cursor < self.inbox.len();
+         let end = min(self.cursor + BATCH, self.inbox.len());
+-        Self { ..self.deliver(end), cursor: end }
++        Self { ..self.deliver(end - 1), cursor: end }
+     }
+ 
+     // A poll delivers the first k rows it serves, then fails: nothing is acked.
+@@ -92,3 +92,8 @@
+     invariants = [State::applied_at_most_once, State::acked_was_applied];
+     terminal = State::idle_ok;
+ }
++
++model break_ack_past_delivery {
++    ..small;
++    expect = invariant(State::acked_was_applied);
++}

@@ -1,0 +1,15 @@
+Breaks State::success: without weak fairness of `next`, a behavior may stutter forever and
+choose nothing. The property is a claim about fairness, not about `next` alone.
+
+--- a/consensus.spock
++++ b/consensus.spock
+@@ -76,3 +76,9 @@
+     fairness = [weakly_fair(State::next)];
+     deadlock = false;
+ }
++
++model break_no_fairness {
++    ..live;
++    fairness = [];
++    expect = property(State::success);
++}

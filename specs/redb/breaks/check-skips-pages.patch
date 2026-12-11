@@ -1,0 +1,30 @@
+Breaks `refines store::main`: check_integrity makes a pending non-durable commit durable
+with a header and no data pages. The header names a version whose pages never reached the
+disk, so the next open falls back to the version before: a commit that check made durable
+is lost. The model allowed this until store.spock tied a crash to the write in flight
+(the previous crash clause accepted any durable state); 200 walks against redb 5f36b26 at
+the default cache conform with the constraint, so redb writes the pages.
+
+--- a/redb.spock
++++ b/redb.spock
+@@ -439,11 +439,6 @@
+         any g in 0..3 {
+             any m in 0..(if self.pend >= 0 { evictions(g) } else { 1 }) {
+             any pages: Bool {
+-                // A pending commit's data pages are written, unless its data is the durable
+-                // version's (an epilogue), whose pages are on the disk already. Without this
+-                // the header names a version with no pages and an open falls back past it
+-                // (breaks/check-skips-pages.patch).
+-                require pages || self.pend < 0 || self.hist[self.pend] == self.hist[prim(self.hdr)];
+                 any shrink: Bool {
+                     let ws = if self.pend >= 0 {
+                         body(g, m, W::Evict(c)) ++ [W::Header(h)] ++ opt(pages, W::Pages(c)) ++ [W::Sync] ++ opt(shrink, W::Trim)
+@@ -562,3 +557,8 @@
+     ..cert4;
+     const VMAX = 5;
+ }
++
++model break_check_skips_pages {
++    ..cert_strict;
++    expect = step_property;
++}

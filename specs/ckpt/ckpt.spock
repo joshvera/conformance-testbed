@@ -69,8 +69,16 @@ impl State {
         }
     }
 
-    fn bounded(self) -> Bool {
-        self.log >= 0 && self.log <= LOG
+    // A stable checkpoint needs agreement: a step that truncates the log and clears every
+    // report (no other step does both) is taken only when every replica reported the same
+    // non-empty hash, the log held WINDOW entries, and no view change was under way.
+    fn stable_needs_agreement(self, next: State) -> Bool {
+        let cleared = (exists r: Replica { self.reports[r] != 0 }) && all r: Replica { next.reports[r] == 0 };
+        let truncated = self.log > 0 && next.log == 0;
+        (cleared && truncated) ==> (
+            self.reports[0] > 0 && all r: Replica { self.reports[r] == self.reports[0] }
+                && self.log >= WINDOW && !self.view_change
+        )
     }
 }
 
@@ -81,5 +89,5 @@ model small {
     const WINDOW = 2;
     init = State::init;
     next = State::next;
-    invariants = [State::bounded];
+    step_properties = [State::stable_needs_agreement];
 }

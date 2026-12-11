@@ -1,0 +1,23 @@
+Breaks State::holders_compatible: an upgrade from S to X is granted whenever no one is
+queued, without checking for other S holders, so X and S are held together.
+
+--- a/locks.spock
++++ b/locks.spock
+@@ -113,7 +113,7 @@
+         require !self.waiting(t);
+         require t in self.locks[r].held.keys() && self.locks[r].held[t] == S;
+         let l = self.locks[r];
+-        if l.held.len() == 1 {
++        if l.queue.len() == 0 {
+             self.set(r, Lock { ..l, held: l.held.update(t, X) })
+         } else {
+             self.set(r, Lock { ..l, queue: [Req { txn: t, mode: X }] ++ l.queue })
+@@ -161,3 +161,8 @@
+     ..small;
+     const R = 3;
+ }
++
++model break_upgrade {
++    ..small;
++    expect = invariant(State::holders_compatible);
++}

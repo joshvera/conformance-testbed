@@ -1,0 +1,32 @@
+# Every property a spec states ships with a model that breaks it, and holds on the models
+# that state it (ci/breaks.py). The spock is the one the redb case study used
+# (eval/redb/README.md): joshvera/vrai at SPOCK_REF, whose `interface` effects redb.spock needs.
+name: breaks
+on:
+  push:
+    branches: [main]
+    paths: ["specs/**", "eval/targets/specs/**", "ci/breaks.py", ".github/workflows/breaks.yml"]
+  pull_request:
+    paths: ["specs/**", "eval/targets/specs/**", "ci/breaks.py", ".github/workflows/breaks.yml"]
+  workflow_dispatch:
+env:
+  SPOCK_REF: 9053281b960eb7ee2c17f5bc47ec2058ce69404a
+jobs:
+  breaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: joshvera/vrai
+          ref: ${{ env.SPOCK_REF }}
+          path: vrai
+      - uses: actions/cache@v4
+        with:
+          path: vrai/spock/target
+          key: spock-vrai-${{ env.SPOCK_REF }}
+      - run: cargo build --release --locked -p spock-cli
+        working-directory: vrai/spock
+      - name: every property has a breaking model, and holds unbroken
+        run: SPOCK_BIN=$PWD/vrai/spock/target/release/spock python3 ci/breaks.py --originals --list

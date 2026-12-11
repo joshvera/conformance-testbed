@@ -1,0 +1,21 @@
+Breaks State::stable_needs_agreement: a checkpoint is made stable during a view change.
+
+--- a/ckpt.spock
++++ b/ckpt.spock
+@@ -54,7 +54,6 @@
+         require all r: Replica { self.reports[r] == self.reports[0] };
+         require self.reports[0] > 0;
+         require self.log >= WINDOW;
+-        require !self.view_change;
+         Self { ..self, log: 0, reports: { r -> 0 for r: Replica } }
+     }
+ 
+@@ -91,3 +90,8 @@
+     next = State::next;
+     step_properties = [State::stable_needs_agreement];
+ }
++
++model break_view_change {
++    ..small;
++    expect = step_property(State::stable_needs_agreement);
++}
