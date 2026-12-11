@@ -1,0 +1,28 @@
+Breaks State::bottom_is_small: while a snapshot is open, compaction keeps every live version
+of a key, not just the newest and the newest the snapshot sees, so the bottom run grows with
+every overwrite.
+
+--- a/lsm.spock
++++ b/lsm.spock
+@@ -111,7 +111,11 @@
+ 
+ // What compaction into the bottom keeps of one key's versions, oldest first.
+ fn keep(vs: Seq<Version>, snap: Bool) -> Seq<Version> {
+-    if vs.len() == 0 { [] } else { keep_newest(vs[vs.len() - 1], newest(vs, true), snap) }
++    if vs.len() == 0 { [] } else if snap { live_all(vs) } else { keep_newest(vs[vs.len() - 1], newest(vs, true), snap) }
++}
++
++fn live_all(vs: Seq<Version>) -> Seq<Version> {
++    if vs.len() == 0 { [] } else { live(vs.head()) ++ live_all(vs.tail()) }
+ }
+ 
+ // `n` is the newest version, `p` the newest the snapshot sees.
+@@ -252,3 +256,8 @@
+     next = State::next;
+     invariants = [State::bottom_is_small, State::no_buried_tombstone];
+ }
++
++model break_keep_all {
++    ..small;
++    expect = invariant(State::bottom_is_small);
++}

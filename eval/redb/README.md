@@ -33,13 +33,21 @@ Testbed: 8ccdb07 for the campaigns, ea85613 and 3012440 for the certificates.
   (recovery), and `audit`, which checks the reads of a step that redb refused or
   panicked in. Trace lines carry the ops: `{op:"Disk.io", args:[W, fail], res:...}`.
 - **Abstract spec.** `specs/redb/store.spock` is an atomic store: commits are atomic,
-  a crash keeps the last durable commit or a later one, open returns it.
-  `State::as_store` maps the concrete state onto it.
+  and a power loss keeps the last durable state or the write it interrupted (a commit's,
+  or check_integrity's), nothing else; open returns it. The interrupted write is in the
+  abstract state (`a`, `b` while down), so a crash cannot invent a durable state.
+  `State::as_store` maps the concrete state onto it. Until Dec 11 the crash clause took
+  any pair of values, so a store that loses commits refined it; `specs/redb/breaks/`
+  holds that store (`torn.spock`) and a redb mutant, and both must fail (`ci/breaks.py`).
 
 The walks found five protocol facts the redb docs do not state, now in the model:
 
 1. A durable commit that frees pages is followed by a non-durable epilogue commit.
-2. `check_integrity` with a pending non-durable commit writes it durably as a new version.
+2. `check_integrity` with a pending non-durable commit writes it durably as a new version,
+   data pages included, unless its data is the durable version's (an epilogue). The model
+   allowed a check with no pages, which loses the commit at the next open; the tightened
+   abstract spec rejected it, and 300 walks (200 at the default cache, 100 at 16 KiB)
+   conform with the constraint (`breaks/check-skips-pages.patch`).
 3. Open finalizes a one-phase header by taking the secondary slot when it is newer,
    and falls back to the other slot when that slot's pages are missing.
 4. A repair commit carries its base version's roots, and an interrupted open repeats

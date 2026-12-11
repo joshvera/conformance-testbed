@@ -1,0 +1,23 @@
+Breaks State::len_counts_contents: `get` takes the oldest value without decrementing the
+count.
+
+--- a/circbuf.spock
++++ b/circbuf.spock
+@@ -41,7 +41,7 @@
+ 
+     action get(self) -> State {
+         require self.contents.len() > 0;
+-        Self { ..self, contents: self.contents.tail(), len: self.len - 1 }
++        Self { ..self, contents: self.contents.tail() }
+     }
+ 
+     action next(self) -> State {
+@@ -62,3 +62,8 @@
+     next = State::next;
+     invariants = [State::len_counts_contents];
+ }
++
++model break_get_keeps_len {
++    ..small;
++    expect = invariant(State::len_counts_contents);
++}

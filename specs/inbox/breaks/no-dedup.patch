@@ -1,0 +1,23 @@
+Breaks State::applied_at_most_once: a task applies every delivery, so a row redelivered after
+a failed poll is applied twice.
+
+--- a/inbox.spock
++++ b/inbox.spock
+@@ -71,7 +71,7 @@
+     fn deliver(self, end: Int) -> State {
+         Self {
+             ..self,
+-            applied: { r -> if r >= self.cursor && r < end { 1 } else { self.applied[r] } for r: Row },
++            applied: { r -> if r >= self.cursor && r < end { self.applied[r] + 1 } else { self.applied[r] } for r: Row },
+         }
+     }
+ 
+@@ -92,3 +92,8 @@
+     invariants = [State::applied_at_most_once, State::acked_was_applied];
+     terminal = State::idle_ok;
+ }
++
++model break_no_dedup {
++    ..small;
++    expect = invariant(State::applied_at_most_once);
++}

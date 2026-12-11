@@ -1,0 +1,25 @@
+Breaks State::stable_needs_agreement: the primary makes a checkpoint stable when all but one
+replica agree (a quorum count in place of PBFT's matching-certificate check).
+
+--- a/ckpt.spock
++++ b/ckpt.spock
+@@ -51,8 +51,8 @@
+     }
+ 
+     action stabilize(self) -> State {
+-        require all r: Replica { self.reports[r] == self.reports[0] };
+-        require self.reports[0] > 0;
++        require all r: Replica { r == 0 || self.reports[r] == self.reports[1] };
++        require self.reports[1] > 0;
+         require self.log >= WINDOW;
+         require !self.view_change;
+         Self { ..self, log: 0, reports: { r -> 0 for r: Replica } }
+@@ -91,3 +91,8 @@
+     next = State::next;
+     step_properties = [State::stable_needs_agreement];
+ }
++
++model break_quorum {
++    ..small;
++    expect = step_property(State::stable_needs_agreement);
++}

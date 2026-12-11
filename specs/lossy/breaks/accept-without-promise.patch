@@ -1,0 +1,22 @@
+Breaks State::inv1: an acceptor's vote does not raise its promised ballot.
+
+--- a/paxos_lossy.spock
++++ b/paxos_lossy.spock
+@@ -103,7 +103,6 @@
+         require m.bal >= self.max_bal[a];
+         Self {
+             ..self,
+-            max_bal: self.max_bal.update(a, m.bal),
+             max_vbal: self.max_vbal.update(a, m.bal),
+             max_val: self.max_val.update(a, Some(m.val)),
+             phase2b: self.phase2b | {Phase2b { acc: a, bal: m.bal, val: m.val }},
+@@ -243,3 +242,9 @@
+     invariants = [State::trap_prepare_lost];
+     expect = invariant(State::trap_prepare_lost);
+ }
++
++model break_accept_without_promise {
++    ..lossy;
++    invariants = [State::inv1];
++    expect = invariant(State::inv1);
++}

@@ -1,0 +1,23 @@
+Breaks State::hints_dropped_in_sync: the sweep drops hints without holding the lease, so a
+coordinator that lost it races the one that holds it.
+
+--- a/sweep.spock
++++ b/sweep.spock
+@@ -51,7 +51,7 @@
+     // hints are redundant: with the lease held and maintenance not paused, they are dropped
+     // and the epoch advances. Otherwise the sweep changes nothing.
+     action sweep(self) -> State {
+-        if all r: Replica { self.diff[r] == 0 } && self.lease && !self.paused {
++        if all r: Replica { self.diff[r] == 0 } && !self.paused {
+             Self { ..self, pending: 0, epoch: if self.epoch + 1 < EPOCHS { self.epoch + 1 } else { 0 } }
+         } else {
+             self
+@@ -104,3 +104,8 @@
+     next = State::next;
+     step_properties = [State::hints_dropped_in_sync];
+ }
++
++model break_no_lease {
++    ..small;
++    expect = step_property(State::hints_dropped_in_sync);
++}

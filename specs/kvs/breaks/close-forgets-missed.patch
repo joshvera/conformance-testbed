@@ -1,0 +1,24 @@
+Breaks State::tx_lifecycle: closing a transaction does not tell the open ones that it wrote
+their keys, so a later close of one of them merges over a write it never saw (a lost
+update under snapshot isolation).
+
+--- a/kvs.spock
++++ b/kvs.spock
+@@ -101,7 +101,7 @@
+             },
+             tx: open,
+             missed: {
+-                u -> if u in open { self.missed[u] | self.written[t] } else { {} } for u: TxId
++                u -> if u in open { self.missed[u] } else { {} } for u: TxId
+             },
+             snapshot_store: self.snapshot_store.update(t, empty_store()),
+             written: self.written.update(t, {}),
+@@ -160,3 +160,8 @@
+     invariants = [State::tx_lifecycle];
+     symmetry = [TxId];
+ }
++
++model break_forgets_missed {
++    ..small;
++    expect = invariant(State::tx_lifecycle);
++}

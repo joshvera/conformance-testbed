@@ -86,8 +86,13 @@ impl State {
         }
     }
 
-    fn bounded(self) -> Bool {
-        all r: Replica { self.diff[r] >= 0 && self.diff[r] < V }
+    // Hints are dropped only when nothing is lost by it: a step that clears pending hints
+    // is taken only when every replica is in sync, the coordinator holds its lease, and
+    // maintenance is not paused.
+    fn hints_dropped_in_sync(self, next: State) -> Bool {
+        (self.pending > 0 && next.pending == 0) ==> (
+            (all r: Replica { self.diff[r] == 0 }) && self.lease && !self.paused
+        )
     }
 }
 
@@ -97,5 +102,5 @@ model small {
     const EPOCHS = 2;
     init = State::init;
     next = State::next;
-    invariants = [State::bounded];
+    step_properties = [State::hints_dropped_in_sync];
 }

@@ -1,0 +1,23 @@
+Breaks State::permutation: `migrate` copies shard j's node to shard i and leaves j as it was,
+so one node holds two shards and another none.
+
+--- a/placement.spock
++++ b/placement.spock
+@@ -35,7 +35,7 @@
+     }
+ 
+     action migrate(self, i: Shard, j: Shard) -> State {
+-        Self { ..self, place: self.place.update(i, self.place[j]).update(j, self.place[i]) }
++        Self { ..self, place: self.place.update(i, self.place[j]) }
+     }
+ 
+     action begin_move(self) -> State {
+@@ -95,3 +95,8 @@
+     next = State::next;
+     invariants = [State::permutation];
+ }
++
++model break_copy {
++    ..small;
++    expect = invariant(State::permutation);
++}

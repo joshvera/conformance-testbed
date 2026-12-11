@@ -16,5 +16,13 @@ touches it, for example `cargo test -p multipaxos-driver` after changing the Mul
 driver, or `cargo xtask mutants <protocol>` after changing a mutant (then update the
 spock fork's `.github/testbeds/<protocol>.expected` too).
 
+A change under `specs/` or `eval/targets/specs/` also runs the `breaks` workflow
+(`ci/breaks.py --originals`): every property a model states must hold on that model and
+fail on a committed breaking model under the spec's `breaks/` (a patch or a model of its
+own). A new property needs a new break; a patch that no longer applies fails the check.
+Locally, with spock built from joshvera/vrai at the workflow's `SPOCK_REF`:
+
+    SPOCK_BIN=../vrai/spock/target/release/spock ci/breaks.py
+
 No QuePaxa: the `quepaxa` branch stays unmerged and unbuilt until its storage and speed
 improve a lot (Josh, Dec 6).

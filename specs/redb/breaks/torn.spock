@@ -1,0 +1,54 @@
+// Breaks `refines store::main` (ci/breaks.py). A store that is not crash-safe: a power
+// loss while idle leaves a durable state no commit wrote (key a from the newest commit, key
+// b invented), or drops every durable commit. `store.spock` must reject it; before the crash
+// clause named the write in flight, it accepted it (verification theater review, Dec 10).
+
+use store { const NV = NV; }
+const NV: Int;
+type V = 0..NV;
+
+struct State {
+    a: Int,
+    b: Int,
+    up: Bool,
+    dur: (Int, Int),
+}
+
+impl State {
+    action init() -> State {
+        State { a: 0, b: 0, up: true, dur: (0, 0) }
+    }
+    // Every commit is durable.
+    action commit(self, a: V, b: V) -> State {
+        require self.up;
+        State { a: a, b: b, up: true, dur: (a, b) }
+    }
+    // Power loss while idle: the disk comes back with garbage in b, or with everything lost.
+    action crash(self, junk: V, lose: Bool) -> State {
+        require self.up;
+        State { ..self, up: false, dur: if lose { (0, 0) } else { (self.a, junk) } }
+    }
+    action open(self) -> State {
+        require !self.up;
+        let (a, b) = self.dur;
+        State { ..self, a: a, b: b, up: true }
+    }
+    action next(self) -> State {
+        any {
+            any a: V { any b: V { self.commit(a, b) } },
+            any j: V { any l: Bool { self.crash(j, l) } },
+            self.open(),
+        }
+    }
+    fn as_store(self) -> store::State {
+        store::State { a: self.a, b: self.b, up: self.up, dur: self.dur }
+    }
+}
+
+model torn {
+    const NV = 3;
+    init = State::init;
+    next = State::next;
+    refines = [store::main via State::as_store];
+    expect = step_property;
+}

@@ -403,7 +403,8 @@ impl State {
                                 pend: if durable && !epi { -1 } else { c },
                             }
                         },
-                        Power::Off(img) => State { ..s, up: false, img: img, hist: s.hist.update(c, (a, b)), n: c },
+                        // While down, `(a, b)` is the write the power cut (store::crash).
+                        Power::Off(img) => State { ..s, a: a, b: b, up: false, img: img, hist: s.hist.update(c, (a, b)), n: c },
                     }
                 }
             }
@@ -438,6 +439,11 @@ impl State {
         any g in 0..3 {
             any m in 0..(if self.pend >= 0 { evictions(g) } else { 1 }) {
             any pages: Bool {
+                // A pending commit's data pages are written, unless its data is the durable
+                // version's (an epilogue), whose pages are on the disk already. Without this
+                // the header names a version with no pages and an open falls back past it
+                // (breaks/check-skips-pages.patch).
+                require pages || self.pend < 0 || self.hist[self.pend] == self.hist[prim(self.hdr)];
                 any shrink: Bool {
                     let ws = if self.pend >= 0 {
                         body(g, m, W::Evict(c)) ++ [W::Header(h)] ++ opt(pages, W::Pages(c)) ++ [W::Sync] ++ opt(shrink, W::Trim)

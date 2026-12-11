@@ -1,0 +1,23 @@
+Breaks State::no_use_after_free: moving the epoch on frees the bag of the epoch it leaves
+(one back, not two), which threads pinned in it may still be reading.
+
+--- a/ebr.spock
++++ b/ebr.spock
+@@ -77,7 +77,7 @@
+         require self.pinned[t] != None;
+         require all u: Thread { self.pinned[u] == None || self.pinned[u] == Some(self.global) };
+         let g = next_epoch(self.global);
+-        let old = next_epoch(g);
++        let old = self.global;
+         Self {
+             ..self,
+             global: g,
+@@ -122,3 +122,8 @@
+     ..small;
+     const THREADS = 3;
+ }
++
++model break_one_back {
++    ..small;
++    expect = invariant(State::no_use_after_free);
++}

@@ -1,0 +1,24 @@
+Breaks State::type_ok: the client records every event, so a request a second leader takes
+again after a leader change appears twice in what the client saw.
+
+--- a/multipaxos.spock
++++ b/multipaxos.spock
+@@ -153,7 +153,7 @@
+ }
+ 
+ fn observe(observed: Seq<Event>, e: Event) -> Seq<Event> {
+-    if e in observed.elements() { observed } else { observed.push(e) }
++    observed.push(e)
+ }
+ 
+ // The key's value after the command in a slot commits.
+@@ -514,3 +514,9 @@
+     ..small;
+     const MAX_BALLOT = 3;
+ }
++
++model break_observe_duplicates {
++    ..small;
++    invariants = [State::type_ok];
++    expect = invariant(State::type_ok);
++}

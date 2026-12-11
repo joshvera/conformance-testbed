@@ -1,0 +1,23 @@
+Breaks State::no_buried_tombstone: compaction into the bottom run keeps a tombstone that
+hides nothing.
+
+--- a/lsm.spock
++++ b/lsm.spock
+@@ -129,7 +129,7 @@
+ 
+ // A tombstone at the bottom hides nothing, so it goes.
+ fn live(n: Version) -> Seq<Version> {
+-    if n.val == None { [] } else { [n] }
++    [n]
+ }
+ 
+ fn compact(bottom: Run, run: Run, snap: Bool) -> Run {
+@@ -252,3 +252,8 @@
+     next = State::next;
+     invariants = [State::bottom_is_small, State::no_buried_tombstone];
+ }
++
++model break_keep_tombstone {
++    ..small;
++    expect = invariant(State::no_buried_tombstone);
++}

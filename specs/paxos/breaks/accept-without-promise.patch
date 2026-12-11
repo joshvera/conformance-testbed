@@ -1,0 +1,24 @@
+Breaks State::inv1: an acceptor's vote does not raise its promised ballot, so it has voted
+at a ballot above the one it promised.
+
+--- a/paxos.spock
++++ b/paxos.spock
+@@ -104,7 +104,6 @@
+             require m.bal >= self.max_bal[a];
+             Self {
+                 ..self,
+-                max_bal: self.max_bal.update(a, m.bal),
+                 max_vbal: self.max_vbal.update(a, m.bal),
+                 max_val: self.max_val.update(a, Some(m.val)),
+                 phase2b: self.phase2b | {Phase2b { acc: a, bal: m.bal, val: m.val }},
+@@ -350,3 +349,10 @@
+     invariants = [State::inv2, State::inv3, State::inv4];
+     refines = [voting::main via State::as_voting];
+ }
++
++model break_accept_without_promise {
++    ..three_acceptors;
++    invariants = [State::inv1];
++    refines = [];
++    expect = invariant(State::inv1);
++}

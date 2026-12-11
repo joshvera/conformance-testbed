@@ -1,0 +1,23 @@
+Breaks State::hints_dropped_in_sync: hints are truncated when all but one replica is in sync
+(the check skips the last replica), so that replica's missed writes are lost.
+
+--- a/hints.spock
++++ b/hints.spock
+@@ -65,7 +65,7 @@
+         require self.pending > 0;
+         require self.lease;
+         require !self.paused;
+-        require all r: Replica { self.diff[r] == 0 };
++        require all r: Replica { r + 1 == R || self.diff[r] == 0 };
+         Self { ..self, pending: 0, lease: false }
+     }
+ 
+@@ -98,3 +98,8 @@
+     next = State::next;
+     step_properties = [State::hints_dropped_in_sync];
+ }
++
++model break_out_of_sync {
++    ..small;
++    expect = step_property(State::hints_dropped_in_sync);
++}
