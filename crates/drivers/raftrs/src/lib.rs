@@ -14,10 +14,12 @@
 pub mod generated;
 
 use std::collections::BTreeMap;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use generated::{
     Applied, CC, Change, Conf, Data, Disk, DriverError, Ent, Fetch, Fwd, Idle, Kind, Map, Msg,
-    Node, Observation, Pend, PrState, Prog, RS, Raft, Role, Saved, Snap, SpockOption, State,
+    Node, Observation, Pend, Policy, PrState, Prog, Pump, RS, Raft, Role, Saved, Snap, SpockOption,
+    State,
 };
 use raft::eraftpb::{
     ConfChangeSingle, ConfChangeTransition, ConfChangeType, ConfChangeV2, ConfState, Entry,
@@ -29,6 +31,8 @@ use raft::storage::MemStorage;
 use raft::{Error, GetEntriesContext, ProgressState, StateRole, Storage};
 
 const NODES: [Node; 3] = [Node::N1, Node::N2, Node::N3];
+/// Config::election_tick and min_election_tick (the model's ELECTION).
+const ELECTION: usize = 3;
 
 /// Seeded faults in the application's storage handling (the implementation's `Storage`
 /// handler, F0014 case study): `$RAFTRS_FAULT` names one of [`FAULTS`], or none.
@@ -154,10 +158,13 @@ pub enum Instance {
     Persist,
     /// `wide_multi`: `wide_conf`'s Config; a leader also takes two-entry proposals.
     Multi,
+    /// `wide_defer`: `wide`'s Config; the application may defer a node's Readys (leave
+    /// RawNode::ready uncalled) and take them on its `ready` input.
+    Defer,
 }
 
 impl Instance {
-    pub const ALL: [Instance; 15] = [
+    pub const ALL: [Instance; 16] = [
         Instance::Wide,
         Instance::Forward,
         Instance::NoPreVote,
@@ -173,6 +180,7 @@ impl Instance {
         Instance::Fetch,
         Instance::Persist,
         Instance::Multi,
+        Instance::Defer,
     ];
 
     /// The model the instance walks (all of them with `restart`).
@@ -193,6 +201,7 @@ impl Instance {
             Instance::Fetch => "wide_fetch",
             Instance::Persist => "wide_persist",
             Instance::Multi => "wide_multi",
+            Instance::Defer => "wide_defer",
         }
     }
 
@@ -211,10 +220,13 @@ impl Instance {
         );
         Config {
             id: id(n),
-            election_tick: 3,
+            election_tick: ELECTION,
             heartbeat_tick: 2,
-            min_election_tick: 3,
-            max_election_tick: 4,
+            // raft-rs draws the randomized timeout from [3, 5); the application pins it with
+            // set_randomized_election_timeout after every input (`pin_timeout`), to 3 or to
+            // what its last `set_timeout` asked for.
+            min_election_tick: ELECTION,
+            max_election_tick: ELECTION + 2,
             pre_vote: self != Instance::NoPreVote,
             check_quorum: true,
             // Two one-byte proposals (the model's MAX_UNCOMMITTED).
@@ -485,7 +497,9 @@ fn fetch_of(c: &GetEntriesContext) -> Result<Fetch, DriverError> {
         Ok(rest.split([',', ' ', '}']).next().unwrap_or(""))
     };
     if !text.contains("SendAppend") {
-        return Err(DriverError::Broken(format!("a fetch context not for an append: {text}")));
+        return Err(DriverError::Broken(format!(
+            "a fetch context not for an append: {text}"
+        )));
     }
     let num = |name: &str| -> Result<u64, DriverError> {
         field(name)?
@@ -534,6 +548,11 @@ pub struct RaftRs {
     /// for it before the `Ready` that carried it (0: none). Only n's own pump changes n's log
     /// and commit, so the entry stays true until then.
     restored: BTreeMap<Node, u64>,
+    /// The nodes whose Readys the application defers (`set_policy`).
+    deferring: BTreeMap<Node, bool>,
+    /// The randomized election timeout the application pins each node to (`set_timeout`;
+    /// the election timeout until then).
+    timeout: BTreeMap<Node, usize>,
     /// The `Storage` operations the last input did (F0014 §3), as a trace line's `ops`: the
     /// test target fills it in (`tests/common`), from `saved` before and after the input.
     pub ops: Vec<serde_json::Value>,
@@ -589,7 +608,7 @@ impl RaftRs {
             let store = MemStorage::new_with_conf_state(ConfState::from((vec![1, 2, 3], vec![])));
             nodes.insert(n.clone(), Self::node_on(instance, &n, store)?);
         }
-        Ok(RaftRs {
+        let mut driver = RaftRs {
             nodes,
             net: BTreeMap::new(),
             history: vec![],
@@ -604,8 +623,14 @@ impl RaftRs {
             unavailable: BTreeMap::new(),
             snap_unavailable: BTreeMap::new(),
             restored: BTreeMap::new(),
+            timeout: BTreeMap::new(),
+            deferring: BTreeMap::new(),
             ops: vec![],
-        })
+        };
+        for n in NODES {
+            driver.pin_timeout(&n);
+        }
+        Ok(driver)
     }
 
     fn node_on(
@@ -627,6 +652,16 @@ impl RaftRs {
             && r.prs().get(id(to)).is_some_and(|pr| pr.state == state)
     }
 
+    /// Sets n's randomized election timeout back to the one the application wants: raft-rs
+    /// draws a new one at random whenever a node's term or role changes.
+    fn pin_timeout(&mut self, n: &Node) {
+        let want = self.timeout.get(n).copied().unwrap_or(ELECTION);
+        let r = &mut self.raw(n).raft;
+        if r.randomized_election_timeout() != want {
+            r.set_randomized_election_timeout(want);
+        }
+    }
+
     fn raw(&mut self, n: &Node) -> &mut RawNode<MemStorage> {
         self.nodes.get_mut(n).expect("every node runs")
     }
@@ -635,6 +670,19 @@ impl RaftRs {
     /// for `Persist`, writing to MemStorage and leaving on_persist_ready to the `persist`
     /// input), then takes the fetch context the storage recorded, if any.
     fn pump(&mut self, n: &Node) -> Result<(), DriverError> {
+        let deferring = self.deferring.get(n).copied().unwrap_or(false);
+        self.handle(n, !deferring)
+    }
+
+    /// Whether the application deferred n's Readys after its last input: the policy `App`
+    /// logs (`handle`).
+    pub fn defers(&self, n: &Node) -> bool {
+        self.deferring.get(n).copied().unwrap_or(false)
+    }
+
+    /// The end of an input: with `take`, n's Readys as `pump` describes; without, none
+    /// (the application defers them), and only what MemStorage and the timeout need.
+    fn handle(&mut self, n: &Node, take: bool) -> Result<(), DriverError> {
         let mut out: Vec<Message> = vec![];
         let mut applied: Vec<(u64, u64)> = vec![];
         // A restored snapshot replaces what the application applied.
@@ -650,17 +698,34 @@ impl RaftRs {
         let number = self.number.entry(n.clone()).or_default();
         let rn = self.nodes.get_mut(n).expect("every node runs");
         let apply_ccs = apply_conf_changes;
-        while rn.has_ready() {
+        // Two consumers of a Ready: the deferring application reads it through the borrowing
+        // getters, every other one takes its parts. Both see the same Ready unless raft-rs's
+        // accessors disagree, so the model needs no notion of which one ran.
+        let borrow = self.instance == Instance::Defer;
+        while take && rn.has_ready() {
             announced = rn.snap().map_or(0, |s| s.get_metadata().index);
             let mut rd = rn.ready();
-            for rs in rd.take_read_states() {
+            let states = if borrow {
+                rd.read_states().clone()
+            } else {
+                rd.take_read_states()
+            };
+            for rs in states {
                 reads.push(RS {
                     index: rs.index as i64,
                     ctx: ctx_of(&rs.request_ctx)?,
                 });
             }
-            out.extend(rd.take_messages());
-            let committed = rd.take_committed_entries();
+            if borrow {
+                out.extend(rd.messages().iter().cloned());
+            } else {
+                out.extend(rd.take_messages());
+            }
+            let committed = if borrow {
+                rd.committed_entries().clone()
+            } else {
+                rd.take_committed_entries()
+            };
             if asynchronous {
                 queued.extend(committed);
             } else {
@@ -688,14 +753,23 @@ impl RaftRs {
                     }
                 }
             }
-            let mut ents: Vec<Entry> = rd.entries().to_vec();
+            let mut ents: Vec<Entry> = if borrow {
+                rd.entries().to_vec()
+            } else {
+                rd.take_entries()
+            };
             if fault("append_drop_last") && ents.len() > 1 {
                 ents.pop();
             }
-            if fault("append_bump_term") && let Some(e) = ents.last_mut() {
+            if fault("append_bump_term")
+                && let Some(e) = ents.last_mut()
+            {
                 e.term += 1;
             }
-            let skip = fault("append_skip_odd") && ents.first().is_some_and(|e| e.index % 2 == 1 && e.index > 1);
+            let skip = fault("append_skip_odd")
+                && ents
+                    .first()
+                    .is_some_and(|e| e.index % 2 == 1 && e.index > 1);
             if !skip {
                 store
                     .wl()
@@ -706,7 +780,9 @@ impl RaftRs {
                 // Appends the batch again with the first entry's index one lower when it can:
                 // an off-by-one in the application's conflict handling.
                 let first = ents[0].index;
-                let prev = all_entries(&store).into_iter().find(|e| e.index == first - 1);
+                let prev = all_entries(&store)
+                    .into_iter()
+                    .find(|e| e.index == first - 1);
                 if let Some(p) = prev {
                     let mut again = vec![p];
                     again.extend(ents.iter().take(1).cloned());
@@ -731,26 +807,48 @@ impl RaftRs {
             if persist_async {
                 // The entries are in MemStorage (raft-rs reads them back), not persisted:
                 // what must wait for that waits for the `persist` input.
-                held.extend(rd.take_persisted_messages());
+                if borrow {
+                    held.extend(rd.persisted_messages().iter().cloned());
+                } else {
+                    held.extend(rd.take_persisted_messages());
+                }
                 *number = rd.number();
                 rn.advance_append_async(rd);
                 rn.advance_apply();
                 continue;
             }
-            out.extend(rd.take_persisted_messages());
+            if borrow {
+                out.extend(rd.persisted_messages().iter().cloned());
+            } else {
+                out.extend(rd.take_persisted_messages());
+            }
             let mut light = if asynchronous {
                 rn.advance_append(rd)
             } else {
                 rn.advance(rd)
             };
             if let Some(c) = light.commit_index() {
-                let c = if fault("commit_plus") { c + 1 } else if fault("commit_zero") { 0 } else { c };
+                let c = if fault("commit_plus") {
+                    c + 1
+                } else if fault("commit_zero") {
+                    0
+                } else {
+                    c
+                };
                 if !fault("commit_skip") {
                     store.wl().mut_hard_state().set_commit(c);
                 }
             }
-            out.extend(light.take_messages());
-            let committed = light.take_committed_entries();
+            if borrow {
+                out.extend(light.messages().iter().cloned());
+            } else {
+                out.extend(light.take_messages());
+            }
+            let committed = if borrow {
+                light.committed_entries().clone()
+            } else {
+                light.take_committed_entries()
+            };
             if asynchronous {
                 queued.extend(committed);
             } else {
@@ -779,6 +877,7 @@ impl RaftRs {
             self.applied.insert(n.clone(), vec![]);
             self.restored.insert(n.clone(), announced);
         }
+        self.pin_timeout(n);
         let c = self.raw(n).raft.check_group_commit_consistent();
         self.consistent.insert(n.clone(), c);
         self.applied.entry(n.clone()).or_default().extend(applied);
@@ -900,27 +999,30 @@ impl RaftRs {
                 .map(str::to_string)
                 .unwrap_or_else(|| format!("{n:?}"));
             let at = |f: &str| format!("node.{name}.{f}");
+            // MemStorage lags raft-rs's memory while the application defers n's Readys.
             let hs = rn.store().rl().hard_state().clone();
-            storage.push((at("term"), serde_json::json!(hs.term as i64)));
-            storage.push((at("vote"), json(&opt(hs.vote)?)));
-            storage.push((at("commit"), serde_json::json!(hs.commit as i64)));
-            let first = rn
-                .store()
-                .first_index()
-                .map_err(|e| DriverError::Broken(e.to_string()))?;
-            let last = rn
-                .store()
-                .last_index()
-                .map_err(|e| DriverError::Broken(e.to_string()))?;
-            let raw = if last < first {
-                vec![]
-            } else {
-                rn.store()
-                    .entries(first, last + 1, None, raft::GetEntriesContext::empty(false))
-                    .map_err(|e| DriverError::Broken(e.to_string()))?
-            };
-            let ents = log_of(first, rn.store().term(first - 1), &raw)?;
-            storage.push((at("log"), json(&ents)));
+            if !self.defers(n) {
+                storage.push((at("term"), serde_json::json!(hs.term as i64)));
+                storage.push((at("vote"), json(&opt(hs.vote)?)));
+                storage.push((at("commit"), serde_json::json!(hs.commit as i64)));
+                let first = rn
+                    .store()
+                    .first_index()
+                    .map_err(|e| DriverError::Broken(e.to_string()))?;
+                let last = rn
+                    .store()
+                    .last_index()
+                    .map_err(|e| DriverError::Broken(e.to_string()))?;
+                let raw = if last < first {
+                    vec![]
+                } else {
+                    rn.store()
+                        .entries(first, last + 1, None, raft::GetEntriesContext::empty(false))
+                        .map_err(|e| DriverError::Broken(e.to_string()))?
+                };
+                let ents = log_of(first, rn.store().term(first - 1), &raw)?;
+                storage.push((at("log"), json(&ents)));
+            }
             let handed = self.applied.get(n).cloned().unwrap_or_default();
             applied.push((
                 at("applied"),
@@ -998,16 +1100,19 @@ impl RaftRs {
             let ss = r.soft_state();
             getters.push((at("role"), json(&role_of(ss.raft_state))));
             getters.push((at("leader"), json(&opt(ss.leader_id)?)));
-            // The handed reads, then one placeholder per read state raft-rs still holds (an
-            // empty array has no `.len` path to compare, so the whole array is the field).
+            // The handed reads, then as many of the read states raft-rs still holds as
+            // ready_read_count says (an empty array has no `.len` path to compare, so the
+            // whole array is the field).
             let mut reads: Vec<serde_json::Value> = self
                 .reads
                 .get(n)
                 .map_or(vec![], |rs| rs.iter().map(|x| json(x)).collect());
-            reads.extend(std::iter::repeat_n(
-                serde_json::Value::Null,
-                r.ready_read_count(),
-            ));
+            for rs in r.read_states.iter().take(r.ready_read_count()) {
+                reads.push(json(&RS {
+                    index: rs.index as i64,
+                    ctx: ctx_of(&rs.request_ctx)?,
+                }));
+            }
             getters.push((at("reads"), serde_json::Value::Array(reads)));
             if let Some(index) = self.restored.get(n) {
                 getters.push((at("commit"), serde_json::json!(*index as i64)));
@@ -1024,6 +1129,7 @@ impl RaftRs {
 
     fn observe_node(&self, n: &Node) -> Result<Raft, DriverError> {
         let r = &self.nodes[n].raft;
+        let saved = self.saved(n)?;
         let last = r.raft_log.last_index();
         let first = r.raft_log.first_index();
         let raw = if last < first {
@@ -1096,7 +1202,20 @@ impl RaftRs {
             election_elapsed: r.election_elapsed as i64,
             heartbeat_elapsed: r.heartbeat_elapsed() as i64,
             uncommitted: r.uncommitted_size() as i64,
-            reads: self.reads.get(n).cloned().unwrap_or_default(),
+            // The read states the application was handed, then those raft-rs still holds.
+            reads: {
+                let mut reads = self.reads.get(n).cloned().unwrap_or_default();
+                for rs in &r.read_states {
+                    reads.push(RS {
+                        index: rs.index as i64,
+                        ctx: ctx_of(&rs.request_ctx)?,
+                    });
+                }
+                reads
+            },
+            handed: self.reads.get(n).map_or(0, Vec::len) as i64,
+            read_count: Some(r.ready_read_count() as i64),
+            outbox: r.msgs.iter().map(seen).collect::<Result<_, _>>()?,
             read_queue: r
                 .read_only
                 .read_index_queue
@@ -1183,6 +1302,7 @@ impl RaftRs {
                 .iter()
                 .any(|(k, v)| k == "batch_append" && v == "true"),
             persisted: r.raft_log.persisted as i64,
+            apply_limit: r.raft_log.max_apply_unpersisted_log_limit as i64,
             stable: r.raft_log.unstable.offset as i64 - 1,
             held: self
                 .held
@@ -1191,7 +1311,9 @@ impl RaftRs {
             log_unavailable: self.unavailable.get(n).copied().unwrap_or(false),
             snap_unavailable: self.snap_unavailable.get(n).copied().unwrap_or(false),
             own: match r.prs().get(id(n)) {
-                Some(pr) if self.instance == Instance::Persist => SpockOption::Some(pr.matched as i64),
+                Some(pr) if self.instance == Instance::Persist => {
+                    SpockOption::Some(pr.matched as i64)
+                }
                 _ => SpockOption::None,
             },
             fetch: match self.fetch.get(n) {
@@ -1199,6 +1321,9 @@ impl RaftRs {
                 Some(c) => SpockOption::Some(fetch_of(c)?),
             },
             stored: self.nodes[n].store().rl().hard_state().commit as i64,
+            saved_term: saved.term,
+            saved_vote: saved.vote,
+            saved_log: saved.log,
             stored_conf: conf_of(
                 &self.nodes[n]
                     .store()
@@ -1355,6 +1480,32 @@ impl generated::Driver for RaftRs {
         Ok(Applied::Took)
     }
 
+    /// Restarts n from its MemStorage with the hard state's commit one past the last entry:
+    /// clean raft-rs panics in Raft::load_state, which is the refusal the model expects. The
+    /// running node and its storage stay as they were.
+    fn restart_corrupt(&mut self, n: Node) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::RestartCorrupt { n: n.clone() });
+        let store = self.nodes[&n].store().clone();
+        let hs = store.rl().hard_state().clone();
+        let last = store
+            .last_index()
+            .map_err(|e| DriverError::Broken(e.to_string()))?;
+        store.wl().mut_hard_state().commit = last + 1;
+        let mut cfg = self.instance.config(&n);
+        cfg.applied = self.nodes[&n].raft.raft_log.applied;
+        let logger = slog::Logger::root(slog::Discard, slog::o!());
+        let started = catch_unwind(AssertUnwindSafe(|| {
+            RawNode::new(&cfg, store.clone(), &logger).is_ok()
+        }));
+        store.wl().set_hardstate(hs);
+        Ok(match started {
+            Ok(true) => Applied::Took,
+            Ok(false) => Applied::Refused("RawNode::new failed on corrupt storage".into()),
+            Err(_) => Applied::Refused("Raft::load_state refused corrupt storage".into()),
+        })
+    }
+
     fn campaign(&mut self, n: Node) -> Result<Applied, DriverError> {
         self.history
             .push(generated::Action::Campaign { n: n.clone() });
@@ -1363,7 +1514,9 @@ impl generated::Driver for RaftRs {
         // application does not ask (a restarted node that removed itself reaches this).
         let r = &self.nodes[&n].raft;
         if r.state != StateRole::Leader && r.prs().get(id(&n)).is_none() {
-            return Ok(Applied::Refused("no member: the model keeps it from campaigning".into()));
+            return Ok(Applied::Refused(
+                "no member: the model keeps it from campaigning".into(),
+            ));
         }
         self.input(&n, |rn| rn.campaign())
     }
@@ -1577,7 +1730,7 @@ impl generated::Driver for RaftRs {
     fn set_priority(&mut self, n: Node, p: i64) -> Result<Applied, DriverError> {
         self.history
             .push(generated::Action::SetPriority { n: n.clone(), p });
-        if !(0..=2).contains(&p) {
+        if !(-1..=2).contains(&p) {
             return Ok(Applied::Refused("no such priority".into()));
         }
         self.input(&n, |rn| {
@@ -1586,11 +1739,62 @@ impl generated::Driver for RaftRs {
         })
     }
 
-    fn set_batch_append(&mut self, n: Node, b: bool) -> Result<Applied, DriverError> {
-        self.history.push(generated::Action::SetBatchAppend {
+    fn set_policy(&mut self, n: Node, p: Policy) -> Result<Applied, DriverError> {
+        self.history.push(generated::Action::SetPolicy {
             n: n.clone(),
-            b,
+            p: p.clone(),
         });
+        if self.instance != Instance::Defer {
+            return Ok(Applied::Refused(
+                "Readys are handled after every input".into(),
+            ));
+        }
+        self.deferring.insert(n.clone(), p == Policy::Defer);
+        self.input(&n, |_| Ok(()))
+    }
+
+    fn ready(&mut self, n: Node) -> Result<Applied, DriverError> {
+        self.history.push(generated::Action::Ready { n: n.clone() });
+        if self.instance != Instance::Defer {
+            return Ok(Applied::Refused(
+                "Readys are handled after every input".into(),
+            ));
+        }
+        self.handle(&n, true)?;
+        Ok(Applied::Took)
+    }
+
+    fn set_apply_limit(&mut self, n: Node, l: i64) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::SetApplyLimit { n: n.clone(), l });
+        if self.instance != Instance::Persist {
+            return Ok(Applied::Refused("Readys are persisted at once".into()));
+        }
+        let Some(l) = u64::try_from(l).ok().filter(|l| *l <= 2) else {
+            return Ok(Applied::Refused("no such limit".into()));
+        };
+        self.input(&n, |rn| {
+            rn.raft.set_max_apply_unpersisted_log_limit(l);
+            Ok(())
+        })
+    }
+
+    fn set_timeout(&mut self, n: Node, t: i64) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::SetTimeout { n: n.clone(), t });
+        let Some(t) = usize::try_from(t)
+            .ok()
+            .filter(|t| (ELECTION..ELECTION + 2).contains(t))
+        else {
+            return Ok(Applied::Refused("no such timeout".into()));
+        };
+        self.timeout.insert(n.clone(), t);
+        self.input(&n, |_| Ok(()))
+    }
+
+    fn set_batch_append(&mut self, n: Node, b: bool) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::SetBatchAppend { n: n.clone(), b });
         self.input(&n, |rn| {
             rn.set_batch_append(b);
             Ok(())
@@ -1598,10 +1802,8 @@ impl generated::Driver for RaftRs {
     }
 
     fn set_unavailable(&mut self, n: Node, b: bool) -> Result<Applied, DriverError> {
-        self.history.push(generated::Action::SetUnavailable {
-            n: n.clone(),
-            b,
-        });
+        self.history
+            .push(generated::Action::SetUnavailable { n: n.clone(), b });
         self.unavailable.insert(n.clone(), b);
         self.input(&n, |rn| {
             rn.mut_store().wl().trigger_log_unavailable(b);
@@ -1729,12 +1931,33 @@ impl generated::Driver for RaftRs {
             .collect::<Result<Map<_, _>, DriverError>>()?;
         let disk = NODES
             .iter()
-            .map(|n| Ok((n.clone(), Disk { saved: self.saved(n)? })))
+            .map(|n| {
+                Ok((
+                    n.clone(),
+                    Disk {
+                        saved: self.saved(n)?,
+                    },
+                ))
+            })
             .collect::<Result<Map<_, _>, DriverError>>()?;
         Ok(Observation {
             node: Some(node),
             net: Some(self.net.keys().cloned().collect()),
             disk: Some(disk),
+            // The application's policy (Pump's is always Handle).
+            app: Some(
+                NODES
+                    .iter()
+                    .map(|n| {
+                        let policy = if self.defers(n) {
+                            Policy::Defer
+                        } else {
+                            Policy::Handle
+                        };
+                        (n.clone(), Pump { policy })
+                    })
+                    .collect(),
+            ),
         })
     }
 }

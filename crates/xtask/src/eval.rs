@@ -131,12 +131,16 @@ pub enum Protocol {
     TwoPhase,
     Kvs,
     RaftRs,
+    /// raft-rs again, mutated where the application meets `RawNode` (the Ready protocol)
+    /// and `MemStorage`: `raw_node.rs`, `raft_log.rs`, `storage.rs`.
+    RaftRsReady,
 }
 
 impl Protocol {
     /// Whether the target is in the pool that decides (Multi-Paxos and Raft only confirm).
     pub fn pooled(self) -> bool {
-        true
+        // The Ready-boundary set is a case study (F0014), outside the pre-registered pool.
+        self != Protocol::RaftRsReady
     }
 
     /// The tier the report groups counted kills by, from the cover model's state count.
@@ -147,12 +151,13 @@ impl Protocol {
             | Protocol::Kvs
             | Protocol::Multipaxos
             | Protocol::Raft
-            | Protocol::RaftRs => "large",
+            | Protocol::RaftRs
+            | Protocol::RaftRsReady => "large",
             _ => "small",
         }
     }
 
-    pub const ALL: [Protocol; 12] = [
+    pub const ALL: [Protocol; 13] = [
         Protocol::Paxos,
         Protocol::Multipaxos,
         Protocol::Raft,
@@ -165,6 +170,7 @@ impl Protocol {
         Protocol::TwoPhase,
         Protocol::Kvs,
         Protocol::RaftRs,
+        Protocol::RaftRsReady,
     ];
 }
 
@@ -191,6 +197,16 @@ impl Protocol {
             Protocol::TwoPhase => "two_phase",
             Protocol::Kvs => "kvs",
             Protocol::RaftRs => "raftrs",
+            Protocol::RaftRsReady => "raftrs_ready",
+        }
+    }
+
+    /// The protocol whose clean measurement (budget, seeds, family witnesses) this one's
+    /// mutants run with: the same driver and spec measure once.
+    fn measured_as(self) -> Protocol {
+        match self {
+            Protocol::RaftRsReady => Protocol::RaftRs,
+            p => p,
         }
     }
 
@@ -204,21 +220,29 @@ impl Protocol {
         }
     }
 
-    /// The implementation file cargo-mutants mutates, and its package.
-    fn target(self) -> (&'static str, &'static str) {
+    /// The implementation files cargo-mutants mutates, and their package.
+    fn target(self) -> (&'static [&'static str], &'static str) {
         match self {
-            Protocol::Paxos => ("crates/consensus/src/paxos.rs", "consensus"),
-            Protocol::Multipaxos => ("crates/consensus/src/multipaxos.rs", "consensus"),
-            Protocol::Raft => ("crates/raft/src/lib.rs", "raft"),
-            Protocol::Ring => ("crates/consensus/src/ring.rs", "consensus"),
-            Protocol::Circbuf => ("crates/consensus/src/circbuf.rs", "consensus"),
-            Protocol::Inbox => ("crates/consensus/src/inbox.rs", "consensus"),
-            Protocol::Memref => ("crates/consensus/src/memref.rs", "consensus"),
-            Protocol::Unrelated => ("crates/consensus/src/unrelated.rs", "consensus"),
-            Protocol::Abp => ("crates/consensus/src/abp.rs", "consensus"),
-            Protocol::TwoPhase => ("crates/consensus/src/two_phase.rs", "consensus"),
-            Protocol::Kvs => ("crates/consensus/src/kvs.rs", "consensus"),
-            Protocol::RaftRs => ("vendor/raft-rs/src/raft.rs", "raft"),
+            Protocol::Paxos => (&["crates/consensus/src/paxos.rs"], "consensus"),
+            Protocol::Multipaxos => (&["crates/consensus/src/multipaxos.rs"], "consensus"),
+            Protocol::Raft => (&["crates/raft/src/lib.rs"], "raft"),
+            Protocol::Ring => (&["crates/consensus/src/ring.rs"], "consensus"),
+            Protocol::Circbuf => (&["crates/consensus/src/circbuf.rs"], "consensus"),
+            Protocol::Inbox => (&["crates/consensus/src/inbox.rs"], "consensus"),
+            Protocol::Memref => (&["crates/consensus/src/memref.rs"], "consensus"),
+            Protocol::Unrelated => (&["crates/consensus/src/unrelated.rs"], "consensus"),
+            Protocol::Abp => (&["crates/consensus/src/abp.rs"], "consensus"),
+            Protocol::TwoPhase => (&["crates/consensus/src/two_phase.rs"], "consensus"),
+            Protocol::Kvs => (&["crates/consensus/src/kvs.rs"], "consensus"),
+            Protocol::RaftRs => (&["vendor/raft-rs/src/raft.rs"], "raft"),
+            Protocol::RaftRsReady => (
+                &[
+                    "vendor/raft-rs/src/raw_node.rs",
+                    "vendor/raft-rs/src/raft_log.rs",
+                    "vendor/raft-rs/src/storage.rs",
+                ],
+                "raft",
+            ),
         }
     }
 
@@ -236,7 +260,7 @@ impl Protocol {
             Protocol::Abp => "abp-driver",
             Protocol::TwoPhase => "two-phase-driver",
             Protocol::Kvs => "kvs-driver",
-            Protocol::RaftRs => "raftrs-driver",
+            Protocol::RaftRs | Protocol::RaftRsReady => "raftrs-driver",
         }
     }
 }
@@ -258,6 +282,9 @@ struct FrozenMutant {
     genre: Option<String>,
     /// Whether it compiles (cargo-mutants `--check`); one that doesn't is never run.
     viable: bool,
+    /// The file the change is to, when the set mutates more than one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    file: Option<String>,
     change: Change,
 }
 
@@ -314,13 +341,18 @@ fn seeded(p: Protocol) -> &'static [Seeded] {
         Protocol::Memref => crate::MEMREF_MUTANTS,
         Protocol::Unrelated => crate::UNRELATED_MUTANTS,
         Protocol::RaftRs => crate::RAFTRS_MUTANTS,
-        Protocol::Raft | Protocol::Abp | Protocol::TwoPhase | Protocol::Kvs => &[],
+        Protocol::Raft
+        | Protocol::Abp
+        | Protocol::TwoPhase
+        | Protocol::Kvs
+        | Protocol::RaftRsReady => &[],
     }
 }
 
 fn freeze(p: Protocol, roots: &Roots) -> ExitCode {
     let root = p.root(roots);
-    let (file, package) = p.target();
+    let (files, package) = p.target();
+    let file_args: Vec<&str> = files.iter().flat_map(|f| ["--file", *f]).collect();
     let version = Command::new("cargo")
         .args(["mutants", "--version"])
         .output()
@@ -331,9 +363,9 @@ fn freeze(p: Protocol, roots: &Roots) -> ExitCode {
         return ExitCode::FAILURE;
     }
     let listed = Command::new("cargo")
-        .args([
-            "mutants", "--list", "--json", "--diff", "--file", file, "-p", package,
-        ])
+        .args(["mutants", "--list", "--json", "--diff"])
+        .args(&file_args)
+        .args(["-p", package])
         .current_dir(&root)
         .output()
         .expect("run cargo mutants --list");
@@ -347,16 +379,9 @@ fn freeze(p: Protocol, roots: &Roots) -> ExitCode {
     let out_dir = std::env::temp_dir().join(format!("eval-freeze-{}", p.name()));
     let _ = std::fs::remove_dir_all(&out_dir);
     let status = Command::new("cargo")
-        .args([
-            "mutants",
-            "--check",
-            "--no-shuffle",
-            "--file",
-            file,
-            "-p",
-            package,
-            "--output",
-        ])
+        .args(["mutants", "--check", "--no-shuffle"])
+        .args(&file_args)
+        .args(["-p", package, "--output"])
         .arg(&out_dir)
         .current_dir(&root)
         .stdout(Stdio::null())
@@ -382,6 +407,7 @@ fn freeze(p: Protocol, roots: &Roots) -> ExitCode {
                 viable: !unviable.contains(&name),
                 genre: m["genre"].as_str().map(str::to_string),
                 name,
+                file: (files.len() > 1).then(|| m["file"].as_str().unwrap_or_default().to_string()),
                 change: Change::Diff {
                     diff: m["diff"].as_str().unwrap_or_default().to_string(),
                 },
@@ -393,7 +419,7 @@ fn freeze(p: Protocol, roots: &Roots) -> ExitCode {
         protocol: p,
         tool: version,
         source_commit: git_head(&root),
-        file: file.to_string(),
+        file: files.join(", "),
         mutants,
     };
     write_json(&set_path(p, Set::Machine), &set);
@@ -401,7 +427,11 @@ fn freeze(p: Protocol, roots: &Roots) -> ExitCode {
         "{}: {} mutants, {viable} compile ({})",
         p.name(),
         set.mutants.len(),
-        if p.pooled() { "pooled" } else { "confirmation only" }
+        if p.pooled() {
+            "pooled"
+        } else {
+            "confirmation only"
+        }
     );
     let seeded: Vec<FrozenMutant> = seeded(p)
         .iter()
@@ -410,6 +440,7 @@ fn freeze(p: Protocol, roots: &Roots) -> ExitCode {
             name: format!("{}: {}", m.name, m.bug),
             genre: None,
             viable: true,
+            file: None,
             change: Change::Replace {
                 from: m.from.to_string(),
                 to: m.to.to_string(),
@@ -423,7 +454,7 @@ fn freeze(p: Protocol, roots: &Roots) -> ExitCode {
                 protocol: p,
                 tool: "cargo xtask mutants (hand-seeded)".into(),
                 source_commit: git_head(&root),
-                file: file.to_string(),
+                file: files.join(", "),
                 mutants: seeded,
             },
         );
@@ -436,8 +467,8 @@ fn freeze(p: Protocol, roots: &Roots) -> ExitCode {
 struct Scratch {
     dir: PathBuf,
     target_dir: PathBuf,
-    file: PathBuf,
-    original: String,
+    /// Each implementation file (relative to the repository), and its clean text.
+    originals: Vec<(String, String)>,
 }
 
 impl Scratch {
@@ -463,29 +494,44 @@ impl Scratch {
             std::fs::copy(root.join(rel), &to)
                 .unwrap_or_else(|e| panic!("copy {}: {e}", rel.display()));
         }
-        let file = dir.join(p.target().0);
-        let original = std::fs::read_to_string(&file).unwrap();
+        let originals = p
+            .target()
+            .0
+            .iter()
+            .map(|f| (f.to_string(), std::fs::read_to_string(dir.join(f)).unwrap()))
+            .collect();
         Scratch {
             dir,
             target_dir: base.join(format!("target-{}-{slot}", p.name())),
-            file,
-            original,
+            originals,
         }
     }
 
-    /// Puts the implementation file back and applies `change`; false when it doesn't apply.
-    fn apply(&self, change: Option<&Change>) -> Result<(), String> {
-        std::fs::write(&self.file, &self.original).unwrap();
-        match change {
-            None => Ok(()),
-            Some(Change::Replace { from, to }) => {
-                if self.original.matches(from.as_str()).count() != 1 {
+    /// Puts the implementation files back and applies `m`'s change to its file (the only
+    /// file, unless the set names one); an error when it doesn't apply.
+    fn apply(&self, m: Option<&FrozenMutant>) -> Result<(), String> {
+        for (f, text) in &self.originals {
+            std::fs::write(self.dir.join(f), text).unwrap();
+        }
+        let Some(m) = m else { return Ok(()) };
+        let (rel, original) = match &m.file {
+            None => &self.originals[0],
+            Some(f) => self
+                .originals
+                .iter()
+                .find(|(g, _)| g == f)
+                .ok_or_else(|| format!("{f} is not a file of the set"))?,
+        };
+        let file = self.dir.join(rel);
+        match &m.change {
+            Change::Replace { from, to } => {
+                if original.matches(from.as_str()).count() != 1 {
                     return Err(format!("`{from}` must occur once"));
                 }
-                std::fs::write(&self.file, self.original.replace(from.as_str(), to)).unwrap();
+                std::fs::write(&file, original.replace(from.as_str(), to)).unwrap();
                 Ok(())
             }
-            Some(Change::Diff { diff }) => {
+            Change::Diff { diff } => {
                 let mut child = Command::new("patch")
                     .args([
                         "--silent",
@@ -494,7 +540,7 @@ impl Scratch {
                         "-r",
                         "-",
                     ])
-                    .arg(&self.file)
+                    .arg(&file)
                     .stdin(Stdio::piped())
                     .spawn()
                     .map_err(|e| format!("run patch: {e}"))?;
@@ -591,8 +637,8 @@ fn measure(p: Protocol, roots: &Roots, seeds: u64, walks: u32, threads: usize) -
     }
     let out = eval_dir()
         .join("measure")
-        .join(format!("{}.jsonl", p.name()));
-    let witnesses = eval_dir().join("witnesses").join(p.name());
+        .join(format!("{}.jsonl", p.measured_as().name()));
+    let witnesses = eval_dir().join("witnesses").join(p.measured_as().name());
     let _ = std::fs::remove_file(&out);
     let _ = std::fs::remove_dir_all(&witnesses);
     scratch.write_plan(&json!({
@@ -709,7 +755,7 @@ fn run(
     let frozen: MutantSet = read_json(&set_path(p, set));
     let measure_path = eval_dir()
         .join("measure")
-        .join(format!("{}.jsonl", p.name()));
+        .join(format!("{}.jsonl", p.measured_as().name()));
     let measured = read_jsonl(&measure_path);
     if measured.is_empty() {
         eprintln!(
@@ -790,7 +836,7 @@ fn run(
             end("unviable", json!("cargo-mutants --check"));
             continue;
         }
-        if let Err(e) = scratch.apply(Some(&m.change)) {
+        if let Err(e) = scratch.apply(Some(m)) {
             end("unapplied", json!(e));
             continue;
         }
@@ -801,7 +847,7 @@ fn run(
         scratch.write_plan(&json!({
             "mode": "mutant",
             "out": out,
-            "witnesses": eval_dir().join("witnesses").join(p.name()),
+            "witnesses": eval_dir().join("witnesses").join(p.measured_as().name()),
             "families": FAMILIES,
             "seeds": seeds,
             "walks": walks,
@@ -942,7 +988,7 @@ fn report() -> ExitCode {
         let measured = read_jsonl(
             &eval_dir()
                 .join("measure")
-                .join(format!("{}.jsonl", p.name())),
+                .join(format!("{}.jsonl", p.measured_as().name())),
         );
         let budget = Budget::of(&measured);
         let seeds: Vec<u64> = measured
@@ -1104,7 +1150,11 @@ fn report() -> ExitCode {
     writeln!(
         md,
         "Pool: {pool_mutants} compiling mutants over {pool_targets} targets ({}).\n",
-        if pool_ok { "sufficient" } else { "**insufficient: nothing is shortlisted**" }
+        if pool_ok {
+            "sufficient"
+        } else {
+            "**insufficient: nothing is shortlisted**"
+        }
     )
     .unwrap();
     writeln!(
@@ -1152,7 +1202,11 @@ fn report() -> ExitCode {
             by_tier("medium"),
             by_tier("large"),
             confirm.join(", "),
-            if shortlisted { "shortlisted: stays" } else { "not shortlisted: cut proposed" }
+            if shortlisted {
+                "shortlisted: stays"
+            } else {
+                "not shortlisted: cut proposed"
+            }
         )
         .unwrap();
     }

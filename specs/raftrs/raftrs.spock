@@ -4,9 +4,9 @@
 // function by function; each function below names the raft-rs function it follows.
 //
 // What the model leaves out, and the configuration that makes that exact:
-// - ticks are the `tick` input (RawNode::tick) with a fixed election timeout
-//   (min_election_tick = ELECTION, max_election_tick = ELECTION + 1, so the randomized
-//   timeout is ELECTION); `campaign` (RawNode::campaign) and `beat` (RawNode::ping) stay
+// - ticks are the `tick` input (RawNode::tick); raft-rs draws the randomized election timeout
+//   from [ELECTION, ELECTION + 2), and the application pins it to ELECTION (or what
+//   `set_timeout` asked for) after every input; `campaign` (RawNode::campaign) and `beat` (RawNode::ping) stay
 //   inputs of their own; check_quorum is CHECK_QUORUM; a proposal carries one byte, and
 //   max_uncommitted_size is MAX_UNCOMMITTED (0 for NO_LIMIT);
 // - no snapshots, no compaction, no conf changes, no read index; a proposal is one entry;
@@ -236,7 +236,7 @@ struct Raft {
     // UncommittedState::uncommitted_size: a leader's proposals not yet committed. Kept as it
     // was when the node stops leading (raft-rs only resets it on become_leader).
     uncommitted: Int,
-    // The read states the application got since it started.
+    // The read states since the node started: the application got the first `handed`.
     reads: Seq<RS>,
     // ReadOnly's queue (read_index_queue with each context's status), oldest first.
     read_queue: Seq<Pend>,
@@ -278,7 +278,8 @@ struct Raft {
     skip_bcast: Bool,
     priority: Int,
     // What the application reads: Raft::in_lease, election_timeout, heartbeat_timeout and
-    // randomized_election_timeout (min 3, max 4: always the election timeout).
+    // randomized_election_timeout (raft-rs draws it from [ELECTION, ELECTION + 2) on every
+    // reset; the application pins it back to ELECTION, or to what `set_timeout` asked for).
     in_lease: Bool = self.role == Leader && self.check_quorum,
     election_timeout: Int,
     heartbeat_timeout: Int,
@@ -292,9 +293,24 @@ struct Raft {
     // inputs both are the last index when every Ready is persisted.
     persisted: Int,
     stable: Int,
+    // RaftLog::max_apply_unpersisted_log_limit (Raft::set_max_apply_unpersisted_log_limit):
+    // how far past the persisted index a Ready may hand committed entries to apply. Zero from
+    // the Config, and become_follower sets it back to zero.
+    apply_limit: Int,
     // Messages of Readys not yet persisted (Ready::persisted_messages of a node that does not
     // lead), which the application sends once it persists them (PERSIST_ASYNC).
     held: Set<Msg>,
+    // Raft::msgs: what the node sent and no Ready has taken yet (the application defers its
+    // Readys), and how many of `reads` a Ready handed; the rest are in raft-rs, which
+    // Raft::ready_read_count counts.
+    outbox: Set<Msg>,
+    handed: Int,
+    read_count: Int = self.reads.len() - self.handed,
+    // The hard state's term and vote and the entries MemStorage holds (`stored` is its commit):
+    // what the last Ready the application handled wrote.
+    saved_term: Int,
+    saved_vote: Option<Node>,
+    saved_log: Seq<Ent>,
     // MemStorage's trigger_log_unavailable, and the fetch context the application took from it
     // (MemStorage::take_get_entries_context, after every input) and has not handed back.
     log_unavailable: Bool,
@@ -350,10 +366,67 @@ impl Disk {
     }
 }
 
+// What the application does with a node's Readys after an input (F0014 effects, one instance
+// per node): take and handle every one (has_ready, ready, persist, send, apply, advance), or
+// defer them, leaving RawNode::ready uncalled until it handles them. The driver is the
+// implementation's handler: it logs the policy it followed.
+type Policy = | Handle | Defer;
+
+interface App {
+    action new() -> App;
+    // The application's policy for the inputs from now on.
+    action set(self, p: Policy) -> App;
+    // An input's end: what the application did with its Readys.
+    action handle(self) -> (App, Policy);
+}
+
+// The application of the driver's synchronous Ready loop: every input's Readys are handled
+// before it returns, whatever policy it is asked for. (Its one field has Hold's shape, so
+// the driver observes either the same way.)
+struct Pump {
+    policy: Policy,
+}
+
+impl Pump {
+    action new() -> Pump {
+        Pump { policy: Handle }
+    }
+
+    action set(self, p: Policy) -> Pump {
+        self
+    }
+
+    action handle(self) -> (Pump, Policy) {
+        (self, Handle)
+    }
+}
+
+// An application that may hold Readys back: it defers them while its policy says so, and
+// takes them on its `ready` input or when the policy goes back to Handle. Under the policy
+// Handle throughout it is Pump.
+struct Hold {
+    policy: Policy,
+}
+
+impl Hold {
+    action new() -> Hold {
+        Hold { policy: Handle }
+    }
+
+    action set(self, p: Policy) -> Hold {
+        Hold { policy: p }
+    }
+
+    action handle(self) -> (Hold, Policy) {
+        (self, self.policy)
+    }
+}
+
 struct State {
     node: Map<Node, Raft>,
     net: Set<Msg>,
     disk: Map<Node, Storage>,
+    app: Map<Node, App>,
 }
 
 // A node after an input's Readys are handled, and the network after it.
@@ -825,7 +898,7 @@ fn reset(r: Raft, term: Int) -> Raft {
 
 // Raft::become_follower keeps a snapshot request.
 fn become_follower(r: Raft, term: Int, leader: Option<Node>) -> Raft {
-    Raft { ..reset(r, term), leader, role: Follower, pending_req: r.pending_req }
+    Raft { ..reset(r, term), leader, role: Follower, pending_req: r.pending_req, apply_limit: 0 }
 }
 
 fn become_candidate(r: Raft, me: Node) -> Raft {
@@ -1207,11 +1280,29 @@ fn sizes(ents: Seq<Ent>) -> Int {
     sum e in ents { data_size(e.data) }
 }
 
+// A step whose Readys the application defers (RawNode::ready not called): its messages wait in
+// raft-rs's outbox, and only what the step itself does to the uncommitted size and the group
+// commit check shows. A leader's proposals count until a Ready hands them to apply.
+fn deferred(o: Out, me: Node) -> Raft {
+    let r = Raft { ..o.r, outbox: o.r.outbox | o.sent, gc_consistent: consistent(o.r, me) };
+    if r.role != Leader || MAX_UNCOMMITTED == 0 {
+        r
+    } else {
+        let empty = first_of_term(r.log, r.term, r.log.len());
+        let from = if r.applied > empty { r.applied } else { empty };
+        Raft { ..r, uncommitted: sizes(skip(r.log, from)) }
+    }
+}
+
 fn settle(r0: Raft, me: Node) -> Raft {
     let r = Raft {
         ..r0,
         stored: r0.commit,
         stored_conf: conf_of(r0),
+        saved_term: r0.term,
+        saved_vote: r0.vote,
+        saved_log: r0.log,
+        handed: r0.reads.len(),
         gc_consistent: consistent(r0, me),
         persisted: if PERSIST_ASYNC { r0.persisted } else { r0.log.len() },
         stable: r0.log.len(),
@@ -1324,10 +1415,10 @@ fn apply_range(r: Raft, me: Node, i: Int, hi: Int) -> Out {
     }
 }
 
-// The last entry a Ready hands to apply: the commit index, or the persisted index if lower
-// when persisting asynchronously (RaftLog::next_entries_since, max_apply_unpersisted_log_limit 0).
+// The last entry a Ready hands to apply: the commit index, or the persisted index plus the
+// apply limit if lower when persisting asynchronously (RaftLog::applied_index_upper_bound).
 fn top(r: Raft) -> Int {
-    if PERSIST_ASYNC && r.persisted < r.commit { r.persisted } else { r.commit }
+    if PERSIST_ASYNC && r.persisted + r.apply_limit < r.commit { r.persisted + r.apply_limit } else { r.commit }
 }
 
 // Every committed entry from lo on, including those a conf change commits.
@@ -1530,7 +1621,8 @@ fn handle_append_entries(r: Raft, me: Node, m: Msg) -> Out {
         let commit = if to > r.commit { to } else { r.commit };
         // RaftLog::maybe_append: entries changed from c on are no longer persisted.
         let persisted = if c != 0 && r.persisted > c - 1 { c - 1 } else { r.persisted };
-        Out { r: Raft { ..r, log, commit, persisted }, sent: {Msg { ..resp, index: last_new, commit }} }
+        let stable = if c != 0 && r.stable > c - 1 { c - 1 } else { r.stable };
+        Out { r: Raft { ..r, log, commit, persisted, stable }, sent: {Msg { ..resp, index: last_new, commit }} }
     } else {
         let hint = if m.index < r.log.len() { m.index } else { r.log.len() };
         let h = conflict_by_term(r.log, hint, m.log_term);
@@ -1953,6 +2045,7 @@ impl State {
     action init() -> State {
         let prs: Map<Node, Prog> = {};
         let h = Storage::new();
+        let a = App::new();
         State {
             node: {
                 n -> Raft {
@@ -1995,7 +2088,13 @@ impl State {
                     batch_append: BATCH,
                     persisted: 0,
                     stable: 0,
+                    apply_limit: 0,
                     held: {},
+                    outbox: {},
+                    handed: 0,
+                    saved_term: 0,
+                    saved_vote: None,
+                    saved_log: [],
                     log_unavailable: false,
                     fetch: None,
                     snap_unavailable: false,
@@ -2005,20 +2104,30 @@ impl State {
             },
             net: {},
             disk: { k -> h for k: Node },
+            app: { k -> a for k: Node },
         }
     }
 
     // A Ready of a node that does not lead holds its messages until they are persisted
     // (Ready::persisted_messages); a leader's go out at once (Ready::messages).
     // `net`: the network before the Readys' messages go out.
-    fn settled(self, n: Node, o: Out, net: Set<Msg>) -> Settled {
-        let a = after(o.r, n);
-        let s = batched(o.r, o.sent);
-        let r = settle(a.r, n);
-        if PERSIST_ASYNC && o.r.role != Leader {
-            Settled { r: Raft { ..r, held: r.held | s }, net: net | a.sent }
-        } else {
-            Settled { r, net: net | s | a.sent }
+    // `p`: what the application does with the Readys (its `App`). Deferring, it takes none:
+    // the step's messages stay in raft-rs (`outbox`) and nothing is persisted, applied or
+    // handed. Handling, it takes those and every Ready deferred before.
+    fn settled(self, n: Node, o0: Out, net: Set<Msg>, p: Policy) -> Settled {
+        match p {
+            Defer => Settled { r: deferred(o0, n), net },
+            Handle => {
+                let o = Out { r: Raft { ..o0.r, outbox: {} }, sent: o0.r.outbox | o0.sent };
+                let a = after(o.r, n);
+                let s = batched(o.r, o.sent);
+                let r = settle(a.r, n);
+                if PERSIST_ASYNC && o.r.role != Leader {
+                    Settled { r: Raft { ..r, held: r.held | s }, net: net | a.sent }
+                } else {
+                    Settled { r, net: net | s | a.sent }
+                }
+            },
         }
     }
 
@@ -2033,13 +2142,13 @@ impl State {
         // progress is gone): the model keeps it from campaigning. A leader ignores MsgHup,
         // even one that removed itself.
         require n in members(r) || r.role == Leader;
-        if r.role == Leader { { let h = self.disk[n].save(r.term, r.vote, r.commit, r.log); Self { ..self, disk: self.disk.update(n, h) } } } else { { let x = self.settled(n, hup(r, n, PRE_VOTE, false), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } } }
+        if r.role == Leader { { let (a, _p) = self.app[n].handle(); let h = self.disk[n].save(r.saved_term, r.saved_vote, r.stored, r.saved_log); Self { ..self, disk: self.disk.update(n, h), app: self.app.update(n, a) } } } else { { let (a, pol) = self.app[n].handle(); let x = self.settled(n, hup(r, n, PRE_VOTE, false), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } } }
     }
 
     // RawNode::ping: MsgBeat. A leader sends each follower a heartbeat; anyone else ignores it.
     action beat(self, n: Node) -> State {
         let r = self.node[n];
-        if r.role == Leader { { let x = self.settled(n, Out { r, sent: bcast_heartbeat(r, n) }, self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } } } else { { let h = self.disk[n].save(r.term, r.vote, r.commit, r.log); Self { ..self, disk: self.disk.update(n, h) } } }
+        if r.role == Leader { { let (a, pol) = self.app[n].handle(); let x = self.settled(n, Out { r, sent: bcast_heartbeat(r, n) }, self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } } } else { { let (a, _p) = self.app[n].handle(); let h = self.disk[n].save(r.saved_term, r.saved_vote, r.stored, r.saved_log); Self { ..self, disk: self.disk.update(n, h), app: self.app.update(n, a) } } }
     }
 
     // RawNode::propose of one entry: a leader with no transfer in progress takes it; a
@@ -2050,9 +2159,9 @@ impl State {
         require (r.role == Leader && takes(r, n, Prop)) || (FORWARD && r.role == Follower && r.leader != None);
         let m = Msg { ..blank(MsgPropose, n, n, 0), entries: [Ent { term: 0, data: Prop }] };
         if r.role == Leader {
-            { let x = self.settled(n, leader_propose(r, n, Prop), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+            { let (a, pol) = self.app[n].handle(); let x = self.settled(n, leader_propose(r, n, Prop), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
         } else {
-            { let x = self.settled(n, forward_propose(r, n, m), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+            { let (a, pol) = self.app[n].handle(); let x = self.settled(n, forward_propose(r, n, m), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
         }
     }
 
@@ -2065,9 +2174,9 @@ impl State {
             || (FORWARD && r.role == Follower && r.leader != None);
         let m = Msg { ..blank(MsgPropose, n, n, 0), entries: [Ent { term: 0, data: Conf(c) }] };
         if r.role == Leader {
-            { let x = self.settled(n, leader_propose(r, n, Conf(c)), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+            { let (a, pol) = self.app[n].handle(); let x = self.settled(n, leader_propose(r, n, Conf(c)), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
         } else {
-            { let x = self.settled(n, forward_propose(r, n, m), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+            { let (a, pol) = self.app[n].handle(); let x = self.settled(n, forward_propose(r, n, m), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
         }
     }
 
@@ -2079,21 +2188,21 @@ impl State {
         let r = self.node[n];
         if r.role != Leader {
             let ee = r.election_elapsed + 1;
-            if ee >= ELECTION && r.promotable {
-                { let x = self.settled(n, hup(Raft { ..r, election_elapsed: 0 }, n, PRE_VOTE, false), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+            if ee >= r.rand_timeout && r.promotable {
+                { let (a, pol) = self.app[n].handle(); let x = self.settled(n, hup(Raft { ..r, election_elapsed: 0 }, n, PRE_VOTE, false), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
             } else {
-                { let x = self.settled(n, same(Raft { ..r, election_elapsed: ee }), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+                { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(Raft { ..r, election_elapsed: ee }), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
             }
         } else {
             let r1 = Raft { ..r, election_elapsed: r.election_elapsed + 1, heartbeat_elapsed: r.heartbeat_elapsed + 1 };
             let r2 = if r1.election_elapsed >= ELECTION { check_quorum(Raft { ..r1, election_elapsed: 0 }, n) } else { r1 };
             if r2.role != Leader {
-                { let x = self.settled(n, same(r2), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+                { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(r2), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
             } else if r2.heartbeat_elapsed >= HEARTBEAT {
                 let r3 = Raft { ..r2, heartbeat_elapsed: 0 };
-                { let x = self.settled(n, Out { r: r3, sent: bcast_heartbeat(r3, n) }, self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+                { let (a, pol) = self.app[n].handle(); let x = self.settled(n, Out { r: r3, sent: bcast_heartbeat(r3, n) }, self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
             } else {
-                { let x = self.settled(n, same(r2), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+                { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(r2), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
             }
         }
     }
@@ -2102,12 +2211,12 @@ impl State {
     action transfer(self, n: Node, to: Node) -> State {
         let r = self.node[n];
         match r.role {
-            Leader => { let x = self.settled(n, handle_transfer_leader(r, n, to), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } },
+            Leader => { let (a, pol) = self.app[n].handle(); let x = self.settled(n, handle_transfer_leader(r, n, to), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } },
             Follower => match r.leader {
-                None => { let h = self.disk[n].save(r.term, r.vote, r.commit, r.log); Self { ..self, disk: self.disk.update(n, h) } },
-                Some(l) => { let x = self.settled(n, Out { r, sent: {blank(MsgTransferLeader, to, l, r.term)} }, self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } },
+                None => { let (a, _p) = self.app[n].handle(); let h = self.disk[n].save(r.saved_term, r.saved_vote, r.stored, r.saved_log); Self { ..self, disk: self.disk.update(n, h), app: self.app.update(n, a) } },
+                Some(l) => { let (a, pol) = self.app[n].handle(); let x = self.settled(n, Out { r, sent: {blank(MsgTransferLeader, to, l, r.term)} }, self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } },
             },
-            _ => { let h = self.disk[n].save(r.term, r.vote, r.commit, r.log); Self { ..self, disk: self.disk.update(n, h) } },
+            _ => { let (a, _p) = self.app[n].handle(); let h = self.disk[n].save(r.saved_term, r.saved_vote, r.stored, r.saved_log); Self { ..self, disk: self.disk.update(n, h), app: self.app.update(n, a) } },
         }
     }
 
@@ -2117,16 +2226,18 @@ impl State {
     // lost. Messages in flight to and from n stay in the network.
     action restart(self, n: Node) -> State {
         let (h, d) = self.disk[n].load();
-        let r = Raft { ..self.node[n], term: d.term, vote: d.vote, commit: d.commit, log: d.log };
-        let x = self.settled(n, same(become_follower(Raft { ..r, uncommitted: 0, reads: [], pending_req: 0, group_commit: false, groups: { p -> 0 for p in members(r) }, prs: {}, idle: { p -> new_idle() for p in members(r) }, check_quorum: CHECK_QUORUM, skip_bcast: SKIP_BCAST, priority: PRIO[n], batch_append: BATCH, persisted: r.log.len(), held: none(), fetch: None }, r.term, None)), self.net);
-        let h2 = h.save(x.r.term, x.r.vote, x.r.commit, x.r.log);
-        Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h2) }
+        // Raft::new makes the whole log stable and persisted; what raft-rs held for the
+        // application (messages, read states) is gone.
+        let r = Raft { ..self.node[n], term: d.term, vote: d.vote, commit: d.commit, log: d.log, stable: d.log.len(), outbox: {}, handed: 0, saved_term: d.term, saved_vote: d.vote, stored: d.commit, saved_log: d.log };
+        let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(become_follower(Raft { ..r, uncommitted: 0, reads: [], pending_req: 0, group_commit: false, groups: { p -> 0 for p in members(r) }, prs: {}, idle: { p -> new_idle() for p in members(r) }, check_quorum: CHECK_QUORUM, skip_bcast: SKIP_BCAST, priority: PRIO[n], batch_append: BATCH, persisted: r.log.len(), held: none(), fetch: None }, r.term, None)), self.net, pol);
+        let h2 = h.save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log);
+        Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h2), app: self.app.update(n, a) }
     }
 
     // RawNode::read_index with context c (0: empty).
     action read(self, n: Node, c: Int) -> State {
         require c >= 0 && c <= MAX_CTX;
-        { let x = self.settled(n, read_index(self.node[n], n, None, c), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, read_index(self.node[n], n, None, c), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
     // The application compacts n's MemStorage up to its applied (commit) index: entries
@@ -2134,7 +2245,7 @@ impl State {
     action compact(self, n: Node) -> State {
         let r = self.node[n];
         require r.commit > first_index(r.log);
-        { let x = self.settled(n, same(Raft { ..r, log: compacted(r.log, r.commit) }), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(Raft { ..r, log: compacted(r.log, r.commit) }), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
     // RawNode::request_snapshot on a follower that knows a leader, has no request pending, and
@@ -2143,7 +2254,7 @@ impl State {
         let r = self.node[n];
         require r.role != Leader && r.leader != None && r.pending_req == 0 && last_term(r.log) == r.term;
         let r1 = Raft { ..r, pending_req: r.log.len() };
-        { let x = self.settled(n, send_request_snapshot(r1, n), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, send_request_snapshot(r1, n), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
     // RawNode::report_snapshot(to, Finish or Failure) on a leader whose progress for `to`
@@ -2151,21 +2262,21 @@ impl State {
     action report_snapshot(self, n: Node, to: Node, ok: Bool) -> State {
         let r = self.node[n];
         require r.role == Leader && to in r.prs.keys() && r.prs[to].state == Snapshot;
-        { let x = self.settled(n, same(snapshot_status(r, to, ok)), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(snapshot_status(r, to, ok)), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
     // RawNode::report_unreachable(to) on a leader replicating to `to`: it probes again.
     action report_unreachable(self, n: Node, to: Node) -> State {
         let r = self.node[n];
         require r.role == Leader && to in r.prs.keys() && r.prs[to].state == Replicate;
-        { let x = self.settled(n, same(Raft { ..r, prs: r.prs.update(to, become_probe(r.prs[to])) }), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(Raft { ..r, prs: r.prs.update(to, become_probe(r.prs[to])) }), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
     // Raft::enable_group_commit(on). A leader turning it off commits what the plain quorum
     // allows.
     action enable_group_commit(self, n: Node, on: Bool) -> State {
         let r = Raft { ..self.node[n], group_commit: on };
-        if !on { { let x = self.settled(n, recommit(r, n), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } } } else { { let x = self.settled(n, same(r), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } } }
+        if !on { { let (a, pol) = self.app[n].handle(); let x = self.settled(n, recommit(r, n), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } } } else { { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(r), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } } }
     }
 
     // Raft::assign_commit_groups([(p, g)]) for a member p. A leader with group commit on
@@ -2174,13 +2285,13 @@ impl State {
         let r0 = self.node[n];
         require g >= 1 && g <= 2 && p in members(r0);
         let r = Raft { ..r0, groups: r0.groups.update(p, g) };
-        if r.group_commit { { let x = self.settled(n, recommit(r, n), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } } } else { { let x = self.settled(n, same(r), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } } }
+        if r.group_commit { { let (a, pol) = self.app[n].handle(); let x = self.settled(n, recommit(r, n), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } } } else { { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(r), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } } }
     }
 
     // Raft::clear_commit_group
     action clear_groups(self, n: Node) -> State {
         let r = self.node[n];
-        { let x = self.settled(n, same(Raft { ..r, groups: { p -> 0 for p in r.groups.keys() } }), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(Raft { ..r, groups: { p -> 0 for p in r.groups.keys() } }), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
     // Raft::adjust_max_inflight_msgs(to, c) for a member `to`.
@@ -2188,9 +2299,9 @@ impl State {
         let r = self.node[n];
         require c >= 0 && c <= 3 && to in members(r);
         if to in r.prs.keys() {
-            { let x = self.settled(n, same(Raft { ..r, prs: r.prs.update(to, set_cap(r.prs[to], c)) }), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+            { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(Raft { ..r, prs: r.prs.update(to, set_cap(r.prs[to], c)) }), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
         } else {
-            { let x = self.settled(n, same(Raft { ..r, idle: r.idle.update(to, set_idle_cap(r.idle[to], c)) }), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+            { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(Raft { ..r, idle: r.idle.update(to, set_idle_cap(r.idle[to], c)) }), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
         }
     }
 
@@ -2199,34 +2310,61 @@ impl State {
         let r = self.node[n];
         let prs = { p -> if r.prs[p].ins.len() == 0 { Prog { ..r.prs[p], ins_start: 0, buf: 0 } } else { r.prs[p] } for p in r.prs.keys() };
         let idle = { p -> Idle { ..r.idle[p], buf: 0 } for p in r.idle.keys() };
-        { let x = self.settled(n, same(Raft { ..r, prs, idle }), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(Raft { ..r, prs, idle }), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
     // Raft::set_check_quorum(b)
     action set_check_quorum(self, n: Node, b: Bool) -> State {
-        { let x = self.settled(n, same(Raft { ..self.node[n], check_quorum: b }), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(Raft { ..self.node[n], check_quorum: b }), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
     // Raft::skip_bcast_commit(b)
     action set_skip_bcast(self, n: Node, b: Bool) -> State {
-        { let x = self.settled(n, same(Raft { ..self.node[n], skip_bcast: b }), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(Raft { ..self.node[n], skip_bcast: b }), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
-    // RawNode::set_priority(p), p in 0..=2.
+    // RawNode::set_priority(p), p in -1..=2. A negative priority goes out only in
+    // Message::priority (deprecated_priority stays 0).
     action set_priority(self, n: Node, p: Int) -> State {
-        require p >= 0 && p <= 2;
-        { let x = self.settled(n, same(Raft { ..self.node[n], priority: p }), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+        require p >= -1 && p <= 2;
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(Raft { ..self.node[n], priority: p }), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
+    }
+
+    // The application's policy for n's Readys from now on (wide_defer). Going back to Handle
+    // takes the Readys it deferred.
+    action set_policy(self, n: Node, p: Policy) -> State {
+        let a0 = self.app[n].set(p);
+        let (a, q) = a0.handle();
+        { let x = self.settled(n, same(self.node[n]), self.net, q); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
+    }
+
+    // The application takes and handles n's deferred Readys (wide_defer), whatever its policy.
+    action ready(self, n: Node) -> State {
+        { let x = self.settled(n, same(self.node[n]), self.net, Handle); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+    }
+
+    // Raft::set_max_apply_unpersisted_log_limit(l), l in 0..=2, persisting asynchronously.
+    action set_apply_limit(self, n: Node, l: Int) -> State {
+        require PERSIST_ASYNC && l >= 0 && l <= 2;
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(Raft { ..self.node[n], apply_limit: l }), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
+    }
+
+    // Raft::set_randomized_election_timeout(t), t in [ELECTION, ELECTION + 2): the timeout a
+    // follower or candidate campaigns at, which the application keeps pinned from now on.
+    action set_timeout(self, n: Node, t: Int) -> State {
+        require t >= ELECTION && t <= ELECTION + 1;
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(Raft { ..self.node[n], rand_timeout: t }), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
     // Raft::set_batch_append(b)
     action set_batch_append(self, n: Node, b: Bool) -> State {
-        { let x = self.settled(n, same(Raft { ..self.node[n], batch_append: b }), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(Raft { ..self.node[n], batch_append: b }), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
     // MemStorage::trigger_log_unavailable(b): entries for appends become temporarily
     // unavailable (the storage would fetch them asynchronously).
     action set_unavailable(self, n: Node, b: Bool) -> State {
-        { let x = self.settled(n, same(Raft { ..self.node[n], log_unavailable: b }), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(Raft { ..self.node[n], log_unavailable: b }), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
     // RawNode::on_entries_fetched with the context the application took: a leader still in the
@@ -2236,13 +2374,13 @@ impl State {
         require r0.fetch != None;
         let r = Raft { ..r0, fetch: None };
         match r0.fetch {
-            None => { let h = self.disk[n].save(r0.term, r0.vote, r0.commit, r0.log); Self { ..self, disk: self.disk.update(n, h) } },
+            None => { let (a, _p) = self.app[n].handle(); let h = self.disk[n].save(r0.saved_term, r0.saved_vote, r0.stored, r0.saved_log); Self { ..self, disk: self.disk.update(n, h), app: self.app.update(n, a) } },
             Some(f) => if r.term != f.term || r.role != Leader || !(f.to in r.prs.keys()) {
-                { let x = self.settled(n, same(r), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+                { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(r), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
             } else if f.aggressive {
-                { let x = self.settled(n, send_append_aggressively(r, n, f.to), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+                { let (a, pol) = self.app[n].handle(); let x = self.settled(n, send_append_aggressively(r, n, f.to), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
             } else {
-                { let x = self.settled(n, send_append(r, n, f.to, true), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+                { let (a, pol) = self.app[n].handle(); let x = self.settled(n, send_append(r, n, f.to, true), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
             },
         }
     }
@@ -2250,7 +2388,7 @@ impl State {
     // MemStorage::trigger_snap_unavailable: the next snapshot n's storage builds is
     // temporarily unavailable.
     action snap_unavailable(self, n: Node) -> State {
-        { let x = self.settled(n, same(Raft { ..self.node[n], snap_unavailable: true }), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(Raft { ..self.node[n], snap_unavailable: true }), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
     // A leader steps a local MsgPropose of two entries, a proposal then the conf change c
@@ -2263,7 +2401,7 @@ impl State {
         let d = checked(r, Conf(c));
         let pc = if d != Conf(c) { r.pending_conf } else { r.log.len() + 2 };
         let r1 = Raft { ..r, log: r.log.push(Ent { term: r.term, data: Prop }).push(Ent { term: r.term, data: d }), pending_conf: pc };
-        { let x = self.settled(n, bcast_append(r1, n, others(r1, n)), self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, bcast_append(r1, n, others(r1, n)), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
     // The application has persisted every Ready so far: RawNode::on_persist_ready(the last
@@ -2274,7 +2412,7 @@ impl State {
         require PERSIST_ASYNC && (r.persisted < r.log.len() || r.held.len() > 0);
         let r1 = Raft { ..r, persisted: r.log.len(), held: none() };
         let o = if r.persisted < r.log.len() { persist(r1, n, r.applied) } else { same(r1) };
-        { let x = self.settled(n, o, self.net | r.held); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, o, self.net | r.held, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
     // The application applies the committed entries it holds (conf changes included) and
@@ -2284,14 +2422,22 @@ impl State {
         let r = self.node[n];
         require ASYNC && r.applied < r.commit;
         let o = apply_range(r, n, r.applied + 1, r.commit);
-        { let x = self.settled(n, Out { r: auto_leave(Raft { ..o.r, applied: r.commit }, r.applied), sent: o.sent }, self.net); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, Out { r: auto_leave(Raft { ..o.r, applied: r.commit }, r.applied), sent: o.sent }, self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
     // The network hands m to its receiver (RawNode::step).
     action deliver(self, m: Msg) -> State {
         require m in self.net;
         let n = m.to;
-        { let x = self.settled(n, step(self.node[n], n, m), self.net - {m}); let h = self.disk[n].save(x.r.term, x.r.vote, x.r.commit, x.r.log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h) } }
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, step(self.node[n], n, m), self.net - {m}, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
+    }
+
+    // The application restarts n from a MemStorage whose hard state's commit is past its last
+    // entry (a torn write): Raft::load_state must refuse to start (it panics, and the driver
+    // reports the input refused). Never enabled.
+    action restart_corrupt(self, n: Node) -> State {
+        require false;
+        Self { ..self }
     }
 
     // The network loses m.
@@ -2337,7 +2483,7 @@ impl State {
     action next_restart(self) -> State {
         any {
             self.next(),
-            any n: Node { self.restart(n) },
+            any n: Node { any { self.restart(n), self.restart_corrupt(n) } },
         }
     }
 
@@ -2400,7 +2546,8 @@ impl State {
                     self.set_check_quorum(n, false),
                     self.set_skip_bcast(n, true),
                     self.set_skip_bcast(n, false),
-                    any p in 0..=2 { self.set_priority(n, p) },
+                    any p in -1..=2 { self.set_priority(n, p) },
+                    any t in ELECTION..=ELECTION + 1 { self.set_timeout(n, t) },
                 }
             },
         }
@@ -2437,7 +2584,7 @@ impl State {
     action next_persist(self) -> State {
         any {
             self.next_restart(),
-            any n: Node { self.persist(n) },
+            any n: Node { any { self.persist(n), any l in 0..=2 { self.set_apply_limit(n, l) } } },
         }
     }
 
@@ -2449,11 +2596,20 @@ impl State {
         }
     }
 
+    // next_restart where the application may defer Readys and take them later (model
+    // wide_defer).
+    action next_defer(self) -> State {
+        any {
+            self.next_restart(),
+            any n: Node { any { self.ready(n), any p: Policy { self.set_policy(n, p) } } },
+        }
+    }
+
     // Every input the driver takes (model wide_all, which the driver's types come from).
     action next_all(self) -> State {
         any {
             self.next_snap(), self.next_group(), self.next_inflight(), self.next_config(), self.next_async(),
-            self.next_batch(), self.next_fetch(), self.next_persist(), self.next_multi(),
+            self.next_batch(), self.next_fetch(), self.next_persist(), self.next_multi(), self.next_defer(),
         }
     }
 
@@ -2515,6 +2671,7 @@ impl State {
 model small {
     type Node = {n1, n2, n3};
     type Storage = Disk;
+    type App = Pump;
     const PRIO = {n1 -> 2, n2 -> 2, n3 -> 1};
     const PRE_VOTE = true;
     const FORWARD = false;
@@ -2701,6 +2858,14 @@ model wide_persist {
 model wide_multi {
     ..wide_conf;
     next = State::next_multi;
+}
+
+// The application holds Readys back (F0014 handler substitution): `Hold` in place of `Pump`,
+// with the inputs that set its policy and take what it deferred.
+model wide_defer {
+    ..wide_restart;
+    type App = Hold;
+    next = State::next_defer;
 }
 
 // A certified model (F0014 case study): three nodes with restarts, each restart loading the
