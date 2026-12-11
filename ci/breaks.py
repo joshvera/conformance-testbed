@@ -44,6 +44,7 @@ BREAK_PREFIX = "break_"
 SLOW = {
     ("specs/multipaxos/multipaxos.spock", "three_ballots"): "over 100M states; tests search it with a budget",
     ("specs/redb/redb.spock", "cert5"): "3.8M states, 49M edges; eval/redb/README.md, run on the Mac",
+    ("specs/redb/redb.spock", "cert"): "eviction: 467,797 states, over 25 min on 3 cores; run on the Mac",
 }
 
 
