@@ -1,0 +1,234 @@
+{
+ "summary": {
+  "false_alarm_runs": 0,
+  "clean_runs": 20,
+  "clean_restarts_judged": 250,
+  "clean_restarts_undetermined": 0,
+  "new_catches": [
+   "append_twice_stale",
+   "apply_uncommitted",
+   "commit_zero",
+   "hs_old_commit",
+   "restart_commit_zero"
+  ],
+  "new_catches_no_walk_baseline": [
+   "apply_uncommitted"
+  ]
+ },
+ "rows": {
+  "append_bump_term": {
+   "runs": 5,
+   "monitor": 5,
+   "panic": 0,
+   "props": {
+    "applied_agree": 5,
+    "append_agree": 2
+   },
+   "judged": 58,
+   "gap": 0,
+   "kills": 63
+  },
+  "append_drop_last": {
+   "runs": 5,
+   "monitor": 5,
+   "panic": 5,
+   "props": {
+    "load_not_older": 5
+   },
+   "judged": 18,
+   "gap": 0,
+   "kills": 22
+  },
+  "append_skip_odd": {
+   "runs": 5,
+   "monitor": 5,
+   "panic": 5,
+   "props": {
+    "load_not_older": 5
+   },
+   "judged": 12,
+   "gap": 0,
+   "kills": 14
+  },
+  "append_twice_stale": {
+   "runs": 5,
+   "monitor": 5,
+   "panic": 0,
+   "props": {
+    "applied_agree": 5,
+    "append_agree": 3
+   },
+   "judged": 58,
+   "gap": 0,
+   "kills": 63
+  },
+  "apply_uncommitted": {
+   "runs": 5,
+   "monitor": 5,
+   "panic": 0,
+   "props": {
+    "applied_agree": 5
+   },
+   "judged": 61,
+   "gap": 0,
+   "kills": 63
+  },
+  "clean": {
+   "runs": 20,
+   "monitor": 0,
+   "panic": 0,
+   "props": {},
+   "judged": 250,
+   "gap": 0,
+   "kills": 254
+  },
+  "commit_plus": {
+   "runs": 5,
+   "monitor": 0,
+   "panic": 5,
+   "props": {},
+   "judged": 13,
+   "gap": 0,
+   "kills": 17
+  },
+  "commit_skip": {
+   "runs": 5,
+   "monitor": 0,
+   "panic": 0,
+   "props": {},
+   "judged": 61,
+   "gap": 0,
+   "kills": 63
+  },
+  "commit_zero": {
+   "runs": 5,
+   "monitor": 5,
+   "panic": 0,
+   "props": {
+    "load_not_older": 5
+   },
+   "judged": 61,
+   "gap": 0,
+   "kills": 63
+  },
+  "hs_no_vote": {
+   "runs": 5,
+   "monitor": 5,
+   "panic": 0,
+   "props": {
+    "load_not_older": 5
+   },
+   "judged": 61,
+   "gap": 0,
+   "kills": 63
+  },
+  "hs_old_commit": {
+   "runs": 5,
+   "monitor": 5,
+   "panic": 0,
+   "props": {
+    "load_not_older": 5
+   },
+   "judged": 61,
+   "gap": 0,
+   "kills": 63
+  },
+  "hs_skip": {
+   "runs": 5,
+   "monitor": 5,
+   "panic": 0,
+   "props": {
+    "load_not_older": 5,
+    "one_vote": 3
+   },
+   "judged": 61,
+   "gap": 0,
+   "kills": 63
+  },
+  "hs_term_minus": {
+   "runs": 5,
+   "monitor": 5,
+   "panic": 0,
+   "props": {
+    "load_not_older": 5
+   },
+   "judged": 61,
+   "gap": 0,
+   "kills": 63
+  },
+  "nosync": {
+   "runs": 5,
+   "monitor": 5,
+   "panic": 5,
+   "props": {
+    "load_not_older": 5,
+    "applied_agree": 2,
+    "one_vote": 1
+   },
+   "judged": 55,
+   "gap": 0,
+   "kills": 62
+  },
+  "restart_commit_zero": {
+   "runs": 5,
+   "monitor": 5,
+   "panic": 0,
+   "props": {
+    "load_not_older": 5
+   },
+   "judged": 61,
+   "gap": 0,
+   "kills": 63
+  },
+  "restart_drop_vote": {
+   "runs": 5,
+   "monitor": 5,
+   "panic": 0,
+   "props": {
+    "load_not_older": 5
+   },
+   "judged": 61,
+   "gap": 0,
+   "kills": 63
+  },
+  "restart_fresh": {
+   "runs": 5,
+   "monitor": 5,
+   "panic": 5,
+   "props": {
+    "applied_agree": 4,
+    "one_vote": 5,
+    "load_not_older": 5,
+    "one_leader": 2,
+    "append_agree": 2
+   },
+   "judged": 86,
+   "gap": 0,
+   "kills": 60
+  },
+  "restart_term_zero": {
+   "runs": 5,
+   "monitor": 5,
+   "panic": 0,
+   "props": {
+    "load_not_older": 5,
+    "applied_agree": 1,
+    "one_vote": 2
+   },
+   "judged": 61,
+   "gap": 0,
+   "kills": 63
+  },
+  "restart_truncate": {
+   "runs": 5,
+   "monitor": 5,
+   "panic": 5,
+   "props": {
+    "load_not_older": 5
+   },
+   "judged": 11,
+   "gap": 0,
+   "kills": 17
+  }
+ }
+}

@@ -1205,6 +1205,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "rnode"
+version = "0.1.0"
+dependencies = [
+ "protobuf",
+ "raft",
+ "serde",
+ "serde_json",
+ "slog",
+]
+
+[[package]]
 name = "rustix"
 version = "0.38.44"
 source = "registry+https://github.com/rust-lang/crates.io-index"

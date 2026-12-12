@@ -1,0 +1,53 @@
+{"t": 0.0, "kind": "start", "member": 1}
+{"t": 0.003, "kind": "start", "member": 2}
+{"t": 0.004, "kind": "start", "member": 3}
+{"t": 67.82, "kind": "filled", "revision": 64002}
+{"t": 4.991, "kind": "kill", "member": 1, "defrag_done": null}
+{"t": 5.992, "kind": "start", "member": 1}
+{"t": 12.715, "kind": "kill", "member": 2, "defrag_done": null}
+{"t": 13.716, "kind": "start", "member": 2}
+{"t": 19.414, "kind": "kill", "member": 1, "defrag_done": null}
+{"t": 20.415, "kind": "start", "member": 1}
+{"t": 25.212, "kind": "kill", "member": 2, "defrag_done": null}
+{"t": 26.213, "kind": "start", "member": 2}
+{"t": 34.368, "kind": "kill", "member": 1, "defrag_done": null}
+{"t": 35.368, "kind": "start", "member": 1}
+{"t": 41.364, "kind": "kill", "member": 1, "defrag_done": null}
+{"t": 42.365, "kind": "start", "member": 1}
+{"t": 46.861, "kind": "kill", "member": 2, "defrag_done": null}
+{"t": 47.863, "kind": "start", "member": 2}
+{"t": 53.416, "kind": "kill", "member": 1, "defrag_done": null}
+{"t": 54.416, "kind": "start", "member": 1}
+{"t": 61.431, "kind": "kill", "member": 1, "defrag_done": null}
+{"t": 62.432, "kind": "start", "member": 1}
+{"t": 70.545, "kind": "kill", "member": 1, "defrag_done": null}
+{"t": 71.547, "kind": "start", "member": 1}
+{"t": 79.871, "kind": "kill", "member": 1, "defrag_done": null}
+{"t": 80.872, "kind": "start", "member": 1}
+{"t": 89.054, "kind": "kill", "member": 2, "defrag_done": null}
+{"t": 90.055, "kind": "start", "member": 2}
+{"t": 99.101, "kind": "kill", "member": 2, "defrag_done": null}
+{"t": 100.101, "kind": "start", "member": 2}
+{"t": 106.656, "kind": "kill", "member": 1, "defrag_done": null}
+{"t": 107.657, "kind": "start", "member": 1}
+{"t": 115.864, "kind": "kill", "member": 2, "defrag_done": null}
+{"t": 116.865, "kind": "start", "member": 2}
+{"t": 123.02, "kind": "kill", "member": 2, "defrag_done": null}
+{"t": 124.021, "kind": "start", "member": 2}
+{"t": 132.144, "kind": "kill", "member": 1, "defrag_done": null}
+{"t": 133.145, "kind": "start", "member": 1}
+{"t": 140.811, "kind": "kill", "member": 2, "defrag_done": null}
+{"t": 141.811, "kind": "start", "member": 2}
+{"t": 148.59, "kind": "kill", "member": 1, "defrag_done": null}
+{"t": 149.592, "kind": "start", "member": 1}
+{"t": 157.217, "kind": "kill", "member": 2, "defrag_done": null}
+{"t": 158.218, "kind": "start", "member": 2}
+{"t": 163.089, "kind": "kill", "member": 2, "defrag_done": null}
+{"t": 164.09, "kind": "start", "member": 2}
+{"t": 171.964, "kind": "kill", "member": 1, "defrag_done": null}
+{"t": 172.968, "kind": "start", "member": 1}
+{"t": 179.652, "kind": "kill", "member": 2, "defrag_done": null}
+{"t": 180.653, "kind": "start", "member": 2}
+{"t": 181.244, "kind": "log", "member": 1, "line": "{\"level\":\"warn\",\"ts\":\"2026-12-11T16:51:40.584Z\",\"caller\":\"etcdserver/corrupt.go:478\",\"msg\":\"failed to get hashKV\",\"requested-revision\":84907,\"error\":\"mvcc: required revision is a future revision\"}"}
+{"t": 181.252, "kind": "log", "member": 2, "line": "{\"level\":\"warn\",\"ts\":\"2026-12-11T16:53:46.773Z\",\"caller\":\"etcdserver/corrupt.go:390\",\"msg\":\"failed hash kv request\",\"local-member-id\":\"88139f582ead262a\",\"requested-revision\":132506,\"remote-peer-endpoint\":\"http://127.0.0.1:25021\",\"error\":\"Get \\\"http://127.0.0.1:25021/members/hashkv\\\": EOF\"}"}
+{"t": 181.253, "kind": "log", "member": 3, "line": "{\"level\":\"info\",\"ts\":\"2026-12-11T16:50:40.140Z\",\"caller\":\"etcdserver/corrupt.go:255\",\"msg\":\"finished peer corruption check\",\"number-of-peers-checked\":2}"}
