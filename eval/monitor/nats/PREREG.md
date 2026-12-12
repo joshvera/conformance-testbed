@@ -61,3 +61,14 @@ Seeded.
 Monitor violations in corruption runs where gold finds nothing (a replica lost data and
 recovered it from peers) are reported separately: they are true replica faults, not false
 alarms, and not evidence of a stream-level loss.
+
+## Amendment 1 (after 3 smoke runs, before the campaign)
+
+Smoke runs (2 with flips, 1 kill-only, 40-60 s) showed every restart logs route dial errors at
+`[ERR]` ("Error trying to connect to route") and "Stream state outdated, last block has
+additional entries, will rebuild", flips or not. As written, the baseline would fire in every
+run, the control included, which says nothing. So the log baseline excludes those two
+messages, and a baseline signal in arm B counts as a baseline false alarm. In the smoke runs
+the flips truncated replicas by thousands of messages, peers caught them up, no acknowledged
+write was lost, and no log line mentioned a checksum or truncation. The monitor and the bars
+are unchanged.
