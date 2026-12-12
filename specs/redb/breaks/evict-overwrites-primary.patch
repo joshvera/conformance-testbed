@@ -1,0 +1,25 @@
+Breaks refines store::main. A dirty page evicted to the wrong offset can
+overwrite a page of the durable primary. If that write survives a crash,
+the one-phase primary fails validation and recovery can fall back too far.
+Only the retained, versioned Evict alternative changes.
+
+--- a/redb.spock
++++ b/redb.spock
+@@ -95,7 +95,7 @@
+         {img}
+     } else {
+         let early = match ws.head() {
+-            W::Evict(c) => if c >= 0 { survivors(Img { ..img, pages: img.pages | {c} }, ws.tail()) } else { ({}) },
++            W::Evict(c) => if c >= 0 { survivors(Img { ..img, pages: img.pages - {prim(img.hdr)} }, ws.tail()) } else { ({}) },
+             _ => ({}),
+         };
+         survivors(img, ws.tail()) | survivors(apply(img, ws.head()), ws.tail()) | early
+@@ -566,3 +566,8 @@
+     ..cert4;
+     const VMAX = 5;
+ }
++
++model break_evict_overwrites_primary {
++    ..cert;
++    expect = step_property;
++}

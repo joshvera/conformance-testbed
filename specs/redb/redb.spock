@@ -132,7 +132,11 @@ impl Reorder {
                 W::Header(h) => (Reorder { ..self, pending: self.pending.push(w), dead: false }, Power::On),
                 W::Pages(c) => (Reorder { ..self, pending: self.pending.push(w), dead: false }, Power::On),
                 W::Grow => (Reorder { ..self, dead: false }, Power::On),
-                W::Evict(c) => (Reorder { ..self, pending: self.pending.push(w), dead: false }, Power::On),
+                // An abort's Evict(-1) is still a crash point, but neither apply nor
+                // survivors can observe it later. Repeated aborts need no queue space.
+                W::Evict(c) => (Reorder {
+                    ..self, pending: if c >= 0 { self.pending.push(w) } else { self.pending }, dead: false,
+                }, Power::On),
                 W::Trim => (Reorder { ..self, dead: false }, Power::On),
             }
         }
@@ -535,7 +539,7 @@ model strict {
 model cert {
     ..walk;
     const VMAX = 3;
-    // At the bound, nothing is enabled.
+    // At the version bound, audit and (while up) abort remain enabled.
     deadlock = false;
     refines = [store::main via State::as_store];
 }
