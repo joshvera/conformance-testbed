@@ -1,0 +1,512 @@
+{"t": 0.002, "kind": "start", "server": 1}
+{"t": 0.005, "kind": "start", "server": 2}
+{"t": 0.007, "kind": "start", "server": 3}
+{"t": 0.008, "kind": "start", "server": 4}
+{"t": 0.008, "kind": "start", "server": 5}
+{"t": 0.034, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 0.035, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 0.036, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 0.037, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"error\", \"error\": \"failed to be ready for connections after 1ms: server, route\"}"}
+{"t": 0.041, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 3.602, "kind": "stream_created"}
+{"t": 4.074, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 8.512, "kind": "kill", "server": 2}
+{"t": 8.515, "kind": "kill", "server": 5}
+{"t": 8.517, "kind": "flip", "server": 2, "file": "1.blk", "offset": 44661, "bit": 2, "size": 437294}
+{"t": 8.517, "kind": "flip", "server": 5, "file": "1.blk", "offset": 425336, "bit": 3, "size": 437778}
+{"t": 9.173, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 9.521, "kind": "start", "server": 2}
+{"t": 9.523, "kind": "start", "server": 5}
+{"t": 10.212, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 10.22, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 11.235, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 15.129, "kind": "kill", "server": 4}
+{"t": 15.13, "kind": "flip", "server": 4, "file": "1.blk", "offset": 950287, "bit": 6, "size": 1101302}
+{"t": 16.131, "kind": "start", "server": 4}
+{"t": 18.418, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 22.119, "kind": "kill", "server": 4}
+{"t": 22.12, "kind": "flip", "server": 4, "file": "1.blk", "offset": 1017327, "bit": 3, "size": 1736966}
+{"t": 23.12, "kind": "start", "server": 4}
+{"t": 30.165, "kind": "kill", "server": 5}
+{"t": 30.168, "kind": "kill", "server": 4}
+{"t": 30.168, "kind": "flip", "server": 5, "file": "1.blk", "offset": 1589957, "bit": 1, "size": 2503848}
+{"t": 30.168, "kind": "flip", "server": 4, "file": "1.blk", "offset": 203774, "bit": 1, "size": 1962014}
+{"t": 31.169, "kind": "start", "server": 5}
+{"t": 31.17, "kind": "start", "server": 4}
+{"t": 31.692, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 31.694, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 33.72, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 34.765, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 35.837, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 36.72, "kind": "kill", "server": 1}
+{"t": 36.724, "kind": "kill", "server": 5}
+{"t": 36.725, "kind": "flip", "server": 1, "file": "1.blk", "offset": 983225, "bit": 1, "size": 3077050}
+{"t": 36.725, "kind": "flip", "server": 5, "file": "1.blk", "offset": 2167663, "bit": 3, "size": 2197764}
+{"t": 37.726, "kind": "start", "server": 1}
+{"t": 37.729, "kind": "start", "server": 5}
+{"t": 37.846, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 37.852, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 39.878, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 44.06, "kind": "kill", "server": 5}
+{"t": 44.061, "kind": "flip", "server": 5, "file": "1.blk", "offset": 2263732, "bit": 0, "size": 3070710}
+{"t": 45.025, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 45.048, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 45.065, "kind": "start", "server": 5}
+{"t": 47.115, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 47.134, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 47.148, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 49.215, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 50.257, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 51.023, "kind": "kill", "server": 2}
+{"t": 51.024, "kind": "flip", "server": 2, "file": "1.blk", "offset": 3057402, "bit": 7, "size": 4085308}
+{"t": 52.025, "kind": "start", "server": 2}
+{"t": 52.308, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 52.31, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 53.329, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 54.358, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 55.383, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 56.425, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 57.183, "kind": "kill", "server": 4}
+{"t": 57.193, "kind": "kill", "server": 2}
+{"t": 57.193, "kind": "flip", "server": 4, "file": "1.blk", "offset": 3205686, "bit": 1, "size": 3878656}
+{"t": 57.193, "kind": "flip", "server": 2, "file": "1.blk", "offset": 2945011, "bit": 5, "size": 3057390}
+{"t": 58.198, "kind": "start", "server": 4}
+{"t": 58.199, "kind": "start", "server": 2}
+{"t": 58.461, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 58.462, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 59.471, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 59.472, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 60.483, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 60.486, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 60.5, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 61.518, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 61.521, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 62.527, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 62.532, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 63.557, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 63.562, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 63.577, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 64.592, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 64.603, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 65.621, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 65.624, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 66.016, "kind": "kill", "server": 5}
+{"t": 66.02, "kind": "kill", "server": 2}
+{"t": 66.02, "kind": "flip", "server": 5, "file": "1.blk", "offset": 1259632, "bit": 5, "size": 5133170}
+{"t": 66.02, "kind": "flip", "server": 2, "file": "1.blk", "offset": 2138217, "bit": 1, "size": 3134424}
+{"t": 66.646, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 67.022, "kind": "start", "server": 5}
+{"t": 67.026, "kind": "start", "server": 2}
+{"t": 67.661, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 67.664, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 67.669, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 67.671, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 68.685, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 68.691, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 68.693, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 69.706, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 69.726, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 70.746, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 70.747, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 70.76, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 71.771, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 71.784, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 72.786, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 72.791, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 73.799, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 73.81, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 74.266, "kind": "kill", "server": 3}
+{"t": 74.266, "kind": "flip", "server": 3, "file": "1.blk", "offset": 99960, "bit": 4, "size": 5883628}
+{"t": 74.812, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 74.814, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 75.267, "kind": "start", "server": 3}
+{"t": 75.816, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 75.817, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 75.821, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 76.821, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 76.822, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 76.823, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 76.824, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 76.825, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 77.83, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 77.833, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 77.835, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 77.836, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 77.84, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 78.842, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 78.843, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 78.844, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 78.851, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 78.855, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 79.858, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 79.866, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 79.87, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 79.875, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 79.88, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 80.653, "kind": "kill", "server": 1}
+{"t": 80.665, "kind": "kill", "server": 4}
+{"t": 80.665, "kind": "flip", "server": 1, "file": "1.blk", "offset": 3161884, "bit": 4, "size": 6091250}
+{"t": 80.666, "kind": "flip", "server": 4, "file": "1.blk", "offset": 1470111, "bit": 6, "size": 5696118}
+{"t": 80.884, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 80.885, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 81.667, "kind": "start", "server": 1}
+{"t": 81.668, "kind": "start", "server": 4}
+{"t": 81.887, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 81.893, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 81.895, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 81.897, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 82.898, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 82.898, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 82.901, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 82.902, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 82.903, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 83.907, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 83.909, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 83.911, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 83.917, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 83.92, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 84.923, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 84.926, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 84.926, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 84.932, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 84.938, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 85.942, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 85.945, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 85.95, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 85.951, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 85.955, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 86.142, "kind": "kill", "server": 2}
+{"t": 86.143, "kind": "flip", "server": 2, "file": "1.blk", "offset": 2516957, "bit": 1, "size": 4195820}
+{"t": 86.959, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 86.96, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 86.963, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 86.965, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 87.143, "kind": "start", "server": 2}
+{"t": 87.966, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 87.967, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 87.968, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 87.969, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 87.97, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 88.971, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 88.972, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 88.974, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 88.975, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 88.976, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 89.98, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 89.986, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 89.988, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 89.992, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 89.996, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 90.998, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 91.0, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 91.003, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 91.005, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 91.007, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 91.207, "kind": "kill", "server": 3}
+{"t": 91.214, "kind": "kill", "server": 2}
+{"t": 91.217, "kind": "flip", "server": 3, "file": "1.blk", "offset": 485950, "bit": 2, "size": 1817430}
+{"t": 91.217, "kind": "flip", "server": 2, "file": "1.blk", "offset": 2365576, "bit": 7, "size": 2516928}
+{"t": 92.012, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 92.017, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 92.024, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 92.223, "kind": "start", "server": 3}
+{"t": 92.224, "kind": "start", "server": 2}
+{"t": 93.028, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 93.036, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 93.041, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 93.05, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 93.056, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 94.058, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 94.062, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 94.063, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 94.066, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 94.07, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 95.073, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 95.075, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 95.077, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 95.078, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 95.079, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 96.087, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 96.094, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 96.099, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 96.1, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 96.102, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 97.105, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 97.106, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 97.107, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 97.108, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 97.109, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 97.861, "kind": "kill", "server": 5}
+{"t": 97.868, "kind": "flip", "server": 5, "file": "1.blk", "offset": 2422162, "bit": 1, "size": 5780731}
+{"t": 98.111, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 98.111, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 98.112, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 98.113, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 98.873, "kind": "start", "server": 5}
+{"t": 99.118, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 99.123, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 99.128, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 99.13, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 99.133, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 100.138, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 100.14, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 100.142, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 100.145, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 100.147, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 101.151, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 101.156, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 101.161, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 101.164, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 101.165, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 102.171, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 102.173, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 102.178, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 102.181, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 102.185, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 103.022, "kind": "kill", "server": 5}
+{"t": 103.022, "kind": "flip", "server": 5, "file": "1.blk", "offset": 644481, "bit": 7, "size": 2422126}
+{"t": 103.191, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 103.201, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 103.203, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 103.212, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 104.025, "kind": "start", "server": 5}
+{"t": 104.215, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 104.223, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 104.228, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 104.233, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 104.238, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 105.243, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 105.244, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 105.246, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 105.248, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 105.25, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 106.252, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 106.253, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 106.254, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 106.256, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 106.258, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 107.263, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 107.267, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 107.271, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 107.273, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 107.276, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 108.285, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 108.287, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 108.29, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 108.292, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 108.294, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 109.3, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 109.306, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 109.313, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 109.317, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 109.318, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 110.324, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 110.334, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 110.338, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 110.342, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 110.347, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 110.866, "kind": "kill", "server": 2}
+{"t": 110.867, "kind": "flip", "server": 2, "file": "1.blk", "offset": 588841, "bit": 5, "size": 2365564}
+{"t": 111.349, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 111.355, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 111.358, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 111.361, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 111.868, "kind": "start", "server": 2}
+{"t": 112.367, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 112.371, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 112.377, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 112.382, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 112.385, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 113.387, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 113.389, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 113.391, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 113.392, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 113.393, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 114.397, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 114.402, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 114.407, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 114.409, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 114.411, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 115.413, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 115.416, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 115.42, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 115.422, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 115.425, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 116.432, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 116.44, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 116.442, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 116.444, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 116.446, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 117.426, "kind": "kill", "server": 3}
+{"t": 117.426, "kind": "flip", "server": 3, "file": "1.blk", "offset": 170621, "bit": 5, "size": 485944}
+{"t": 117.448, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 117.453, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 117.456, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 117.458, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 118.427, "kind": "start", "server": 3}
+{"t": 118.459, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 118.479, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 118.488, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 118.489, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 118.491, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 119.493, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 119.497, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 119.499, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 119.499, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 119.5, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 120.502, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 120.503, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 120.503, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 120.508, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 120.512, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 121.514, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 121.517, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 121.518, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 121.521, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 121.522, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 122.453, "kind": "kill", "server": 2}
+{"t": 122.455, "kind": "kill", "server": 1}
+{"t": 122.455, "kind": "flip", "server": 2, "file": "1.blk", "offset": 180326, "bit": 2, "size": 588819}
+{"t": 122.457, "kind": "flip", "server": 1, "file": "1.blk", "offset": 1807878, "bit": 7, "size": 3161878}
+{"t": 122.526, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 122.528, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 122.53, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 123.458, "kind": "start", "server": 2}
+{"t": 123.465, "kind": "start", "server": 1}
+{"t": 123.537, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 123.538, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 123.544, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 123.545, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 123.546, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 123.603, "kind": "faults_stopped"}
+{"t": 124.547, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 124.548, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 124.548, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 124.549, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 124.549, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 125.55, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 125.551, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 125.551, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 125.552, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 125.552, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 126.553, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 126.554, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 126.555, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 126.555, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 126.556, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 127.558, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 127.559, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 127.56, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 127.561, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 127.562, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 128.562, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 128.563, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 128.564, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 128.565, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 128.565, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 129.566, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 129.567, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 129.567, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 129.568, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 129.568, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 130.57, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 130.571, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 130.571, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 130.572, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 130.573, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 131.574, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 131.574, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 131.575, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 131.575, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 131.575, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 132.577, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 132.577, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 132.578, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 132.579, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 132.579, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 133.581, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 133.582, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 133.583, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 133.583, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 133.584, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 134.585, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 134.586, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 134.587, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 134.587, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 134.588, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 135.589, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 135.59, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 135.59, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 135.591, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 135.591, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 136.593, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 136.594, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 136.595, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 136.595, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 136.596, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 137.597, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 137.597, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 137.598, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 137.598, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 137.599, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 138.6, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 138.601, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 138.602, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 138.603, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 138.603, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 139.604, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 139.605, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 139.605, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 139.606, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 139.606, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 140.607, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 140.608, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 140.609, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 140.609, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 140.61, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 141.611, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 141.611, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 141.612, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 141.613, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 141.613, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 142.614, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 142.614, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 142.615, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 142.615, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 142.616, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 143.616, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 143.617, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 143.618, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 143.618, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 143.618, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 144.619, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 144.619, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 144.62, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 144.62, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 144.62, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 145.621, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 145.621, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 145.622, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 145.622, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 145.622, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 146.623, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 146.624, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 146.624, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 146.625, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 146.625, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 147.626, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 147.627, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 147.627, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 147.628, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 147.628, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 148.626, "kind": "settled"}
+{"t": 148.634, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 148.635, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 148.636, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 148.636, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 148.637, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 149.651, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 149.653, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 149.654, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 149.654, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}
+{"t": 149.655, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: stream catching up\"}"}

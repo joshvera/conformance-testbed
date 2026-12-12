@@ -1,0 +1,521 @@
+{"t": 0.0, "kind": "start", "server": 1}
+{"t": 0.001, "kind": "start", "server": 2}
+{"t": 0.001, "kind": "start", "server": 3}
+{"t": 0.002, "kind": "start", "server": 4}
+{"t": 0.003, "kind": "start", "server": 5}
+{"t": 0.051, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 0.052, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 0.054, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 0.055, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 0.061, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 3.602, "kind": "stream_created"}
+{"t": 8.512, "kind": "kill", "server": 2}
+{"t": 8.517, "kind": "kill", "server": 5}
+{"t": 8.522, "kind": "flip", "server": 2, "file": "1.blk", "offset": 44661, "bit": 2, "size": 397603}
+{"t": 8.522, "kind": "flip", "server": 5, "file": "1.blk", "offset": 265478, "bit": 3, "size": 397482}
+{"t": 9.524, "kind": "start", "server": 2}
+{"t": 9.524, "kind": "start", "server": 5}
+{"t": 10.189, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 10.195, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 11.197, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 11.211, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 11.213, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 12.221, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 12.229, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 12.235, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 13.24, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 13.244, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 13.247, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 15.132, "kind": "kill", "server": 4}
+{"t": 15.133, "kind": "flip", "server": 4, "file": "1.blk", "offset": 237571, "bit": 6, "size": 519576}
+{"t": 16.133, "kind": "start", "server": 4}
+{"t": 16.292, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 22.127, "kind": "kill", "server": 4}
+{"t": 22.127, "kind": "flip", "server": 4, "file": "1.blk", "offset": 508663, "bit": 3, "size": 877300}
+{"t": 23.128, "kind": "start", "server": 4}
+{"t": 23.426, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 25.483, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 26.52, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 28.579, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 29.616, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 30.166, "kind": "kill", "server": 5}
+{"t": 30.17, "kind": "kill", "server": 4}
+{"t": 30.171, "kind": "flip", "server": 5, "file": "1.blk", "offset": 794978, "bit": 1, "size": 1647938}
+{"t": 30.171, "kind": "flip", "server": 4, "file": "1.blk", "offset": 203774, "bit": 1, "size": 1438754}
+{"t": 31.172, "kind": "start", "server": 5}
+{"t": 31.175, "kind": "start", "server": 4}
+{"t": 34.705, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 36.738, "kind": "kill", "server": 1}
+{"t": 36.751, "kind": "kill", "server": 5}
+{"t": 36.752, "kind": "flip", "server": 1, "file": "1.blk", "offset": 491612, "bit": 1, "size": 1974571}
+{"t": 36.755, "kind": "flip", "server": 5, "file": "1.blk", "offset": 1362564, "bit": 3, "size": 1568924}
+{"t": 37.757, "kind": "start", "server": 1}
+{"t": 37.757, "kind": "start", "server": 5}
+{"t": 37.783, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"error\", \"error\": \"failed to be ready for connections after 1ms: server, route\"}"}
+{"t": 38.787, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 38.79, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 38.792, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 38.793, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 38.794, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 39.799, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 39.8, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 39.801, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 39.801, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 39.802, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 40.812, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 40.837, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 41.867, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 44.085, "kind": "kill", "server": 5}
+{"t": 44.086, "kind": "flip", "server": 5, "file": "1.blk", "offset": 1131866, "bit": 0, "size": 1871775}
+{"t": 44.931, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 45.088, "kind": "start", "server": 5}
+{"t": 45.969, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 47.011, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 51.047, "kind": "kill", "server": 2}
+{"t": 51.047, "kind": "flip", "server": 2, "file": "1.blk", "offset": 3057402, "bit": 7, "size": 3289304}
+{"t": 51.113, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 52.048, "kind": "start", "server": 2}
+{"t": 52.12, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 53.137, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 53.138, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 53.139, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 53.14, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 53.14, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 54.143, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 54.145, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 54.148, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 54.149, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 54.151, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 55.152, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 55.153, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 55.155, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 55.157, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 55.159, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 56.181, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 57.197, "kind": "kill", "server": 4}
+{"t": 57.208, "kind": "kill", "server": 2}
+{"t": 57.213, "kind": "flip", "server": 4, "file": "1.blk", "offset": 3205686, "bit": 1, "size": 3871044}
+{"t": 57.213, "kind": "flip", "server": 2, "file": "1.blk", "offset": 2945011, "bit": 5, "size": 3065868}
+{"t": 57.23, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 58.214, "kind": "start", "server": 4}
+{"t": 58.214, "kind": "start", "server": 2}
+{"t": 58.244, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"error\", \"error\": \"failed to be ready for connections after 1ms: route, server\"}"}
+{"t": 58.251, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"error\", \"error\": \"failed to be ready for connections after 1ms: server, route\"}"}
+{"t": 58.266, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 59.284, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 59.305, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 60.328, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 61.368, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 62.397, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 62.414, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 63.432, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 63.445, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 64.493, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 64.52, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 65.557, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 66.027, "kind": "kill", "server": 5}
+{"t": 66.037, "kind": "kill", "server": 2}
+{"t": 66.038, "kind": "flip", "server": 5, "file": "1.blk", "offset": 629816, "bit": 5, "size": 4096288}
+{"t": 66.038, "kind": "flip", "server": 2, "file": "1.blk", "offset": 2138217, "bit": 1, "size": 3226882}
+{"t": 67.046, "kind": "start", "server": 5}
+{"t": 67.047, "kind": "start", "server": 2}
+{"t": 67.617, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 67.638, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 68.648, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 68.663, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 69.68, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 69.681, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 69.692, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 70.698, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 70.709, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 71.72, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 71.741, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 71.742, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 72.747, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 72.765, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 73.771, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 73.78, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 74.283, "kind": "kill", "server": 3}
+{"t": 74.283, "kind": "flip", "server": 3, "file": "1.blk", "offset": 99960, "bit": 4, "size": 5355786}
+{"t": 74.783, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 74.785, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 75.284, "kind": "start", "server": 3}
+{"t": 75.79, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 75.792, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 75.794, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 76.795, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 76.797, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 76.809, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 76.814, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 76.815, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 77.822, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 77.831, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 77.848, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 77.853, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 77.858, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 78.879, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 78.881, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 79.914, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 79.918, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 80.683, "kind": "kill", "server": 1}
+{"t": 80.689, "kind": "kill", "server": 4}
+{"t": 80.689, "kind": "flip", "server": 1, "file": "1.blk", "offset": 3161884, "bit": 4, "size": 5526952}
+{"t": 80.69, "kind": "flip", "server": 4, "file": "1.blk", "offset": 1470111, "bit": 6, "size": 5528610}
+{"t": 80.934, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 80.935, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 81.691, "kind": "start", "server": 1}
+{"t": 81.693, "kind": "start", "server": 4}
+{"t": 81.947, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 81.977, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 81.978, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 81.979, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 82.98, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 82.981, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 82.982, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 82.983, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 82.984, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 83.986, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 83.989, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 83.994, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 83.998, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 84.0, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 85.002, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 85.004, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 85.006, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 85.01, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 85.013, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 86.016, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 86.018, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 86.02, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 86.023, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 86.025, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 86.164, "kind": "kill", "server": 2}
+{"t": 86.164, "kind": "flip", "server": 2, "file": "1.blk", "offset": 2516957, "bit": 1, "size": 4849105}
+{"t": 87.027, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 87.028, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 87.03, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 87.031, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 87.166, "kind": "start", "server": 2}
+{"t": 88.032, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 88.044, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 88.045, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 88.046, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 88.046, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 89.048, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 89.061, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 89.063, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 89.064, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 89.065, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 90.075, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 90.089, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 90.091, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 90.096, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 90.097, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 91.103, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 91.119, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 91.126, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 91.128, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 91.132, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 91.228, "kind": "kill", "server": 3}
+{"t": 91.232, "kind": "kill", "server": 2}
+{"t": 91.232, "kind": "flip", "server": 3, "file": "1.blk", "offset": 485950, "bit": 2, "size": 1727881}
+{"t": 91.232, "kind": "flip", "server": 2, "file": "1.blk", "offset": 2365576, "bit": 7, "size": 2516928}
+{"t": 92.134, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 92.136, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 92.137, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 92.234, "kind": "start", "server": 3}
+{"t": 92.235, "kind": "start", "server": 2}
+{"t": 93.138, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 93.139, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 93.151, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 93.153, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 93.154, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 94.156, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 94.175, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 94.187, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 94.187, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 94.189, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 95.194, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 95.21, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 95.225, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 95.228, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 95.231, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 96.237, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 96.25, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 96.266, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 96.27, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 96.277, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 97.28, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 97.296, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 97.309, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 97.311, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 97.314, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 97.883, "kind": "kill", "server": 5}
+{"t": 97.883, "kind": "flip", "server": 5, "file": "1.blk", "offset": 2422162, "bit": 1, "size": 5528610}
+{"t": 98.318, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 98.322, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 98.323, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 98.326, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 98.885, "kind": "start", "server": 5}
+{"t": 99.329, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 99.33, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 99.334, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 99.34, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 99.346, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 100.349, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 100.351, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 100.355, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 100.358, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 100.36, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 101.362, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 101.365, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 101.372, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 101.375, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream is not current with the meta leader\"}"}
+{"t": 101.378, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 102.385, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 102.392, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 102.392, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 102.395, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 102.408, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 103.035, "kind": "kill", "server": 5}
+{"t": 103.035, "kind": "flip", "server": 5, "file": "1.blk", "offset": 644481, "bit": 7, "size": 2422126}
+{"t": 103.413, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 103.418, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 103.421, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 103.429, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 104.039, "kind": "start", "server": 5}
+{"t": 104.434, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 104.436, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 104.437, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 104.438, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 104.439, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 105.443, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 105.445, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 105.447, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 105.449, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 105.463, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 106.467, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 106.47, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 106.473, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 106.475, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 106.489, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 107.492, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 107.493, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 107.494, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 107.496, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 107.51, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 108.511, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 108.512, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 108.515, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 108.518, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 108.531, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 109.533, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 109.536, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 109.537, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 109.54, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 109.542, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 110.548, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 110.557, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 110.562, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 110.566, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 110.568, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 110.882, "kind": "kill", "server": 2}
+{"t": 110.89, "kind": "flip", "server": 2, "file": "1.blk", "offset": 588841, "bit": 5, "size": 2365564}
+{"t": 111.57, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 111.576, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 111.579, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 111.582, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 111.894, "kind": "start", "server": 2}
+{"t": 112.586, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 112.593, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream has not established contact with a meta leader\"}"}
+{"t": 112.596, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 112.599, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 112.603, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 113.607, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 113.62, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 113.621, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 113.622, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 113.624, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 114.629, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 114.644, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 114.645, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 114.646, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 114.648, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 115.651, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 115.664, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 115.669, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 115.676, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 115.68, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 116.683, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 116.703, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 116.706, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 116.708, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 116.714, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 117.449, "kind": "kill", "server": 3}
+{"t": 117.45, "kind": "flip", "server": 3, "file": "1.blk", "offset": 170621, "bit": 5, "size": 485944}
+{"t": 117.716, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 117.723, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 117.728, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 117.733, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 118.451, "kind": "start", "server": 3}
+{"t": 118.746, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 118.751, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 118.765, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 118.771, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 118.774, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 119.777, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 119.781, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 119.796, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 119.799, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 119.801, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 120.808, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 120.81, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 120.825, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 120.826, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 120.828, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 121.829, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 121.834, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 121.849, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 121.851, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 121.856, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 122.474, "kind": "kill", "server": 2}
+{"t": 122.48, "kind": "kill", "server": 1}
+{"t": 122.484, "kind": "flip", "server": 2, "file": "1.blk", "offset": 180326, "bit": 2, "size": 588819}
+{"t": 122.485, "kind": "flip", "server": 1, "file": "1.blk", "offset": 1807878, "bit": 7, "size": 3161878}
+{"t": 122.868, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 122.87, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 122.874, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 123.486, "kind": "start", "server": 2}
+{"t": 123.49, "kind": "start", "server": 1}
+{"t": 123.606, "kind": "faults_stopped"}
+{"t": 123.886, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 123.898, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 123.898, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 123.899, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 123.9, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 124.912, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 124.924, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 124.927, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 124.929, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 124.93, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 125.942, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 125.954, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 125.954, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 125.955, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 125.955, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 126.967, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 126.979, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 126.98, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 126.98, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 126.981, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 127.993, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 128.005, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 128.006, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 128.007, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 128.007, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 129.008, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 129.009, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 129.009, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 129.01, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 129.012, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 130.012, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 130.013, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 130.014, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 130.014, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 130.015, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 131.015, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 131.016, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 131.016, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 131.017, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 131.018, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 132.019, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 132.02, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 132.021, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 132.021, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 132.022, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 133.023, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 133.024, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 133.024, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 133.025, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 133.025, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 134.027, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 134.027, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 134.028, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 134.029, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 134.029, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 135.031, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 135.031, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 135.032, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 135.033, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 135.033, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 136.035, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 136.036, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 136.036, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 136.037, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 136.038, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 137.039, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 137.04, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 137.04, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 137.041, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 137.041, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 138.042, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 138.043, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 138.043, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 138.044, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 138.044, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 139.045, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 139.046, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 139.047, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 139.048, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 139.049, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 140.049, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 140.05, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 140.051, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 140.051, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 140.052, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 141.053, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 141.054, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 141.055, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 141.056, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 141.056, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 142.057, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 142.057, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 142.058, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 142.058, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 142.059, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 143.06, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 143.06, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 143.06, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 143.061, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 143.061, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 144.062, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 144.062, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 144.063, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 144.063, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 144.063, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 145.064, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 145.064, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 145.065, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 145.065, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 145.065, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 146.066, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 146.067, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 146.067, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 146.067, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 146.068, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 147.069, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 147.069, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 147.069, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 147.07, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 147.07, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 148.071, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 148.072, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 148.072, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 148.073, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 148.073, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 148.628, "kind": "settled"}
+{"t": 149.077, "kind": "unhealthy", "server": 1, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 149.086, "kind": "unhealthy", "server": 2, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 149.087, "kind": "unhealthy", "server": 3, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 149.09, "kind": "unhealthy", "server": 4, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
+{"t": 149.094, "kind": "unhealthy", "server": 5, "detail": "{\"status\": \"unavailable\", \"error\": \"JetStream stream '$G > jepsen' is not current: group node unhealthy\"}"}
