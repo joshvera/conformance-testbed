@@ -74,6 +74,16 @@ fn all_entries(store: &MemStorage) -> Vec<Entry> {
         .unwrap_or_default()
 }
 
+/// One write of a node's MemStorage as a crash may leave it on disk: the hard state and the
+/// entries (from index 1: the instance that persists asynchronously never compacts), and what
+/// the model sees of them.
+#[derive(Clone)]
+struct Written {
+    hs: HardState,
+    ents: Vec<Entry>,
+    saved: Saved,
+}
+
 fn fault(name: &str) -> bool {
     static FAULT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     FAULT.get_or_init(|| std::env::var("RAFTRS_FAULT").unwrap_or_default()) == name
@@ -546,6 +556,11 @@ pub struct RaftRs {
     /// (Ready::persisted_messages), and the number of the last Ready.
     held: BTreeMap<Node, Vec<Message>>,
     number: BTreeMap<Node, u64>,
+    /// Persisting asynchronously, the model's `Disk`: each node's durable cut (MemStorage as
+    /// the last on_persist_ready found it) and the writes since, one per input that changed
+    /// MemStorage, oldest first. A crash keeps the cut and a prefix of the writes.
+    durable: BTreeMap<Node, Written>,
+    cache: BTreeMap<Node, Vec<Written>>,
     /// The fetch context the application took from each node's MemStorage after an input
     /// (MemStorage::take_get_entries_context), and whether it set the storage's
     /// trigger_log_unavailable.
@@ -632,6 +647,8 @@ impl RaftRs {
             queued: BTreeMap::new(),
             held: BTreeMap::new(),
             number: BTreeMap::new(),
+            durable: BTreeMap::new(),
+            cache: BTreeMap::new(),
             fetch: BTreeMap::new(),
             unavailable: BTreeMap::new(),
             snap_unavailable: BTreeMap::new(),
@@ -644,6 +661,10 @@ impl RaftRs {
         };
         for n in NODES {
             driver.pin_timeout(&n);
+            if instance == Instance::Persist {
+                let w = driver.written(&n)?;
+                driver.durable.insert(n.clone(), w);
+            }
         }
         Ok(driver)
     }
@@ -901,6 +922,9 @@ impl RaftRs {
             self.applied.insert(n.clone(), vec![]);
             self.restored.insert(n.clone(), announced);
         }
+        if persist_async {
+            self.write(n)?;
+        }
         self.pin_timeout(n);
         let c = self.raw(n).raft.check_group_commit_consistent();
         self.consistent.insert(n.clone(), c);
@@ -909,6 +933,91 @@ impl RaftRs {
         for m in out {
             self.net.insert(seen(&m)?, m);
         }
+        Ok(())
+    }
+
+    /// What n's MemStorage holds, as a write a crash may keep.
+    fn written(&self, n: &Node) -> Result<Written, DriverError> {
+        let store = self.nodes[n].store();
+        let first = store
+            .first_index()
+            .map_err(|e| DriverError::Broken(e.to_string()))?;
+        if first != 1 {
+            return Err(DriverError::Unmodelled(format!(
+                "a crash of a compacted MemStorage (first index {first})"
+            )));
+        }
+        let hs = store.rl().hard_state().clone();
+        Ok(Written {
+            hs,
+            ents: all_entries(store),
+            saved: self.saved(n)?,
+        })
+    }
+
+    /// The newest write of n that a crash may keep: the last one cached, else the cut.
+    fn newest(&self, n: &Node) -> Option<&Written> {
+        self.cache
+            .get(n)
+            .and_then(|c| c.last())
+            .or_else(|| self.durable.get(n))
+    }
+
+    /// An input's end, persisting asynchronously: what MemStorage holds is cached as one more
+    /// write if it changed.
+    fn write(&mut self, n: &Node) -> Result<(), DriverError> {
+        let w = self.written(n)?;
+        if self.newest(n).is_some_and(|last| last.saved == w.saved) {
+            return Ok(());
+        }
+        self.cache.entry(n.clone()).or_default().push(w);
+        Ok(())
+    }
+
+    /// n's applied index (RaftLog::applied).
+    pub fn observe_applied(&self, n: &Node) -> i64 {
+        self.nodes[n].raft.raft_log.applied as i64
+    }
+
+    /// The write a crash of n keeping k cached writes leaves (`Disk::crash`): the cut for 0,
+    /// else the k-th write; none unless k is below the writes cached.
+    pub fn cut(&self, n: &Node, k: i64) -> Option<Saved> {
+        self.kept(n, k).map(|w| w.saved.clone())
+    }
+
+    fn kept(&self, n: &Node, k: i64) -> Option<&Written> {
+        let cache = self.cache.get(n).map_or(&[][..], Vec::as_slice);
+        let k = usize::try_from(k).ok()?;
+        if k >= cache.len() {
+            return None;
+        }
+        if k == 0 {
+            self.durable.get(n)
+        } else {
+            cache.get(k - 1)
+        }
+    }
+
+    /// n's node restarted on `store`, with what the application applied
+    /// (`Config::applied`, from the live node), and its Readys handled.
+    fn reboot(&mut self, n: &Node, store: MemStorage) -> Result<(), DriverError> {
+        // The application persisted what it applied (with the ConfStates of applied conf
+        // changes), so raft-rs hands only what comes after.
+        let applied = self.nodes[n].raft.raft_log.applied;
+        let mut cfg = self.instance.config(n);
+        cfg.applied = applied;
+        let logger = slog::Logger::root(slog::Discard, slog::o!());
+        let rn =
+            RawNode::new(&cfg, store, &logger).map_err(|e| DriverError::Broken(e.to_string()))?;
+        self.nodes.insert(n.clone(), rn);
+        self.reads.remove(n);
+        // Raft-rs hands the unapplied committed entries again. Messages waiting to be persisted
+        // and a fetch context were the application's: lost. The storage's trigger stays.
+        self.queued.remove(n);
+        self.held.remove(n);
+        self.number.remove(n);
+        self.fetch.remove(n);
+        self.pump(n)?;
         Ok(())
     }
 
@@ -1458,9 +1567,9 @@ impl generated::Driver for RaftRs {
         RaftRs::start(Instance::Wide)
     }
 
-    /// A new RawNode on n's MemStorage (as a process restart reads it back); the application
-    /// restarts too, so what it was handed starts over (`Config::applied` is 0, and raft-rs
-    /// hands the committed entries again).
+    /// A new RawNode on n's MemStorage as a process restart reads it back with every write on
+    /// disk (`crash` keeps fewer), with `Config::applied` from the live node: the application
+    /// keeps what it applied.
     fn restart(&mut self, n: Node) -> Result<Applied, DriverError> {
         self.history
             .push(generated::Action::Restart { n: n.clone() });
@@ -1484,23 +1593,41 @@ impl generated::Driver for RaftRs {
                 let _ = store.wl().append(&ents[ents.len() - 2..ents.len() - 1]);
             }
         }
-        // The application persisted what it applied (with the ConfStates of applied conf
-        // changes), so raft-rs hands only what comes after.
-        let applied = self.nodes[&n].raft.raft_log.applied;
-        let mut cfg = self.instance.config(&n);
-        cfg.applied = applied;
-        let logger = slog::Logger::root(slog::Discard, slog::o!());
-        let rn =
-            RawNode::new(&cfg, store, &logger).map_err(|e| DriverError::Broken(e.to_string()))?;
-        self.nodes.insert(n.clone(), rn);
-        self.reads.remove(&n);
-        // Raft-rs hands the unapplied committed entries again. Messages waiting to be persisted
-        // and a fetch context were the application's: lost. The storage's trigger stays.
-        self.queued.remove(&n);
-        self.held.remove(&n);
-        self.number.remove(&n);
-        self.fetch.remove(&n);
-        self.pump(&n)?;
+        // Every write reached the disk, which is now the durable cut (`Disk::load`).
+        if self.instance == Instance::Persist {
+            let w = self.written(&n)?;
+            self.durable.insert(n.clone(), w);
+            self.cache.remove(&n);
+        }
+        self.reboot(&n, store)?;
+        Ok(Applied::Took)
+    }
+
+    /// n crashes with its durable cut and the first k writes after it on disk, and restarts
+    /// on a MemStorage rebuilt from them. The ConfState is the live one: it is what the
+    /// application applied, which it keeps with the applied index.
+    fn crash(&mut self, n: Node, k: i64) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::Crash { n: n.clone(), k });
+        let Some(kept) = self.kept(&n, k).cloned() else {
+            return Ok(Applied::Refused(format!(
+                "no crash keeps {k} of the writes cached"
+            )));
+        };
+        let cs = self.nodes[&n]
+            .store()
+            .initial_state()
+            .map_err(|e| DriverError::Broken(e.to_string()))?
+            .conf_state;
+        let store = MemStorage::new_with_conf_state(cs);
+        store
+            .wl()
+            .append(&kept.ents)
+            .map_err(|e| DriverError::Broken(e.to_string()))?;
+        store.wl().set_hardstate(kept.hs.clone());
+        self.durable.insert(n.clone(), kept);
+        self.cache.remove(&n);
+        self.reboot(&n, store)?;
         Ok(Applied::Took)
     }
 
@@ -1924,11 +2051,16 @@ impl generated::Driver for RaftRs {
         }
         let held = self.held.remove(&n).unwrap_or_default();
         let number = self.number.get(&n).copied();
-        let rn = self.raw(&n);
-        let behind = rn.raft.raft_log.persisted < rn.raft.raft_log.last_index();
+        let log = &self.nodes[&n].raft.raft_log;
+        let behind = log.persisted < log.last_index();
         if !behind && held.is_empty() {
             return Ok(Applied::Refused("nothing to persist".into()));
         }
+        // What MemStorage holds is durable (`Disk::persist`).
+        let w = self.written(&n)?;
+        self.durable.insert(n.clone(), w);
+        self.cache.remove(&n);
+        let rn = self.raw(&n);
         if let Some(k) = number {
             rn.on_persist_ready(k);
         }
@@ -1994,8 +2126,24 @@ impl generated::Driver for RaftRs {
             .map(|n| {
                 Ok((
                     n.clone(),
-                    Disk {
-                        saved: self.saved(n)?,
+                    if self.instance == Instance::Persist {
+                        Disk {
+                            saved: self
+                                .durable
+                                .get(n)
+                                .ok_or_else(|| DriverError::Broken("no durable cut".into()))?
+                                .saved
+                                .clone(),
+                            cache: self
+                                .cache
+                                .get(n)
+                                .map_or(vec![], |c| c.iter().map(|w| w.saved.clone()).collect()),
+                        }
+                    } else {
+                        Disk {
+                            saved: self.saved(n)?,
+                            cache: vec![],
+                        }
                     },
                 ))
             })

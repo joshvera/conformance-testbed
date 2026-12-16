@@ -2,7 +2,10 @@ name: legacy raftrs model
 description: >-
   Put the pre-migration raftrs model (the `interface` dialect that only Spock
   9053281b reads) in place of specs/raftrs/raftrs.spock, for the jobs that
-  reproduce PR 52 or run a pinned older Spock. Run it after checkout.
+  reproduce PR 52 or run a pinned older Spock. Run it after checkout. The raft-rs
+  driver goes back to the commit the copy matches (DRIVER_REF), so the model, the
+  driver and the Spock pin run together as they did; tests/blind.rs stays as checked
+  out, since the blind jobs develop it against that driver.
 inputs:
   root:
     description: Directory of the testbed checkout
@@ -11,6 +14,17 @@ runs:
   using: composite
   steps:
     - shell: bash
+      env:
+        # The last main commit whose driver observes the legacy model's state (before the
+        # durable-cut Disk, issue 56).
+        DRIVER_REF: bc2a995e87296ff27f823bbc5e394ac22eb97329
       run: |
-        cp "${{ inputs.root }}/specs/raftrs/legacy/raftrs_interface_9053281b.spock" \
-           "${{ inputs.root }}/specs/raftrs/raftrs.spock"
+        cd "${{ inputs.root }}"
+        cp specs/raftrs/legacy/raftrs_interface_9053281b.spock specs/raftrs/raftrs.spock
+        git fetch --no-tags --depth=1 origin "$DRIVER_REF"
+        blind=$(mktemp)
+        cp crates/drivers/raftrs/tests/blind.rs "$blind"
+        rm -rf crates/drivers/raftrs
+        git checkout "$DRIVER_REF" -- crates/drivers/raftrs
+        cp "$blind" crates/drivers/raftrs/tests/blind.rs
+        git reset -q -- crates/drivers/raftrs

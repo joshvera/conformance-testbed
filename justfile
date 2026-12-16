@@ -1,4 +1,4 @@
-# Negated-guard recipes (vrai-lang/vrai#418). `just --list` names them.
+# Recipes for the scripts under ci/: negated guards (vrai-lang/vrai#418), then the widening lanes of the raft-rs model. `just --list` names them all.
 
 repo := "joshvera/conformance-testbed"
 
@@ -60,3 +60,26 @@ widen-removed-walks walks="20" steps="60" seed0="0":
 # Dispatch the hosted experiment on a branch: controls, unaimed walks, base-vs-head parity.
 widen-removed-dispatch branch=`git branch --show-current` walks="400" steps="150":
     gh workflow run findings.yml --ref {{branch}} -f removed=true -f removed_walks={{walks}} -f removed_steps={{steps}}
+
+# Issue 56 recipes: ci/durable_cut.sh, against SPOCK_BIN (a Vrai spock that reads
+# specs/raftrs/raftrs.spock; see the script's header).
+
+# The merge gate (MERGING.md).
+gate:
+    ci/gate.sh
+
+# The aimed R-02 walk, its green control and the crash-free apply-limit control on wide_persist.
+durable-cut-controls:
+    ci/durable_cut.sh controls
+
+# Unaimed wide_persist walks and what they reach.
+durable-cut-reach walks="100" seed0="0" floor="0":
+    ci/durable_cut.sh reach {{walks}} {{seed0}} {{floor}}
+
+# Every raft-rs model's state count at `base` and here.
+durable-cut-parity base="bc2a995e87296ff27f823bbc5e394ac22eb97329" budget="20000":
+    ci/durable_cut.sh parity {{base}} {{budget}}
+
+# Dispatch the hosted durable-cut job on a branch.
+durable-cut-dispatch walks="200" branch=`git branch --show-current`:
+    gh workflow run findings.yml -R {{repo}} --ref {{branch}} -f durable_cut=true -f durable_walks={{walks}}
