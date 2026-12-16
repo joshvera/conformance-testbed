@@ -731,6 +731,8 @@ jobs:
           jq -e '.outcome.kind == "ok" and .distinct == 16002' cert3_small.json
       - name: Small model, guard enforced and guard omitted; no case for an unreachable guard
         run: SPOCK_BIN="$PWD/bin/spock" cargo test --release --locked -p membership-driver -- --ignored --nocapture
+      - name: The fail-closed checks of the recipes, on synthetic summaries
+        run: python3 ci/test_negated_guards.py
       - name: Verdict table, classification of removed and learner targets, case form
         run: cargo test --release --locked -p raftrs-driver --features test-removed-campaign --test blind
       - name: Aimed R-07 and R-01 controls, and the learner-only campaign
@@ -867,7 +869,9 @@ jobs:
           set +e
           timeout 340m bin/spock check --cover "${{ matrix.family }}" --model wide_conf_bounded \
             --max-distinct "${{ inputs.ng_budget }}" --cases cases --json specs/raftrs/raftrs.spock > check.json 2> check.err
-          echo "spock check exit $? after $(( $(date +%s) - start )) s"
+          rc=$?
+          echo "$rc" > search.rc
+          echo "spock check exit $rc after $(( $(date +%s) - start )) s"
           set -e
           tail -3 check.err
           jq -c '{outcome, distinct, depth}' check.json
@@ -882,7 +886,7 @@ jobs:
           echo "replay exit $?"
           set -e
           grep -E '^(case |monitor error|BLIND-SUMMARY)' replay.log | cut -c1-1500 || true
-          python3 ci/negated_guards.py baseline replay.log --family "${{ matrix.family }}"
+          python3 ci/negated_guards.py baseline replay.log --family "${{ matrix.family }}" --check check.json --rc "$(cat search.rc)"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -890,9 +894,10 @@ jobs:
           path: |
             check.json
             replay.log
+            search.rc
           retention-days: 14
 
-  # Plan section 4.3: the flag alone changes nothing about an ordinary search; the family's own
+  # Plan section 4.3: the flag (which `--cover` requires) changes nothing about an existing cover family's search; the family's own
   # cost is recorded beside it.
   ng-perf:
     if: github.event_name == 'workflow_dispatch' && contains(inputs.ng, 'perf')
@@ -915,8 +920,8 @@ jobs:
             args=(); [ "$budget" != 0 ] && args=(--max-distinct "$budget")
             for variant in plain flag family; do
               case "$variant" in
-                plain) extra=() ;;
-                flag) extra=(--experimental-negated-guards) ;;
+                plain) extra=(--cover guards) ;;
+                flag) extra=(--cover guards --experimental-negated-guards) ;;
                 family) extra=(--experimental-negated-guards --cover negated-guards) ;;
               esac
               set +e

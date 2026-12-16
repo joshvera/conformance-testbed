@@ -704,15 +704,18 @@ struct Attempt {
     started: bool,
     /// The attempts journal violated `campaign_guard` at this step and not before it.
     oracle: bool,
+    /// The journal had already violated `campaign_guard` before this step, which hides whether
+    /// the attempt violated it too: the attempt is neither a hit nor a miss, and is counted.
+    masked: bool,
 }
 
 impl Attempt {
     fn removed_hit(&self) -> bool {
-        self.started && self.oracle && self.standing == Some(Standing::Removed)
+        self.started && self.oracle && !self.masked && self.standing == Some(Standing::Removed)
     }
 
     fn learner_hit(&self) -> bool {
-        self.started && self.oracle && self.standing == Some(Standing::Learner)
+        self.started && self.oracle && !self.masked && self.standing == Some(Standing::Learner)
     }
 }
 
@@ -769,12 +772,23 @@ fn drive(
         }
         let is_probe = k >= inputs.len();
         let before = nodes(&target);
-        let before_observed = if is_probe && strict { target.observe().ok() } else { None };
-        let oracle_before = if is_probe && watch.attempts.attempts > 0 {
-            watch.attempts.check().ok().flatten().is_some()
+        let before_observed = if is_probe && strict {
+            match target.observe() {
+                Ok(observed) => Some(observed),
+                Err(e) => {
+                    stop = Stop::Error(format!("observing before the final input: {e:?}"));
+                    break 'drive;
+                }
+            }
         } else {
-            false
+            None
         };
+        let campaign_guard = |p: &Projection| {
+            p.attempts > 0
+                && matches!(p.check(), Ok(Some((name, _))) if name == CAMPAIGN_GUARD)
+        };
+        let oracle_before = is_probe && campaign_guard(&watch.attempts);
+        attempt.masked = oracle_before;
         if is_probe && strict {
             says = match run
                 .as_ref()
@@ -805,9 +819,7 @@ fn drive(
                         if let Some(n) = &target_node {
                             attempt.started = campaigning(&after[n]) && !campaigning(&before[n]);
                         }
-                        attempt.oracle = !oracle_before
-                            && watch.attempts.attempts > 0
-                            && watch.attempts.check().ok().flatten().is_some();
+                        attempt.oracle = !oracle_before && campaign_guard(&watch.attempts);
                     }
                 }
                 if let Some(run) = run.as_mut()
@@ -838,10 +850,15 @@ fn drive(
             Ok(Ok(Applied::Refused(why))) => {
                 if is_probe {
                     let unchanged = match &before_observed {
-                        Some(was) => {
-                            target.observe().ok().as_ref() == Some(was)
-                                && target.ops().is_none_or(|ops| ops == json!([]))
-                        }
+                        Some(was) => match target.observe() {
+                            Ok(now) => {
+                                &now == was && target.ops().is_none_or(|ops| ops == json!([]))
+                            }
+                            Err(e) => {
+                                stop = Stop::Error(format!("observing after the refusal: {e:?}"));
+                                break 'drive;
+                            }
+                        },
                         // Not asked to judge: a refusal is a refusal.
                         None => true,
                     };
@@ -895,6 +912,7 @@ fn challenge() -> bool {
 }
 
 const READ_COMMIT: &str = "State::read_commit";
+const CAMPAIGN_GUARD: &str = "State::campaign_guard";
 
 fn hit(r: &Report, oracle: &str) -> bool {
     r.violated.iter().any(|(i, _, _)| i == oracle)
@@ -915,6 +933,11 @@ struct Tally {
     /// Cases by verdict (plan section 6), in total and by the action of the case's final input.
     verdicts: BTreeMap<String, u64>,
     by_action: BTreeMap<String, BTreeMap<String, u64>>,
+    /// Cases by the action of their final input (a case earns several verdicts, so the counts
+    /// of `by_action` are not case counts).
+    cases_by_action: BTreeMap<String, u64>,
+    /// Final campaigns whose verdict on `campaign_guard` an earlier hit of the prefix hid.
+    masked_campaigns: u64,
     /// Final campaign inputs that started an election, by what their target was before it.
     campaigns_started: BTreeMap<String, u64>,
 }
@@ -950,6 +973,10 @@ impl Tally {
     /// Counts the verdicts of one case, whose final input's action is `action`, and what its
     /// campaign attempt showed.
     fn judged(&mut self, action: &str, verdicts: &BTreeSet<Verdict>, attempt: &Attempt) {
+        *self.cases_by_action.entry(action.to_string()).or_default() += 1;
+        if attempt.masked {
+            self.masked_campaigns += 1;
+        }
         for v in verdicts {
             let key = serde_json::to_value(v).unwrap().as_str().unwrap().to_string();
             *self.verdicts.entry(key.clone()).or_default() += 1;
@@ -982,6 +1009,8 @@ impl Tally {
                 "first_stop": self.first_stop,
                 "verdicts": self.verdicts,
                 "by_action": self.by_action,
+                "cases_by_action": self.cases_by_action,
+                "masked_campaigns": self.masked_campaigns,
                 "campaigns_started": self.campaigns_started,
             })
         );
@@ -1535,7 +1564,7 @@ fn a_learner_is_not_a_removed_node() {
 
 #[test]
 fn only_a_started_election_of_a_removed_node_that_fired_the_oracle_is_r07() {
-    let attempt = |standing, started, oracle| Attempt { standing: Some(standing), started, oracle };
+    let attempt = |standing, started, oracle| Attempt { standing: Some(standing), started, oracle, masked: false };
     assert!(attempt(Standing::Removed, true, true).removed_hit());
     assert!(!attempt(Standing::Removed, false, true).removed_hit(), "no election started");
     assert!(!attempt(Standing::Removed, true, false).removed_hit(), "no oracle fired by the attempt");
@@ -1543,4 +1572,6 @@ fn only_a_started_election_of_a_removed_node_that_fired_the_oracle_is_r07() {
     assert!(attempt(Standing::Learner, true, true).learner_hit());
     assert!(!attempt(Standing::Leader, true, true).removed_hit());
     assert!(!Attempt::default().removed_hit());
+    let masked = Attempt { masked: true, ..attempt(Standing::Removed, true, true) };
+    assert!(!masked.removed_hit(), "a hit the prefix already made is not this attempt's");
 }

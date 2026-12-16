@@ -113,3 +113,25 @@ fn a_session_and_a_process_per_question_give_the_same_verdicts() {
     // Each bug fails somewhere, and the right counter nowhere.
     assert!(failures > 40, "{failures} failures");
 }
+
+fn counter_run(xs: &[i64]) -> harness::Run {
+    let mut run = harness::Run::new(&json!({"x": 0}));
+    for x in xs {
+        run.step(&inc(), &json!({ "x": x }));
+    }
+    run
+}
+
+#[test]
+fn enabledness_is_strict_about_where_the_model_refuses() {
+    use harness::Enabledness;
+    harness::use_sessions(true);
+    let ask = |xs: &[i64]| harness::enabledness(&spec(), "m", &counter_run(xs), &inc()).expect("spock");
+    // The model enables inc below 4, in the one state the run could be in.
+    assert!(matches!(ask(&[]), Enabledness::Enabled { candidates: 1 }));
+    assert!(matches!(ask(&[1, 2, 3]), Enabledness::Enabled { candidates: 1 }));
+    // At 4 it refuses, with a state to refuse in.
+    assert!(matches!(ask(&[1, 2, 3, 4]), Enabledness::Disabled { candidates: 1 }));
+    // A run the model cannot have taken is no answer about the input.
+    assert!(matches!(ask(&[2]), Enabledness::Before(_)));
+}

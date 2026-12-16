@@ -9,7 +9,7 @@ refused prefix, an unsupported input or a monitor error is never read as "nothin
     ci/negated_guards.py goal CHECK.json ACTION --status reached|unreachable|budget_exhausted [--cases DIR]
     ci/negated_guards.py replay REPLAY.log --challenge 0|1 --action ACTION
     ci/negated_guards.py same-search A.json B.json
-    ci/negated_guards.py baseline REPLAY.log --family guards|writes
+    ci/negated_guards.py baseline REPLAY.log --family guards|writes --check CHECK.json --rc N
 """
 
 import argparse
@@ -98,7 +98,11 @@ def replay(args: argparse.Namespace) -> None:
     row = s["by_action"].get(args.action)
     if not row:
         fail(f"no replayed case ends in {args.action}")
-    n = sum(row.values())
+    n = s["cases_by_action"].get(args.action, 0)
+    if not n:
+        fail(f"no case count for {args.action} in the summary")
+    if s.get("masked_campaigns"):
+        fail(f"{s['masked_campaigns']} final campaigns follow a prefix that already fired campaign_guard: their own hit is hidden")
     hits = s["hits"]
     removed = hits.get(R07, 0)
     result = {"cases": n, "row": row, "r07": removed, "learner": hits.get(LEARNER, 0), "challenge": args.challenge}
@@ -123,13 +127,27 @@ def replay(args: argparse.Namespace) -> None:
 
 
 def baseline(args: argparse.Namespace) -> None:
-    """What a legacy family's cases did on raft-rs with the driver's guard challenge on."""
+    """What a legacy family's cases did on raft-rs with the driver's guard challenge on.
+
+    A miss means zero qualifying hits in a valid experiment: a search that did not finish, a
+    nonzero exit of spock, a replay that stopped early or a monitor error is an invalid
+    baseline, reported as such and failed, never a miss.
+    """
+    report = json.load(open(args.check))
+    kind = report.get("outcome", {}).get("kind")
+    problems = []
+    if args.rc != 0:
+        problems.append(f"spock check exited {args.rc}")
+    if kind != "ok":
+        problems.append(f"the search outcome is {kind!r}, not a finished search")
     mine = [s for s in summaries(args.log) if s["run"].get("family") == args.family[:-1]]
     if len(mine) != 1:
         fail(f"{len(mine)} {args.family} summaries in {args.log}: no case was replayed, which is no baseline miss")
     s = mine[0]
     if s["monitor_errors"] or s["walk_errors"]:
-        fail(f"the {args.family} replay is unreadable: {s['monitor_errors']} monitor errors")
+        problems.append(f"{s['monitor_errors']} monitor errors, {s['walk_errors']} walk errors")
+    if s["stopped"]:
+        problems.append(f"replays stopped early: {s['stopped']}")
     result = {
         "family": args.family,
         "cases": s["runs"],
@@ -138,14 +156,19 @@ def baseline(args: argparse.Namespace) -> None:
         "removed_node_elections": s["stats"]["unpromotable_removed"],
         "learner_elections": s["stats"]["unpromotable_learner"],
     }
-    print("NG-BASELINE " + json.dumps(result, sort_keys=True))
     if not s["runs"]:
-        fail(f"no {args.family} case was replayed")
+        problems.append("no case was replayed")
+    result["valid"] = not problems
+    print("NG-BASELINE " + json.dumps(result, sort_keys=True))
+    if problems:
+        fail(f"invalid {args.family} baseline, not a miss: " + "; ".join(problems))
 
 
 def same_search(args: argparse.Namespace) -> None:
     a, b = (json.load(open(f)) for f in (args.a, args.b))
     for key in ("distinct", "depth"):
+        if not isinstance(a.get(key), int) or not isinstance(b.get(key), int):
+            fail(f"{key} is missing from a report: {a.get(key)!r}, {b.get(key)!r}")
         if a.get(key) != b.get(key):
             fail(f"{key}: {a.get(key)} without the flag, {b.get(key)} with it")
     print(f"identical search: {a.get('distinct')} distinct states, depth {a.get('depth')}")
@@ -168,6 +191,8 @@ def main() -> None:
     b = sub.add_parser("baseline")
     b.add_argument("log")
     b.add_argument("--family", required=True, choices=["guards", "writes"])
+    b.add_argument("--check", required=True, help="the report of the search")
+    b.add_argument("--rc", required=True, type=int, help="the exit code of the search")
     b.set_defaults(run=baseline)
     s = sub.add_parser("same-search")
     s.add_argument("a")
