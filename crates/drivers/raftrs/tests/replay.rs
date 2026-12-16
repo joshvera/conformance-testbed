@@ -34,14 +34,8 @@ fn walks_conform_strictly_under_probes() {
     let mut seen = HashSet::new();
     let mut failed = vec![];
     for seed in 0..n {
-        let steps = std::env::var("RAFTRS_STEPS")
-            .ok()
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(60);
-        let first: u64 = std::env::var("RAFTRS_SEED0")
-            .ok()
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(0);
+        let steps = std::env::var("RAFTRS_STEPS").ok().and_then(|s| s.parse().ok()).unwrap_or(60);
+        let first: u64 = std::env::var("RAFTRS_SEED0").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
         let seed = first + seed;
         let inputs = harness::shrink::walk(&spec(), &walk_model(), seed, steps)
             .expect("spock walk")
@@ -58,11 +52,7 @@ fn walks_conform_strictly_under_probes() {
             target,
             &w,
             // `RAFTRS_PROBES=0`: the walk alone (its lines and their operations).
-            &if std::env::var("RAFTRS_PROBES").as_deref() == Ok("0") {
-                vec![]
-            } else {
-                probes(&walk_model())
-            },
+            &if std::env::var("RAFTRS_PROBES").as_deref() == Ok("0") { vec![] } else { probes(&walk_model()) },
             true,
             &mut seen,
         )
