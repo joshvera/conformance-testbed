@@ -1871,3 +1871,43 @@ jobs:
           name: sa-parity
           path: out
           retention-days: 7
+
+  # Does MemStorage's out-of-date snapshot error of a walk predate wide_snap_async? Walks of the
+  # unwidened wide_snap on the base (main), with this branch's Spock pin and the same weights.
+  sa-gap:
+    if: github.event_name == 'workflow_dispatch' && contains(inputs.snapshot_apply, 'gap')
+    needs: [sa-spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      SPOCK_VM: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: sa-spock
+          path: bin
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sa-gap
+      - name: Walk wide_snap on the base until a walk fails
+        shell: bash
+        run: |
+          chmod +x bin/spock
+          export SPOCK_BIN="$PWD/bin/spock"
+          export SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json)"
+          echo "base $(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+          for first in 0 1500 3000 4500; do
+            RAFTRS_MODEL=wide_snap RAFTRS_PROBES=0 RAFTRS_WALKS=1500 RAFTRS_SEED0=$first RAFTRS_STEPS=60 \
+              cargo test --release --locked -p raftrs-driver --test replay walks_conform_strictly_under_probes -- --exact --nocapture 2>&1 | tee "gap-$first.log" | grep -E '^(walk [0-9]+: .*(FAIL|fail)|test result|thread .* panicked|.*Broken)' | tail -4 || true
+          done
+          { echo "snapshot out of date on the base:"; grep -l 'snapshot out of date' gap-*.log || echo none; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sa-gap
+          path: gap-*.log
+          retention-days: 14
