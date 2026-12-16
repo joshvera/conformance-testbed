@@ -117,13 +117,19 @@ def key(spec_dir, spec, name):
     return ("holds", str(spec.relative_to(ROOT)), name.split(": ")[0])
 
 
+def under(rel, only):
+    """Whether the path `rel` is `only` or inside it, by directory: `specs/raftrs` is not `specs/raftrs_x`."""
+    only = only.rstrip("/")
+    return not only or rel == only or rel.startswith(only + "/")
+
+
 def census(excluded=True):
     """{property key: [(spec, model)]} for every property a passing model states, except in
     `legacy` copies of a spec and, unless `excluded` is False, in EXCLUDED directories."""
     props = {}
     for d in SPEC_DIRS:
         for spec in sorted(d.rglob("*.spock")):
-            if {"breaks", "legacy"} & set(spec.parts):
+            if {"breaks", "legacy"} & set(spec.relative_to(ROOT).parts):
                 continue
             if excluded and any(str(spec.relative_to(ROOT)).startswith(x + "/") for x in EXCLUDED):
                 continue
@@ -156,16 +162,18 @@ def hit_budget(report):
 
 def run_originals(props, budget, nightly=False, only="", model=None, timeout=None):
     """Checks every model that states a property, as `spock check` grades it, within `budget`
-    distinct states (0: none). Returns (problems, exhausted): a model that hits the budget is
-    a problem, or in the nightly run, exhausted: the search says nothing about it."""
-    problems, exhausted = [], []
+    distinct states (0: none). Returns (problems, exhausted, checked): a model that hits the budget
+    is a problem, or in the nightly run, exhausted: the search says nothing about it. `checked`
+    counts the models that ran (skipped ones excluded)."""
+    problems, exhausted, checked = [], [], 0
     for spec, name in sorted({sm for v in props.values() for sm in v}):
         rel = str(spec.relative_to(ROOT))
-        if not rel.startswith(only) or (model and name != model):
+        if not under(rel, only) or (model and name != model):
             continue
         if (rel, name) in SLOW and not nightly:
             print(f"skip {rel} {name}: {SLOW[(rel, name)]}", flush=True)
             continue
+        checked += 1
         start = time.monotonic()
         try:
             limit = max(budget, BUDGETS.get((rel, name), 0)) if budget else 0
@@ -198,7 +206,7 @@ def run_originals(props, budget, nightly=False, only="", model=None, timeout=Non
             print(f"{'ok  ' if ok else 'FAIL'} {rel} {name}: {r.get('outcome')} ({seen})", flush=True)
             if not ok:
                 problems.append(f"{rel} model {name}: expected {r.get('expected')}, got {r.get('outcome')}")
-    return problems, exhausted
+    return problems, exhausted, checked
 
 
 def run_break(brk):
@@ -251,18 +259,21 @@ def main():
     args = ap.parse_args()
     props = census(excluded=not (args.nightly or args.list_models))
     if args.list_models:
-        names = sorted({m for v in props.values() for s, m in v if str(s.relative_to(ROOT)).startswith(args.only)})
+        names = sorted({m for v in props.values() for s, m in v if under(str(s.relative_to(ROOT)), args.only)})
         print(json.dumps(names))
         return
     if args.nightly:
-        problems, exhausted = run_originals(props, args.max_distinct, True, args.only, args.model, args.timeout)
-        print(f"\n{len(exhausted)} exhausted (not verified), {len(problems)} failed")
+        problems, exhausted, checked = run_originals(
+            props, args.max_distinct, True, args.only, args.model, args.timeout)
+        if not checked:
+            problems.append(f"no model matched (--only {args.only!r}, --model {args.model!r}): nothing was checked")
+        print(f"\n{checked} checked, {len(exhausted)} exhausted (not verified), {len(problems)} failed")
         for e in exhausted:
             print("exhausted:", e)
         for p in problems:
             print("error:", p)
         sys.exit(1 if problems else 0)
-    problems, _ = run_originals(props, args.max_distinct) if args.originals else ([], [])
+    problems = run_originals(props, args.max_distinct)[0] if args.originals else []
     for rel, name in sorted(SLOW):
         if not any((str(s.relative_to(ROOT)), m) == (rel, name) for v in props.values() for s, m in v):
             problems.append(f"SLOW names {rel} model {name}, which no passing model states: delete the entry")
