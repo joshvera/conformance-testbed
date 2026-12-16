@@ -86,6 +86,7 @@ jobs:
       SPOCK_VM: "1"
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/legacy-raftrs-model
       - uses: actions/checkout@v4
         with:
           repository: joshvera/vrai
@@ -198,6 +199,7 @@ jobs:
       SPOCK_VM: "1"
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/legacy-raftrs-model
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -239,6 +241,7 @@ jobs:
       RAFTRS_STEPS: "60"
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/legacy-raftrs-model
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -383,6 +386,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/legacy-raftrs-model
       - uses: actions/download-artifact@v4
         with:
           pattern: blind-*
@@ -457,6 +461,8 @@ jobs:
     steps:
       - if: matrix.tech != 'none'
         uses: actions/checkout@v4
+      - if: matrix.tech != 'none'
+        uses: ./.github/actions/legacy-raftrs-model
       - if: matrix.tech != 'none'
         uses: actions/download-artifact@v4
         with:
@@ -567,6 +573,8 @@ jobs:
       - if: matrix.cover != 'none'
         uses: actions/checkout@v4
       - if: matrix.cover != 'none'
+        uses: ./.github/actions/legacy-raftrs-model
+      - if: matrix.cover != 'none'
         uses: actions/download-artifact@v4
         with:
           pattern: blind-*
@@ -631,6 +639,7 @@ jobs:
         model: [seek_removed_campaign, seek_stale_read]
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/legacy-raftrs-model
       - uses: actions/download-artifact@v4
         with:
           name: blind-spock
@@ -766,6 +775,20 @@ jobs:
             echo "=== $name $(cat raw/search-$name.rc)"; head -c 600 "raw/search-$name.err"; head -c 1500 "raw/search-$name.json"; echo
             { python3 eval/raftrs/parity.py search "raw/search-$name.json"; cat "raw/search-$name.rc"; } > "out/search-$name.txt"
             cat "out/search-$name.txt"
+          done
+          # The same search with the member guard of `campaign` removed, as the blind `spec`
+          # challenge does: the guard must be the one line both models lose.
+          pat='require n in members(r) || r.role == Leader;'
+          test "$(grep -c -F "$pat" specs/raftrs/raftrs.spock)" = 1
+          mkdir -p challenged && cp specs/raftrs/*.spock challenged/
+          sed -i "/require n in members(r) || r.role == Leader;/d" challenged/raftrs.spock
+          for model in seek_removed_campaign; do
+            set +e
+            timeout 60m bin/spock check --model "$model" --max-distinct "$budget" --json challenged/raftrs.spock > "raw/search-challenged-$model.json" 2> /dev/null
+            echo "exit $?" > "raw/search-challenged-$model.rc"
+            set -e
+            { python3 eval/raftrs/parity.py search "raw/search-challenged-$model.json"; cat "raw/search-challenged-$model.rc"; } > "out/search-challenged-$model.txt"
+            cat "out/search-challenged-$model.txt"
           done
       - name: Controls, strict walks and recorded traces
         shell: bash
