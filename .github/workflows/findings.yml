@@ -12,6 +12,18 @@ on:
         description: Also run the normal generated raft-rs walks
         type: boolean
         default: false
+      campaign_walks:
+        description: Walks per model in the detection campaign (0 skips it)
+        type: string
+        default: "0"
+      campaign_features:
+        description: Driver features for the campaign (for example test-issue-511)
+        type: string
+        default: ""
+      campaign_seed0:
+        description: First walk seed of the campaign
+        type: string
+        default: "0"
 env:
   # The original walks use the original interface dialect. The supplemental
   # Ready monitor and Discipline use the same effect-trait pin.
@@ -113,6 +125,71 @@ jobs:
             --test known_bugs -- --ignored --nocapture --test-threads 1
           cargo test --release --locked -p raftrs-driver --features test-issue-511 \
             --test known_bugs r04_prevote -- --exact --ignored --nocapture
+
+  spock:
+    if: github.event_name == 'workflow_dispatch' && inputs.campaign_walks != '0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      VRAI_REF: 9053281b960eb7ee2c17f5bc47ec2058ce69404a
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: joshvera/vrai
+          ref: ${{ env.VRAI_REF }}
+          path: vrai
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: vrai/spock
+      - run: cargo build --locked --release --manifest-path vrai/spock/Cargo.toml -p spock-cli
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spock-campaign
+          path: vrai/spock/target/release/spock
+          retention-days: 3
+
+  # Generated walks, one job per model. A panic aborts the test at the walk that
+  # found it; the last "walk N" line before it is the walk before that one.
+  campaign:
+    needs: spock
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [wide_restart, wide_forward, wide_no_pre_vote, wide_skip_bcast, wide_lease, wide_conf,
+                wide_snap, wide_group, wide_inflight, wide_config, wide_async, wide_persist]
+    env:
+      SPOCK_VM: "1"
+      RAFTRS_PROBES: "0"
+      RAFTRS_STEPS: "60"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: campaign
+      - uses: actions/download-artifact@v4
+        with:
+          name: spock-campaign
+          path: bin
+      - name: Walk
+        shell: bash
+        run: |
+          chmod +x bin/spock
+          export SPOCK_BIN="$PWD/bin/spock"
+          export SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json)"
+          export RAFTRS_MODEL="${{ matrix.model }}"
+          export RAFTRS_WALKS="${{ inputs.campaign_walks }}"
+          export RAFTRS_SEED0="${{ inputs.campaign_seed0 }}"
+          feat="${{ inputs.campaign_features }}"
+          f=(); [ -n "$feat" ] && f=(--features "$feat")
+          cargo test --release --locked -p raftrs-driver "${f[@]}" --test replay \
+            walks_conform_strictly_under_probes -- --exact --nocapture 2>&1 | tee walk.log
+          echo "model=${{ matrix.model }} features=$feat"
+          grep -c '^walk [0-9]*:.*pass' walk.log || true
+          grep -E 'panicked|failed walks|FAIL' walk.log | head -5 || true
 
   discipline:
     if: github.event_name == 'workflow_dispatch' && inputs.aimed
