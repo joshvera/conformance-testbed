@@ -1,0 +1,89 @@
+# The raft-rs originals (specs/raftrs, which the PR check leaves out: ci/breaks.py EXCLUDED), on
+# current vrai main, where the effect-syntax model parses, under a larger state budget. Issue 53. A property violation fails
+# the run. A model that exhausts its budget or time is reported as exhausted, which is not a pass.
+# Budget: tests3_pre_vote used 8.5 GB at 4M states on the 16 GB runner, so 6M is about what fits.
+name: nightly-raftrs
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      max_distinct:
+        description: "distinct-state budget per model"
+        default: "6000000"
+      timeout_minutes:
+        description: "minutes per model"
+        default: "120"
+      model:
+        description: "only this model (default: every raft-rs original)"
+        default: ""
+permissions:
+  contents: read
+env:
+  MAX_DISTINCT: ${{ inputs.max_distinct || '6000000' }}
+  TIMEOUT_MINUTES: ${{ inputs.timeout_minutes || '120' }}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      models: ${{ steps.models.outputs.models }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: models
+        env:
+          INPUT_MODEL: ${{ inputs.model }}
+        run: |
+          if [ -n "$INPUT_MODEL" ]; then
+            echo "models=$(jq -cn --arg m "$INPUT_MODEL" '[$m]')" >> "$GITHUB_OUTPUT"
+          else
+            echo "models=$(SPOCK_BIN=unused python3 ci/breaks.py --list-models --only specs/raftrs)" >> "$GITHUB_OUTPUT"
+          fi
+  check:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ fromJSON(needs.plan.outputs.models) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: vrai-lang/vrai
+          ref: main
+          path: vrai
+      - id: vrai
+        run: echo "sha=$(git -C vrai rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: vrai/spock/target
+          key: spock-vrai-${{ steps.vrai.outputs.sha }}
+      - run: cargo build --release --locked -p spock-cli
+        working-directory: vrai/spock
+      - name: ${{ matrix.model }}
+        env:
+          MODEL: ${{ matrix.model }}
+        run: |
+          set -o pipefail
+          SPOCK_BIN=$PWD/vrai/spock/target/release/spock /usr/bin/time -v \
+            python3 ci/breaks.py --nightly --only specs/raftrs --model "$MODEL" \
+              --max-distinct "$MAX_DISTINCT" --timeout "$((TIMEOUT_MINUTES * 60))" 2>&1 | tee run.log
+      - if: always()
+        name: summary
+        env:
+          MODEL: ${{ matrix.model }}
+          SPOCK_SHA: ${{ steps.vrai.outputs.sha }}
+        run: |
+          not_verified=$(grep -cE '^EXHAUSTED' run.log || true)
+          {
+            if [ "$not_verified" -gt 0 ]; then
+              echo "### $MODEL: NOT VERIFIED: $not_verified models (budget $MAX_DISTINCT)"
+            else
+              echo "### $MODEL (budget $MAX_DISTINCT)"
+            fi
+            grep -E '^(ok  |FAIL|EXHAUSTED)' run.log | sed 's/^/- /'
+            grep -E 'Maximum resident|Elapsed' run.log | sed 's/^\s*/- /'
+            echo "- spock: vrai-lang/vrai@$SPOCK_SHA"
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E '^EXHAUSTED' run.log | sed 's/^EXHAUSTED \(.*\)/::warning::not verified, \1/' || true
