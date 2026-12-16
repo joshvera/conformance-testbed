@@ -60,7 +60,7 @@ def strict(log: str, rc: int, walks: int) -> list[str]:
         problems.append(f"{len(summary)} summary lines, expected 1: the experiment did not finish")
     elif summary[0]["walks"] != walks or summary[0]["errors"] != 0:
         problems.append(f"summary {summary[0]}")
-    hazard, defect, aborts, other = [], [], [], []
+    hazard, defect, aborts, issue81, other = [], [], [], [], []
     for r in rows:
         v = r["verdict"]
         if v == "pass":
@@ -72,6 +72,16 @@ def strict(log: str, rc: int, walks: int) -> list[str]:
             defect.append(r["seed"])
         elif v == "panic" and r["site"].endswith(KNOWN_ABORT):
             aborts.append(r["seed"])
+        elif (
+            v == "fail"
+            and not r["probe"]
+            and kind == "diverged"
+            and r["whys"] == ["ops"]
+            and r["trigger"] == "State::propose_cc"
+        ):
+            # Testbed issue #81, as the removed gate whitelists it: a Storage-ops-only
+            # difference at propose_cc, nothing to do with reads.
+            issue81.append(r["seed"])
         else:
             other.append(r)
     if rc != 0:
@@ -81,9 +91,9 @@ def strict(log: str, rc: int, walks: int) -> list[str]:
     if other:
         problems.append(f"{len(other)} walks failed outside the known classes: {other[:3]}")
     print(
-        f"strict walks {len(rows)} of {walks}, exit {rc}: pass {len(rows) - len(hazard) - len(defect) - len(aborts) - len(other)}, "
+        f"strict walks {len(rows)} of {walks}, exit {rc}: pass {len(rows) - len(hazard) - len(defect) - len(aborts) - len(issue81) - len(other)}, "
         f"read_commit alone (R-01, a reused context) {len(hazard)} {hazard[:5]}, first at seed {min(hazard) if hazard else None}, "
-        f"read_commit_unique {len(defect)}, known-bug aborts ({KNOWN_ABORT}) {len(aborts)}, other {len(other)}"
+        f"read_commit_unique {len(defect)}, known-bug aborts ({KNOWN_ABORT}) {len(aborts)}, issue #81 divergences {len(issue81)} {issue81[:5]}, other {len(other)}"
     )
     return problems
 
@@ -99,6 +109,8 @@ def ledger(log: str, rc: int, walks: int) -> list[str]:
     d = rows[0]
     if d["walks"] != walks:
         problems.append(f"{d['walks']} walks judged, expected {walks}")
+    if d["other_aborts"]:
+        problems.append(f"driver aborts outside {KNOWN_ABORT}: {d['other_aborts']}")
     if d["refused"]:
         problems.append(f"the driver refused model steps in walks {d['refused']}")
     if d["unique_violations"]:

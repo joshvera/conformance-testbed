@@ -72,7 +72,7 @@ widen-read-test:
 
 # The driver's own ledger over generated walks of wide_read, with the read-up weights; prints the walks to the first violation.
 widen-read-walks walks="200":
-    SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json) --weight read=10 --weight propose_cc=0 --weight deliver_echo=20" RAFTRS_WALKS={{walks}} \
+    SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json | sed -E 's/--weight (read|propose_cc)=[0-9]+ ?//g') --weight read=10 --weight propose_cc=0 --weight deliver_echo=20" RAFTRS_WALKS={{walks}} \
         cargo test --release --locked -p raftrs-driver --test read_fresh generated_walks_hit_the_oracle -- --ignored --exact --nocapture
 
 # Dispatch the hosted experiment on a branch: controls, strict walks, ledger walks, base-vs-head parity.

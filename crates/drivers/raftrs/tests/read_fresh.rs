@@ -206,6 +206,21 @@ impl Walk {
     }
 }
 
+static PANIC_AT: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+/// Records the raft-rs line of the last panic, which is how a known-bug abort is told apart.
+fn remember_panic_site() {
+    std::panic::set_hook(Box::new(|info| {
+        let at = info
+            .location()
+            .map(|l| format!("{}:{}", l.file(), l.line()))
+            .unwrap_or_default();
+        if let Ok(mut site) = PANIC_AT.lock() {
+            *site = at;
+        }
+    }));
+}
+
 fn violated(v: &Verdict) -> Option<&str> {
     match v {
         Verdict::Fail(f) => match &f.kind {
@@ -328,6 +343,7 @@ struct Totals {
     answered_above_one: usize,
     walks_with_reuse: usize,
     known_bug_aborts: Vec<u64>,
+    other_aborts: Vec<(u64, String)>,
     refused: Vec<u64>,
 }
 
@@ -343,6 +359,7 @@ fn generated_walks_hit_the_oracle() {
     let first: u64 = env("RAFTRS_SEED0", 0);
     let steps: u32 = env("RAFTRS_STEPS", 60);
     let mut t = Totals::default();
+    remember_panic_site();
     for seed in first..first + n {
         let inputs = harness::shrink::walk(&spec, MODEL, seed, steps)
             .expect("spock walk")
@@ -364,9 +381,13 @@ fn generated_walks_hit_the_oracle() {
                         .map(String::as_str)
                         .or_else(|| panic.downcast_ref::<&str>().copied())
                         .unwrap_or("");
-                    eprintln!("walk {seed}: driver abort {text}");
-                    assert!(text.contains("raft.rs:966"), "unknown abort: {text}");
-                    t.known_bug_aborts.push(seed);
+                    let site = PANIC_AT.lock().map(|s| s.clone()).unwrap_or_default();
+                    eprintln!("walk {seed}: driver abort at {site}: {text}");
+                    if site.ends_with("raft.rs:966") {
+                        t.known_bug_aborts.push(seed);
+                    } else {
+                        t.other_aborts.push((seed, site));
+                    }
                     break;
                 }
             }
@@ -402,6 +423,7 @@ fn generated_walks_hit_the_oracle() {
             "answered_floor_above_1": t.answered_above_one,
             "walks_with_reused_ctx": t.walks_with_reuse,
             "known_bug_aborts": t.known_bug_aborts,
+            "other_aborts": t.other_aborts,
             "refused": t.refused,
         })
     );
@@ -425,8 +447,6 @@ fn asks_are_recorded_only_where_the_node_accepts_the_read() {
     assert!(obs.values().all(|a| a.is_empty()), "{obs:?}");
 }
 
-static PANIC_AT: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
-
 /// Strict walks of `wide_read` through the harness (`$RAFTRS_PROBES=0` unprobed, else every input
 /// probed in every state). One `READ-WALK` JSON line per walk with its verdict as structured
 /// fields (`kind`, `probe`, `trigger`, or the raft-rs line of a panic), then one `READ-SUMMARY`
@@ -446,15 +466,7 @@ fn strict_walks_report_structurally() {
     } else {
         common::probes(MODEL)
     };
-    std::panic::set_hook(Box::new(|info| {
-        let at = info
-            .location()
-            .map(|l| format!("{}:{}", l.file(), l.line()))
-            .unwrap_or_default();
-        if let Ok(mut site) = PANIC_AT.lock() {
-            *site = at;
-        }
-    }));
+    remember_panic_site();
     let mut errors = 0;
     for seed in first..first + n {
         let inputs = match harness::shrink::walk(&spec, MODEL, seed, steps) {
@@ -483,7 +495,7 @@ fn strict_walks_report_structurally() {
             Ok(Err(e)) => json!({"seed": seed, "verdict": "error", "detail": e.to_string()}),
             Ok(Ok(Verdict::Pass)) => json!({"seed": seed, "verdict": "pass"}),
             Ok(Ok(Verdict::Fail(f))) => json!({"seed": seed, "verdict": "fail", "kind": f.kind,
-                "probe": f.probe, "trigger": f.trigger.action, "at": f.at}),
+                "probe": f.probe, "trigger": f.trigger.action, "at": f.at, "whys": f.whys}),
             Ok(Ok(other)) => json!({"seed": seed, "verdict": "other", "detail": other.to_string()}),
         };
         if line["verdict"] == "error" {
