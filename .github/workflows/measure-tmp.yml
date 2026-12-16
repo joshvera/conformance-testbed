@@ -1,5 +1,9 @@
 name: measure-tmp
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/breaks-budget]
+    paths: [".github/workflows/measure-tmp.yml"]
 jobs:
   m:
     runs-on: ubuntu-latest
