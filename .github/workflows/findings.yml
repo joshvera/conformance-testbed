@@ -558,3 +558,28 @@ jobs:
             RAFTRS_MODEL="${{ matrix.replay }}" RAFTRS_CHALLENGE=$challenge RAFTRS_CASES="$PWD/cases" \
               bin/blind --ignored --exact blind_cases --nocapture 2>&1 | grep -E 'BLIND-SUMMARY|^case |panicked|monitor error' | head -60 || true
           done
+
+  blind-seek:
+    if: github.event_name == 'workflow_dispatch' && contains(inputs.blind, 'seek')
+    needs: [blind-spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [seek_removed_campaign, seek_stale_read]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: blind-spock
+          path: bin
+      - name: Shortest behavior to the trap goal, if the search gets there
+        run: |
+          chmod +x bin/spock
+          export SPOCK_VM=1
+          start=$(date +%s)
+          set +e
+          timeout 200m bin/spock check --model "${{ matrix.model }}" --max-distinct "${{ inputs.blind_budget }}" --json specs/raftrs/raftrs.spock > seek.json
+          echo "seek ${{ matrix.model }} exit $? after $(( $(date +%s) - start )) s, budget ${{ inputs.blind_budget }}"
+          jq -c '{outcome, searched_depth: (.. | .searched_depth? // empty), steps: ((.trace // []) | length), actions: [(.trace // [])[] | .action]}' seek.json | head -c 3000 || head -c 1500 seek.json
