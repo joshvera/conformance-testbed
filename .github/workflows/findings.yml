@@ -48,9 +48,9 @@ env:
   # The original walks use the original interface dialect. The supplemental
   # Ready monitor and Discipline use the same effect-trait pin.
   EFFECTS_REF: 4bddece251d2c94cd6158970a9ba024edb1b4ab0
-  # The blind runs use one spock for cover, weighted, uniform and default (W60) walks: the
-  # fork's test-generation line, whose `spock walk` has `--uniform` and `--show-weights`.
-  BLIND_SPOCK_REF: 767c7ded1baa6ebff99c3f3e48374a71008effa8
+  # The blind runs use one spock for cover, weighted and uniform walks: the Vrai pin of the
+  # detection runs, the last that reads raftrs.spock's interface dialect.
+  BLIND_SPOCK_REF: 9053281b960eb7ee2c17f5bc47ec2058ce69404a
 jobs:
   raftrs:
     runs-on: ubuntu-latest
@@ -299,20 +299,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          repository: joshvera/spock
+          repository: joshvera/vrai
           ref: ${{ env.BLIND_SPOCK_REF }}
+          path: vrai
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
+          workspaces: vrai/spock
           key: blind-spock
-      - run: cargo build --locked --release -p spock-cli
-      - run: |
-          target/release/spock walk --help | grep -E "uniform|show-weights|weight" || true
-          target/release/spock check --help | grep -E "cover|cases|max-distinct" || true
+      - run: cargo build --locked --release --manifest-path vrai/spock/Cargo.toml -p spock-cli
       - uses: actions/upload-artifact@v4
         with:
           name: blind-spock
-          path: target/release/spock
+          path: vrai/spock/target/release/spock
           retention-days: 3
 
   blind-monitor:
@@ -377,7 +376,7 @@ jobs:
         run: |
           chmod +x bin/*
           export MONITOR_BIN="$PWD/bin/monitor"
-          bin/blind --ignored --exact control_r01 control_r07 --nocapture
+          bin/blind --ignored --exact control_r01 control_r07 control_r01_green --nocapture
 
   blind-plan:
     if: github.event_name == 'workflow_dispatch' && inputs.blind != ''
@@ -457,15 +456,20 @@ jobs:
           walks=$(jq -r '.["${{ matrix.tech }}"].walks' eval/raftrs/blind/techniques.json)
           weights=$(jq -r '.["${{ matrix.tech }}"].weights' eval/raftrs/blind/techniques.json)
           [ -n "$WALKS_OVERRIDE" ] && walks="$WALKS_OVERRIDE"
-          if [ "$weights" = derive ]; then
-            bin/spock walk --model "$RAFTRS_MODEL" --show-weights --json --seed 0 specs/raftrs/raftrs.spock | tee w60.json
-            weights=$(jq -r '(.weights // {}) | to_entries | map("--weight \(.key)=\(.value)") | join(" ")' w60.json)
+          if [ "$weights" = goalpath ]; then
+            case "$RAFTRS_MODEL" in
+              wide_conf|wide_snap|wide_group|wide_async) cover=wide_conf_bounded ;;
+              *) cover=wide_bounded ;;
+            esac
+            weights=$(python3 eval/raftrs/blind/goalpath.py bin/spock specs/raftrs/raftrs.spock "$RAFTRS_MODEL" "$cover" 400000)
           fi
           if [ "$weights" = swarm ]; then
             export RAFTRS_SWARM=$(grep -oE '^    action [a-z_0-9]+\(self' specs/raftrs/raftrs.spock | awk '{print $2}' | sed 's/(self//' | grep -v '^next' | paste -sd, -)
             weights=""
           fi
-          if [ -n "$weights" ]; then export SPOCK_WALK_ARGS="$weights"; fi
+          # The pinned spock has no --uniform: an empty SPOCK_WALK_ARGS walks uniformly. Swarm
+          # walks carry their own weights, which SPOCK_WALK_ARGS would replace.
+          if [ "${RAFTRS_SWARM:-}" = "" ]; then export SPOCK_WALK_ARGS="$weights"; fi
           echo "technique ${{ matrix.tech }} model $RAFTRS_MODEL setting ${{ matrix.challenge }} steps $steps walks $walks args: ${SPOCK_WALK_ARGS:-uniform} swarm: ${RAFTRS_SWARM:-no}"
           export RAFTRS_STEPS="$steps"
           chunks=4; per=$(( (walks + chunks - 1) / chunks ))

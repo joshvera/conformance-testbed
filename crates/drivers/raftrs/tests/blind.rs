@@ -557,6 +557,13 @@ fn blind_walks() {
             harness::shrink::walk_weighted(&spec(), &model(), seed, len, &weights)
         };
         let inputs = match walked {
+            Ok((inputs, _)) if inputs.is_empty() => {
+                tally.walk_errors += 1;
+                if tally.walk_errors <= 3 {
+                    eprintln!("walk {seed}: empty walk");
+                }
+                continue;
+            }
             Ok((inputs, _)) => inputs,
             Err(e) => {
                 tally.walk_errors += 1;
