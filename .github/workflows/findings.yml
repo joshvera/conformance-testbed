@@ -12,6 +12,10 @@ on:
         description: Also run the normal generated raft-rs walks
         type: boolean
         default: false
+env:
+  # The original walks use the original interface dialect. The supplemental
+  # Ready monitor and Discipline use the same effect-trait pin.
+  EFFECTS_REF: 4bddece251d2c94cd6158970a9ba024edb1b4ab0
 jobs:
   raftrs:
     runs-on: ubuntu-latest
@@ -79,6 +83,77 @@ jobs:
               walks_conform_strictly_under_probes -- --exact --nocapture || failed=1
           done
           exit "$failed"
-      - name: Aimed conformance walks
+      - uses: actions/checkout@v4
         if: inputs.aimed
-        run: cargo test --release --locked -p raftrs-driver --features test-issue-511 --test known_bugs -- --ignored --nocapture --test-threads 1
+        with:
+          repository: joshvera/vrai
+          ref: ${{ env.EFFECTS_REF }}
+          path: effects
+      - uses: actions/cache/restore@v4
+        if: inputs.aimed
+        id: monitor
+        with:
+          path: bin/monitor
+          key: raft-rs-monitor-${{ runner.os }}-${{ runner.arch }}-${{ env.EFFECTS_REF }}
+      - name: Build the Ready monitor CLI
+        if: inputs.aimed && steps.monitor.outputs.cache-hit != 'true'
+        run: |
+          cargo build --locked --release --manifest-path effects/spock/Cargo.toml -p spock-cli
+          install -D effects/spock/target/release/spock bin/monitor
+      - uses: actions/cache/save@v4
+        if: inputs.aimed && steps.monitor.outputs.cache-hit != 'true'
+        with:
+          path: bin/monitor
+          key: ${{ steps.monitor.outputs.cache-primary-key }}
+      - name: Aimed conformance walks, then seeded #511
+        if: inputs.aimed
+        run: |
+          export MONITOR_BIN="$PWD/bin/monitor"
+          cargo test --release --locked -p raftrs-driver --features test-removed-campaign \
+            --test known_bugs -- --ignored --nocapture --test-threads 1
+          cargo test --release --locked -p raftrs-driver --features test-issue-511 \
+            --test known_bugs r04_prevote -- --exact --ignored --nocapture
+
+  discipline:
+    if: github.event_name == 'workflow_dispatch' && inputs.aimed
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: joshvera/vrai
+          ref: ${{ env.EFFECTS_REF }}
+      - uses: actions/checkout@v4
+        with:
+          path: testbed
+      - uses: ./.github/actions/lean
+        with:
+          key: raftrs-discipline
+      - name: Build and audit Discipline
+        working-directory: formal/Discipline
+        shell: bash
+        run: |
+          lake build 2>&1 | tee build.log
+          if grep -nE "declaration uses .sorry.|sorryAx" build.log; then exit 1; fi
+          lake env lean Axioms.lean | tee axioms.log
+          grep -q "theorems of Discipline" axioms.log
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: spock
+      - name: Check the pinned Vrai corpus and mutants
+        shell: bash
+        run: |
+          rustup toolchain install 1.97 --profile minimal
+          rustup default 1.97
+          ci/discipline.sh discipline | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Check both Ready handlers with the same checker
+        shell: bash
+        run: |
+          mkdir monitor
+          spock/target/release/examples/ir_dump monitor testbed/eval/raftrs/known-bugs/ready.spock | tee census
+          if grep -q '"error"' census; then exit 1; fi
+          formal/Discipline/.lake/build/bin/discipline --strict --bridge-cap=10 monitor/*.json | tee verdicts
+          jq -es 'map(.model) | sort == ["fixed", "issue511"]' verdicts
+          jq -es 'all(.actions > 0 and .accepted == .actions and .properties_reading_handler == [])' verdicts

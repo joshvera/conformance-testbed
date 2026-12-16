@@ -1,6 +1,9 @@
 //! Aimed walks on the same driver, observations, effects and strict trace
 //! oracle as replay.rs. Only inputs and message delivery order are chosen.
 mod common;
+#[path = "known_bugs/monitor.rs"]
+mod monitor;
+use monitor::Monitor;
 
 use common::{Impl, root};
 use harness::{Applied, Input, Run, Target, Verdict};
@@ -175,6 +178,10 @@ impl Walk {
 
     fn abort(&mut self, i: Input, reason: &str) {
         self.terminal(&i, true);
+        self.expect_panic(i, reason);
+    }
+
+    fn expect_panic(&mut self, i: Input, reason: &str) {
         let err =
             catch_unwind(AssertUnwindSafe(|| self.driver.apply(&i))).expect_err("missing panic");
         let text = err
@@ -192,12 +199,15 @@ impl Walk {
 fn r01_delayed_echo() {
     let mut w = Walk::new("wide_restart");
     w.establish();
-    w.act("read", json!(["n1", 1]));
+    let mut m = Monitor::new(false);
+    m.read(&mut w, 1);
     for n in ["n2", "n3"] {
         w.send("MsgHeartbeat", "n1", n);
     }
     w.send("MsgHeartbeatResponse", "n2", "n1");
     assert_eq!(json!(w.node("n1").reads), json!([{"index":1,"ctx":1}]));
+    m.ready(&w);
+    m.check(None);
     // Keep n1 alive and isolated. Let n3's leader lease expire.
     for _ in 0..3 {
         w.act("tick", json!(["n3"]));
@@ -218,8 +228,9 @@ fn r01_delayed_echo() {
         assert_eq!(w.node(n).commit, 3);
     }
     let delayed = w.message("MsgHeartbeatResponse", "n3", "n1", json!({"ctx":1}));
-    w.act("read", json!(["n1", 2]));
-    w.act("read", json!(["n1", 1]));
+    m.read(&mut w, 2);
+    m.read(&mut w, 1);
+    m.check(None);
     w.take(delayed);
     let reads = json!(w.node("n1").reads);
     assert_eq!(
@@ -227,23 +238,74 @@ fn r01_delayed_echo() {
         json!([{"ctx":1,"index":1},{"ctx":2,"index":1},{"ctx":1,"index":1}])
     );
     eprintln!("R-01: quorum commit 3, old leader reads {reads}");
-    let verdict =
-        harness::check(&root().join("specs/raftrs/raftrs.spock"), w.model, &w.run).unwrap();
-    assert!(
-        matches!(&verdict,Verdict::Fail(f) if matches!(f.kind,harness::Kind::Violated(_))),
-        "stale read went undetected: {verdict}"
-    );
+    w.check();
+    m.ready(&w);
+    // X answered at floor 1, then Y and a new X at floor 3.
+    m.check(Some(("read_commit", 5)));
+}
+
+#[test]
+#[ignore = "hosted known-bug campaign"]
+fn r01_reuse_after_completion() {
+    let mut w = Walk::new("wide_restart");
+    let mut m = Monitor::new(false);
+    w.establish();
+    for _ in 0..2 {
+        m.read(&mut w, 1);
+        w.send("MsgHeartbeat", "n1", "n2");
+        w.send("MsgHeartbeatResponse", "n2", "n1");
+        m.ready(&w);
+    }
+    w.check();
+    m.check(None);
 }
 
 #[test]
 #[ignore = "hosted known-bug campaign"]
 fn r04_prevote() {
+    let seeded = cfg!(feature = "test-issue-511");
+    // A granted pre-vote carries term 1 and survives both handlers.
+    let mut control = Walk::new("wide_restart");
+    control.act("campaign", json!(["n1"]));
+    control.send("MsgRequestPreVote", "n1", "n2");
+    control.message(
+        "MsgRequestPreVoteResponse",
+        "n2",
+        "n1",
+        json!({"term":1,"reject":false}),
+    );
+    control.check();
+    let mut normal = Monitor::new(seeded);
+    normal.respond(1, false, true);
+    normal.check(None);
+
     let mut w = Walk::new("wide_restart");
     w.act("campaign", json!(["n3"]));
     let vote = w.message("MsgRequestPreVote", "n3", "n1", json!({"term":1}));
-    assert_eq!(w.node("n1").term, 0);
-    w.take(vote);
-    w.check();
+    let receiver = w.node("n1");
+    assert_eq!(receiver.term, 0);
+    assert!(receiver.priority > w.node("n3").priority);
+    let mut m = Monitor::new(seeded);
+    if seeded {
+        w.abort(
+            vote,
+            "term should be set when sending MsgRequestPreVoteResponse",
+        );
+        // Failed send at the pre-Ready boundary. No emitted message.
+        m.respond(receiver.term, true, false);
+        m.check(Some(("send_defined", 1)));
+    } else {
+        w.take(vote);
+        w.message(
+            "MsgRequestPreVoteResponse",
+            "n1",
+            "n3",
+            json!({"term":0,"reject":true}),
+        );
+        w.check();
+        m.respond(receiver.term, true, true);
+        m.check(None);
+    }
 }
 
 #[test]
@@ -269,7 +331,19 @@ fn r05_removed_leader() {
 
 #[test]
 #[ignore = "hosted known-bug campaign"]
+#[cfg(feature = "test-removed-campaign")]
 fn r07_removed_campaign() {
+    let mut control = Walk::new("wide_conf");
+    let before = control.node("n1");
+    control.act("campaign", json!(["n1"]));
+    control.check();
+    let mut normal = Monitor::new(false);
+    normal.attempt(
+        before.promotable,
+        control.node("n1").role == Role::PreCandidate,
+    );
+    normal.check(None);
+
     let mut w = Walk::new("wide_conf");
     w.establish();
     w.remove_leader();
@@ -283,5 +357,36 @@ fn r07_removed_campaign() {
     };
     assert!(reason.contains("no member"));
     eprintln!("R-07: {reason}");
+    let removed = w.node("n1");
+    assert_eq!(removed.role, Role::Follower);
+    assert!(!removed.promotable);
+    w.driver.0.challenge_guard = true;
     w.take(campaign);
+    let mut m = Monitor::new(false);
+    let after = w.node("n1");
+    assert_eq!(after.role, Role::PreCandidate);
+    m.attempt(removed.promotable, after.role == Role::PreCandidate);
+    m.check(Some(("campaign_guard", 1)));
+
+    // Beyond the first violation this is a driver-only confirmation.
+    // Clear the voters' leases, then deliver only the new term's votes.
+    for peer in ["n2", "n3"] {
+        w.act("restart", json!([peer]));
+    }
+    for (vote, reply) in [
+        ("MsgRequestPreVote", "MsgRequestPreVoteResponse"),
+        ("MsgRequestVote", "MsgRequestVoteResponse"),
+    ] {
+        for peer in ["n2", "n3"] {
+            w.take(w.message(vote, "n1", peer, json!({"term":2})));
+            let response = w.message(reply, peer, "n1", json!({"term":2,"reject":false}));
+            if vote == "MsgRequestVote" && peer == "n3" {
+                assert_eq!(w.node("n1").role, Role::Candidate);
+                w.expect_panic(response, "None");
+                return;
+            }
+            w.take(response);
+        }
+    }
+    panic!("missing winning vote");
 }
