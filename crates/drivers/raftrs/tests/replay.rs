@@ -114,7 +114,8 @@ fn dump_walk() {
     }
     let mut t = Impl(RaftRs::start(instance()).expect("start raft-rs"));
     let mut run = harness::Run::new(&t.observe().unwrap());
-    for i in &inputs {
+    for (k, i) in inputs.iter().enumerate() {
+        eprintln!("step {} {} {}", k + 1, i.action, i.args);
         match t.apply(i).expect("driver") {
             harness::Applied::Took => run.step(i, &t.observe().unwrap()),
             other => eprintln!("{} {}: {other:?}", i.action, i.args),

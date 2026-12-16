@@ -20,6 +20,10 @@ on:
         description: Driver features for the campaign (for example test-issue-511)
         type: string
         default: ""
+      dump:
+        description: "Walks to replay verbosely, as model:seed:features (features may be empty), comma separated"
+        type: string
+        default: ""
       campaign_seed0:
         description: First walk seed of the campaign
         type: string
@@ -127,7 +131,7 @@ jobs:
             --test known_bugs r04_prevote -- --exact --ignored --nocapture
 
   spock:
-    if: github.event_name == 'workflow_dispatch' && inputs.campaign_walks != '0'
+    if: github.event_name == 'workflow_dispatch' && (inputs.campaign_walks != '0' || inputs.dump != '')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -149,9 +153,43 @@ jobs:
           path: vrai/spock/target/release/spock
           retention-days: 3
 
+  # Replays chosen walks one input at a time to name the step where one aborts.
+  dump:
+    if: github.event_name == 'workflow_dispatch' && inputs.dump != ''
+    needs: spock
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      SPOCK_VM: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: campaign
+      - uses: actions/download-artifact@v4
+        with:
+          name: spock-campaign
+          path: bin
+      - shell: bash
+        run: |
+          chmod +x bin/spock
+          export SPOCK_BIN="$PWD/bin/spock"
+          export SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json)"
+          IFS=, read -ra cases <<< "${{ inputs.dump }}"
+          for c in "${cases[@]}"; do
+            IFS=: read -r model seed feat <<< "$c"
+            echo "=== $model seed $seed features '$feat'"
+            f=(); [ -n "$feat" ] && f=(--features "$feat")
+            RAFTRS_MODEL="$model" RAFTRS_SEED="$seed" RAFTRS_DUMP="/tmp/dump-$model-$seed.jsonl" \
+              cargo test --release --locked -p raftrs-driver "${f[@]}" --test replay \
+              dump_walk -- --exact --ignored --nocapture 2>&1 | grep -E "^step |panicked|test result|called" | tail -4 || true
+          done
+
   # Generated walks, one job per model. A panic aborts the test at the walk that
   # found it; the last "walk N" line before it is the walk before that one.
   campaign:
+    if: inputs.campaign_walks != '0'
     needs: spock
     runs-on: ubuntu-24.04
     timeout-minutes: 180
