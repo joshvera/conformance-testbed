@@ -43,7 +43,7 @@ jobs:
           workspaces: |
             vrai/spock
             .
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         id: cli
         with:
           path: bin/spock
@@ -53,6 +53,11 @@ jobs:
         run: |
           cargo build --locked --release --manifest-path vrai/spock/Cargo.toml -p spock-cli
           install -D vrai/spock/target/release/spock bin/spock
+      - uses: actions/cache/save@v4
+        if: steps.cli.outputs.cache-hit != 'true'
+        with:
+          path: bin/spock
+          key: ${{ steps.cli.outputs.cache-primary-key }}
       - name: Prepare the vendored driver
         run: |
           echo "SPOCK_BIN=$PWD/bin/spock" >> "$GITHUB_ENV"

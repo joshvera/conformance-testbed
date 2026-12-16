@@ -4,7 +4,10 @@ mod common;
 
 use common::{Impl, root};
 use harness::{Applied, Input, Run, Target, Verdict};
-use raftrs_driver::{Instance, RaftRs};
+use raftrs_driver::{
+    Instance, RaftRs,
+    generated::{Driver, Node, Raft, Role},
+};
 use serde_json::{Value, json};
 use std::io::Write;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -32,6 +35,19 @@ impl Walk {
 
     fn state(&self) -> Value {
         self.driver.observe().unwrap()
+    }
+
+    fn node(&self, name: &str) -> Raft {
+        let n: Node = serde_json::from_value(json!(name)).unwrap();
+        self.driver
+            .0
+            .observe()
+            .unwrap()
+            .node
+            .unwrap()
+            .0
+            .remove(&n)
+            .unwrap()
     }
 
     fn take(&mut self, i: Input) {
@@ -84,7 +100,7 @@ impl Walk {
             self.send(vote, n, via);
             self.send(reply, via, n);
         }
-        assert_eq!(self.state()["node"][n]["role"], "Leader");
+        assert_eq!(self.node(n).role, Role::Leader);
     }
 
     fn establish(&mut self) {
@@ -93,7 +109,7 @@ impl Walk {
             self.append("n1", n, 0);
             self.ack(n, "n1", 1);
         }
-        assert_eq!(self.state()["node"]["n1"]["commit"], 1);
+        assert_eq!(self.node("n1").commit, 1);
     }
 
     fn remove_leader(&mut self) {
@@ -181,10 +197,7 @@ fn r01_delayed_echo() {
         w.send("MsgHeartbeat", "n1", n);
     }
     w.send("MsgHeartbeatResponse", "n2", "n1");
-    assert_eq!(
-        w.state()["node"]["n1"]["reads"],
-        json!([{"index":1,"ctx":1}])
-    );
+    assert_eq!(json!(w.node("n1").reads), json!([{"index":1,"ctx":1}]));
     // Keep n1 alive and isolated. Let n3's leader lease expire.
     for _ in 0..3 {
         w.act("tick", json!(["n3"]));
@@ -202,13 +215,13 @@ fn r01_delayed_echo() {
     w.ack("n3", "n2", 3);
     w.append("n2", "n3", 3);
     for n in ["n2", "n3"] {
-        assert_eq!(w.state()["node"][n]["commit"], 3);
+        assert_eq!(w.node(n).commit, 3);
     }
     let delayed = w.message("MsgHeartbeatResponse", "n3", "n1", json!({"ctx":1}));
     w.act("read", json!(["n1", 2]));
     w.act("read", json!(["n1", 1]));
     w.take(delayed);
-    let reads = w.state()["node"]["n1"]["reads"].clone();
+    let reads = json!(w.node("n1").reads);
     assert_eq!(
         reads,
         json!([{"ctx":1,"index":1},{"ctx":2,"index":1},{"ctx":1,"index":1}])
@@ -223,7 +236,7 @@ fn r04_prevote() {
     let mut w = Walk::new("wide_restart");
     w.act("campaign", json!(["n3"]));
     let vote = w.message("MsgRequestPreVote", "n3", "n1", json!({"term":1}));
-    assert_eq!(w.state()["node"]["n1"]["term"], 0);
+    assert_eq!(w.node("n1").term, 0);
     w.take(vote);
     w.check();
 }
@@ -241,7 +254,7 @@ fn r05_removed_leader() {
     for n in ["n2", "n3"] {
         w.ack(n, "n1", 2);
     }
-    assert_eq!(w.state()["node"]["n1"]["voters"], json!(["n2", "n3"]));
+    assert_eq!(json!(w.node("n1").voters), json!(["n2", "n3"]));
     w.ack("n2", "n1", 3);
     w.abort(
         w.message("MsgAppendResponse", "n3", "n1", json!({"index":3})),
@@ -257,7 +270,7 @@ fn r07_removed_campaign() {
     w.remove_leader();
     w.ack("n2", "n1", 2);
     w.act("restart", json!(["n1"]));
-    assert_eq!(w.state()["node"]["n1"]["voters"], json!(["n2", "n3"]));
+    assert_eq!(json!(w.node("n1").voters), json!(["n2", "n3"]));
     let campaign = input("campaign", json!(["n1"]));
     w.terminal(&campaign, false);
     let Applied::Refused(reason) = w.driver.apply(&campaign).unwrap() else {
