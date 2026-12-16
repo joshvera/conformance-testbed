@@ -2156,6 +2156,9 @@ impl<T: Storage> Raft<T> {
                 return Ok(());
             }
             MessageType::MsgPropose => {
+                if cfg!(feature = "test-drop-empty-propose") && m.entries.is_empty() {
+                    return Ok(());
+                }
                 if m.entries.is_empty() {
                     fatal!(self.logger, "stepped empty MsgProp");
                 }

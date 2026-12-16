@@ -2420,22 +2420,25 @@ impl State {
     //   the model serves it as `read` with that context (a model choice).
     action read_entries(self, n: Node, k: Int, c: Int) -> State {
         let r = self.node[n];
-        require r.role == Leader && k >= 0 && k <= 2 && c >= 0 && c <= MAX_CTX;
+        require r.role == Leader && k >= 0 && k <= 2 && c >= 0 && c <= MAX_CTX && (k > 0 || c == 0);
         let o = if k == 0 { same(r) } else { read_index(r, n, None, c) };
         { let (a, pol) = self.app[n].handle(); let x = self.settled(n, o, self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
     // A leader steps a local MsgPropose of k one-byte entries (RawNode::step; RawNode::propose
     // attaches one). Offered at a leader only, as read_entries is.
-    // - k = 0: step_leader's MsgPropose arm opens with fatal!("stepped empty MsgProp"), a
-    //   documented precondition, not a request raft-rs answers. The model never enables it; the
-    //   driver steps it and reports the panic as a refusal, as for restart_corrupt.
+    // - k = 0: step_leader's MsgPropose arm opens with fatal!("stepped empty MsgProp"). What a
+    //   correct node does with it is the model's call: it rejects it, with no effect and whatever
+    //   the leader's state (the check comes first). The vendored build aborts instead, a second
+    //   known-bug abort beside R-03 (the same rule as a removed node's campaign).
     // - k = 1: `propose`. k = 2: both entries are appended in the leader's term and one append is
     //   broadcast (like propose_pair, only without a size limit, where one entry takes what two do).
     action propose_entries(self, n: Node, k: Int) -> State {
         let r = self.node[n];
-        require r.role == Leader && k >= 1 && k <= 2 && (k == 1 || MAX_UNCOMMITTED == 0) && takes(r, n, Prop);
-        let o = if k == 1 {
+        require r.role == Leader && k >= 0 && k <= 2 && (k <= 1 || MAX_UNCOMMITTED == 0) && (k == 0 || takes(r, n, Prop));
+        let o = if k == 0 {
+            same(r)
+        } else if k == 1 {
             leader_propose(r, n, Prop)
         } else {
             let r1 = Raft { ..r, log: r.log.push(Ent { term: r.term, data: Prop }).push(Ent { term: r.term, data: Prop }) };
@@ -2652,7 +2655,8 @@ impl State {
             self.next_restart(),
             any n: Node {
                 any {
-                    any k in 0..=2 { any c in 0..=MAX_CTX { self.read_entries(n, k, c) } },
+                    self.read_entries(n, 0, 0),
+                    any k in 1..=2 { any c in 0..=MAX_CTX { self.read_entries(n, k, c) } },
                     any k in 0..=2 { self.propose_entries(n, k) },
                 }
             },

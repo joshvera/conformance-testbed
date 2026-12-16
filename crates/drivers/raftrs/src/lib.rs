@@ -1867,8 +1867,10 @@ impl generated::Driver for RaftRs {
     fn read_entries(&mut self, n: Node, k: i64, c: i64) -> Result<Applied, DriverError> {
         self.history
             .push(generated::Action::ReadEntries { n: n.clone(), k, c });
-        if self.raw(&n).raft.state != StateRole::Leader {
-            return Ok(Applied::Refused("not a leader".into()));
+        if self.raw(&n).raft.state != StateRole::Leader || (k == 0 && c != 0) {
+            return Ok(Applied::Refused(
+                "not a leader, or an unused context".into(),
+            ));
         }
         let mut m = Message::default();
         m.set_msg_type(MessageType::MsgReadIndex);
@@ -1888,9 +1890,8 @@ impl generated::Driver for RaftRs {
         self.input(&n, |rn| rn.step(m))
     }
 
-    /// A leader steps a local MsgPropose of `k` one-byte entries. `k` of 0 is raft-rs's
-    /// `fatal!("stepped empty MsgProp")`, a documented precondition: the panic is caught and
-    /// reported as a refusal, as for `restart_corrupt`.
+    /// A leader steps a local MsgPropose of `k` one-byte entries. `k` of 0 aborts the vendored
+    /// build at raft-rs's `fatal!("stepped empty MsgProp")`; the panic is not caught.
     fn propose_entries(&mut self, n: Node, k: i64) -> Result<Applied, DriverError> {
         self.history
             .push(generated::Action::ProposeEntries { n: n.clone(), k });
@@ -1907,14 +1908,7 @@ impl generated::Driver for RaftRs {
             })
             .collect();
         m.set_entries(entries.into());
-        if k > 0 {
-            return self.input(&n, |rn| rn.raft.step(m));
-        }
-        let stepped = catch_unwind(AssertUnwindSafe(|| self.raw(&n).raft.step(m)));
-        match stepped {
-            Err(_) => Ok(Applied::Refused("stepped empty MsgProp".into())),
-            Ok(r) => Ok(applied(r)?),
-        }
+        self.input(&n, |rn| rn.raft.step(m))
     }
 
     /// RawNode::on_entries_fetched with the context the application took.

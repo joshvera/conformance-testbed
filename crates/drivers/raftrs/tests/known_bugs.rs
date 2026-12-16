@@ -292,6 +292,27 @@ fn r03_empty_read_index_after_current_term_commit() {
     }
 }
 
+/// The second known-bug abort of `wide_local`: a MsgPropose with no entry stepped at a leader.
+/// The model rejects it with no effect, whatever the leader's state. Red: the vendored build
+/// reaches `fatal!("stepped empty MsgProp")`. Green: with `test-drop-empty-propose` it drops it.
+#[test]
+#[ignore = "hosted known-bug campaign"]
+#[cfg(feature = "test-local-msg")]
+fn empty_proposal_at_a_leader() {
+    let fixed = cfg!(feature = "test-drop-empty-propose");
+    let mut w = Walk::new("wide_local");
+    w.establish();
+    let before = w.state();
+    let empty = input("propose_entries", json!(["n1", 0]));
+    if fixed {
+        w.take(empty);
+        w.check();
+        assert_eq!(w.state(), before, "a rejected proposal changes nothing");
+    } else {
+        w.abort(empty, "stepped empty MsgProp");
+    }
+}
+
 /// The widened inputs next to R-03: the arities raft-rs serves or refuses by its own contract.
 #[test]
 #[ignore = "hosted known-bug campaign"]
@@ -314,16 +335,6 @@ fn r03_controls_for_the_widened_inputs() {
     w.act("propose_entries", json!(["n1", 1]));
     assert_eq!(w.node("n1").log.len(), log + 3);
     w.check();
-    // An empty proposal is raft-rs's fatal!: the model never enables it, and the driver reports
-    // the panic as a refusal that changes nothing.
-    let empty = input("propose_entries", json!(["n1", 0]));
-    w.terminal(&empty, false);
-    let before = w.state();
-    let Applied::Refused(why) = w.driver.apply(&empty).unwrap() else {
-        panic!("an empty proposal at a leader was taken")
-    };
-    assert!(why.contains("empty MsgProp"), "{why}");
-    assert_eq!(w.state(), before);
     // Neither input is offered off a leader.
     for i in [
         input("read_entries", json!(["n2", 0, 0])),

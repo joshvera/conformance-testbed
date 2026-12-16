@@ -18,6 +18,8 @@ test-issue-511 = []
 # Testbed only. Drop a MsgReadIndex without entries at a leader that has committed in its term, as the
 # branch before that commit does (R-03, tikv/raft-rs#595, #596); the default build still indexes entries[0].
 test-drop-empty-read-index = []
+# Testbed only. Drop a MsgPropose without entries at a leader instead of the fatal! (the second known-bug abort).
+test-drop-empty-propose = []
 default = ["protobuf-codec", "default-logger"]
 # Enable failpoints
 failpoints = ["fail/failpoints"]

@@ -43,9 +43,9 @@ negated-guards-parity new_ref branch=`git branch --show-current`:
 # The aimed R-03 schedule: red on the vendored build (the panic), green with the drop.
 widen-local-msg-controls:
     cargo test -p raftrs-driver --features test-local-msg --test known_bugs r03 -- --ignored --nocapture --test-threads 1
-    cargo test -p raftrs-driver --features test-local-msg,test-drop-empty-read-index --test known_bugs r03 -- --ignored --nocapture --test-threads 1
+    cargo test -p raftrs-driver --features test-local-msg,test-drop-empty-read-index,test-drop-empty-propose --test known_bugs r03 -- --ignored --nocapture --test-threads 1
 
-# Generated walks of wide_local with every input probed: pinned aborts at handle_read_index, fixed passes.
+# Generated walks of wide_local with every input probed: pinned aborts (read or empty proposal), fixed passes; features for fixed: test-drop-empty-read-index,test-drop-empty-propose.
 widen-local-msg-walks walks="20" features="":
     SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json)" RAFTRS_MODEL=wide_local RAFTRS_WALKS={{walks}} RAFTRS_STEPS=60 \
         cargo test --release -p raftrs-driver {{ if features != "" { "--features " + features } else { "" } }} --test replay walks_conform_strictly_under_probes -- --exact --nocapture

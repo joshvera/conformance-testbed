@@ -1247,10 +1247,11 @@ jobs:
             --test known_bugs r03 -- --ignored --nocapture --test-threads 1 2>&1 | tee red.log
           grep -E "^test |detected panic|test result" red.log
           grep -q "detected panic at step 11: index out of bounds" red.log
+          grep -q "detected panic at step [0-9]*: stepped empty MsgProp" red.log
       - name: Green, the build that drops it
         run: |
           SPOCK_BIN="$PWD/bin/spock" cargo test --release --locked -p raftrs-driver \
-            --features test-local-msg,test-drop-empty-read-index \
+            --features test-local-msg,test-drop-empty-read-index,test-drop-empty-propose \
             --test known_bugs r03 -- --ignored --nocapture --test-threads 1 2>&1 | tee green.log
           grep -E "^test |test result" green.log
           ! grep -q "detected panic" green.log
@@ -1267,8 +1268,9 @@ jobs:
   # state the walk reaches (probes), and without probes. A walk never takes a step that leaves
   # the state as it was, and the model drops an entry-less read, so only the probed runs can
   # step one: pinned with probes is expected to abort at handle_read_index, fixed with probes to
-  # pass, and the unprobed runs to pass or abort at R-05's unwrap, never at the read. The job
-  # fails when its build does otherwise.
+  # pass, and the unprobed runs to reach no abort but R-05's (a known-bug abort, counted apart
+  # from passes; each ends its test, so the next run starts past it). The job fails when its
+  # build does otherwise.
   widen-walks:
     if: github.event_name == 'workflow_dispatch' && contains(inputs.widen_local, 'walks')
     needs: widen-spock
@@ -1301,32 +1303,48 @@ jobs:
           export SPOCK_BIN="$PWD/bin/spock"
           SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json)"
           export SPOCK_WALK_ARGS
-          walks="${{ inputs.widen_walks }}"
-          [ "${{ matrix.probes }}" = 0 ] && walks=$((walks * 10))
-          export RAFTRS_WALKS="$walks"
-          f=(); [ "${{ matrix.build }}" = fixed ] && f=(--features test-drop-empty-read-index)
-          set +e
-          cargo test --release --locked -p raftrs-driver "${f[@]}" --test replay \
-            walks_conform_strictly_under_probes -- --exact --nocapture > walk.log 2>&1
-          rc=$?
-          set -e
-          passed=$(grep -cE '^walk [0-9]+:.*pass' walk.log || true)
-          hit=$(grep -E -B1 'index out of bounds: the len is 0 but the index is 0' walk.log | grep -E 'panicked at vendor/raft-rs/src/raft.rs' | tail -1 || true)
+          total="${{ inputs.widen_walks }}"
+          [ "${{ matrix.probes }}" = 0 ] && total=$((total * 10))
+          f=(); [ "${{ matrix.build }}" = fixed ] && f=(--features test-drop-empty-read-index,test-drop-empty-propose)
+          # A walk that aborts at a known bug ends the test, so the next run starts past it.
+          seed=0; passed=0; rc=0; read_hit=""; propose_hit=0; r05=0; other=0
+          : > walk.log
+          while [ "$seed" -lt "$total" ]; do
+            export RAFTRS_SEED0="$seed" RAFTRS_WALKS=$((total - seed))
+            set +e
+            cargo test --release --locked -p raftrs-driver "${f[@]}" --test replay \
+              walks_conform_strictly_under_probes -- --exact --nocapture > run.log 2>&1
+            rc=$?
+            set -e
+            cat run.log >> walk.log
+            n=$(grep -cE '^walk [0-9]+:.*pass' run.log || true)
+            passed=$((passed + n))
+            [ "$rc" = 0 ] && break
+            if grep -q 'index out of bounds: the len is 0 but the index is 0' run.log; then
+              read_hit="walk $((seed + n))"
+            elif grep -q 'stepped empty MsgProp' run.log; then
+              propose_hit=$((propose_hit + 1))
+            elif grep -E -B1 'called `Option::unwrap\(\)` on a `None` value' run.log | grep -q 'raft-rs/src/raft.rs:966'; then
+              r05=$((r05 + 1))
+            else
+              other=$((other + 1)); break
+            fi
+            # Only a probed run may stop on the new inputs, and it stops the job's question there.
+            [ "${{ matrix.probes }}" = 1 ] && break
+            seed=$((seed + n + 1))
+          done
           {
             echo "### widen_local walks: build ${{ matrix.build }}, probes ${{ matrix.probes }}"
-            echo "- walks requested $walks, passed $passed, test exit $rc"
-            echo "- entry-less read at a committed leader: ${hit:-not reached}"
+            echo "- walks requested $total, passed $passed, last test exit $rc"
+            echo "- entry-less read stepped at a committed leader (abort in raft.rs handle_read_index): ${read_hit:-not reached}"
+            echo "- empty proposal at a leader (fatal in step_leader): $propose_hit abort(s)"
+            echo "- known-bug abort (R-05, raft.rs:966): $r05"
+            echo "- other failures: $other"
           } | tee -a "$GITHUB_STEP_SUMMARY"
-          tail -5 walk.log
-          # The vendored build also has R-05's unwrap (raft.rs:966), which wide_conf-based walks
-          # reach from about walk 600; it aborts the unprobed runs on both builds and is not this
-          # input's.
-          r05=$(grep -E -B1 'called `Option::unwrap\(\)` on a `None` value' walk.log | grep -c 'raft-rs/src/raft.rs:966' || true)
-          echo "- aborted at R-05's unwrap: $r05" | tee -a "$GITHUB_STEP_SUMMARY"
           case "${{ matrix.build }}-${{ matrix.probes }}" in
-            pinned-1) [ "$rc" != 0 ] && [ -n "$hit" ] ;;
+            pinned-1) [ -n "$read_hit" ] || [ "$propose_hit" != 0 ] ;;
             fixed-1) [ "$rc" = 0 ] ;;
-            *) [ -z "$hit" ] && { [ "$rc" = 0 ] || [ "$r05" != 0 ]; } ;;
+            *) [ "$other" = 0 ] && [ -z "$read_hit" ] && [ "$propose_hit" = 0 ] ;;
           esac
       - uses: actions/upload-artifact@v4
         if: always()
