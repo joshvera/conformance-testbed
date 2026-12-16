@@ -504,7 +504,7 @@ jobs:
           grep 'panicked at' all.log | sed -E 's/^panicked at ([^:]*:[0-9]+):.*/\1/' | sort | uniq -c || true
           grep '^monitor error' all.log | cut -c1-400 || true
           # Every R-01 hit whole: its read steps, the journal the monitor read, the inputs.
-          grep -E '^(HIT-READS|HIT-JOURNAL) ' all.log || true
+          grep -E '^(HIT-READS|HIT-DETAIL|HIT-JOURNAL) ' all.log || true
           for s in $(grep -o -E '^HIT-READS walk [0-9]+' all.log | awk '{print $3}'); do
             grep -E "^HIT-INPUTS walk $s " all.log || true
           done
