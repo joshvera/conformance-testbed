@@ -556,6 +556,9 @@ pub struct RaftRs {
     /// The `Storage` operations the last input did (F0014 §3), as a trace line's `ops`: the
     /// test target fills it in (`tests/common`), from `saved` before and after the input.
     pub ops: Vec<serde_json::Value>,
+    /// Only the aimed test may opt in to calling campaign after removal.
+    #[cfg(feature = "test-removed-campaign")]
+    pub challenge_guard: bool,
 }
 
 impl Clone for RaftRs {
@@ -626,6 +629,8 @@ impl RaftRs {
             timeout: BTreeMap::new(),
             deferring: BTreeMap::new(),
             ops: vec![],
+            #[cfg(feature = "test-removed-campaign")]
+            challenge_guard: false,
         };
         for n in NODES {
             driver.pin_timeout(&n);
@@ -1514,6 +1519,10 @@ impl generated::Driver for RaftRs {
         // application does not ask (a restarted node that removed itself reaches this).
         let r = &self.nodes[&n].raft;
         if r.state != StateRole::Leader && r.prs().get(id(&n)).is_none() {
+            #[cfg(feature = "test-removed-campaign")]
+            if self.challenge_guard {
+                return self.input(&n, |rn| rn.campaign());
+            }
             return Ok(Applied::Refused(
                 "no member: the model keeps it from campaigning".into(),
             ));

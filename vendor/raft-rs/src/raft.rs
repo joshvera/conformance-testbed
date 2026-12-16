@@ -645,7 +645,9 @@ impl<T: Storage> RaftCore<T> {
             // A node at term 0 that rejects a pre-vote (for priority) answers with its
             // own term, 0 (#511): the one campaign message that may carry no term.
             let term0_prevote_reject =
-                m.get_msg_type() == MessageType::MsgRequestPreVoteResponse && m.reject;
+                !cfg!(feature = "test-issue-511")
+                    && m.get_msg_type() == MessageType::MsgRequestPreVoteResponse
+                    && m.reject;
             if m.term == 0 && !term0_prevote_reject {
                 // All {pre-,}campaign messages need to have the term set when
                 // sending.
