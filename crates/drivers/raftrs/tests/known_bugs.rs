@@ -484,3 +484,47 @@ fn snapshot_supersedes_the_unapplied_conf_change() {
     assert_eq!(json!(n2.voters), json!(["n1", "n2", "n3"]));
     w.check();
 }
+
+/// Issue 60, gating. In the state R-07 starts from (n1 led, removed itself, applied its removal
+/// and restarted as a follower outside the configuration), the model of `wide_removed` says a
+/// correct node ignores MsgHup, so the strict check of raft-rs's campaign must fail on the
+/// campaign. A driver that ignores it instead (or a model that stops saying so) turns this red.
+#[test]
+fn removed_node_campaign_diverges_from_the_model() {
+    let mut w = Walk::new("wide_removed");
+    w.establish();
+    w.remove_leader();
+    w.ack("n2", "n1", 2);
+    w.act("restart", json!(["n1"]));
+    assert_eq!(json!(w.node("n1").voters), json!(["n2", "n3"]));
+    assert_eq!(w.node("n1").role, Role::Follower);
+    assert!(!w.node("n1").promotable);
+    // The model has the step (ignoring), and `campaign`, with its member guard, does not.
+    w.terminal(&input("campaign_removed", json!(["n1"])), true);
+    w.terminal(&input("campaign", json!(["n1"])), false);
+    w.act("campaign_removed", json!(["n1"]));
+    assert_eq!(w.node("n1").role, Role::PreCandidate);
+    let spec = root().join("specs/raftrs/raftrs.spock");
+    match harness::check(&spec, "wide_removed", &w.run).unwrap() {
+        Verdict::Fail(_) => {}
+        other => panic!("raft-rs's campaign by a removed node conforms: {other}"),
+    }
+}
+
+/// Issue 60, gating. A leader that applied its own removal stays leader and drops a proposal
+/// (ProposalDropped), which the model takes as nothing changed: the driver reports it taken and
+/// the strict check passes.
+#[test]
+fn removed_leader_drops_a_proposal_as_the_model_says() {
+    let mut w = Walk::new("wide_removed");
+    w.establish();
+    w.remove_leader();
+    w.ack("n2", "n1", 2);
+    assert_eq!(json!(w.node("n1").voters), json!(["n2", "n3"]));
+    assert_eq!(w.node("n1").role, Role::Leader);
+    let before = w.node("n1").log;
+    w.terminal(&input("propose_removed", json!(["n1"])), true);
+    w.act("propose_removed", json!(["n1"]));
+    assert_eq!(w.node("n1").log, before);
+    w.check();
+}
