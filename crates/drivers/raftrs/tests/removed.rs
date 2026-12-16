@@ -117,14 +117,21 @@ fn removed_walks_reach_a_removed_campaign() {
     let walk_model = model();
     let model = std::env::var("RAFTRS_REPLAY_MODEL").unwrap_or_else(|_| walk_model.clone());
     let instance = Instance::of_model(&model).expect("an instance the driver runs");
-    let probes: Vec<Input> = if model == MODEL {
-        ["n1", "n2", "n3"]
-            .iter()
-            .flat_map(|n| [input("campaign_removed", n), input("propose_removed", n)])
-            .collect()
-    } else {
-        vec![]
-    };
+    let probes: Vec<Input> =
+        if model == MODEL && std::env::var("RAFTRS_PROBES").as_deref() != Ok("0") {
+            ["n1", "n2", "n3"]
+                .iter()
+                .flat_map(|n| [input("campaign_removed", n), input("propose_removed", n)])
+                .collect()
+        } else if std::env::var("RAFTRS_PROBES").as_deref() == Ok("campaign") {
+            // Probing mode on a model without the new inputs: a probe of `campaign`.
+            ["n1", "n2", "n3"]
+                .iter()
+                .map(|n| input("campaign", n))
+                .collect()
+        } else {
+            vec![]
+        };
     let mut reached: BTreeMap<&str, u64> = BTreeMap::new();
     let mut verdicts: BTreeMap<String, u64> = BTreeMap::new();
     let mut errors = 0;
