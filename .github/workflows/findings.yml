@@ -28,10 +28,29 @@ on:
         description: First walk seed of the campaign
         type: string
         default: "0"
+      blind:
+        description: "Blind R-01/R-07 runs: comma list of techniques from eval/raftrs/blind/techniques.json, and/or cases"
+        type: string
+        default: ""
+      blind_models:
+        description: Blind walks only on these models (comma separated, default all twelve)
+        type: string
+        default: ""
+      blind_walks:
+        description: Blind walks per run, overriding the technique's count
+        type: string
+        default: ""
+      blind_budget:
+        description: --max-distinct of the blind cover searches
+        type: string
+        default: "1000000"
 env:
   # The original walks use the original interface dialect. The supplemental
   # Ready monitor and Discipline use the same effect-trait pin.
   EFFECTS_REF: 4bddece251d2c94cd6158970a9ba024edb1b4ab0
+  # The blind runs use one spock for cover, weighted and uniform walks: the Vrai pin of the
+  # detection runs, the last that reads raftrs.spock's interface dialect.
+  BLIND_SPOCK_REF: 9053281b960eb7ee2c17f5bc47ec2058ce69404a
 jobs:
   raftrs:
     runs-on: ubuntu-latest
@@ -272,3 +291,342 @@ jobs:
           formal/Discipline/.lake/build/bin/discipline --strict --bridge-cap=10 monitor/*.json | tee verdicts
           jq -es 'map(.model) | sort == ["fixed", "issue511"]' verdicts
           jq -es 'all(.actions > 0 and .accepted == .actions and .properties_reading_handler == [])' verdicts
+
+  blind-spock:
+    if: github.event_name == 'workflow_dispatch' && inputs.blind != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: joshvera/vrai
+          ref: ${{ env.BLIND_SPOCK_REF }}
+          path: vrai
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: vrai/spock
+          key: blind-spock
+      - run: cargo build --locked --release --manifest-path vrai/spock/Cargo.toml -p spock-cli
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blind-spock
+          path: vrai/spock/target/release/spock
+          retention-days: 3
+
+  blind-monitor:
+    if: github.event_name == 'workflow_dispatch' && inputs.blind != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: joshvera/vrai
+          ref: ${{ env.EFFECTS_REF }}
+          path: effects
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: effects/spock
+          key: blind-monitor
+      - run: |
+          cargo build --locked --release --manifest-path effects/spock/Cargo.toml -p spock-cli
+          install -D effects/spock/target/release/spock bin/monitor
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blind-monitor
+          path: bin/monitor
+          retention-days: 3
+
+  blind-driver:
+    if: github.event_name == 'workflow_dispatch' && inputs.blind != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: blind-driver
+      - name: Build the blind test binary
+        run: |
+          cargo test --release --locked -p raftrs-driver --features test-removed-campaign \
+            --test blind --no-run --message-format=json > build.json
+          exe=$(jq -r 'select(.executable != null and .target.name == "blind") | .executable' build.json | tail -1)
+          install -D "$exe" bin/blind
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blind-driver
+          path: bin/blind
+          retention-days: 3
+
+  blind-controls:
+    if: github.event_name == 'workflow_dispatch' && inputs.blind != ''
+    needs: [blind-monitor, blind-driver]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: blind-*
+          merge-multiple: true
+          path: bin
+      - name: The aimed schedules through the generic watch
+        run: |
+          chmod +x bin/*
+          export MONITOR_BIN="$PWD/bin/monitor"
+          # The blind monitor spec is ready.spock with a wider alphabet and nothing else.
+          diff <(grep -v '^//' eval/raftrs/known-bugs/ready.spock) \
+               <(grep -v '^//' eval/raftrs/blind/ready_wide.spock | sed 's/any i in 0\.\.=255/any i in 0..=3/')
+          bin/blind --ignored --exact control_r01 control_r07 control_r01_green control_r01_high \
+            control_violation_before_divergence --nocapture
+      - name: The high-floor schedule must be unreadable to the narrow spec
+        run: |
+          export MONITOR_BIN="$PWD/bin/monitor"
+          set +e
+          READY_SPEC=eval/raftrs/known-bugs/ready.spock bin/blind --ignored --exact control_r01_high --nocapture > narrow.log 2>&1
+          rc=$?
+          set -e
+          tail -n 12 narrow.log | cut -c1-600
+          [ "$rc" != 0 ] || { echo "the narrow spec read the high-floor journal"; exit 1; }
+          grep -q 'monitor error' narrow.log
+
+  blind-plan:
+    if: github.event_name == 'workflow_dispatch' && inputs.blind != ''
+    runs-on: ubuntu-24.04
+    outputs:
+      walks: ${{ steps.p.outputs.walks }}
+      cases: ${{ steps.p.outputs.cases }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        env:
+          BLIND: ${{ inputs.blind }}
+          MODELS: ${{ inputs.blind_models }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          T = json.load(open("eval/raftrs/blind/techniques.json"))
+          want = [t for t in os.environ["BLIND"].split(",") if t in T]
+          every = ["wide_restart", "wide_forward", "wide_no_pre_vote", "wide_skip_bcast", "wide_lease",
+                   "wide_conf", "wide_snap", "wide_group", "wide_inflight", "wide_config", "wide_async",
+                   "wide_persist"]
+          conf = ["wide_conf", "wide_snap", "wide_group", "wide_async"]
+          models = [m for m in os.environ["MODELS"].split(",") if m] or every
+          walks = []
+          for t in want:
+              for m in models:
+                  walks.append({"tech": t, "model": m, "challenge": "0"})
+                  if m in conf:
+                      walks.append({"tech": t, "model": m, "challenge": "probe"})
+                      walks.append({"tech": t, "model": m, "challenge": "spec"})
+          cases = []
+          if "cases" in os.environ["BLIND"].split(","):
+              cases = [{"cover": "wide_bounded", "replay": "wide", "family": "guards"},
+                       {"cover": "wide_conf_bounded", "replay": "wide_conf", "family": "guards"},
+                       {"cover": "wide_conf_bounded", "replay": "wide_conf", "family": "writes"}]
+          print("walks=" + json.dumps({"include": walks or [{"tech": "none", "model": "none", "challenge": "0"}]}))
+          print("cases=" + json.dumps({"include": cases or [{"cover": "none", "replay": "none"}]}))
+          PY
+
+  blind-walks:
+    if: github.event_name == 'workflow_dispatch' && inputs.blind != ''
+    needs: [blind-plan, blind-spock, blind-monitor, blind-driver, blind-controls]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.blind-plan.outputs.walks) }}
+    steps:
+      - if: matrix.tech != 'none'
+        uses: actions/checkout@v4
+      - if: matrix.tech != 'none'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: blind-*
+          merge-multiple: true
+          path: bin
+      - name: Challenge, the spec without its member guard on campaign
+        if: matrix.tech != 'none' && matrix.challenge == 'spec'
+        run: |
+          pat='require n in members(r) || r.role == Leader;'
+          test "$(grep -c -F "$pat" specs/raftrs/raftrs.spock)" = 1
+          sed -i "/require n in members(r) || r.role == Leader;/d" specs/raftrs/raftrs.spock
+      - name: Walk
+        if: matrix.tech != 'none'
+        shell: bash
+        env:
+          WALKS_OVERRIDE: ${{ inputs.blind_walks }}
+        run: |
+          chmod +x bin/*
+          export SPOCK_BIN="$PWD/bin/spock" MONITOR_BIN="$PWD/bin/monitor" SPOCK_VM=1
+          export RAFTRS_MODEL="${{ matrix.model }}" RAFTRS_CHALLENGE=0
+          case "${{ matrix.challenge }}" in
+            probe) export RAFTRS_CHALLENGE=1 RAFTRS_PROBE=1 ;;
+            spec) export RAFTRS_CHALLENGE=1 ;;
+          esac
+          steps=$(jq -r '.["${{ matrix.tech }}"].steps' eval/raftrs/blind/techniques.json)
+          walks=$(jq -r '.["${{ matrix.tech }}"].walks' eval/raftrs/blind/techniques.json)
+          weights=$(jq -r '.["${{ matrix.tech }}"].weights' eval/raftrs/blind/techniques.json)
+          [ -n "$WALKS_OVERRIDE" ] && walks="$WALKS_OVERRIDE"
+          if [ "$weights" = goalpath ]; then
+            case "$RAFTRS_MODEL" in
+              wide_conf|wide_snap|wide_group|wide_async) cover=wide_conf_bounded ;;
+              *) cover=wide_bounded ;;
+            esac
+            weights=$(python3 eval/raftrs/blind/goalpath.py bin/spock specs/raftrs/raftrs.spock "$RAFTRS_MODEL" "$cover" 400000)
+          fi
+          if [ "$weights" = swarm ]; then
+            export RAFTRS_SWARM=campaign,beat,tick,propose,transfer,read,propose_cc,restart,deliver,drop,compact,request_snapshot,report_snapshot,report_unreachable,enable_group_commit,assign_group,clear_groups,adjust_inflight,free_buffers,set_check_quorum,set_skip_bcast,set_priority,apply_entries
+            weights=""
+          fi
+          # The pinned spock has no --uniform: an empty SPOCK_WALK_ARGS walks uniformly. Swarm
+          # walks carry their own weights, which SPOCK_WALK_ARGS would replace.
+          if [ "${RAFTRS_SWARM:-}" = "" ]; then export SPOCK_WALK_ARGS="$weights"; fi
+          echo "technique ${{ matrix.tech }} model $RAFTRS_MODEL setting ${{ matrix.challenge }} steps $steps walks $walks args: ${SPOCK_WALK_ARGS:-uniform} swarm: ${RAFTRS_SWARM:-no}"
+          export RAFTRS_STEPS="$steps"
+          chunks=4; per=$(( (walks + chunks - 1) / chunks ))
+          pids=()
+          for i in $(seq 0 $((chunks - 1))); do
+            start=$(( i * per )); n=$per
+            if [ $((start + n)) -gt "$walks" ]; then n=$(( walks - start )); fi
+            [ "$n" -gt 0 ] || continue
+            RAFTRS_SEED0=$start RAFTRS_WALKS=$n bin/blind --ignored --exact blind_walks --nocapture > "c$i.log" 2>&1 &
+            pids+=($!)
+          done
+          bad=0
+          for p in "${pids[@]}"; do wait "$p" || bad=1; done
+          echo "chunk exit status bad=$bad"
+          cat c*.log > all.log
+          echo "walk lines: $(grep -c -E '^walk [0-9]+:' all.log || true), panics: $(grep -c 'panicked at' all.log || true), monitor errors: $(grep -c '^monitor error' all.log || true)"
+          grep -h 'test result' all.log || true
+          grep 'panicked at' all.log | sed -E 's/^panicked at ([^:]*:[0-9]+):.*/\1/' | sort | uniq -c || true
+          grep '^monitor error' all.log | cut -c1-400 || true
+          # Every R-01 hit whole: its read steps, the journal the monitor read, the inputs.
+          grep -E '^(HIT-READS|HIT-DETAIL|HIT-JOURNAL) ' all.log || true
+          for s in $(grep -o -E '^HIT-READS walk [0-9]+' all.log | awk '{print $3}'); do
+            grep -E "^HIT-INPUTS walk $s " all.log || true
+          done
+          grep -E '^walk [0-9]+:.*State::read_commit' all.log | cut -c1-700 || true
+          grep -E '^HIT-INPUTS' all.log | cut -c1-12000 | head -8 || true
+          STEPS="$steps" WALKS_N="$walks" BAD="$bad" python3 - <<'PY'
+          import glob, json, os, re
+          out = {"tech": "${{ matrix.tech }}", "model": "${{ matrix.model }}", "challenge": "${{ matrix.challenge }}",
+                 "steps": int(os.environ["STEPS"]), "walks": 0, "errors": 0, "monitor_errors": 0, "stats": {}, "first": {}, "hits": {}, "stopped": {}, "first_stop": {}}
+          for f in sorted(glob.glob("c*.log")):
+              for line in open(f, errors="replace"):
+                  m = re.search(r"BLIND-SUMMARY (.*)$", line)
+                  if not m:
+                      continue
+                  d = json.loads(m.group(1))
+                  out["walks"] += d["runs"]
+                  out["errors"] += d["walk_errors"]
+                  out["monitor_errors"] += d["monitor_errors"]
+                  for k, v in d["stats"].items():
+                      out["stats"][k] = max(out["stats"].get(k, v), v) if k.startswith("max_") else out["stats"].get(k, 0) + v
+                  for k, v in d["hits"].items():
+                      out["hits"][k] = out["hits"].get(k, 0) + v
+                  for k, v in d["stopped"].items():
+                      out["stopped"][k] = out["stopped"].get(k, 0) + v
+                  for key in ("first", "first_stop"):
+                      for k, v in d[key].items():
+                          out[key][k] = min(out[key].get(k, v), v)
+          print("BLIND-RESULT " + json.dumps(out, sort_keys=True))
+          want = int(os.environ["WALKS_N"])
+          assert out["walks"] + out["errors"] == want, f"walks {out['walks']} + errors {out['errors']} != {want}"
+          assert out["monitor_errors"] == 0, f"{out['monitor_errors']} journals the monitor could not check"
+          assert os.environ["BAD"] == "0", "a walk chunk exited with an error"
+          PY
+
+  blind-cases:
+    if: github.event_name == 'workflow_dispatch' && inputs.blind != ''
+    needs: [blind-plan, blind-spock, blind-monitor, blind-driver, blind-controls]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.blind-plan.outputs.cases) }}
+    steps:
+      - if: matrix.cover != 'none'
+        uses: actions/checkout@v4
+      - if: matrix.cover != 'none'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: blind-*
+          merge-multiple: true
+          path: bin
+      - name: Cover search, then replay the witnesses
+        if: matrix.cover != 'none'
+        shell: bash
+        run: |
+          chmod +x bin/*
+          export SPOCK_BIN="$PWD/bin/spock" MONITOR_BIN="$PWD/bin/monitor" SPOCK_VM=1
+          budget="${{ inputs.blind_budget }}"
+          bin/spock check --help | grep -A14 -E '^\s+--cover' || true
+          start=$(date +%s)
+          set +e
+          timeout 200m bin/spock check --cover "${{ matrix.family }}" --model "${{ matrix.cover }}" --max-distinct "$budget" \
+            --cases cases --json specs/raftrs/raftrs.spock > check.json
+          echo "spock check exit $? after $(( $(date +%s) - start )) s, budget $budget"
+          set -e
+          mkdir -p cases
+          jq -c '.coverage | del(.actions)' check.json | head -c 6000 || true
+          jq -c '.coverage.actions[]? | {action, steps: (.trace | length)}' check.json | head -80 || true
+          echo "cases written: $(ls cases | wc -l)"
+          if [ -f cases/goals.json ]; then
+            echo "--- guard goals on State::campaign (family guard), every one"
+            jq -c '(.goals // [])[] | select(.family == "guard" and (.action | test("campaign")))' cases/goals.json
+            echo "--- guard goals whose text mentions members, every one"
+            jq -c '(.goals // [])[] | select(.family == "guard" and (tostring | test("members")))' cases/goals.json
+            echo "--- every guard goal, counted by action and status"
+            jq -c '(.goals // []) | map(select(.family == "guard")) | group_by([.action, .status]) | map({action: .[0].action, status: .[0].status, n: length})[]' cases/goals.json
+            echo "--- member guard in the spec"
+            grep -n -F 'require n in members(r) || r.role == Leader;' specs/raftrs/raftrs.spock
+            echo "--- read and propose_cc goals"
+            jq -c '(.goals // [])[] | select((.action // "") | test("read|propose_cc"))' cases/goals.json
+            echo "--- goal statuses"
+            jq -c '(.goals // []) | group_by([.family, .status]) | map({family: .[0].family, status: .[0].status, n: length})' cases/goals.json
+          fi
+          bad=0
+          for challenge in 0 1; do
+            echo "=== replay on ${{ matrix.replay }}, challenge $challenge"
+            set +e
+            RAFTRS_MODEL="${{ matrix.replay }}" RAFTRS_CHALLENGE=$challenge RAFTRS_CASES="$PWD/cases" \
+              bin/blind --ignored --exact blind_cases --nocapture > "replay$challenge.log" 2>&1
+            rc=$?
+            set -e
+            echo "replay exit $rc"
+            echo "case lines: $(grep -c '^case ' replay$challenge.log || true), panics: $(grep -c 'panicked at' replay$challenge.log || true), monitor errors: $(grep -c '^monitor error' replay$challenge.log || true)"
+            grep -E '^(BLIND-SUMMARY|case |monitor error)' replay$challenge.log | cut -c1-1500 || true
+            grep 'panicked at' replay$challenge.log | sed -E 's/^panicked at ([^:]*:[0-9]+):.*/\1/' | sort | uniq -c || true
+            [ "$rc" = 0 ] || bad=1
+          done
+          [ "$bad" = 0 ]
+
+  blind-seek:
+    if: github.event_name == 'workflow_dispatch' && contains(inputs.blind, 'seek')
+    needs: [blind-spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [seek_removed_campaign, seek_stale_read]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: blind-spock
+          path: bin
+      - name: Shortest behavior to the trap goal, if the search gets there
+        run: |
+          chmod +x bin/spock
+          export SPOCK_VM=1
+          start=$(date +%s)
+          set +e
+          timeout 200m bin/spock check --model "${{ matrix.model }}" --max-distinct "${{ inputs.blind_budget }}" --json specs/raftrs/raftrs.spock > seek.json 2> seek.err
+          echo "seek ${{ matrix.model }} exit $? after $(( $(date +%s) - start )) s, budget ${{ inputs.blind_budget }}"
+          head -c 1200 seek.err; echo
+          jq -r '"seek outcome: \(.outcome.kind) \(.outcome.name // .outcome.cause // "") distinct \(.distinct) depth \(.depth) seconds \(.seconds)"' seek.json || head -c 1500 seek.json
+          jq -c '{outcome, steps: ((.trace // []) | length), actions: [(.trace // [])[] | .action]}' seek.json | head -c 6000 || true

@@ -2661,6 +2661,23 @@ impl State {
         all a: Node { self.node[a].commit <= self.node[a].log.len() }
     }
 
+    // Trap properties of the blind runs (eval/raftrs/blind): each is false in the states a
+    // seek model's counterexample reaches. removed_campaign is the guard of `campaign`
+    // (line "require n in members(r) || r.role == Leader") in unique-cause form, `!a && !b`
+    // for the disjunction, which `--cover guards` does not generate for it.
+    fn trap_removed_campaign(self) -> Bool {
+        all n: Node { n in members(self.node[n]) || self.node[n].role == Leader }
+    }
+
+    // R-01's ingredients, not derived from any require: a leader holding a read request
+    // while another node leads a later term.
+    fn trap_stale_read(self) -> Bool {
+        !exists n: Node { exists m: Node {
+            self.node[n].role == Leader && self.node[m].role == Leader
+                && self.node[m].term > self.node[n].term && self.node[n].read_queue.len() > 0
+        } }
+    }
+
     fn bounded(self) -> Bool {
         all a: Node { self.node[a].term <= MAX_TERM && self.node[a].log.len() <= MAX_LOG }
     }
@@ -2784,6 +2801,23 @@ model wide_conf {
     ..wide_restart;
     const MAX_UNCOMMITTED = 0;
     const MAX_MSG_ENTRIES = 0;
+}
+
+// The search model of the blind runs (eval/raftrs/blind): wide_conf inside wide_bounded's bounds,
+// so `--cover` can reach states with a conf change applied.
+model wide_conf_bounded {
+    ..wide_conf;
+    constraints = [State::bounded];
+}
+
+model seek_removed_campaign {
+    ..wide_conf_bounded;
+    invariants = [State::trap_removed_campaign];
+}
+
+model seek_stale_read {
+    ..wide_bounded;
+    invariants = [State::trap_stale_read];
 }
 
 // wide_conf with compaction and snapshots: the application compacts its storage, asks for
