@@ -2440,6 +2440,27 @@ impl State {
         Self { ..self }
     }
 
+    // RawNode::campaign by a node that is no member (it applied its own removal, or was never
+    // added) and does not lead. raft-rs's hup has no promotable check, so it starts an election
+    // and, winning, panics in become_leader for lack of its own progress (R-07). A correct node
+    // ignores MsgHup when it is not promotable (etcd's Raft.hup), which is what the model says:
+    // nothing changes but what the application does with its Ready. Only the instances whose
+    // `next` offers it (wide_removed) walk it; `campaign` keeps its member guard.
+    action campaign_removed(self, n: Node) -> State {
+        let r = self.node[n];
+        require !(n in members(r)) && r.role != Leader;
+        { let (a, _p) = self.app[n].handle(); let h = self.disk[n].save(r.saved_term, r.saved_vote, r.stored, r.saved_log); Self { ..self, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
+    }
+
+    // RawNode::propose of one entry to a leader that is no member (it applied its own removal and
+    // stays leader): Raft::step_leader drops it (ProposalDropped) because the leader has no
+    // progress of its own, so the node reports it taken with nothing changed.
+    action propose_removed(self, n: Node) -> State {
+        let r = self.node[n];
+        require r.role == Leader && !(n in members(r));
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, leader_propose(r, n, Prop), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
+    }
+
     // The network loses m.
     action drop(self, m: Msg) -> State {
         require m in self.net;
@@ -2605,11 +2626,21 @@ impl State {
         }
     }
 
+    // next_restart with the inputs of a node that is no member: it campaigns, or as a leader that
+    // removed itself is proposed to (model wide_removed).
+    action next_removed(self) -> State {
+        any {
+            self.next_restart(),
+            any n: Node { any { self.campaign_removed(n), self.propose_removed(n) } },
+        }
+    }
+
     // Every input the driver takes (model wide_all, which the driver's types come from).
     action next_all(self) -> State {
         any {
             self.next_snap(), self.next_group(), self.next_inflight(), self.next_config(), self.next_async(),
             self.next_batch(), self.next_fetch(), self.next_persist(), self.next_multi(), self.next_defer(),
+            self.next_removed(),
         }
     }
 
@@ -2885,6 +2916,15 @@ model wide_persist {
     ..wide_restart;
     const PERSIST_ASYNC = true;
     next = State::next_persist;
+}
+
+// wide_conf where a node that is no member also campaigns, and a leader that removed itself is
+// proposed to (issue 60): the inputs the member guard of `campaign` and `takes` kept out of every
+// other instance. The model says a correct node ignores both, so raft-rs's election (R-07) is a
+// divergence a generated walk can reach.
+model wide_removed {
+    ..wide_conf;
+    next = State::next_removed;
 }
 
 // wide_conf (no size limits) where a leader also takes proposals of two entries, the second a

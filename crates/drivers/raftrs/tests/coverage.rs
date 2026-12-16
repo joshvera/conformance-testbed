@@ -107,7 +107,10 @@ fn probe(
             continue;
         }
         let mut t = target.clone();
-        if !matches!(t.apply(input).map_err(|e| e.to_string())?, Applied::Unsupported(_)) {
+        if !matches!(
+            t.apply(input).map_err(|e| e.to_string())?,
+            Applied::Unsupported(_)
+        ) {
             on(format!("{at}/{} {}", input.action, input.args), Some(&t));
         }
     }

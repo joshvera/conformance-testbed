@@ -60,6 +60,22 @@ on:
         description: --max-distinct of the parity searches that stop on a budget
         type: string
         default: "200000"
+      removed:
+        description: "Issue 60: controls, unaimed walks and base-vs-head parity of wide_removed"
+        type: boolean
+        default: false
+      removed_walks:
+        description: Unaimed walks of wide_removed per setting (uniform and the campaign weights), in four shards
+        type: string
+        default: "400"
+      removed_steps:
+        description: Steps of each wide_removed walk
+        type: string
+        default: "100"
+      removed_base:
+        description: Testbed commit the parity compares the branch with (an unwidened spec); empty is the merge base with origin/main
+        type: string
+        default: ""
 env:
   # The original walks use the original interface dialect. The supplemental
   # Ready monitor and Discipline use the same effect-trait pin.
@@ -888,3 +904,223 @@ jobs:
             done
           done
           python3 eval/raftrs/parity.py compare res/old res/new | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Issue 60 (wide_removed): a node that is no member campaigns, and a leader that removed itself
+  # is proposed to. Every step runs on the current Vrai of the parity job; the legacy model is not
+  # involved.
+  removed-spock:
+    if: github.event_name == 'workflow_dispatch' && inputs.removed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: vrai-lang/vrai
+          ref: ${{ inputs.parity_new_ref }}
+          path: vrai
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: vrai/spock
+          key: parity-new
+      - uses: actions/cache/restore@v4
+        id: cli
+        with:
+          path: bin/spock
+          key: parity-spock-new-${{ inputs.parity_new_ref }}
+      - if: steps.cli.outputs.cache-hit != 'true'
+        run: |
+          cargo build --locked --release --manifest-path vrai/spock/Cargo.toml -p spock-cli
+          install -D vrai/spock/target/release/spock bin/spock
+      - uses: actions/cache/save@v4
+        if: steps.cli.outputs.cache-hit != 'true'
+        with:
+          path: bin/spock
+          key: ${{ steps.cli.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: removed-spock
+          path: bin/spock
+          retention-days: 3
+
+  removed-controls:
+    if: github.event_name == 'workflow_dispatch' && inputs.removed
+    needs: [removed-spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      SPOCK_VM: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: removed-spock
+          path: bin
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: removed
+      - name: The campaign guard is the line the negated-guard recipes read
+        run: |
+          pat='require n in members(r) || r.role == Leader;'
+          test "$(grep -c -F "$pat" specs/raftrs/raftrs.spock)" = 1
+          ref="${{ inputs.removed_base }}"; [ -n "$ref" ] || ref=$(git merge-base HEAD origin/main)
+          echo "base $ref"
+          base=$(git show "$ref:specs/raftrs/raftrs.spock")
+          test "$(printf '%s\n' "$base" | grep -c -F "$pat")" = 1
+          # `campaign`'s action, its guard and its body, as they were.
+          extract() { awk '/action campaign\(self, n: Node\)/{p=1} p{print} /^    }$/{if(p) exit}'; }
+          diff <(printf '%s\n' "$base" | extract) <(extract < specs/raftrs/raftrs.spock)
+          diff <(printf '%s\n' "$base" | awk '/^model wide_conf \{/,/^\}/') <(awk '/^model wide_conf \{/,/^\}/' specs/raftrs/raftrs.spock)
+      - name: generated.rs is what spock types writes, and the controls
+        run: |
+          chmod +x bin/spock
+          export SPOCK_BIN="$PWD/bin/spock"
+          cargo test --release --locked -p raftrs-driver --test replay generated_code_is_current -- --exact --nocapture
+          cargo test --release --locked -p raftrs-driver --test removed -- --nocapture
+
+  removed-walks:
+    if: github.event_name == 'workflow_dispatch' && inputs.removed
+    needs: [removed-spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        setting: [uniform, campaign-weights]
+        shard: [0, 1, 2, 3]
+    env:
+      SPOCK_VM: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: removed-spock
+          path: bin
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: removed
+      - name: Walk
+        shell: bash
+        run: |
+          chmod +x bin/spock
+          export SPOCK_BIN="$PWD/bin/spock"
+          # Unaimed: uniform picks, or the weights of the detection campaign (eval/raftrs/dispatch.json),
+          # which name no removed input and so weigh it 1. No schedule, no goal.
+          if [ "${{ matrix.setting }}" = uniform ]; then export SPOCK_WALK_ARGS=""; else
+            export SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json)"; fi
+          per=$(( (${{ inputs.removed_walks }} + 3) / 4 ))
+          export RAFTRS_WALKS=$per RAFTRS_SEED0=$(( ${{ matrix.shard }} * per )) RAFTRS_STEPS=${{ inputs.removed_steps }}
+          echo "setting ${{ matrix.setting }} shard ${{ matrix.shard }} walks $per from seed $RAFTRS_SEED0 steps $RAFTRS_STEPS args: ${SPOCK_WALK_ARGS:-uniform}"
+          set +e
+          cargo test --release --locked -p raftrs-driver --test removed removed_walks_reach_a_removed_campaign \
+            -- --ignored --exact --nocapture > walk.log 2>&1
+          echo "exit $?" | tee rc
+          set -e
+          grep -E '^REMOVED-SUMMARY ' walk.log | tee "summary-${{ matrix.setting }}-${{ matrix.shard }}.txt"
+          grep -E '^REMOVED-WALK .*(campaign_removed [1-9]|propose_removed [1-9])' walk.log | head -20 || true
+          grep -E 'panicked at' walk.log | sed -E 's/^.*panicked at ([^:]*:[0-9]+):.*/\1/' | sort | uniq -c || true
+          test -s "summary-${{ matrix.setting }}-${{ matrix.shard }}.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: removed-walks-${{ matrix.setting }}-${{ matrix.shard }}
+          path: |
+            walk.log
+            summary-*.txt
+          retention-days: 7
+
+  removed-report:
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.removed
+    needs: [removed-walks]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: removed-walks-*
+          path: art
+      - name: What the unaimed walks reached
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import glob, json, collections
+          total = collections.defaultdict(lambda: collections.Counter())
+          for f in sorted(glob.glob("art/*/summary-*.txt")):
+              setting = f.split("summary-")[1].rsplit("-", 1)[0]
+              d = json.loads(open(f).read().split("REMOVED-SUMMARY ", 1)[1])
+              total[setting].update(d["reached"])
+              total[setting].update({"verdict: " + k: v for k, v in d["verdicts"].items()})
+              total[setting]["errors"] += d["errors"]
+          print("REMOVED-REACH " + json.dumps({k: dict(v) for k, v in total.items()}, sort_keys=True))
+          for k, v in total.items():
+              print(f"{k}: {dict(v)}")
+          PY
+
+  removed-parity:
+    if: github.event_name == 'workflow_dispatch' && inputs.removed
+    needs: [removed-spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      SPOCK_VM: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The base, an unwidened spec and driver
+        run: |
+          ref="${{ inputs.removed_base }}"; [ -n "$ref" ] || ref=$(git merge-base HEAD origin/main)
+          echo "base $ref"
+          git worktree add --detach base "$ref"
+      - uses: actions/download-artifact@v4
+        with:
+          name: removed-spock
+          path: bin
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: removed-parity
+          workspaces: |
+            .
+            base
+      - name: Same Spock, same seeds, base against head
+        shell: bash
+        run: |
+          chmod +x bin/spock
+          export SPOCK_BIN="$PWD/bin/spock"
+          mkdir -p out/base out/head
+          # An unwidened instance's walk is the same list of inputs on both sides, and its trace
+          # the same observations. Instances and seeds of the parity job (eval/raftrs/parity.py).
+          for side in base head; do
+            dir=.; [ "$side" = base ] && dir=base
+            for m in wide_restart wide_conf wide_snap wide_async wide_persist wide_defer wide_multi wide_batch; do
+              for s in 0 1 2 3 4 5; do
+                (cd "$dir" && RAFTRS_MODEL=$m RAFTRS_SEED=$s RAFTRS_DUMP="$GITHUB_WORKSPACE/out/$side/$m-$s.jsonl" \
+                  cargo test --release --locked -p raftrs-driver --test replay dump_walk -- --exact --ignored --nocapture > /dev/null 2>&1)
+              done
+            done
+            # Bounded searches: the same count of distinct states and the same outcome.
+            for m in bounded wide_bounded wide_conf_bounded cert3_small; do
+              set +e
+              timeout 40m bin/spock check --model "$m" --max-distinct 200000 --json "$dir/specs/raftrs/raftrs.spock" > "out/$side/search-$m.json" 2> /dev/null
+              set -e
+              jq -c '{model: "'"$m"'", outcome: .outcome.kind, distinct, depth}' "out/$side/search-$m.json" > "out/$side/search-$m.txt"
+            done
+          done
+          ls out/head | wc -l
+          bad=0
+          for f in out/base/*.jsonl out/base/*.txt; do
+            n=$(basename "$f")
+            test -s "$f" || { echo "empty on base: $n"; bad=1; continue; }
+            cmp -s "$f" "out/head/$n" && echo "same $n" || { echo "DIFFERS $n"; bad=1; }
+          done
+          test "$(ls out/base | wc -l)" = "$(ls out/head | wc -l)"
+          exit $bad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: removed-parity
+          path: out
+          retention-days: 7

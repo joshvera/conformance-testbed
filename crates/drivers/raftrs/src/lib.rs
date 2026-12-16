@@ -161,10 +161,13 @@ pub enum Instance {
     /// `wide_defer`: `wide`'s Config; the application may defer a node's Readys (leave
     /// RawNode::ready uncalled) and take them on its `ready` input.
     Defer,
+    /// `wide_removed`: `wide_conf`'s Config; a node that is no member also campaigns, and a
+    /// leader that removed itself is proposed to.
+    Removed,
 }
 
 impl Instance {
-    pub const ALL: [Instance; 16] = [
+    pub const ALL: [Instance; 17] = [
         Instance::Wide,
         Instance::Forward,
         Instance::NoPreVote,
@@ -181,6 +184,7 @@ impl Instance {
         Instance::Persist,
         Instance::Multi,
         Instance::Defer,
+        Instance::Removed,
     ];
 
     /// The model the instance walks (all of them with `restart`).
@@ -202,6 +206,7 @@ impl Instance {
             Instance::Persist => "wide_persist",
             Instance::Multi => "wide_multi",
             Instance::Defer => "wide_defer",
+            Instance::Removed => "wide_removed",
         }
     }
 
@@ -216,7 +221,12 @@ impl Instance {
     fn config(self, n: &Node) -> Config {
         let unlimited = matches!(
             self,
-            Instance::Conf | Instance::Snap | Instance::Group | Instance::Async | Instance::Multi
+            Instance::Conf
+                | Instance::Snap
+                | Instance::Group
+                | Instance::Async
+                | Instance::Multi
+                | Instance::Removed
         );
         Config {
             id: id(n),
@@ -1508,6 +1518,38 @@ impl generated::Driver for RaftRs {
             Ok(true) => Applied::Took,
             Ok(false) => Applied::Refused("RawNode::new failed on corrupt storage".into()),
             Err(_) => Applied::Refused("Raft::load_state refused corrupt storage".into()),
+        })
+    }
+
+    /// RawNode::campaign by a node that is no member, which the application asks for as it is:
+    /// the model says a correct node ignores it, raft-rs's hup does not.
+    fn campaign_removed(&mut self, n: Node) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::CampaignRemoved { n: n.clone() });
+        let r = &self.nodes[&n].raft;
+        if r.state == StateRole::Leader || r.prs().get(id(&n)).is_some() {
+            return Ok(Applied::Refused(
+                "a member or a leader: `campaign` is its input".into(),
+            ));
+        }
+        self.input(&n, |rn| rn.campaign())
+    }
+
+    /// RawNode::propose to a leader that removed itself. raft-rs drops it (ProposalDropped),
+    /// which is the model's nothing changed, so the driver reports it taken; a leader that
+    /// appended it instead would differ from the model in its log.
+    fn propose_removed(&mut self, n: Node) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::ProposeRemoved { n: n.clone() });
+        let r = &self.nodes[&n].raft;
+        if r.state != StateRole::Leader || r.prs().get(id(&n)).is_some() {
+            return Ok(Applied::Refused(
+                "not a leader that removed itself: `propose` is its input".into(),
+            ));
+        }
+        self.input(&n, |rn| match rn.propose(vec![], b"x".to_vec()) {
+            Err(Error::ProposalDropped) => Ok(()),
+            r => r,
         })
     }
 

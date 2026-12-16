@@ -176,11 +176,18 @@ impl Projection {
             .stdout(Stdio::piped())
             .spawn()
             .map_err(|e| e.to_string())?;
-        std::io::Write::write_all(&mut child.stdin.take().unwrap(), self.run.jsonl().as_bytes())
-            .map_err(|e| e.to_string())?;
+        std::io::Write::write_all(
+            &mut child.stdin.take().unwrap(),
+            self.run.jsonl().as_bytes(),
+        )
+        .map_err(|e| e.to_string())?;
         let out = child.wait_with_output().map_err(|e| e.to_string())?;
-        let report: Value = serde_json::from_slice(&out.stdout)
-            .map_err(|e| format!("monitor report: {e}: {}", String::from_utf8_lossy(&out.stdout)))?;
+        let report: Value = serde_json::from_slice(&out.stdout).map_err(|e| {
+            format!(
+                "monitor report: {e}: {}",
+                String::from_utf8_lossy(&out.stdout)
+            )
+        })?;
         let result = &report["outcome"];
         match result["kind"].as_str() {
             Some("matches") => Ok(None),
@@ -202,7 +209,11 @@ fn ready_spec() -> std::path::PathBuf {
 type Nodes = BTreeMap<Node, Raft>;
 
 fn name(n: &Node) -> String {
-    serde_json::to_value(n).unwrap().as_str().unwrap().to_string()
+    serde_json::to_value(n)
+        .unwrap()
+        .as_str()
+        .unwrap()
+        .to_string()
 }
 
 fn nodes(target: &Impl) -> Nodes {
@@ -225,7 +236,12 @@ struct Req {
 fn view(all: &Nodes) -> Value {
     Value::Object(
         all.iter()
-            .map(|(n, r)| (name(n), json!({"role": r.role, "term": r.term, "commit": r.commit})))
+            .map(|(n, r)| {
+                (
+                    name(n),
+                    json!({"role": r.role, "term": r.term, "commit": r.commit}),
+                )
+            })
             .collect(),
     )
 }
@@ -349,7 +365,10 @@ struct Watch {
 impl Watch {
     fn new(start: &Nodes) -> Self {
         Self {
-            reads: start.keys().map(|n| (n.clone(), Reads::default())).collect(),
+            reads: start
+                .keys()
+                .map(|n| (n.clone(), Reads::default()))
+                .collect(),
             finished: vec![],
             attempts: Projection::new(),
             probes: Projection::new(),
@@ -400,7 +419,12 @@ impl Watch {
                 };
             }
             // A request: the read input grew what the leader holds for it.
-            if i.action == "State::read" && serde_json::from_value::<Node>(i.args[0].clone()).ok().as_ref() == Some(n) {
+            if i.action == "State::read"
+                && serde_json::from_value::<Node>(i.args[0].clone())
+                    .ok()
+                    .as_ref()
+                    == Some(n)
+            {
                 let held = |r: &Raft| r.read_queue.len() + r.postponed.len() + r.reads.len();
                 if a.role == Role::Leader && held(a) == held(b) + 1 {
                     let ctx = i.args[1].as_i64().unwrap_or_default();
@@ -554,7 +578,10 @@ fn drive(model: &str, inputs: &[Input], probe: Option<&Input>, challenge: bool) 
         target.0.challenge_guard = challenge;
     }
     #[cfg(not(feature = "test-removed-campaign"))]
-    assert!(!challenge, "the guard challenge needs --features test-removed-campaign");
+    assert!(
+        !challenge,
+        "the guard challenge needs --features test-removed-campaign"
+    );
     let probing = std::env::var("RAFTRS_PROBE").as_deref() == Ok("1");
     let mut watch = Watch::new(&nodes(&target));
     let mut stop = Stop::End;
@@ -752,11 +779,13 @@ fn blind_walks() {
             );
             // Every R-01 hit is shown whole, with its read steps and the journal the monitor
             // read; other oracles show their first hit.
-            let r01 = report.violated.iter().any(|(oracle, _, _)| oracle == READ_COMMIT);
-            let new_oracle = report
+            let r01 = report
                 .violated
                 .iter()
-                .fold(false, |any, (oracle, _, _)| shown.insert(oracle.clone()) || any);
+                .any(|(oracle, _, _)| oracle == READ_COMMIT);
+            let new_oracle = report.violated.iter().fold(false, |any, (oracle, _, _)| {
+                shown.insert(oracle.clone()) || any
+            });
             if r01 {
                 let reads: Vec<Value> = inputs
                     .iter()
@@ -769,7 +798,10 @@ fn blind_walks() {
                     eprintln!("HIT-DETAIL walk {seed} {d}");
                 }
                 for (label, jsonl) in &report.journals {
-                    eprintln!("HIT-JOURNAL walk {seed} {label} {}", json!(jsonl.lines().collect::<Vec<_>>()));
+                    eprintln!(
+                        "HIT-JOURNAL walk {seed} {label} {}",
+                        json!(jsonl.lines().collect::<Vec<_>>())
+                    );
                 }
             }
             if r01 || new_oracle {
@@ -782,11 +814,16 @@ fn blind_walks() {
         }
         tally.note(seed, &report);
     }
-    tally.print(json!({"mode": "walks", "model": model(), "challenge": challenge(),
+    tally.print(
+        json!({"mode": "walks", "model": model(), "challenge": challenge(),
         "probe": std::env::var("RAFTRS_PROBE").unwrap_or_default(),
         "walks": walks, "seed0": first, "steps": steps,
-        "args": std::env::var("SPOCK_WALK_ARGS").unwrap_or_default()}));
-    assert_eq!(tally.monitor_errors, 0, "journals the monitor could not check");
+        "args": std::env::var("SPOCK_WALK_ARGS").unwrap_or_default()}),
+    );
+    assert_eq!(
+        tally.monitor_errors, 0,
+        "journals the monitor could not check"
+    );
 }
 
 /// Witnesses of `spock check --cover FAMILY --cases DIR` (`RAFTRS_CASES`), replayed on
@@ -833,13 +870,20 @@ fn blind_cases() {
         );
         if let (Some(p), Some(i)) = (report.probe, &probe) {
             *probes
-                .entry(format!("{} {}", i.action, if p { "taken" } else { "refused" }))
+                .entry(format!(
+                    "{} {}",
+                    i.action,
+                    if p { "taken" } else { "refused" }
+                ))
                 .or_default() += 1;
         }
         if !report.violated.is_empty() || matches!(report.stop, Stop::Panic(..)) {
             eprintln!("case {id} ({family}): {:?}", report.violated);
         }
-        families.entry(family).or_default().note(k as u64 + 1, &report);
+        families
+            .entry(family)
+            .or_default()
+            .note(k as u64 + 1, &report);
     }
     for (family, tally) in &families {
         tally.print(json!({"mode": "cases", "family": family, "model": model(),
@@ -861,9 +905,16 @@ fn control(file: &str, model: &str, challenge: bool, oracle: &str) {
         })
         .collect();
     let report = drive(model, &inputs, None, challenge);
-    eprintln!("control {oracle}: {:?} stats {:?}", report.violated, report.stats);
+    eprintln!(
+        "control {oracle}: {:?} stats {:?}",
+        report.violated, report.stats
+    );
     assert!(report.errors.is_empty(), "{:?}", report.errors);
-    assert!(hit(&report, oracle), "{oracle} missed: {:?}", report.violated);
+    assert!(
+        hit(&report, oracle),
+        "{oracle} missed: {:?}",
+        report.violated
+    );
 }
 
 /// The aimed R-01 schedule, replayed through the generic watch: it must flag `read_commit`.
@@ -905,7 +956,10 @@ fn control_r01_green() {
         })
         .collect();
     let report = drive("wide_restart", &inputs, None, false);
-    eprintln!("green control: {:?} stats {:?}", report.violated, report.stats);
+    eprintln!(
+        "green control: {:?} stats {:?}",
+        report.violated, report.stats
+    );
     assert!(report.errors.is_empty(), "{:?}", report.errors);
     assert!(report.violated.is_empty(), "{:?}", report.violated);
     assert_eq!(report.stats.answered, 2, "{:?}", report.stats);
@@ -936,11 +990,22 @@ fn control_r01_high() {
         report.stats,
         started.elapsed()
     );
-    assert!(report.errors.is_empty(), "monitor error: {:?}", report.errors);
-    assert!(matches!(report.stop, Stop::End), "the schedule stopped early");
+    assert!(
+        report.errors.is_empty(),
+        "monitor error: {:?}",
+        report.errors
+    );
+    assert!(
+        matches!(report.stop, Stop::End),
+        "the schedule stopped early"
+    );
     assert!(report.stats.max_floor > 3, "{:?}", report.stats);
     assert!(report.stats.below_floor_stale > 0, "{:?}", report.stats);
-    assert!(hit(&report, READ_COMMIT), "read_commit missed: {:?}", report.violated);
+    assert!(
+        hit(&report, READ_COMMIT),
+        "read_commit missed: {:?}",
+        report.violated
+    );
 }
 
 /// A journal that violates `read_commit` and then leaves the alphabet of the narrow spec: the
@@ -965,6 +1030,9 @@ fn control_violation_before_divergence() {
     );
     let mut clean = Projection::new();
     clean.answered(1, 9, 9);
-    assert!(clean.check_with(&narrow).is_err(), "the narrow alphabet takes a floor of 9");
+    assert!(
+        clean.check_with(&narrow).is_err(),
+        "the narrow alphabet takes a floor of 9"
+    );
     assert_eq!(name(clean.check_with(&wide)), Ok(None));
 }
