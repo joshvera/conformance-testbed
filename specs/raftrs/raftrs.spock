@@ -333,12 +333,12 @@ struct CI {
 // The application's durable storage (F0014 effects, per-key instances): what MemStorage
 // holds after each input's Readys, one instance per node. The driver's MemStorage is the
 // implementation's handler; `Disk` is the model's.
-interface Storage {
-    action new() -> Storage;
+effect Storage {
+    action new() -> Self;
     // The hard state (term, vote, commit) and the entries MemStorage holds after an input.
-    action save(self, term: Int, vote: Option<Node>, commit: Int, log: Seq<Ent>) -> Storage;
+    action save(self, term: Int, vote: Option<Node>, commit: Int, log: Seq<Ent>) -> Self;
     // What a restarted node reads back.
-    action load(self) -> (Storage, Saved);
+    action load(self) -> (Self, Saved);
 }
 
 struct Saved {
@@ -352,7 +352,7 @@ struct Disk {
     saved: Saved,
 }
 
-impl Disk {
+impl Storage for Disk {
     action new() -> Disk {
         Disk { saved: Saved { term: 0, vote: None, commit: 0, log: [] } }
     }
@@ -372,12 +372,12 @@ impl Disk {
 // implementation's handler: it logs the policy it followed.
 type Policy = | Handle | Defer;
 
-interface App {
-    action new() -> App;
+effect App {
+    action new() -> Self;
     // The application's policy for the inputs from now on.
-    action set(self, p: Policy) -> App;
+    action set(self, p: Policy) -> Self;
     // An input's end: what the application did with its Readys.
-    action handle(self) -> (App, Policy);
+    action handle(self) -> (Self, Policy);
 }
 
 // The application of the driver's synchronous Ready loop: every input's Readys are handled
@@ -387,7 +387,7 @@ struct Pump {
     policy: Policy,
 }
 
-impl Pump {
+impl App for Pump {
     action new() -> Pump {
         Pump { policy: Handle }
     }
@@ -408,7 +408,7 @@ struct Hold {
     policy: Policy,
 }
 
-impl Hold {
+impl App for Hold {
     action new() -> Hold {
         Hold { policy: Handle }
     }
@@ -425,8 +425,8 @@ impl Hold {
 struct State {
     node: Map<Node, Raft>,
     net: Set<Msg>,
-    disk: Map<Node, Storage>,
-    app: Map<Node, App>,
+    disk: Map<Node, any Storage>,
+    app: Map<Node, any App>,
 }
 
 // A node after an input's Readys are handled, and the network after it.
