@@ -580,6 +580,7 @@ jobs:
           export SPOCK_VM=1
           start=$(date +%s)
           set +e
-          timeout 200m bin/spock check --model "${{ matrix.model }}" --max-distinct "${{ inputs.blind_budget }}" --json specs/raftrs/raftrs.spock > seek.json
+          timeout 200m bin/spock check --model "${{ matrix.model }}" --max-distinct "${{ inputs.blind_budget }}" --json specs/raftrs/raftrs.spock > seek.json 2> seek.err
           echo "seek ${{ matrix.model }} exit $? after $(( $(date +%s) - start )) s, budget ${{ inputs.blind_budget }}"
+          head -c 1200 seek.err; head -c 1200 seek.json; echo
           jq -c '{outcome, searched_depth: (.. | .searched_depth? // empty), steps: ((.trace // []) | length), actions: [(.trace // [])[] | .action]}' seek.json | head -c 3000 || head -c 1500 seek.json
