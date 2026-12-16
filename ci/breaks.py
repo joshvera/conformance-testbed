@@ -57,16 +57,11 @@ SLOW = {
     ("specs/redb/redb.spock", "cert5"): "3.8M states, 49M edges; eval/redb/README.md, run on the Mac",
     ("specs/redb/redb.spock", "cert"): "eviction: 467,797 states, over 25 min on 3 cores; run on the Mac",
 }
-# Properties that have no breaking model yet, with why (issue 53). Keyed as `key()` names them.
-# An entry whose property gains a break, or goes away, is an error: delete it.
-ISSUE53 = "no breaking model yet (issue 53); the raft-rs originals run nightly (.github/workflows/nightly-raftrs.yml)"
-NO_BREAK = {
-    ("holds", "specs/raftrs/raftrs.spock", "State::election_safety"): ISSUE53,
-    ("holds", "specs/raftrs/raftrs.spock", "State::committed_agree"): ISSUE53,
-    ("holds", "specs/raftrs/raftrs.spock", "State::commit_in_log"): ISSUE53,
-    ("holds", "specs/raftrs/raftrs.spock", "State::trap_removed_campaign"): ISSUE53 + "; a trap for blind runs, not a safety property",
-    ("holds", "specs/raftrs/raftrs.spock", "State::trap_stale_read"): ISSUE53 + "; a trap for blind runs, not a safety property",
-    ("refines", "specs/raftrs", "refines raftrs_commit::main"): ISSUE53,
+# Spec directories the PR check leaves out, with why. The nightly run covers them.
+EXCLUDED = {
+    "specs/raftrs": "issue 53: too big for a 16 GB runner (`bounded` alone has over 10^7 states), no breaking "
+    "models yet, and its effect syntax needs a newer spock than this check pins; "
+    ".github/workflows/nightly-raftrs.yml runs it on current vrai",
 }
 
 
@@ -116,12 +111,15 @@ def key(spec_dir, spec, name):
     return ("holds", str(spec.relative_to(ROOT)), name.split(": ")[0])
 
 
-def census():
-    """{property key: [(spec, model)]} for every property a passing model states."""
+def census(excluded=True):
+    """{property key: [(spec, model)]} for every property a passing model states, except in
+    `legacy` copies of a spec and, unless `excluded` is False, in EXCLUDED directories."""
     props = {}
     for d in SPEC_DIRS:
         for spec in sorted(d.rglob("*.spock")):
-            if "breaks" in spec.parts:
+            if {"breaks", "legacy"} & set(spec.parts):
+                continue
+            if excluded and any(str(spec.relative_to(ROOT)).startswith(x + "/") for x in EXCLUDED):
                 continue
             for model, s in models(spec).items():
                 if (s.get("expect") or "ok") != "ok":
@@ -244,7 +242,7 @@ def main():
     ap.add_argument("--timeout", type=int, help="with --nightly: seconds a model may run")
     ap.add_argument("--list-models", action="store_true", help="print the models --nightly --only would run, as JSON")
     args = ap.parse_args()
-    props = census()
+    props = census(excluded=not (args.nightly or args.list_models))
     if args.list_models:
         names = sorted({m for v in props.values() for s, m in v if str(s.relative_to(ROOT)).startswith(args.only)})
         print(json.dumps(names))
@@ -258,9 +256,6 @@ def main():
             print("error:", p)
         sys.exit(1 if problems else 0)
     problems, _ = run_originals(props, args.max_distinct) if args.originals else ([], [])
-    for k in sorted(NO_BREAK):
-        if k not in props:
-            problems.append(f"NO_BREAK names {k[2]} in {k[1]}, which no passing model states: delete the entry")
     for rel, name in sorted(SLOW):
         if not any((str(s.relative_to(ROOT)), m) == (rel, name) for v in props.values() for s, m in v):
             problems.append(f"SLOW names {rel} model {name}, which no passing model states: delete the entry")
@@ -274,20 +269,16 @@ def main():
         print(f"{'ok  ' if not bad else 'FAIL'} {brk.relative_to(ROOT)}: " + ", ".join(k[2] for k in sorted(got)), flush=True)
     for k in sorted(set(covered) - set(props)):
         problems.append(f"{covered[k][0]}: breaks {k[2]} in {k[1]}, which no passing model states")
-    for k in sorted(set(NO_BREAK) & set(covered)):
-        problems.append(f"{k[2]} in {k[1]} has a breaking model now: delete its NO_BREAK entry")
     missing = sorted(set(props) - set(covered))
     for k in missing:
-        if k in NO_BREAK:
-            print(f"skip {k[1]} {k[2]}: {NO_BREAK[k]}", flush=True)
-            continue
         spec, model = props[k][0]
         problems.append(f"{k[1]}: {k[2]} (model {model}) has no breaking model")
     if args.list:
         for k in sorted(props):
             print(f"{k[1]}\t{k[2]}\t" + " ".join(map(str, covered.get(k, ["-"]))))
-    print(f"\n{len(props)} properties, {len(props) - len(missing)} with a breaking model, "
-          f"{len(set(missing) & set(NO_BREAK))} exempt; {len(breaks)} breaks")
+    print(f"\n{len(props)} properties, {len(props) - len(missing)} with a breaking model; {len(breaks)} breaks")
+    for x, why in EXCLUDED.items():
+        print(f"excluded {x}: {why}")
     for p in problems:
         print("error:", p)
     sys.exit(1 if problems else 0)
