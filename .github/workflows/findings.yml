@@ -1244,7 +1244,7 @@ jobs:
       - name: Red, the vendored build
         run: |
           SPOCK_BIN="$PWD/bin/spock" cargo test --release --locked -p raftrs-driver --features test-local-msg \
-            --test known_bugs r03 -- --ignored --nocapture --test-threads 1 2>&1 | tee red.log
+            --test known_bugs -- --ignored --nocapture --test-threads 1 r03 empty_proposal 2>&1 | tee red.log
           grep -E "^test |detected panic|test result" red.log
           grep -q "detected panic at step 11: index out of bounds" red.log
           grep -q "detected panic at step [0-9]*: stepped empty MsgProp" red.log
@@ -1252,7 +1252,7 @@ jobs:
         run: |
           SPOCK_BIN="$PWD/bin/spock" cargo test --release --locked -p raftrs-driver \
             --features test-local-msg,test-drop-empty-read-index,test-drop-empty-propose \
-            --test known_bugs r03 -- --ignored --nocapture --test-threads 1 2>&1 | tee green.log
+            --test known_bugs -- --ignored --nocapture --test-threads 1 r03 empty_proposal 2>&1 | tee green.log
           grep -E "^test |test result" green.log
           ! grep -q "detected panic" green.log
       - uses: actions/upload-artifact@v4

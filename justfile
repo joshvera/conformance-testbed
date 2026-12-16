@@ -42,8 +42,8 @@ negated-guards-parity new_ref branch=`git branch --show-current`:
 
 # The aimed R-03 schedule: red on the vendored build (the panic), green with the drop.
 widen-local-msg-controls:
-    cargo test -p raftrs-driver --features test-local-msg --test known_bugs r03 -- --ignored --nocapture --test-threads 1
-    cargo test -p raftrs-driver --features test-local-msg,test-drop-empty-read-index,test-drop-empty-propose --test known_bugs r03 -- --ignored --nocapture --test-threads 1
+    cargo test -p raftrs-driver --features test-local-msg --test known_bugs -- --ignored --nocapture --test-threads 1 r03 empty_proposal
+    cargo test -p raftrs-driver --features test-local-msg,test-drop-empty-read-index,test-drop-empty-propose --test known_bugs -- --ignored --nocapture --test-threads 1 r03 empty_proposal
 
 # Generated walks of wide_local with every input probed: pinned aborts (read or empty proposal), fixed passes; features for fixed: test-drop-empty-read-index,test-drop-empty-propose.
 widen-local-msg-walks walks="20" features="":
