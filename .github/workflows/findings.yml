@@ -484,7 +484,7 @@ jobs:
           bad=0
           for p in "${pids[@]}"; do wait "$p" || bad=1; done
           echo "chunk exit status bad=$bad"
-          grep -h -E 'test result|HIT-INPUTS' c*.log | cut -c1-6000 | head -8 || true
+          grep -h -E 'test result|HIT-INPUTS' c*.log | cut -c1-12000 | head -24 || true
           grep -h -E '^walk [0-9]+:|panicked|monitor error' c*.log | head -40 || true
           STEPS="$steps" WALKS_N="$walks" python3 - <<'PY'
           import glob, json, os, re

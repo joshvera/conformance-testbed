@@ -564,7 +564,7 @@ fn blind_walks() {
         .map(|a| a.split(',').map(|a| format!("State::{a}")).collect())
         .unwrap_or_default();
     let mut tally = Tally::default();
-    let mut shown = false;
+    let mut shown: std::collections::BTreeSet<String> = Default::default();
     for seed in first..first + walks {
         let walked = if swarm.is_empty() {
             harness::shrink::walk(&spec(), &model(), seed, steps)
@@ -604,8 +604,7 @@ fn blind_walks() {
                 },
                 report.stats
             );
-            if !report.violated.is_empty() && !shown {
-                shown = true;
+            if report.violated.iter().any(|(oracle, _, _)| shown.insert(oracle.clone())) {
                 let lines: Vec<String> = inputs
                     .iter()
                     .map(|i| json!({"action": i.action, "args": i.args}).to_string())
