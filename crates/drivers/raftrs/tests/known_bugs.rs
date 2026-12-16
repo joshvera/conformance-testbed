@@ -390,3 +390,96 @@ fn r07_removed_campaign() {
     }
     panic!("missing winning vote");
 }
+
+/// R-02 up to the crash: a leader that applies before it persists (`set_apply_limit`) commits
+/// 2 and then 3 with its followers' acks, applies 3, and crashes with its durable cut and
+/// every cached write but the last (the one that stored commit 3). It restarts with log 1..=3,
+/// stored commit 2 and applied 3.
+fn r02_schedule() -> Walk {
+    let mut w = Walk::new("wide_persist");
+    // Messages of a node that does not lead wait for its `persist`.
+    w.act("campaign", json!(["n1"]));
+    w.act("persist", json!(["n1"]));
+    w.send("MsgRequestPreVote", "n1", "n2");
+    w.act("persist", json!(["n2"]));
+    w.send("MsgRequestPreVoteResponse", "n2", "n1");
+    w.act("persist", json!(["n1"]));
+    w.send("MsgRequestVote", "n1", "n2");
+    w.act("persist", json!(["n2"]));
+    w.send("MsgRequestVoteResponse", "n2", "n1");
+    assert_eq!(w.node("n1").role, Role::Leader);
+    w.act("set_apply_limit", json!(["n1", 2]));
+    for n in ["n2", "n3"] {
+        w.append("n1", n, 0);
+        w.act("persist", json!([n]));
+        w.ack(n, "n1", 1);
+    }
+    w.act("persist", json!(["n1"]));
+    assert_eq!(w.node("n1").commit, 1);
+    w.act("propose", json!(["n1"]));
+    w.act("propose", json!(["n1"]));
+    for n in ["n2", "n3"] {
+        for index in [1, 2] {
+            let prop = json!({"index": index, "entries": [{"term": 1, "data": "Prop"}]});
+            w.take(w.message("MsgAppend", "n1", n, prop));
+        }
+        w.act("persist", json!([n]));
+        w.ack(n, "n1", 2);
+        w.ack(n, "n1", 3);
+    }
+    let leader = w.node("n1");
+    assert_eq!((leader.commit, leader.applied, leader.persisted), (3, 3, 1));
+    w
+}
+
+/// The writes n1 cached since its last persist, as the model's `Disk` shows them.
+fn cached(w: &Walk) -> Vec<Value> {
+    let state = w.state();
+    let disk = state["disk"].as_array().unwrap();
+    let [_, d] = disk
+        .iter()
+        .find(|kv| kv[0] == "n1")
+        .unwrap()
+        .as_array()
+        .unwrap()
+        .as_slice()
+    else {
+        panic!("a disk entry is [node, disk]")
+    };
+    d["cache"].as_array().unwrap().clone()
+}
+
+#[test]
+#[ignore = "hosted known-bug campaign"]
+fn r02_crash_with_applied_above_stored_commit() {
+    let mut w = r02_schedule();
+    let cache = cached(&w);
+    let k = cache.len() - 1;
+    // The last write is the one that stored commit 3; the one before it stored commit 2.
+    assert_eq!(cache[k]["commit"], 3);
+    assert_eq!(cache[k - 1]["commit"], 2);
+    assert_eq!(cache[k - 1]["log"].as_array().unwrap().len(), 3);
+    w.act("crash", json!(["n1", k]));
+    let n1 = w.node("n1");
+    assert_eq!((n1.commit, n1.applied, n1.log.len()), (2, 3, 3));
+    eprintln!("R-02: n1 restarted with stored commit 2 and applied 3");
+    // The model's node waits for its commit to reach its applied index; raft-rs aborts on
+    // the first Ready it advances.
+    w.abort(
+        input("campaign", json!(["n1"])),
+        "applied(3) is out of range [prev_applied(3), committed(2)]",
+    );
+}
+
+/// R-02's green control: the same schedule, but the crash keeps every write (`restart`), so
+/// the stored commit is 3 and raft-rs conforms through the next campaign.
+#[test]
+#[ignore = "hosted known-bug campaign"]
+fn r02_control_every_write_kept() {
+    let mut w = r02_schedule();
+    w.act("restart", json!(["n1"]));
+    let n1 = w.node("n1");
+    assert_eq!((n1.commit, n1.applied), (3, 3));
+    w.act("campaign", json!(["n1"]));
+    w.check();
+}

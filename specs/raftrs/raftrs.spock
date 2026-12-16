@@ -337,8 +337,13 @@ effect Storage {
     action new() -> Self;
     // The hard state (term, vote, commit) and the entries MemStorage holds after an input.
     action save(self, term: Int, vote: Option<Node>, commit: Int, log: Seq<Ent>) -> Self;
-    // What a restarted node reads back.
+    // What a restarted node reads back when every write reached the disk.
     action load(self) -> (Self, Saved);
+    // RawNode::on_persist_ready: everything written so far is durable.
+    action persist(self) -> Self;
+    // What a node reads back after a crash that kept the durable cut and the first k writes
+    // after it, and lost the rest.
+    action crash(self, k: Int) -> (Self, Saved);
 }
 
 struct Saved {
@@ -348,21 +353,42 @@ struct Saved {
     log: Seq<Ent>,
 }
 
+// `saved` is the durable cut. Persisting asynchronously, each input that changes MemStorage
+// writes one batch to a cache (`cache`, oldest first), which only `persist` makes durable; a
+// crash keeps a prefix of the batches, in order (the disk writes them in order). Persisting
+// synchronously, every write is durable and the cache stays empty.
 struct Disk {
     saved: Saved,
+    cache: Seq<Saved>,
 }
 
 impl Storage for Disk {
     action new() -> Disk {
-        Disk { saved: Saved { term: 0, vote: None, commit: 0, log: [] } }
+        Disk { saved: Saved { term: 0, vote: None, commit: 0, log: [] }, cache: [] }
     }
 
     action save(self, term: Int, vote: Option<Node>, commit: Int, log: Seq<Ent>) -> Disk {
-        Disk { saved: Saved { term, vote, commit, log } }
+        let s = Saved { term, vote, commit, log };
+        // What MemStorage held: the newest batch, else the durable cut.
+        let last = if self.cache.len() == 0 { self.saved } else { self.cache[self.cache.len() - 1] };
+        if !PERSIST_ASYNC { Disk { saved: s, cache: [] } } else if s == last { self } else { Disk { ..self, cache: self.cache.push(s) } }
     }
 
+    // Every batch reached the disk, which is now the durable cut.
     action load(self) -> (Disk, Saved) {
-        (self, self.saved)
+        let last = if self.cache.len() == 0 { self.saved } else { self.cache[self.cache.len() - 1] };
+        (Disk { saved: last, cache: [] }, last)
+    }
+
+    action persist(self) -> Disk {
+        Disk { saved: if self.cache.len() == 0 { self.saved } else { self.cache[self.cache.len() - 1] }, cache: [] }
+    }
+
+    // k = 0 keeps the durable cut alone; k below the batches cached (k equal to them is `load`).
+    action crash(self, k: Int) -> (Disk, Saved) {
+        require k >= 0 && k < self.cache.len();
+        let s = if k == 0 { self.saved } else { self.cache[k - 1] };
+        (Disk { saved: s, cache: [] }, s)
     }
 }
 
@@ -1465,8 +1491,11 @@ fn after(r: Raft, me: Node) -> Out {
     if PERSIST_ASYNC {
         // Persisting asynchronously, the Ready loop applies what is committed and persisted;
         // the Ready's entries are stable (advance_append_async), not persisted.
+        // A node restarted with applied above what it may apply (its commit, or the persisted
+        // index plus the limit) waits until that catches up: the applied index never goes back.
         let a = apply_committed(r, me, c0 + 1);
-        Out { r: auto_leave(Raft { ..a.r, applied: top(a.r) }, c0), sent: batched(r, a.sent) }
+        let t = top(a.r);
+        Out { r: auto_leave(Raft { ..a.r, applied: if t > c0 { t } else { c0 } }, c0), sent: batched(r, a.sent) }
     } else if ASYNC {
         let o = persist(Raft { ..r, stored: r.commit, stable: r.log.len() }, me, c0);
         Out { r: o.r, sent: batched(r, o.sent) }
@@ -2220,12 +2249,26 @@ impl State {
         }
     }
 
-    // n restarts from what it persisted (RawNode::new on its MemStorage): Raft::new loads the
-    // hard state (term, vote, commit) and the log, and becomes a follower of no leader in its
-    // term; leader, transferee, votes, progress, elapsed ticks and the uncommitted size are
-    // lost. Messages in flight to and from n stay in the network.
+    // n restarts from what it persisted (RawNode::new on its MemStorage), here every write:
+    // Raft::new loads the hard state (term, vote, commit) and the log, and becomes a follower
+    // of no leader in its term; leader, transferee, votes, progress, elapsed ticks and the
+    // uncommitted size are lost. Messages in flight to and from n stay in the network. The
+    // application keeps what it applied (Config::applied, with the ConfStates of the conf
+    // changes it applied), so the applied index stays and may be above the commit read back.
     action restart(self, n: Node) -> State {
         let (h, d) = self.disk[n].load();
+        // Raft::new makes the whole log stable and persisted; what raft-rs held for the
+        // application (messages, read states) is gone.
+        let r = Raft { ..self.node[n], term: d.term, vote: d.vote, commit: d.commit, log: d.log, stable: d.log.len(), outbox: {}, handed: 0, saved_term: d.term, saved_vote: d.vote, stored: d.commit, saved_log: d.log };
+        let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(become_follower(Raft { ..r, uncommitted: 0, reads: [], pending_req: 0, group_commit: false, groups: { p -> 0 for p in members(r) }, prs: {}, idle: { p -> new_idle() for p in members(r) }, check_quorum: CHECK_QUORUM, skip_bcast: SKIP_BCAST, priority: PRIO[n], batch_append: BATCH, persisted: r.log.len(), held: none(), fetch: None }, r.term, None)), self.net, pol);
+        let h2 = h.save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log);
+        Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h2), app: self.app.update(n, a) }
+    }
+
+    // n crashes and restarts (`restart`) from its durable cut and the first k batches written
+    // after it (persisting asynchronously), the rest lost.
+    action crash(self, n: Node, k: Int) -> State {
+        let (h, d) = self.disk[n].crash(k);
         // Raft::new makes the whole log stable and persisted; what raft-rs held for the
         // application (messages, read states) is gone.
         let r = Raft { ..self.node[n], term: d.term, vote: d.vote, commit: d.commit, log: d.log, stable: d.log.len(), outbox: {}, handed: 0, saved_term: d.term, saved_vote: d.vote, stored: d.commit, saved_log: d.log };
@@ -2404,15 +2447,15 @@ impl State {
         { let (a, pol) = self.app[n].handle(); let x = self.settled(n, bcast_append(r1, n, others(r1, n)), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
-    // The application has persisted every Ready so far: RawNode::on_persist_ready(the last
-    // number) persists the entries (Raft::on_persist_entries; a leader counts them), and the
-    // held messages go out.
+    // The application has persisted every Ready so far: what MemStorage holds is durable, then
+    // RawNode::on_persist_ready(the last number) persists the entries (Raft::on_persist_entries;
+    // a leader counts them), and the held messages go out.
     action persist(self, n: Node) -> State {
         let r = self.node[n];
         require PERSIST_ASYNC && (r.persisted < r.log.len() || r.held.len() > 0);
         let r1 = Raft { ..r, persisted: r.log.len(), held: none() };
         let o = if r.persisted < r.log.len() { persist(r1, n, r.applied) } else { same(r1) };
-        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, o, self.net | r.held, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, o, self.net | r.held, pol); let h0 = self.disk[n].persist(); let h = h0.save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
     // The application applies the committed entries it holds (conf changes included) and
@@ -2580,11 +2623,12 @@ impl State {
         }
     }
 
-    // next_restart where the application persists when it chooses (model wide_persist).
+    // next_restart where the application persists when it chooses, and a node may crash with
+    // only part of what it wrote on disk (model wide_persist).
     action next_persist(self) -> State {
         any {
             self.next_restart(),
-            any n: Node { any { self.persist(n), any l in 0..=2 { self.set_apply_limit(n, l) } } },
+            any n: Node { any { self.persist(n), any l in 0..=2 { self.set_apply_limit(n, l) }, any k in 0..=5 { self.crash(n, k) } } },
         }
     }
 
@@ -2880,7 +2924,9 @@ model wide_fetch {
 
 // wide_restart where the application persists Readys when it chooses: a leader's own match,
 // and so the commit index, waits for it, and the messages of a node that does not lead wait
-// for it too.
+// for it too. A crash keeps the durable cut and a prefix of the writes after it. The Config's
+// max_apply_unpersisted_log_limit is left at 0: Raft::new ends in become_follower, which
+// zeroes it, so only `set_apply_limit` (on a leader) makes it count.
 model wide_persist {
     ..wide_restart;
     const PERSIST_ASYNC = true;

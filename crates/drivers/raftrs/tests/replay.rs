@@ -89,6 +89,110 @@ fn generated_code_is_current() {
     );
 }
 
+/// Unaimed walks of `$RAFTRS_MODEL` (wide_persist for issue 56), unchecked: how many restart
+/// a node from storage whose commit is below its applied index (R-02's state) or is 0 while
+/// it applied something (the state the `restart_commit_zero` fault builds), and how many walks
+/// raft-rs then aborts in. A walk stops at its first abort or refusal, and what it took before
+/// that is checked strictly with `spock trace`. Prints one REACH line.
+#[test]
+#[ignore = "hosted reach count"]
+fn walks_reach_crash_states() {
+    use raftrs_driver::generated::{Action, Node};
+    let n: u64 = std::env::var("RAFTRS_WALKS")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(20);
+    let first: u64 = std::env::var("RAFTRS_SEED0")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(0);
+    let steps = std::env::var("RAFTRS_STEPS")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(60);
+    let (mut restarts, mut above, mut zero, mut aborts, mut refusals) = (0, 0, 0, 0, 0);
+    let (mut walks_above, mut walks_zero, mut conform, mut diverge) = (0, 0, 0, 0);
+    for seed in first..first + n {
+        let inputs = harness::shrink::walk(&spec(), &walk_model(), seed, steps)
+            .expect("spock walk")
+            .0;
+        let mut t = Impl(RaftRs::start(instance()).expect("start raft-rs"));
+        let mut run = harness::Run::new(&t.observe().expect("observe"));
+        let (mut hit_above, mut hit_zero) = (false, false);
+        for (k, i) in inputs.iter().enumerate() {
+            let action = Action::from_step(&i.action, &i.args).expect("a walk input");
+            let loaded: Option<(Node, i64)> = match &action {
+                Action::Restart { n } => t.0.saved(n).ok().map(|d| (n.clone(), d.commit)),
+                Action::Crash { n, k } => t.0.cut(n, *k).map(|d| (n.clone(), d.commit)),
+                _ => None,
+            };
+            if let Some((node, commit)) = &loaded {
+                let applied = t.0.observe_applied(node);
+                restarts += 1;
+                if commit < &applied {
+                    above += 1;
+                    hit_above = true;
+                    eprintln!(
+                        "walk {seed} step {}: {} {} loads commit {commit}, applied {applied}",
+                        k + 1,
+                        i.action,
+                        i.args
+                    );
+                }
+                if *commit == 0 && applied > 0 {
+                    zero += 1;
+                    hit_zero = true;
+                }
+            }
+            let applied = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| t.apply(i)));
+            match applied {
+                Ok(Ok(harness::Applied::Took)) => {
+                    run.step_ops(i, &t.observe().expect("observe"), t.ops());
+                }
+                Ok(other) => {
+                    refusals += 1;
+                    eprintln!(
+                        "walk {seed} step {}: {} not taken: {other:?}",
+                        k + 1,
+                        i.action
+                    );
+                    break;
+                }
+                Err(_) => {
+                    aborts += 1;
+                    eprintln!(
+                        "walk {seed} step {}: {} {} aborted",
+                        k + 1,
+                        i.action,
+                        i.args
+                    );
+                    break;
+                }
+            }
+        }
+        match harness::check(&spec(), &walk_model(), &run).expect("spock trace") {
+            Verdict::Pass => conform += 1,
+            other => {
+                diverge += 1;
+                eprintln!("walk {seed}: {} steps checked: {other}", run.steps());
+            }
+        }
+        walks_above += hit_above as u64;
+        walks_zero += hit_zero as u64;
+    }
+    println!(
+        "REACH {}",
+        serde_json::json!({"model": walk_model(), "walks": n, "seed0": first, "steps": steps,
+            "restarts": restarts, "applied_above_commit": above, "walks_applied_above_commit": walks_above,
+            "commit_zero_after_apply": zero, "walks_commit_zero_after_apply": walks_zero,
+            "aborts": aborts, "refusals": refusals, "conform": conform, "diverge": diverge})
+    );
+    assert_eq!(
+        diverge, 0,
+        "a walk diverged from the model before any abort"
+    );
+}
+
 /// Writes walk `RAFTRS_SEED` (no probes) to `RAFTRS_DUMP` for a look with `spock trace`.
 #[test]
 #[ignore = "debugging aid"]
