@@ -72,6 +72,34 @@ on:
         description: "--max-distinct of the known-answer and baseline searches (the seek model's trap was reached after about 32M states under a 60M budget)"
         type: string
         default: "60000000"
+      snapshot_apply:
+        description: "Snapshot with delayed apply (R-08's input space, model wide_snap_async), comma list of: aimed, walks, parity"
+        type: string
+        default: ""
+      sa_spock_ref:
+        description: vrai-lang/vrai commit that reads the migrated model, for the snapshot_apply jobs
+        type: string
+        default: da6b5d6f45faffbb547716d0a90fc839abf57858
+      sa_walks:
+        description: Unprobed walks per snapshot_apply cell
+        type: string
+        default: "300"
+      sa_probed_walks:
+        description: Probed walks per snapshot_apply cell (every input probed in every state)
+        type: string
+        default: "80"
+      sa_seed0:
+        description: First walk seed of the snapshot_apply walks
+        type: string
+        default: "0"
+      sa_base:
+        description: Ref of the base side of the snapshot_apply parity job
+        type: string
+        default: main
+      sa_budget:
+        description: --max-distinct of the snapshot_apply parity searches
+        type: string
+        default: "200000"
 env:
   # The original walks use the original interface dialect. The supplemental
   # Ready monitor and Discipline use the same effect-trait pin.
@@ -1172,3 +1200,251 @@ jobs:
             done
           done
           python3 eval/raftrs/parity.py compare res/old res/new | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Snapshot with delayed apply (issue 58, R-08's input space): model wide_snap_async on the
+  # migrated model, so every job here builds Spock at `sa_spock_ref` (the legacy-model jobs
+  # above cannot read the model). Dispatch-only, like the jobs above.
+  sa-spock:
+    if: github.event_name == 'workflow_dispatch' && inputs.snapshot_apply != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: vrai-lang/vrai
+          ref: ${{ inputs.sa_spock_ref }}
+          path: vrai
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: vrai/spock
+          key: ng-spock
+      - run: |
+          cargo build --locked --release --manifest-path vrai/spock/Cargo.toml -p spock-cli
+          install -D vrai/spock/target/release/spock bin/spock
+          bin/spock --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sa-spock
+          path: bin/spock
+          retention-days: 3
+
+  # The aimed schedules. Red: a campaign between the persisted snapshot and its apply aborts in
+  # the vendor's scan (a known-bug abort), where the model enables it. Green: the same
+  # schedule with the scan starting at the log's first index (the vendor's own comment says a
+  # snapshot makes that safe), and the schedule that applies first. Then the gates: a driver
+  # that deviates must fail the tests, so two mutations of it must turn them red.
+  sa-aimed:
+    if: github.event_name == 'workflow_dispatch' && contains(inputs.snapshot_apply, 'aimed')
+    needs: [sa-spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      SPOCK_VM: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: sa-spock
+          path: bin
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sa-aimed
+      - name: The generated types are current, and the model is the one these jobs read
+        run: |
+          chmod +x bin/spock
+          export SPOCK_BIN="$PWD/bin/spock"
+          bin/spock --version
+          cargo test --release --locked -p raftrs-driver --test replay generated_code_is_current -- --exact --nocapture
+          bin/spock check --model cert3_small --json specs/raftrs/raftrs.spock | jq -e '.outcome.kind == "ok" and .distinct == 16002'
+      - name: Red on the pinned vendor, green control, and the snapshot that supersedes a queued conf change
+        run: |
+          export SPOCK_BIN="$PWD/bin/spock"
+          cargo test --release --locked -p raftrs-driver --test known_bugs -- --ignored --nocapture --test-threads 1 \
+            r08_campaign_between_snapshot_persistence_and_apply r08_campaign_after_the_snapshot_is_applied \
+            snapshot_supersedes_the_unapplied_conf_change 2>&1 | tee aimed-red.log | grep -E '^(test |detected panic|terminal step|wide_snap_async strict)' 
+          grep -q '^detected panic at step [0-9]*: error scanning unapplied entries \[1, 2\): Store(Compacted)' aimed-red.log
+          grep -q '^test result: ok. 3 passed' aimed-red.log
+          echo "R-08: known-bug abort at the vendor's hup scan, enabled by the model (terminal step matches)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Green with the scan starting at the first index (test-tolerate-compacted-scan)
+        run: |
+          export SPOCK_BIN="$PWD/bin/spock"
+          cargo test --release --locked -p raftrs-driver --features test-tolerate-compacted-scan --test known_bugs -- --ignored --nocapture --test-threads 1 \
+            r08_campaign_between_snapshot_persistence_and_apply 2>&1 | tee aimed-green.log | grep -E '^(test |terminal step|wide_snap_async strict)'
+          grep -q '^test result: ok. 1 passed' aimed-green.log
+          ! grep -q 'detected panic' aimed-green.log
+      - name: Gates, each with the driver mutated (each must turn a test red)
+        run: |
+          export SPOCK_BIN="$PWD/bin/spock"
+          f=crates/drivers/raftrs/src/lib.rs
+          cp "$f" lib.rs.orig
+          mutate() { # OLD NEW
+            python3 - "$1" "$2" <<'PY'
+          import sys
+          p = "crates/drivers/raftrs/src/lib.rs"
+          s = open(p).read()
+          assert s.count(sys.argv[1]) == 1, sys.argv[1]
+          open(p, "w").write(s.replace(sys.argv[1], sys.argv[2]))
+          PY
+          }
+          red() { # TEST: it must fail on the mutated driver
+            set +e
+            cargo test --release --locked -p raftrs-driver --test known_bugs -- --ignored --nocapture "$1" > mut.log 2>&1
+            rc=$?
+            set -e
+            tail -n 8 mut.log | cut -c1-300
+            [ "$rc" != 0 ] || { echo "::error::the mutated driver passed $1"; exit 1; }
+            grep -q '^test .* FAILED' mut.log
+          }
+          echo "--- a snapshot Ready no longer discards the queued entries it supersedes"
+          mutate 'queued.retain(|e| e.index > md.index);' 'let _ = md;'
+          red snapshot_supersedes_the_unapplied_conf_change
+          cp lib.rs.orig "$f"
+          echo "--- apply_entries ignores a snapshot that is the only thing pending"
+          mutate 'if first > 1 && rn.raft.raft_log.applied < first - 1 {' 'if false && first > 1 && rn.raft.raft_log.applied < first - 1 {'
+          red r08_campaign_after_the_snapshot_is_applied
+          cp lib.rs.orig "$f"
+          git diff --exit-code -- "$f"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sa-aimed
+          path: |
+            aimed-red.log
+            aimed-green.log
+            mut.log
+          retention-days: 14
+
+  # Generated walks of wide_snap_async, unprobed and probed, on the unpatched vendor (a walk
+  # that campaigns in the state aborts: a known-bug abort, counted as one) and with the scan
+  # tolerating compacted entries (where no walk may abort and every verdict must pass). An
+  # unprobed walk checks the steps spock walk took; a probed one also takes every input in
+  # every state. The reach counts come from the driver alone, with no oracle.
+  sa-walks:
+    if: github.event_name == 'workflow_dispatch' && contains(inputs.snapshot_apply, 'walks')
+    needs: [sa-spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { probes: "0", features: "" }
+          - { probes: "0", features: "test-tolerate-compacted-scan" }
+          - { probes: "1", features: "" }
+          - { probes: "1", features: "test-tolerate-compacted-scan" }
+    env:
+      SPOCK_VM: "1"
+      RAFTRS_MODEL: wide_snap_async
+      RAFTRS_STEPS: "60"
+      RAFTRS_REQUIRE_REACH: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: sa-spock
+          path: bin
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sa-walks
+      - name: Walk
+        shell: bash
+        run: |
+          chmod +x bin/spock
+          export SPOCK_BIN="$PWD/bin/spock"
+          export SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json)"
+          export RAFTRS_PROBES="${{ matrix.probes }}"
+          export RAFTRS_SEED0="${{ inputs.sa_seed0 }}"
+          if [ "${{ matrix.probes }}" = 1 ]; then
+            export RAFTRS_WALKS="${{ inputs.sa_probed_walks }}"
+          else
+            export RAFTRS_WALKS="${{ inputs.sa_walks }}"
+          fi
+          f=(); [ -n "${{ matrix.features }}" ] && f=(--features "${{ matrix.features }}")
+          set +e
+          cargo test --release --locked -p raftrs-driver "${f[@]}" --test snapshot_apply \
+            walks_reach_the_snapshot_before_apply -- --exact --nocapture 2>&1 | tee walks.log | grep -E '^(SNAPAPPLY|test result)' | cut -c1-500
+          rc=${PIPESTATUS[0]}
+          set -e
+          {
+            echo "### snapshot_apply walks: probes=${{ matrix.probes }} features='${{ matrix.features }}' (exit $rc)"
+            grep '^SNAPAPPLY-SUMMARY' walks.log || echo "no summary"
+            grep '^SNAPAPPLY-WALK.*\(KNOWN-BUG\|UNEXPECTED\|FAIL\)' walks.log | head -5 || true
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -n "${{ matrix.features }}" ]; then
+            grep -q 'known_bug_aborts=0 ' walks.log || { echo "::error::an abort with the tolerant scan"; exit 1; }
+          fi
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sa-walks-${{ matrix.probes }}-${{ matrix.features == '' && 'vendor' || 'tolerant' }}
+          path: walks.log
+          retention-days: 14
+
+  # Base against head on the same Spock, models neither side widened: the same searches under
+  # one budget and the same seeded walks must agree. Scope: a budgeted prefix of the state graph
+  # and a list of seeds, not equivalence; wide_snap_async exists only on head, so it is
+  # excluded (the base must refuse it, which is the control that the comparison can differ).
+  sa-parity:
+    if: github.event_name == 'workflow_dispatch' && contains(inputs.snapshot_apply, 'parity')
+    needs: [sa-spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: head
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sa_base }}
+          path: base
+      - uses: actions/download-artifact@v4
+        with:
+          name: sa-spock
+          path: bin
+      - name: Compare
+        shell: bash
+        run: |
+          chmod +x bin/spock
+          export SPOCK_VM=1
+          export SPOCK_WALK_ARGS="$(jq -r .walk_args head/eval/raftrs/dispatch.json)"
+          echo "base $(git -C base rev-parse HEAD) head $(git -C head rev-parse HEAD)"
+          mkdir -p out
+          diffs=0
+          for m in wide_restart wide_conf wide_snap wide_async wide_persist wide_defer wide_multi wide_batch wide_fetch wide_group wide_inflight wide_config; do
+            for side in base head; do
+              timeout 80m bin/spock check --model "$m" --max-distinct "${{ inputs.sa_budget }}" --json "$side/specs/raftrs/raftrs.spock" > "out/$side-search-$m.json" 2> /dev/null || true
+              python3 head/eval/raftrs/parity.py search "out/$side-search-$m.json" > "out/$side-search-$m.txt"
+            done
+            if cmp -s "out/base-search-$m.txt" "out/head-search-$m.txt"; then echo "search $m: same $(cat out/head-search-$m.txt | cut -c1-160)"; else echo "::error::search $m differs"; diff "out/base-search-$m.txt" "out/head-search-$m.txt"; diffs=$((diffs+1)); fi
+          done
+          for m in wide_restart wide_conf wide_snap wide_async wide_persist wide_defer wide_multi wide_batch wide_fetch wide_group wide_inflight wide_config; do
+            for seed in $(seq 0 19); do
+              for side in base head; do
+                bin/spock walk --json --model "$m" --seed "$seed" --steps 60 $SPOCK_WALK_ARGS "$side/specs/raftrs/raftrs.spock" > "out/$side-walk-$m-$seed.json" 2> /dev/null || true
+              done
+              cmp -s "out/base-walk-$m-$seed.json" "out/head-walk-$m-$seed.json" || {
+                # The spec path is in the report; compare what the walk did.
+                jq -S 'del(.spec)' "out/base-walk-$m-$seed.json" > a.json; jq -S 'del(.spec)' "out/head-walk-$m-$seed.json" > b.json
+                cmp -s a.json b.json || { echo "::error::walk $m seed $seed differs"; diffs=$((diffs+1)); }
+              }
+            done
+            echo "walks $m: seeds 0-19 compared"
+          done
+          # The control: the base has no wide_snap_async, so the comparison does differ there.
+          if bin/spock check --model wide_snap_async --max-distinct 1000 --json base/specs/raftrs/raftrs.spock | jq -e '.outcome.kind == "error"' > /dev/null; then echo "control: the base refuses wide_snap_async"; else echo "::error::the base reads wide_snap_async"; diffs=$((diffs+1)); fi
+          {
+            echo "### snapshot_apply parity, base ${{ inputs.sa_base }} against head, one Spock"
+            echo "searches: --max-distinct ${{ inputs.sa_budget }} (a prefix of the state graph); walks: seeds 0-19 x 60 steps, weights of eval/raftrs/dispatch.json"
+            echo "differences: $diffs"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$diffs"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sa-parity
+          path: out
+          retention-days: 7

@@ -36,3 +36,22 @@ negated-guards-perf branch=`git branch --show-current`:
 # Parity of the effect migration against the pre-migration model on Spock 9053281b.
 negated-guards-parity new_ref branch=`git branch --show-current`:
     gh workflow run findings.yml -R {{repo}} --ref {{branch}} -f parity=true -f parity_new_ref={{new_ref}}
+
+# Snapshot with delayed apply (issue 58, R-08's input space): the hosted jobs of findings.yml.
+# `kinds` is a comma list of aimed, walks, parity.
+snapshot-apply kinds branch=`git branch --show-current`:
+    gh workflow run findings.yml -R {{repo}} --ref {{branch}} -f snapshot_apply={{kinds}}
+
+snapshot-apply-aimed branch=`git branch --show-current`:
+    just snapshot-apply aimed {{branch}}
+
+snapshot-apply-walks branch=`git branch --show-current`:
+    just snapshot-apply walks {{branch}}
+
+snapshot-apply-parity branch=`git branch --show-current`:
+    just snapshot-apply parity {{branch}}
+
+# Local, no Spock needed beyond SPOCK_BIN: the aimed schedules and a few unprobed walks.
+snapshot-apply-local:
+    cargo test -p raftrs-driver --test known_bugs -- --ignored --nocapture --test-threads 1 r08_campaign_between_snapshot_persistence_and_apply r08_campaign_after_the_snapshot_is_applied snapshot_supersedes_the_unapplied_conf_change
+    RAFTRS_PROBES=0 RAFTRS_WALKS=20 cargo test -p raftrs-driver --test snapshot_apply -- --nocapture
