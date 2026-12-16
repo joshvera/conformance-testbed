@@ -1266,8 +1266,9 @@ jobs:
   # Generated walks of wide_local, with the dispatch weights and every input probed in every
   # state the walk reaches (probes), and without probes. A walk never takes a step that leaves
   # the state as it was, and the model drops an entry-less read, so only the probed runs can
-  # step one: pinned with probes is expected to abort at handle_read_index, and the other three
-  # to pass. The job fails when its build does otherwise.
+  # step one: pinned with probes is expected to abort at handle_read_index, fixed with probes to
+  # pass, and the unprobed runs to pass or abort at R-05's unwrap, never at the read. The job
+  # fails when its build does otherwise.
   widen-walks:
     if: github.event_name == 'workflow_dispatch' && contains(inputs.widen_local, 'walks')
     needs: widen-spock
@@ -1317,11 +1318,16 @@ jobs:
             echo "- entry-less read at a committed leader: ${hit:-not reached}"
           } | tee -a "$GITHUB_STEP_SUMMARY"
           tail -5 walk.log
-          if [ "${{ matrix.build }}-${{ matrix.probes }}" = pinned-1 ]; then
-            [ "$rc" != 0 ] && [ -n "$hit" ]
-          else
-            [ "$rc" = 0 ]
-          fi
+          # The vendored build also has R-05's unwrap (raft.rs:966), which wide_conf-based walks
+          # reach from about walk 600; it aborts the unprobed runs on both builds and is not this
+          # input's.
+          r05=$(grep -E -B1 'called `Option::unwrap\(\)` on a `None` value' walk.log | grep -c 'raft-rs/src/raft.rs:966' || true)
+          echo "- aborted at R-05's unwrap: $r05" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "${{ matrix.build }}-${{ matrix.probes }}" in
+            pinned-1) [ "$rc" != 0 ] && [ -n "$hit" ] ;;
+            fixed-1) [ "$rc" = 0 ] ;;
+            *) [ -z "$hit" ] && { [ "$rc" = 0 ] || [ "$r05" != 0 ]; } ;;
+          esac
       - uses: actions/upload-artifact@v4
         if: always()
         with:
