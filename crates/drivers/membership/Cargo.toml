@@ -1,0 +1,12 @@
+[package]
+name = "membership-driver"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+description = "Two implementations of membership.spock, one enforcing the guard of campaign and one omitting it: the controls of the negated-guard cover family."
+
+[dependencies]
+serde_json.workspace = true
+
+[dev-dependencies]
+harness.workspace = true

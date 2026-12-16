@@ -26,6 +26,25 @@ pub(crate) enum Refused {
     Before(Traced),
 }
 
+/// What the model says of an input the system was offered, asked strictly: after the run, in
+/// every state the run could be in.
+#[derive(Clone, Debug)]
+pub enum Enabledness {
+    /// Disabled in every state the run could be in, and there is at least one.
+    Disabled { candidates: usize },
+    /// Enabled in every state the run could be in.
+    Enabled { candidates: usize },
+    /// Enabled in some of the states, or the model could name no state: the run says too little
+    /// to tell.
+    Undecided {
+        holds: String,
+        enabled: usize,
+        candidates: usize,
+    },
+    /// The run before the input already fails the model, at this line or before it.
+    Before(Traced),
+}
+
 /// Asks `spock` about one replay's run.
 pub(crate) struct Checker<'a> {
     spec: &'a Path,
@@ -94,6 +113,42 @@ impl<'a> Checker<'a> {
             // In a fully observed run the run is in one state; in some of several is
             // enabled, as a match of the line was.
             (Some("enabled"), Some(_)) => Ok(Refused::Enabled),
+            _ => Err(format!("spock trace --session: {answer}")),
+        }
+    }
+
+    /// [`Checker::refused`], strictly: refusal is established only where the model enables the
+    /// input in none of a nonempty set of states the run could be in. Needs a session, as only
+    /// it reports `candidates`.
+    pub(crate) fn enabledness(&mut self, run: &Run, input: &Input) -> Result<Enabledness, String> {
+        if self.session.is_none() {
+            return Err(format!(
+                "a strict refusal needs `spock trace --session`, which {} lacks or SPOCK_SESSION=0 turned off",
+                spock().display()
+            ));
+        }
+        if let Some(failed) = self.sync(run)? {
+            return Ok(Enabledness::Before(failed));
+        }
+        let request = json!({"enabled": {"action": input.action, "args": input.args}});
+        TRACE_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let answer = self.session().ask(&request)?;
+        let outcome = &answer["outcome"];
+        let count = |key: &str| outcome[key].as_u64().map(|n| n as usize);
+        match (outcome["kind"].as_str(), outcome["holds"].as_str(), count("enabled"), count("candidates")) {
+            (Some("enabled"), Some("none"), Some(_), Some(candidates)) if candidates > 0 => {
+                Ok(Enabledness::Disabled { candidates })
+            }
+            (Some("enabled"), Some("all"), Some(_), Some(candidates)) if candidates > 0 => {
+                Ok(Enabledness::Enabled { candidates })
+            }
+            (Some("enabled"), Some(holds), Some(enabled), Some(candidates)) => {
+                Ok(Enabledness::Undecided {
+                    holds: holds.to_string(),
+                    enabled,
+                    candidates,
+                })
+            }
             _ => Err(format!("spock trace --session: {answer}")),
         }
     }
