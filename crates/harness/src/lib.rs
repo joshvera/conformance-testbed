@@ -26,7 +26,7 @@ use serde_json::Value;
 pub mod refusals;
 mod session;
 
-pub use session::use_sessions;
+pub use session::{Enabledness, use_sessions};
 use session::{Checker, Refused};
 
 /// The `spock` binary: `$SPOCK_BIN`, or `spock` on the `PATH`.
@@ -862,6 +862,13 @@ pub trait Target: Clone {
     fn ops(&self) -> Option<Value> {
         None
     }
+}
+
+/// Whether the model enables `input` after `run`, in every, none or only some of the states the
+/// run could be in (`spock trace --session`'s `enabled`), or whether `run` already fails the
+/// model: what a strict refusal verdict rests on.
+pub fn enabledness(spec: &Path, model: &str, run: &Run, input: &Input) -> Result<Enabledness, String> {
+    Checker::new(spec, model)?.enabledness(run, input)
 }
 
 /// The failure when `target`'s views disagree with `observed` after `at` steps, `trigger`
