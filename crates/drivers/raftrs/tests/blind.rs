@@ -209,14 +209,40 @@ fn nodes(target: &Impl) -> Nodes {
     target.0.observe().unwrap().node.unwrap().0
 }
 
+/// A local read request: its context, its ghost floor, and what the cluster looked like.
+struct Req {
+    ctx: i64,
+    floor: i64,
+    /// The input that made it (a count of taken inputs, from 1).
+    step: usize,
+    /// Whether a newer leader passed the node's term, and whether any node's term did.
+    stale: bool,
+    outdated: bool,
+    view: Value,
+}
+
+/// Each node's role, term and commit.
+fn view(all: &Nodes) -> Value {
+    Value::Object(
+        all.iter()
+            .map(|(n, r)| (name(n), json!({"role": r.role, "term": r.term, "commit": r.commit})))
+            .collect(),
+    )
+}
+
+/// A node whose term some node has passed.
+fn outdated(n: &Node, all: &Nodes) -> bool {
+    all.values().map(|o| o.term).max().unwrap_or(0) > all[n].term
+}
+
 /// What one node's current leadership has asked for and not yet been answered.
 #[derive(Default)]
 struct Reads {
     term: i64,
     /// Handed ReadStates already looked at (an index into `Raft::reads`).
     seen: usize,
-    /// Unanswered local requests of this leadership, oldest first: (ctx, floor).
-    tickets: Vec<(i64, i64)>,
+    /// Unanswered local requests of this leadership, oldest first.
+    tickets: Vec<Req>,
     used: BTreeSet<i64>,
     journal: Option<Projection>,
 }
@@ -239,6 +265,13 @@ struct Stats {
     unpromotable_removed: usize,
     probes: usize,
     probe_starts: usize,
+    /// Answers below their floor, by what the answering node was: at the request or at the
+    /// answer a leader a newer leader had passed (`stale`), else a node some node's term had
+    /// passed (`outdated`), else current. Every one is a `read_commit` violation.
+    below_floor: usize,
+    below_floor_stale: usize,
+    below_floor_outdated: usize,
+    below_floor_current: usize,
     /// The probe's starts, classified as the attempts are.
     probe_learner: usize,
     probe_voter: usize,
@@ -284,6 +317,10 @@ impl Stats {
         self.probe_learner += o.probe_learner;
         self.probe_voter += o.probe_voter;
         self.probe_removed += o.probe_removed;
+        self.below_floor += o.below_floor;
+        self.below_floor_stale += o.below_floor_stale;
+        self.below_floor_outdated += o.below_floor_outdated;
+        self.below_floor_current += o.below_floor_current;
         self.max_floor = self.max_floor.max(o.max_floor);
         self.max_index = self.max_index.max(o.max_index);
     }
@@ -305,6 +342,8 @@ struct Watch {
     /// Campaigns the guard would have refused, offered on a clone (RAFTRS_PROBE=1).
     probes: Projection,
     stats: Stats,
+    /// One record per answer below its floor.
+    details: Vec<Value>,
 }
 
 impl Watch {
@@ -315,6 +354,7 @@ impl Watch {
             attempts: Projection::new(),
             probes: Projection::new(),
             stats: Stats::default(),
+            details: vec![],
         }
     }
 
@@ -364,7 +404,14 @@ impl Watch {
                 let held = |r: &Raft| r.read_queue.len() + r.postponed.len() + r.reads.len();
                 if a.role == Role::Leader && held(a) == held(b) + 1 {
                     let ctx = i.args[1].as_i64().unwrap_or_default();
-                    slot.tickets.push((ctx, floor));
+                    slot.tickets.push(Req {
+                        ctx,
+                        floor,
+                        step: self.stats.steps,
+                        stale: was_stale,
+                        outdated: outdated(n, after),
+                        view: view(after),
+                    });
                     self.stats.reads += 1;
                     if was_stale {
                         self.stats.stale_reads += 1;
@@ -378,12 +425,28 @@ impl Watch {
             // Answers: the ReadStates handed out by this input.
             let end = usize::try_from(a.handed).unwrap_or(0).min(a.reads.len());
             for rs in a.reads.get(slot.seen..end).unwrap_or_default() {
-                match slot.tickets.iter().position(|(c, _)| *c == rs.ctx) {
+                match slot.tickets.iter().position(|t| t.ctx == rs.ctx) {
                     Some(k) if a.role == Role::Leader => {
-                        let (ctx, floor) = slot.tickets.remove(k);
+                        let req = slot.tickets.remove(k);
+                        let (ctx, floor) = (req.ctx, req.floor);
                         slot.journal
                             .get_or_insert_with(Projection::new)
                             .answered(ctx, floor, rs.index);
+                        if rs.index < floor {
+                            let stale = req.stale || was_stale;
+                            let late = !stale && (req.outdated || outdated(n, before));
+                            self.stats.below_floor += 1;
+                            self.stats.below_floor_stale += usize::from(stale);
+                            self.stats.below_floor_outdated += usize::from(late);
+                            self.stats.below_floor_current += usize::from(!stale && !late);
+                            self.details.push(json!({
+                                "node": name(n), "ctx": ctx, "floor": floor, "index": rs.index,
+                                "requested_at": req.step, "answered_at": self.stats.steps,
+                                "stale_leader_at_request": req.stale, "stale_leader_at_answer": was_stale,
+                                "outdated_at_request": req.outdated, "outdated_at_answer": outdated(n, before),
+                                "at_request": req.view, "before_answer": view(before), "after_answer": view(after),
+                            }));
+                        }
                         self.stats.answered += 1;
                         self.stats.max_floor = self.stats.max_floor.max(floor);
                         self.stats.max_index = self.stats.max_index.max(rs.index);
@@ -448,6 +511,7 @@ impl Watch {
             errors,
             stats: self.stats,
             journals,
+            details: self.details,
         }
     }
 }
@@ -457,6 +521,7 @@ struct Verdicts {
     errors: Vec<String>,
     stats: Stats,
     journals: Vec<(String, String)>,
+    details: Vec<Value>,
 }
 
 enum Stop {
@@ -475,6 +540,8 @@ struct Report {
     stats: Stats,
     /// The monitor's input for each journal that violated an invariant: (journal, JSONL).
     journals: Vec<(String, String)>,
+    /// What each answer below its floor looked like.
+    details: Vec<Value>,
     /// The probe's fate in a witness: took or refused.
     probe: Option<bool>,
 }
@@ -541,6 +608,7 @@ fn drive(model: &str, inputs: &[Input], probe: Option<&Input>, challenge: bool) 
         errors: v.errors,
         stats: v.stats,
         journals: v.journals,
+        details: v.details,
         probe: probe_took,
     }
 }
@@ -697,6 +765,9 @@ fn blind_walks() {
                     .map(|(k, i)| json!({"step": k, "node": i.args[0], "ctx": i.args[1]}))
                     .collect();
                 eprintln!("HIT-READS walk {seed} {}", json!(reads));
+                for d in &report.details {
+                    eprintln!("HIT-DETAIL walk {seed} {d}");
+                }
                 for (label, jsonl) in &report.journals {
                     eprintln!("HIT-JOURNAL walk {seed} {label} {}", json!(jsonl.lines().collect::<Vec<_>>()));
                 }
@@ -838,6 +909,7 @@ fn control_r01_green() {
     assert!(report.errors.is_empty(), "{:?}", report.errors);
     assert!(report.violated.is_empty(), "{:?}", report.violated);
     assert_eq!(report.stats.answered, 2, "{:?}", report.stats);
+    assert_eq!(report.stats.below_floor, 0, "{:?}", report.stats);
 }
 
 /// The aimed R-01 schedule after more commits (floors up to 6, above the alphabet of
@@ -867,6 +939,7 @@ fn control_r01_high() {
     assert!(report.errors.is_empty(), "monitor error: {:?}", report.errors);
     assert!(matches!(report.stop, Stop::End), "the schedule stopped early");
     assert!(report.stats.max_floor > 3, "{:?}", report.stats);
+    assert!(report.stats.below_floor_stale > 0, "{:?}", report.stats);
     assert!(hit(&report, READ_COMMIT), "read_commit missed: {:?}", report.violated);
 }
 
