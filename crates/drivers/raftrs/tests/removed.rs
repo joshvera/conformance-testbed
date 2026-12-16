@@ -112,7 +112,10 @@ fn removed_walks_reach_a_removed_campaign() {
     let walks = env_number("RAFTRS_WALKS", 20);
     let first = env_number("RAFTRS_SEED0", 0);
     let steps = env_number("RAFTRS_STEPS", 60) as u32;
-    let model = model();
+    // The model the walks come from, and the model they are replayed under (the same, unless a
+    // triage replays wide_removed's walks, which take none of its new inputs, under wide_conf).
+    let walk_model = model();
+    let model = std::env::var("RAFTRS_REPLAY_MODEL").unwrap_or_else(|_| walk_model.clone());
     let instance = Instance::of_model(&model).expect("an instance the driver runs");
     let probes: Vec<Input> = if model == MODEL {
         ["n1", "n2", "n3"]
@@ -127,7 +130,7 @@ fn removed_walks_reach_a_removed_campaign() {
     let mut errors = 0;
     remember_panic_site();
     for seed in first..first + walks {
-        let inputs = match harness::shrink::walk(&spec(), &model, seed, steps) {
+        let inputs = match harness::shrink::walk(&spec(), &walk_model, seed, steps) {
             Ok((inputs, _)) => inputs,
             Err(e) => {
                 eprintln!("walk {seed}: spock walk failed: {e}");
@@ -201,12 +204,46 @@ fn removed_walks_reach_a_removed_campaign() {
                 format!("spock error: {e}")
             }
             Ok(Ok(Verdict::Pass)) => "pass".to_string(),
-            Ok(Ok(Verdict::Fail(f))) if f.probe && f.trigger.action == "State::campaign_removed" => {
+            Ok(Ok(Verdict::Fail(f)))
+                if f.probe && f.trigger.action == "State::campaign_removed" =>
+            {
                 "r07-probe-diverges".to_string()
             }
             Ok(Ok(Verdict::Fail(f))) => {
-                eprintln!("REMOVED-FAIL seed {seed} {f}");
-                format!("fail {} at {}{}", f.trigger.action, f.at, if f.probe { " (probe)" } else { "" })
+                eprintln!("REMOVED-FAIL seed {seed} {}", serde_json::to_string(&json!({"kind": f.kind, "at": f.at, "trigger": f.trigger.action, "probe": f.probe, "whys": f.whys, "fields": f.fields, "differences": f.differences})).unwrap_or_default());
+                // The same inputs under wide_conf, which has none of the new inputs: a failure
+                // that stays is a failure of the base model and raft-rs, not of the widening.
+                if model == MODEL {
+                    let base = Impl(RaftRs::start(Instance::Conf).expect("start raft-rs"));
+                    let again = catch_unwind(AssertUnwindSafe(|| {
+                        harness::replay(
+                            &spec(),
+                            "wide_conf",
+                            base,
+                            &w,
+                            &[],
+                            true,
+                            &mut HashSet::new(),
+                        )
+                    }));
+                    let said = match again {
+                        Err(_) => "panic".to_string(),
+                        Ok(Err(e)) => format!("spock error: {e}"),
+                        Ok(Ok(Verdict::Pass)) => "pass".to_string(),
+                        Ok(Ok(Verdict::Fail(g))) => format!(
+                            "fail {} at {} {:?} {:?}",
+                            g.trigger.action, g.at, g.kind, g.whys
+                        ),
+                        Ok(Ok(other)) => format!("{other}"),
+                    };
+                    eprintln!("REMOVED-BASE seed {seed} the same inputs under wide_conf: {said}");
+                }
+                format!(
+                    "fail {} at {}{}",
+                    f.trigger.action,
+                    f.at,
+                    if f.probe { " (probe)" } else { "" }
+                )
             }
             Ok(Ok(other)) => format!("{other}"),
         };
@@ -217,13 +254,16 @@ fn removed_walks_reach_a_removed_campaign() {
         let key = if removed_at.is_some() {
             format!("removed node: {class}")
         } else {
-            format!("no removed node: {}", class.split(" at ").next().unwrap_or(""))
+            format!(
+                "no removed node: {}",
+                class.split(" at ").next().unwrap_or("")
+            )
         };
         *verdicts.entry(key).or_default() += 1;
     }
     eprintln!(
         "REMOVED-SUMMARY {}",
-        json!({"model": model, "steps": steps, "reached": reached, "verdicts": verdicts, "errors": errors})
+        json!({"model": model, "walks_of": walk_model, "steps": steps, "reached": reached, "verdicts": verdicts, "errors": errors})
     );
     assert_eq!(errors, 0, "walks the experiment could not judge");
 }
