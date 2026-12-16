@@ -44,6 +44,22 @@ on:
         description: --max-distinct of the blind cover searches
         type: string
         default: "1000000"
+      parity:
+        description: Compare the pre-migration raftrs model on Spock 9053281b with the migrated one on current Vrai
+        type: boolean
+        default: false
+      parity_new_ref:
+        description: vrai-lang/vrai commit of the migrated side
+        type: string
+        default: 4f12c5fa55e6b7182cce721c439476c621272378
+      parity_walks:
+        description: Walks per model, and recorded traces per model, of the parity job
+        type: string
+        default: "3"
+      parity_budget:
+        description: --max-distinct of the parity searches that stop on a budget
+        type: string
+        default: "200000"
 env:
   # The original walks use the original interface dialect. The supplemental
   # Ready monitor and Discipline use the same effect-trait pin.
@@ -70,6 +86,7 @@ jobs:
       SPOCK_VM: "1"
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/legacy-raftrs-model
       - uses: actions/checkout@v4
         with:
           repository: joshvera/vrai
@@ -182,6 +199,7 @@ jobs:
       SPOCK_VM: "1"
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/legacy-raftrs-model
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -223,6 +241,7 @@ jobs:
       RAFTRS_STEPS: "60"
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/legacy-raftrs-model
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -367,6 +386,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/legacy-raftrs-model
       - uses: actions/download-artifact@v4
         with:
           pattern: blind-*
@@ -441,6 +461,8 @@ jobs:
     steps:
       - if: matrix.tech != 'none'
         uses: actions/checkout@v4
+      - if: matrix.tech != 'none'
+        uses: ./.github/actions/legacy-raftrs-model
       - if: matrix.tech != 'none'
         uses: actions/download-artifact@v4
         with:
@@ -551,6 +573,8 @@ jobs:
       - if: matrix.cover != 'none'
         uses: actions/checkout@v4
       - if: matrix.cover != 'none'
+        uses: ./.github/actions/legacy-raftrs-model
+      - if: matrix.cover != 'none'
         uses: actions/download-artifact@v4
         with:
           pattern: blind-*
@@ -615,6 +639,7 @@ jobs:
         model: [seek_removed_campaign, seek_stale_read]
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/legacy-raftrs-model
       - uses: actions/download-artifact@v4
         with:
           name: blind-spock
@@ -630,3 +655,236 @@ jobs:
           head -c 1200 seek.err; echo
           jq -r '"seek outcome: \(.outcome.kind) \(.outcome.name // .outcome.cause // "") distinct \(.distinct) depth \(.depth) seconds \(.seconds)"' seek.json || head -c 1500 seek.json
           jq -c '{outcome, steps: ((.trace // []) | length), actions: [(.trace // [])[] | .action]}' seek.json | head -c 6000 || true
+
+  # Parity of the effect migration (eval/raftrs/parity.py): the model before it on Spock 9053281b
+  # against the migrated model on current Vrai, over the aimed and blind controls, strict driver
+  # walks, bounded searches and recorded traces replayed by both. It fails on any difference.
+  parity-spock:
+    if: github.event_name == 'workflow_dispatch' && inputs.parity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - side: old
+            repo: joshvera/vrai
+            ref: 9053281b960eb7ee2c17f5bc47ec2058ce69404a
+          - side: new
+            repo: vrai-lang/vrai
+            ref: ${{ inputs.parity_new_ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.repo }}
+          ref: ${{ matrix.ref }}
+          path: vrai
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: vrai/spock
+          key: parity-${{ matrix.side }}
+      - uses: actions/cache/restore@v4
+        id: cli
+        with:
+          path: bin/spock
+          key: parity-spock-${{ matrix.side }}-${{ matrix.ref }}
+      - if: steps.cli.outputs.cache-hit != 'true'
+        run: |
+          cargo build --locked --release --manifest-path vrai/spock/Cargo.toml -p spock-cli
+          install -D vrai/spock/target/release/spock bin/spock
+      - uses: actions/cache/save@v4
+        if: steps.cli.outputs.cache-hit != 'true'
+        with:
+          path: bin/spock
+          key: ${{ steps.cli.outputs.cache-primary-key }}
+      - run: bin/spock --version || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parity-spock-${{ matrix.side }}
+          path: bin/spock
+          retention-days: 3
+
+  parity-monitor:
+    if: github.event_name == 'workflow_dispatch' && inputs.parity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: joshvera/vrai
+          ref: ${{ env.EFFECTS_REF }}
+          path: effects
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: effects/spock
+          key: blind-monitor
+      - run: |
+          cargo build --locked --release --manifest-path effects/spock/Cargo.toml -p spock-cli
+          install -D effects/spock/target/release/spock bin/monitor
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parity-monitor
+          path: bin/monitor
+          retention-days: 3
+
+  parity-run:
+    if: github.event_name == 'workflow_dispatch' && inputs.parity
+    needs: [parity-spock, parity-monitor]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [old, new]
+    env:
+      SPOCK_VM: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - if: matrix.side == 'old'
+        uses: ./.github/actions/legacy-raftrs-model
+      - uses: actions/download-artifact@v4
+        with:
+          name: parity-spock-${{ matrix.side }}
+          path: bin
+      - uses: actions/download-artifact@v4
+        with:
+          name: parity-monitor
+          path: bin
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: parity-run
+      - name: Searches
+        shell: bash
+        run: |
+          chmod +x bin/*
+          mkdir -p out raw
+          budget="${{ inputs.parity_budget }}"
+          # name:model:budget (a budget of 0 searches to the end)
+          for c in cert3_small:cert3_small:0 cert3:cert3:0 bounded:bounded:$budget wide_bounded:wide_bounded:$budget \
+                   wide_conf_bounded:wide_conf_bounded:$budget \
+                   seek_removed_campaign:seek_removed_campaign:$budget seek_stale_read:seek_stale_read:$budget; do
+            IFS=: read -r name model b <<< "$c"
+            args=(); [ "$b" != 0 ] && args=(--max-distinct "$b")
+            set +e
+            timeout 60m bin/spock check --model "$model" "${args[@]}" --json specs/raftrs/raftrs.spock > "raw/search-$name.json" 2> "raw/search-$name.err"
+            echo "exit $?" > "raw/search-$name.rc"
+            set -e
+            echo "=== $name $(cat raw/search-$name.rc)"; head -c 600 "raw/search-$name.err"; head -c 1500 "raw/search-$name.json"; echo
+            { python3 eval/raftrs/parity.py search "raw/search-$name.json"; cat "raw/search-$name.rc"; } > "out/search-$name.txt"
+            cat "out/search-$name.txt"
+          done
+          # The same search with the member guard of `campaign` removed, as the blind `spec`
+          # challenge does: the guard must be the one line both models lose.
+          pat='require n in members(r) || r.role == Leader;'
+          test "$(grep -c -F "$pat" specs/raftrs/raftrs.spock)" = 1
+          mkdir -p challenged && cp specs/raftrs/*.spock challenged/
+          sed -i "/require n in members(r) || r.role == Leader;/d" challenged/raftrs.spock
+          for model in seek_removed_campaign; do
+            set +e
+            timeout 60m bin/spock check --model "$model" --max-distinct "$budget" --json challenged/raftrs.spock > "raw/search-challenged-$model.json" 2> /dev/null
+            echo "exit $?" > "raw/search-challenged-$model.rc"
+            set -e
+            { python3 eval/raftrs/parity.py search "raw/search-challenged-$model.json"; cat "raw/search-challenged-$model.rc"; } > "out/search-challenged-$model.txt"
+            cat "out/search-challenged-$model.txt"
+          done
+      - name: Controls, strict walks and recorded traces
+        shell: bash
+        run: |
+          export SPOCK_BIN="$PWD/bin/spock" MONITOR_BIN="$PWD/bin/monitor"
+          export SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json)"
+          mkdir -p out raw traces
+          record() { # NAME LOGFILE: the normalized observations and the exit status
+            python3 eval/raftrs/parity.py controls "raw/$2" > "out/$1.txt"; echo "exit $rc" >> "out/$1.txt"; cat "out/$1.txt"
+          }
+          run() { # NAME CMD...: log to raw/NAME.log, keep the exit status in rc
+            name=$1; shift
+            set +e; "$@" > "raw/$name.log" 2>&1; rc=$?; set -e
+            echo "=== $name exit $rc"; grep -E 'panicked|error(\[|:)' "raw/$name.log" | head -5 || true
+          }
+          run known_bugs cargo test --release --locked -p raftrs-driver --features test-removed-campaign \
+            --test known_bugs -- --ignored --nocapture --test-threads 1
+          record known_bugs known_bugs.log
+          run known_bugs_511 cargo test --release --locked -p raftrs-driver --features test-issue-511 \
+            --test known_bugs r04_prevote -- --exact --ignored --nocapture
+          record known_bugs_511 known_bugs_511.log
+          cargo test --release --locked -p raftrs-driver --features test-removed-campaign \
+            --test blind --no-run --message-format=json > raw/build.json
+          blind=$(jq -r 'select(.executable != null and .target.name == "blind") | .executable' raw/build.json | tail -1)
+          run blind_controls "$blind" --ignored --exact control_r01 control_r07 control_r01_green control_r01_high \
+            control_violation_before_divergence --nocapture
+          record blind_controls blind_controls.log
+          READY_SPEC=eval/raftrs/known-bugs/ready.spock run blind_narrow "$blind" --ignored --exact control_r01_high --nocapture
+          { echo "exit $rc"; grep -c 'monitor error' raw/blind_narrow.log || true; } > out/blind_narrow.txt
+          run generated_code cargo test --release --locked -p raftrs-driver --test replay generated_code_is_current -- --exact --nocapture
+          record generated_code generated_code.log
+          W="${{ inputs.parity_walks }}"
+          for m in wide_restart wide_conf wide_snap wide_async wide_persist wide_defer wide_multi wide_batch; do
+            RAFTRS_MODEL=$m RAFTRS_PROBES=0 RAFTRS_WALKS=$W RAFTRS_STEPS=60 run "walks-$m" \
+              cargo test --release --locked -p raftrs-driver --test replay walks_conform_strictly_under_probes -- --exact --nocapture
+            record "walks-$m" "walks-$m.log"
+          done
+          RAFTRS_MODEL=wide_restart RAFTRS_WALKS=2 RAFTRS_STEPS=30 run walks-probed \
+            cargo test --release --locked -p raftrs-driver --test replay walks_conform_strictly_under_probes -- --exact --nocapture
+          record walks-probed walks-probed.log
+          for m in wide_restart wide_conf wide_snap wide_async wide_persist wide_defer; do
+            for s in $(seq 0 $((W - 1))); do
+              RAFTRS_MODEL=$m RAFTRS_SEED=$s RAFTRS_DUMP="$PWD/traces/${{ matrix.side }}-$m-$s.jsonl" run "dump-$m-$s" \
+                cargo test --release --locked -p raftrs-driver --test replay dump_walk -- --exact --ignored --nocapture
+            done
+          done
+          ls -l traces | head -50
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parity-out-${{ matrix.side }}
+          path: |
+            out
+            raw
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parity-traces-${{ matrix.side }}
+          path: traces
+          retention-days: 7
+
+  parity-compare:
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.parity
+    needs: [parity-run]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: parity-*
+          path: art
+      - name: Replay every recorded trace under both Spocks
+        shell: bash
+        run: |
+          chmod +x art/parity-spock-*/spock
+          mkdir -p res/old res/new
+          cp art/parity-out-old/out/*.txt res/old/
+          cp art/parity-out-new/out/*.txt res/new/
+          legacy=specs/raftrs/legacy/raftrs_interface_9053281b.spock
+          for t in art/parity-traces-*/*.jsonl; do
+            base=$(basename "$t" .jsonl)
+            model=$(echo "$base" | sed -E 's/^(old|new)-(.*)-[0-9]+$/\2/')
+            for side in old new; do
+              spec=specs/raftrs/raftrs.spock
+              if [ "$side" = old ]; then
+                mkdir -p legacy-spec && cp "$legacy" legacy-spec/raftrs.spock && cp specs/raftrs/raftrs_commit.spock legacy-spec/
+                spec=legacy-spec/raftrs.spock
+              fi
+              set +e
+              SPOCK_VM=1 art/parity-spock-$side/spock trace --json --require-all-fields --model "$model" "$spec" - < "$t" > "res/$side-$base.json" 2> /dev/null
+              rc=$?
+              set -e
+              jq -r '"\(.outcome.kind) line \(.outcome.line // "-") exit '"$rc"'"' "res/$side-$base.json" > "res/$side/trace-$base.txt" \
+                || echo "no report, exit $rc" > "res/$side/trace-$base.txt"
+            done
+          done
+          python3 eval/raftrs/parity.py compare res/old res/new | tee -a "$GITHUB_STEP_SUMMARY"

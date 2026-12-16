@@ -1,0 +1,16 @@
+name: legacy raftrs model
+description: >-
+  Put the pre-migration raftrs model (the `interface` dialect that only Spock
+  9053281b reads) in place of specs/raftrs/raftrs.spock, for the jobs that
+  reproduce PR 52 or run a pinned older Spock. Run it after checkout.
+inputs:
+  root:
+    description: Directory of the testbed checkout
+    default: .
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        cp "${{ inputs.root }}/specs/raftrs/legacy/raftrs_interface_9053281b.spock" \
+           "${{ inputs.root }}/specs/raftrs/raftrs.spock"
