@@ -268,9 +268,25 @@ fn pins_reuse_after_completion_is_fresh() {
 /// schedule reuses a context, so `read_commit_unique` (the caller's side kept) holds.
 #[test]
 #[ignore = "needs spock"]
+#[cfg(not(feature = "test-drop-stale-echo"))]
 fn r01_is_red_for_the_reuse_invariant_only() {
     let verdict = Walk::deposed_leader(1).check();
     assert_eq!(violated(&verdict), Some("State::read_commit"), "{verdict}");
+}
+
+/// Mutation of the red control: a driver that drops the stale echo (`test-drop-stale-echo`) no
+/// longer releases the reads, and the strict trace says so as a divergence, not as the
+/// invariant. The red control above would fail on it.
+#[test]
+#[ignore = "needs spock"]
+#[cfg(feature = "test-drop-stale-echo")]
+fn r01_red_control_catches_a_driver_that_drops_the_stale_echo() {
+    let verdict = Walk::deposed_leader(1).check();
+    assert!(
+        matches!(&verdict, Verdict::Fail(f) if f.kind == Kind::Diverged),
+        "{verdict}"
+    );
+    assert_eq!(violated(&verdict), None);
 }
 
 /// Green: the same schedule with a fresh context.
@@ -375,19 +391,19 @@ fn generated_walks_hit_the_oracle() {
         }
     }
     eprintln!(
-        "READ_FRESH walks={} walks_to_first_violation={:?} violating={:?} unique_violations={:?} \
-         requests={} answered={} answered_floor_above_1={} walks_with_reused_ctx={} \
-         known_bug_aborts={:?} refused={:?}",
-        t.walks,
-        t.first_violating_walk,
-        t.violating,
-        t.unique_violations,
-        t.requests,
-        t.answered,
-        t.answered_above_one,
-        t.walks_with_reuse,
-        t.known_bug_aborts,
-        t.refused,
+        "READ-LEDGER {}",
+        json!({
+            "walks": t.walks,
+            "first_violating_walk": t.first_violating_walk,
+            "violating": t.violating,
+            "unique_violations": t.unique_violations,
+            "requests": t.requests,
+            "answered": t.answered,
+            "answered_floor_above_1": t.answered_above_one,
+            "walks_with_reused_ctx": t.walks_with_reuse,
+            "known_bug_aborts": t.known_bug_aborts,
+            "refused": t.refused,
+        })
     );
     assert!(t.refused.is_empty(), "the driver refused model steps");
     assert!(
@@ -407,4 +423,76 @@ fn asks_are_recorded_only_where_the_node_accepts_the_read() {
     w.read("n2", 1);
     let obs: BTreeMap<_, _> = w.observation().asks.unwrap().0.into_iter().collect();
     assert!(obs.values().all(|a| a.is_empty()), "{obs:?}");
+}
+
+static PANIC_AT: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+/// Strict walks of `wide_read` through the harness (`$RAFTRS_PROBES=0` unprobed, else every input
+/// probed in every state). One `READ-WALK` JSON line per walk with its verdict as structured
+/// fields (`kind`, `probe`, `trigger`, or the raft-rs line of a panic), then one `READ-SUMMARY`
+/// line; the hosted gate reads those and nothing else. A failing walk does not end the test, so
+/// the gate sees every walk; the gate decides what a failure means.
+#[test]
+#[ignore = "hosted strict walks: RAFTRS_WALKS, RAFTRS_SEED0, RAFTRS_STEPS, RAFTRS_PROBES"]
+fn strict_walks_report_structurally() {
+    use harness::Witness;
+    use std::collections::HashSet;
+    let spec = root().join("specs/raftrs/raftrs.spock");
+    let n: u64 = env("RAFTRS_WALKS", 20);
+    let first: u64 = env("RAFTRS_SEED0", 0);
+    let steps: u32 = env("RAFTRS_STEPS", 60);
+    let probes = if std::env::var("RAFTRS_PROBES").as_deref() == Ok("0") {
+        vec![]
+    } else {
+        common::probes(MODEL)
+    };
+    std::panic::set_hook(Box::new(|info| {
+        let at = info
+            .location()
+            .map(|l| format!("{}:{}", l.file(), l.line()))
+            .unwrap_or_default();
+        if let Ok(mut site) = PANIC_AT.lock() {
+            *site = at;
+        }
+    }));
+    let mut errors = 0;
+    for seed in first..first + n {
+        let inputs = match harness::shrink::walk(&spec, MODEL, seed, steps) {
+            Ok((inputs, _)) => inputs,
+            Err(e) => {
+                errors += 1;
+                eprintln!(
+                    "READ-WALK {}",
+                    json!({"seed": seed, "verdict": "error", "detail": e})
+                );
+                continue;
+            }
+        };
+        let w = Witness {
+            action: format!("walk {seed}"),
+            inputs,
+            probe: None,
+        };
+        let target = Impl(RaftRs::start(Instance::of_model(MODEL).unwrap()).unwrap());
+        let run = catch_unwind(AssertUnwindSafe(|| {
+            harness::replay(&spec, MODEL, target, &w, &probes, true, &mut HashSet::new())
+        }));
+        let line = match run {
+            Err(_) => json!({"seed": seed, "verdict": "panic",
+                "site": PANIC_AT.lock().map(|s| s.clone()).unwrap_or_default()}),
+            Ok(Err(e)) => json!({"seed": seed, "verdict": "error", "detail": e.to_string()}),
+            Ok(Ok(Verdict::Pass)) => json!({"seed": seed, "verdict": "pass"}),
+            Ok(Ok(Verdict::Fail(f))) => json!({"seed": seed, "verdict": "fail", "kind": f.kind,
+                "probe": f.probe, "trigger": f.trigger.action, "at": f.at}),
+            Ok(Ok(other)) => json!({"seed": seed, "verdict": "other", "detail": other.to_string()}),
+        };
+        if line["verdict"] == "error" {
+            errors += 1;
+        }
+        eprintln!("READ-WALK {line}");
+    }
+    eprintln!(
+        "READ-SUMMARY {}",
+        json!({"walks": n, "seed0": first, "steps": steps, "probed": !probes.is_empty(), "errors": errors})
+    );
 }

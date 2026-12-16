@@ -60,3 +60,21 @@ widen-removed-walks walks="20" steps="60" seed0="0":
 # Dispatch the hosted experiment on a branch: controls, unaimed walks, base-vs-head parity.
 widen-removed-dispatch branch=`git branch --show-current` walks="400" steps="150":
     gh workflow run findings.yml --ref {{branch}} -f removed=true -f removed_walks={{walks}} -f removed_steps={{steps}}
+
+# Issue 59: the read freshness oracle of wide_read (R-01). These need SPOCK_BIN too.
+
+# The controls (red on R-01, green with a fresh context and after completion) and generated.rs against `spock types`.
+widen-read-test:
+    cargo test --locked -p raftrs-driver --test read_fresh
+    cargo test --locked -p raftrs-driver --test read_fresh -- --ignored --exact r01_is_red_for_the_reuse_invariant_only fresh_context_is_green reuse_after_completion_is_green
+    cargo test --locked -p raftrs-driver --features test-drop-stale-echo --test read_fresh -- --ignored --exact r01_red_control_catches_a_driver_that_drops_the_stale_echo
+    cargo test --locked -p raftrs-driver --test replay generated_code_is_current -- --exact
+
+# The driver's own ledger over generated walks of wide_read, with the read-up weights; prints the walks to the first violation.
+widen-read-walks walks="200":
+    SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json) --weight read=10 --weight propose_cc=0 --weight deliver_echo=20" RAFTRS_WALKS={{walks}} \
+        cargo test --release --locked -p raftrs-driver --test read_fresh generated_walks_hit_the_oracle -- --ignored --exact --nocapture
+
+# Dispatch the hosted experiment on a branch: controls, strict walks, ledger walks, base-vs-head parity.
+widen-read-dispatch branch=`git branch --show-current` walks="100" ledger="3000":
+    gh workflow run findings.yml --ref {{branch}} -f read_fresh=true -f read_walks={{walks}} -f read_ledger_walks={{ledger}}

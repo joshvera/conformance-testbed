@@ -88,6 +88,22 @@ on:
         description: Testbed commit the parity compares the branch with (an unwidened spec); empty is the merge base with origin/main
         type: string
         default: ""
+      read_fresh:
+        description: "Issue 59: controls, strict walks, ledger walks and base-vs-head parity of wide_read (R-01)"
+        type: boolean
+        default: false
+      read_walks:
+        description: Strict walks of wide_read per probed job (the unprobed job runs ten times as many)
+        type: string
+        default: "100"
+      read_ledger_walks:
+        description: Walks of the ledger job (the driver's own read oracle, no trace per step)
+        type: string
+        default: "3000"
+      read_base:
+        description: Testbed commit the read_fresh parity compares the branch with (an unwidened spec); empty is the merge base with origin/main
+        type: string
+        default: ""
 env:
   # The original walks use the original interface dialect. The supplemental
   # Ready monitor and Discipline use the same effect-trait pin.
@@ -1505,4 +1521,226 @@ jobs:
         with:
           name: removed-triage-${{ matrix.model }}
           path: triage.log
+          retention-days: 7
+
+  # Issue 59 (wide_read, R-01): the read freshness oracle. Every gate reads structured lines and
+  # fails closed (ci/read_fresh_gate.py): the exact walk count, a summary line, a zero exit and
+  # no failure outside the named classes. The Spock is the one the removed jobs build.
+  read-spock:
+    if: github.event_name == 'workflow_dispatch' && inputs.read_fresh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: vrai-lang/vrai
+          ref: ${{ inputs.parity_new_ref }}
+          path: vrai
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: vrai/spock
+          key: parity-new
+      - uses: actions/cache/restore@v4
+        id: cli
+        with:
+          path: bin/spock
+          key: parity-spock-new-${{ inputs.parity_new_ref }}
+      - if: steps.cli.outputs.cache-hit != 'true'
+        run: |
+          cargo build --locked --release --manifest-path vrai/spock/Cargo.toml -p spock-cli
+          install -D vrai/spock/target/release/spock bin/spock
+      - uses: actions/cache/save@v4
+        if: steps.cli.outputs.cache-hit != 'true'
+        with:
+          path: bin/spock
+          key: ${{ steps.cli.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: read-spock
+          path: bin/spock
+          retention-days: 3
+
+  # Red: the R-01 schedule violates read_commit and not read_commit_unique. Green: the same
+  # schedule with a fresh context, and reuse after completion. The pins run the vendored build
+  # without Spock. The mutation (a driver that drops the stale echo) must make the red control's
+  # strict trace diverge.
+  read-controls:
+    if: github.event_name == 'workflow_dispatch' && inputs.read_fresh
+    needs: [read-spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      SPOCK_VM: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: read-spock
+          path: bin
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: read-fresh
+      - name: generated.rs is what spock types writes
+        run: |
+          chmod +x bin/spock
+          SPOCK_BIN="$PWD/bin/spock" cargo test --release --locked -p raftrs-driver --test replay generated_code_is_current -- --exact --nocapture
+      - name: The controls
+        run: |
+          export SPOCK_BIN="$PWD/bin/spock"
+          set +e
+          cargo test --release --locked -p raftrs-driver --test read_fresh -- --include-ignored --exact --nocapture \
+            pins_r01_stale_answers_at_a_deposed_leader pins_fresh_context_stays_pending \
+            pins_reuse_after_completion_is_fresh asks_are_recorded_only_where_the_node_accepts_the_read \
+            r01_is_red_for_the_reuse_invariant_only fresh_context_is_green reuse_after_completion_is_green \
+            > controls.log 2>&1
+          rc=$?
+          set -e
+          python3 ci/read_fresh_gate.py controls controls.log "$rc"
+      - name: The mutation, a driver that drops the stale echo
+        run: |
+          export SPOCK_BIN="$PWD/bin/spock"
+          set +e
+          cargo test --release --locked -p raftrs-driver --features test-drop-stale-echo --test read_fresh -- --include-ignored --exact --nocapture \
+            r01_red_control_catches_a_driver_that_drops_the_stale_echo > mutation.log 2>&1
+          rc=$?
+          set -e
+          test "$rc" = 0
+          grep -x 'test r01_red_control_catches_a_driver_that_drops_the_stale_echo ... ok' mutation.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: read-controls
+          path: |
+            controls.log
+            mutation.log
+          retention-days: 7
+
+  # Strict walks of wide_read, probed and unprobed. A walk that fails read_commit alone is an
+  # R-01 hit (a reused context), a failure of read_commit_unique is a defect, a panic at
+  # raft.rs:966 is a known-bug abort, and anything else fails the job.
+  read-walks:
+    if: github.event_name == 'workflow_dispatch' && inputs.read_fresh
+    needs: [read-spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        probes: ["1", "0"]
+    env:
+      SPOCK_VM: "1"
+      RAFTRS_STEPS: "60"
+      RAFTRS_PROBES: ${{ matrix.probes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: read-spock
+          path: bin
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: read-fresh
+      - name: Walk
+        shell: bash
+        run: |
+          chmod +x bin/spock
+          export SPOCK_BIN="$PWD/bin/spock"
+          export SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json) --weight read=10 --weight propose_cc=0 --weight deliver_echo=20"
+          walks="${{ inputs.read_walks }}"
+          [ "${{ matrix.probes }}" = 0 ] && walks=$((walks * 10))
+          export RAFTRS_WALKS="$walks"
+          set +e
+          cargo test --release --locked -p raftrs-driver --test read_fresh strict_walks_report_structurally \
+            -- --ignored --exact --nocapture > strict.log 2>&1
+          rc=$?
+          set -e
+          python3 ci/read_fresh_gate.py strict strict.log "$rc" "$walks" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: read-walks-${{ matrix.probes }}
+          path: strict.log
+          retention-days: 7
+
+  # The driver's own ledger over many walks (no trace per step): walks to the first violation.
+  read-ledger:
+    if: github.event_name == 'workflow_dispatch' && inputs.read_fresh
+    needs: [read-spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      SPOCK_VM: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: read-spock
+          path: bin
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: read-fresh
+      - name: Ledger walks
+        shell: bash
+        run: |
+          chmod +x bin/spock
+          export SPOCK_BIN="$PWD/bin/spock"
+          export SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json) --weight read=10 --weight propose_cc=0 --weight deliver_echo=20"
+          export RAFTRS_WALKS="${{ inputs.read_ledger_walks }}"
+          set +e
+          cargo test --release --locked -p raftrs-driver --test read_fresh generated_walks_hit_the_oracle \
+            -- --ignored --exact --nocapture > ledger.log 2>&1
+          rc=$?
+          set -e
+          python3 ci/read_fresh_gate.py ledger ledger.log "$rc" "$RAFTRS_WALKS" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: read-ledger
+          path: ledger.log
+          retention-days: 7
+
+  # Every model but wide_read and wide_all checks and walks as it did at the base, on one Spock,
+  # once walk states lose the new (empty) asks field (ci/read_fresh_parity.py).
+  read-parity:
+    if: github.event_name == 'workflow_dispatch' && inputs.read_fresh
+    needs: [read-spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: read-spock
+          path: bin
+      - name: Same Spock, base and head
+        shell: bash
+        run: |
+          chmod +x bin/spock
+          ref="${{ inputs.read_base }}"; [ -n "$ref" ] || ref=$(git merge-base HEAD origin/main)
+          echo "base $ref"
+          mkdir -p base head
+          git show "$ref:specs/raftrs/raftrs.spock" > base/raftrs.spock
+          git show "$ref:specs/raftrs/raftrs_commit.spock" > base/raftrs_commit.spock
+          cp specs/raftrs/raftrs.spock specs/raftrs/raftrs_commit.spock head/
+          cmp -s base/raftrs.spock head/raftrs.spock && { echo "::error::base and head are the same file"; exit 1; }
+          python3 ci/read_fresh_parity.py --spock "$PWD/bin/spock" --base base --head head \
+            --budget 300000 --seeds 20 --jobs 3 | tee parity.log
+          tail -1 parity.log >> "$GITHUB_STEP_SUMMARY"
+          # cert3 has 770,206 states: a budget past that searches it to the end on both sides.
+          python3 ci/read_fresh_parity.py --spock "$PWD/bin/spock" --base base --head head \
+            --models cert3 --budget 1000000 --seeds 0 | tee -a parity.log
+          grep -x "check cert3: same, exit=0 distinct=770206 .*" parity.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: read-parity
+          path: parity.log
           retention-days: 7

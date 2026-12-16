@@ -964,6 +964,13 @@ impl RaftRs {
             return Ok(Applied::Refused("the network holds no such message".into()));
         };
         let to = m.to.clone();
+        #[cfg(feature = "test-drop-stale-echo")]
+        if raw.get_msg_type() == MessageType::MsgHeartbeatResponse
+            && !raw.context.is_empty()
+            && self.nodes.values().any(|rn| rn.raft.term > raw.term)
+        {
+            return Ok(Applied::Took);
+        }
         // A forwarded proposal the receiver can't take (no leader, a candidate, a transfer
         // in progress, the uncommitted limit) is dropped: the network delivered it, and the
         // model's step drops it too, so the delivery took.

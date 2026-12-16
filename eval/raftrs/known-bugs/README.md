@@ -69,6 +69,16 @@ about the projection.
   FIFO position, since the context is reused); `answer` returns it; `read_commit` says every ReadState
   index is at or above it. Red: `r01_delayed_echo`. Green: `r01_reuse_after_completion` and the first answer
   of the same schedule. Not shown: a raft-rs with the #600 fix, which the vendor does not have.
+  Classification: R-01 is a caller-contract hazard, not a defect for a caller that follows the contract.
+  `ReadState::request_ctx` is documented as a unique id (`read_only.rs`), and a heartbeat echo carries only that
+  context, so a stale echo cannot be told from a fresh one on the wire; a wire-compatible fix does not exist, and
+  a caller that retries under a fresh context stays pending (the findings test with `Z`). The model oracle is
+  `wide_read` (`raftrs.spock`: the `asks` ghost record, `read_commit`, `read_commit_unique`; driver
+  `Instance::Read`; `tests/read_fresh.rs`). `read_commit` failing alone means a reused context: the hazard.
+  `read_commit_unique` is the defect detector: it holds the same check to runs where no context is requested
+  twice, so a violation there is a stale read raft-rs gives a caller that followed its contract. Generated walks
+  have hit the hazard only through a reused context so far, including a follower's forwarded `MsgReadIndexResp`
+  answering a later request for the same context, which is the same hazard by another message path.
 - R-04: `Transport::pre_vote_response` is the Raft::send term rule; `Fixed` keeps the term-0 exception for a
   rejected pre-vote, `Seed` drops it (the same change as the `test-issue-511` feature in `vendor/raft-rs`).
   Red: the seeded build, in the aimed test and in the walks. Green: the default build, same test and walks.

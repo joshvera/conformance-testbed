@@ -7,6 +7,9 @@ description = "Drives three tikv/raft-rs RawNodes (vendor/raft-rs) from specs/ra
 
 [features]
 test-removed-campaign = []
+# A driver that deviates from the model for the R-01 control: it drops a read's heartbeat echo at a
+# node that a higher term has deposed, which a correct node would also do and the model does not.
+test-drop-stale-echo = []
 test-issue-511 = ["raft/test-issue-511"]
 
 [dependencies]

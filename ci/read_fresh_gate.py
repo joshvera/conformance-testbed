@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Fail-closed gates of the hosted read freshness jobs (issue 59), over the structured lines
+`crates/drivers/raftrs/tests/read_fresh.rs` prints. Nothing here counts text matches: every
+decision reads a JSON field, and a missing line is a failure.
+
+  read_fresh_gate.py controls LOG RC          the named control tests all ran and passed
+  read_fresh_gate.py strict LOG RC WALKS      READ-WALK / READ-SUMMARY lines of the strict walks
+  read_fresh_gate.py ledger LOG RC WALKS      the READ-LEDGER line of the driver's own oracle
+
+Exit 0 only when every check holds.
+"""
+
+import json
+import re
+import sys
+
+CONTROLS = (
+    "pins_r01_stale_answers_at_a_deposed_leader",
+    "pins_fresh_context_stays_pending",
+    "pins_reuse_after_completion_is_fresh",
+    "asks_are_recorded_only_where_the_node_accepts_the_read",
+    "r01_is_red_for_the_reuse_invariant_only",
+    "fresh_context_is_green",
+    "reuse_after_completion_is_green",
+)
+# raft-rs's own abort at a removed leader (R-05): a known bug, counted apart from passes.
+KNOWN_ABORT = "raft.rs:966"
+
+
+def lines(path: str, tag: str) -> list[dict]:
+    out = []
+    for line in open(path, errors="replace").read().splitlines():
+        if line.startswith(tag + " "):
+            out.append(json.loads(line[len(tag) + 1 :]))
+    return out
+
+
+def controls(log: str, rc: int) -> list[str]:
+    problems = []
+    text = open(log, errors="replace").read()
+    if rc != 0:
+        problems.append(f"cargo test exited {rc}")
+    results = dict(re.findall(r"^test (\S+) \.\.\. (\w+)$", text, re.M))
+    for name in CONTROLS:
+        if results.get(name) != "ok":
+            problems.append(f"control {name}: {results.get(name, 'did not run')}")
+    extra = sorted(set(results) - set(CONTROLS))
+    if extra:
+        problems.append(f"unexpected tests ran: {extra}")
+    return problems
+
+
+def strict(log: str, rc: int, walks: int) -> list[str]:
+    problems = []
+    rows = lines(log, "READ-WALK")
+    summary = lines(log, "READ-SUMMARY")
+    if len(rows) != walks or len({r["seed"] for r in rows}) != walks:
+        problems.append(f"{len(rows)} walk lines for {len({r['seed'] for r in rows})} seeds, expected {walks}")
+    if len(summary) != 1:
+        problems.append(f"{len(summary)} summary lines, expected 1: the experiment did not finish")
+    elif summary[0]["walks"] != walks or summary[0]["errors"] != 0:
+        problems.append(f"summary {summary[0]}")
+    hazard, defect, aborts, other = [], [], [], []
+    for r in rows:
+        v = r["verdict"]
+        if v == "pass":
+            continue
+        kind = r.get("kind")
+        if v == "fail" and not r["probe"] and kind == {"violated": "State::read_commit"}:
+            hazard.append(r["seed"])
+        elif v == "fail" and kind == {"violated": "State::read_commit_unique"}:
+            defect.append(r["seed"])
+        elif v == "panic" and r["site"].endswith(KNOWN_ABORT):
+            aborts.append(r["seed"])
+        else:
+            other.append(r)
+    if rc != 0:
+        problems.append(f"cargo test exited {rc}; the test never fails on a walk, so this is a crash")
+    if defect:
+        problems.append(f"read_commit_unique violated (a stale read with no reused context) in walks {defect}")
+    if other:
+        problems.append(f"{len(other)} walks failed outside the known classes: {other[:3]}")
+    print(
+        f"strict walks {len(rows)} of {walks}, exit {rc}: pass {len(rows) - len(hazard) - len(defect) - len(aborts) - len(other)}, "
+        f"read_commit alone (R-01, a reused context) {len(hazard)} {hazard[:5]}, first at seed {min(hazard) if hazard else None}, "
+        f"read_commit_unique {len(defect)}, known-bug aborts ({KNOWN_ABORT}) {len(aborts)}, other {len(other)}"
+    )
+    return problems
+
+
+def ledger(log: str, rc: int, walks: int) -> list[str]:
+    problems = []
+    rows = lines(log, "READ-LEDGER")
+    if rc != 0:
+        problems.append(f"cargo test exited {rc}")
+    if len(rows) != 1:
+        problems.append(f"{len(rows)} ledger lines, expected 1")
+        return problems
+    d = rows[0]
+    if d["walks"] != walks:
+        problems.append(f"{d['walks']} walks judged, expected {walks}")
+    if d["refused"]:
+        problems.append(f"the driver refused model steps in walks {d['refused']}")
+    if d["unique_violations"]:
+        problems.append(f"a stale read with no reused context in walks {d['unique_violations']}")
+    if d["answered"] == 0:
+        problems.append("no walk completed a read: the oracle was never exercised")
+    print("READ-LEDGER " + json.dumps(d))
+    return problems
+
+
+def main() -> int:
+    mode, log, rc = sys.argv[1], sys.argv[2], int(sys.argv[3])
+    if mode == "controls":
+        problems = controls(log, rc)
+    elif mode == "strict":
+        problems = strict(log, rc, int(sys.argv[4]))
+    elif mode == "ledger":
+        problems = ledger(log, rc, int(sys.argv[4]))
+    else:
+        problems = [f"unknown mode {mode}"]
+    for p in problems:
+        print(f"::error::{p}")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
