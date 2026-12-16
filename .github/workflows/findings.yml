@@ -92,10 +92,6 @@ on:
         description: "Snapshot with delayed apply (R-08's input space, model wide_snap_async), comma list of: aimed, walks, parity"
         type: string
         default: ""
-      sa_spock_ref:
-        description: vrai-lang/vrai commit that reads the migrated model, for the snapshot_apply jobs
-        type: string
-        default: da6b5d6f45faffbb547716d0a90fc839abf57858
       sa_walks:
         description: Unprobed walks per snapshot_apply cell
         type: string
@@ -104,18 +100,10 @@ on:
         description: Probed walks per snapshot_apply cell (every input probed in every state)
         type: string
         default: "80"
-      sa_seed0:
-        description: First walk seed of the snapshot_apply walks
-        type: string
-        default: "0"
       sa_base:
         description: Ref of the base side of the snapshot_apply parity job
         type: string
         default: main
-      sa_budget:
-        description: --max-distinct of the snapshot_apply parity searches
-        type: string
-        default: "200000"
 env:
   # The original walks use the original interface dialect. The supplemental
   # Ready monitor and Discipline use the same effect-trait pin.
@@ -1536,7 +1524,7 @@ jobs:
           retention-days: 7
 
   # Snapshot with delayed apply (issue 58, R-08's input space): model wide_snap_async on the
-  # migrated model, so every job here builds Spock at `sa_spock_ref` (the legacy-model jobs
+  # migrated model, so every job here builds Spock at `ng_spock_ref` (the legacy-model jobs
   # above cannot read the model). Dispatch-only, like the jobs above.
   sa-spock:
     if: github.event_name == 'workflow_dispatch' && inputs.snapshot_apply != ''
@@ -1546,7 +1534,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: vrai-lang/vrai
-          ref: ${{ inputs.sa_spock_ref }}
+          ref: ${{ inputs.ng_spock_ref }}
           path: vrai
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
@@ -1691,7 +1679,7 @@ jobs:
           export SPOCK_BIN="$PWD/bin/spock"
           export SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json)"
           export RAFTRS_PROBES="${{ matrix.probes }}"
-          export RAFTRS_SEED0="${{ inputs.sa_seed0 }}"
+          export RAFTRS_SEED0="0"
           if [ "${{ matrix.probes }}" = 1 ]; then
             export RAFTRS_WALKS="${{ inputs.sa_probed_walks }}"
           else
@@ -1751,7 +1739,7 @@ jobs:
           diffs=0
           for m in wide_restart wide_conf wide_snap wide_async wide_persist wide_defer wide_multi wide_batch wide_fetch wide_group wide_inflight wide_config; do
             for side in base head; do
-              timeout 80m bin/spock check --model "$m" --max-distinct "${{ inputs.sa_budget }}" --json "$side/specs/raftrs/raftrs.spock" > "out/$side-search-$m.json" 2> /dev/null || true
+              timeout 80m bin/spock check --model "$m" --max-distinct "200000" --json "$side/specs/raftrs/raftrs.spock" > "out/$side-search-$m.json" 2> /dev/null || true
               python3 head/eval/raftrs/parity.py search "out/$side-search-$m.json" > "out/$side-search-$m.txt"
             done
             if cmp -s "out/base-search-$m.txt" "out/head-search-$m.txt"; then echo "search $m: same $(cat out/head-search-$m.txt | cut -c1-160)"; else echo "::error::search $m differs"; diff "out/base-search-$m.txt" "out/head-search-$m.txt"; diffs=$((diffs+1)); fi
@@ -1774,7 +1762,7 @@ jobs:
           if echo "$refused" | jq -e '.kind == "error" or .outcome.kind == "error"' > /dev/null; then echo "control: the base refuses wide_snap_async"; else echo "::error::the base reads wide_snap_async"; diffs=$((diffs+1)); fi
           {
             echo "### snapshot_apply parity, base ${{ inputs.sa_base }} against head, one Spock"
-            echo "searches: --max-distinct ${{ inputs.sa_budget }} (a prefix of the state graph); walks: seeds 0-19 x 60 steps, weights of eval/raftrs/dispatch.json"
+            echo "searches: --max-distinct 200000 (a prefix of the state graph); walks: seeds 0-19 x 60 steps, weights of eval/raftrs/dispatch.json"
             echo "differences: $diffs"
           } | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$diffs"
