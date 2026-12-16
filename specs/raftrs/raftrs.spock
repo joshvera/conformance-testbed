@@ -1874,7 +1874,8 @@ fn handle_heartbeat_response(r: Raft, me: Node, m: Msg) -> Out {
         let pr0 = Prog { ..r.prs[m.from], paused: false, recent_active: true };
         let pr = if pr0.state == Replicate && full(pr0) { free_first_one(pr0) } else { pr0 };
         let r1 = Raft { ..r, prs: r.prs.update(m.from, pr) };
-        let o = if pr.matched < r1.log.len() { send_append(r1, me, m.from, true) } else { same(r1) };
+        // A follower that asked for a snapshot (pending_request_snapshot) gets one sent again.
+        let o = if pr.matched < r1.log.len() || pr.pending_req != 0 { send_append(r1, me, m.from, true) } else { same(r1) };
         with(read_ack(o.r, me, m), o.sent)
     }
 }
