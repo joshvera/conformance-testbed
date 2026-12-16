@@ -38,6 +38,10 @@ case "${1:-}" in
     done
     bad=0
     for model in $(sed -n 's/^model \([a-z0-9_]*\) {$/\1/p' specs/raftrs/raftrs.spock); do
+      if ! grep -q "^model $model {$" "$dir/base/raftrs.spock"; then
+        echo "PARITY $model new (not in the base)"
+        continue
+      fi
       # The certified models search to the end; the rest stop at the budget.
       args=(--max-distinct "$budget")
       case "$model" in cert3 | cert3_small) args=() ;; esac

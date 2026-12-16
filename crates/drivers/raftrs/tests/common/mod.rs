@@ -120,6 +120,12 @@ pub fn probes(model: &str) -> Vec<Input> {
     Action::all()
         .iter()
         .filter(|a| model != "wide" || !matches!(a, Action::Restart { .. } | Action::RestartCorrupt { .. }))
+        // A node that is no member campaigns, and a leader that removed itself is proposed to, in
+        // wide_removed's next only.
+        .filter(|a| {
+            model == "wide_removed"
+                || !matches!(a, Action::CampaignRemoved { .. } | Action::ProposeRemoved { .. })
+        })
         // A crash that keeps part of the cached writes is in wide_persist's next only.
         .filter(|a| model == "wide_persist" || !matches!(a, Action::Crash { .. }))
         // Compaction and the snapshot inputs are in wide_snap's next only.
