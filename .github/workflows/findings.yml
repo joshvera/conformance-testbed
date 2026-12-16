@@ -51,7 +51,7 @@ on:
       parity_new_ref:
         description: vrai-lang/vrai commit of the migrated side
         type: string
-        default: 4f12c5fa55e6b7182cce721c439476c621272378
+        default: da6b5d6f45faffbb547716d0a90fc839abf57858
       parity_walks:
         description: Walks per model, and recorded traces per model, of the parity job
         type: string
@@ -67,7 +67,7 @@ on:
       ng_spock_ref:
         description: vrai-lang/vrai commit the negated-guard recipes build, on the migrated effect model
         type: string
-        default: 4f12c5fa55e6b7182cce721c439476c621272378
+        default: da6b5d6f45faffbb547716d0a90fc839abf57858
       ng_budget:
         description: "--max-distinct of the known-answer and baseline searches (the seek model's trap was reached after about 32M states under a 60M budget)"
         type: string
@@ -76,8 +76,11 @@ env:
   # The original walks use the original interface dialect. The supplemental
   # Ready monitor and Discipline use the same effect-trait pin.
   EFFECTS_REF: 4bddece251d2c94cd6158970a9ba024edb1b4ab0
-  # The blind runs use one spock for cover, weighted and uniform walks: the Vrai pin of the
-  # detection runs, the last that reads raftrs.spock's interface dialect.
+  # The blind runs of PR 52 (`blind=`) use one spock for cover, weighted and uniform walks: the
+  # Vrai pin of the detection runs, the last that reads raftrs.spock's interface dialect. They
+  # restore the legacy model and stay here, to reproduce PR 52: a current Vrai walks with its
+  # default weights where this pin walked uniformly. The negated-guard recipes (`ng=`) read the
+  # migrated model on `ng_spock_ref`, the commit the parity run below held on.
   BLIND_SPOCK_REF: 9053281b960eb7ee2c17f5bc47ec2058ce69404a
 jobs:
   raftrs:
