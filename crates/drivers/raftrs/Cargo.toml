@@ -5,6 +5,9 @@ version.workspace = true
 license.workspace = true
 description = "Drives three tikv/raft-rs RawNodes (vendor/raft-rs) from specs/raftrs/raftrs.spock."
 
+[features]
+test-issue-511 = ["raft/test-issue-511"]
+
 [dependencies]
 raft = { path = "../../../vendor/raft-rs", default-features = false, features = ["protobuf-codec"] }
 slog = "2.2"

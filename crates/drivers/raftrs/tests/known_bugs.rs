@@ -227,7 +227,12 @@ fn r01_delayed_echo() {
         json!([{"ctx":1,"index":1},{"ctx":2,"index":1},{"ctx":1,"index":1}])
     );
     eprintln!("R-01: quorum commit 3, old leader reads {reads}");
-    w.check();
+    let verdict =
+        harness::check(&root().join("specs/raftrs/raftrs.spock"), w.model, &w.run).unwrap();
+    assert!(
+        matches!(&verdict,Verdict::Fail(f) if matches!(f.kind,harness::Kind::Violated(_))),
+        "stale read went undetected: {verdict}"
+    );
 }
 
 #[test]
@@ -278,4 +283,5 @@ fn r07_removed_campaign() {
     };
     assert!(reason.contains("no member"));
     eprintln!("R-07: {reason}");
+    w.take(campaign);
 }

@@ -13,6 +13,8 @@ categories = ["algorithms", "database-implementations"]
 edition = "2021"
 
 [features]
+# Testbed only. Reproduce tikv/raft-rs#511 in the aimed campaign.
+test-issue-511 = []
 default = ["protobuf-codec", "default-logger"]
 # Enable failpoints
 failpoints = ["fail/failpoints"]

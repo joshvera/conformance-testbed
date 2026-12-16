@@ -81,4 +81,4 @@ jobs:
           exit "$failed"
       - name: Aimed conformance walks
         if: inputs.aimed
-        run: cargo test --release --locked -p raftrs-driver --test known_bugs -- --ignored --nocapture --test-threads 1
+        run: cargo test --release --locked -p raftrs-driver --features test-issue-511 --test known_bugs -- --ignored --nocapture --test-threads 1
