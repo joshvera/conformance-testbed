@@ -1264,7 +1264,8 @@ jobs:
           cargo test --release --locked -p raftrs-driver --test known_bugs -- --ignored --nocapture --test-threads 1 \
             r08_campaign_between_snapshot_persistence_and_apply r08_campaign_after_the_snapshot_is_applied \
             snapshot_supersedes_the_unapplied_conf_change 2>&1 | tee aimed-red.log | grep -E '^(test |detected panic|terminal step|wide_snap_async strict)' 
-          grep -q '^detected panic at step [0-9]*: error scanning unapplied entries \[1, 2\): Store(Compacted)' aimed-red.log
+          grep -qF 'detected panic at step 14: error scanning unapplied entries [1, 2): Store(Compacted)' aimed-red.log
+          grep -qF 'terminal step 14 State::campaign ["n2"]: {"kind":"matches"}' aimed-red.log
           grep -q '^test result: ok. 3 passed' aimed-red.log
           echo "R-08: known-bug abort at the vendor's hup scan, enabled by the model (terminal step matches)" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Green with the scan starting at the first index (test-tolerate-compacted-scan)
@@ -1435,7 +1436,7 @@ jobs:
             echo "walks $m: seeds 0-19 compared"
           done
           # The control: the base has no wide_snap_async, so the comparison does differ there.
-          if bin/spock check --model wide_snap_async --max-distinct 1000 --json base/specs/raftrs/raftrs.spock | jq -e '.outcome.kind == "error"' > /dev/null; then echo "control: the base refuses wide_snap_async"; else echo "::error::the base reads wide_snap_async"; diffs=$((diffs+1)); fi
+          if bin/spock check --model wide_snap_async --max-distinct 1000 --json base/specs/raftrs/raftrs.spock | jq -e '.kind == "error" or .outcome.kind == "error"' > /dev/null; then echo "control: the base refuses wide_snap_async"; else echo "::error::the base reads wide_snap_async"; diffs=$((diffs+1)); fi
           {
             echo "### snapshot_apply parity, base ${{ inputs.sa_base }} against head, one Spock"
             echo "searches: --max-distinct ${{ inputs.sa_budget }} (a prefix of the state graph); walks: seeds 0-19 x 60 steps, weights of eval/raftrs/dispatch.json"
