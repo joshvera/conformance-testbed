@@ -57,6 +57,11 @@ const READ_LEASE: Bool;
 // Read contexts a `read` input sends are 0..=MAX_CTX; 0 is the empty context.
 const MAX_CTX: Int;
 
+// The models that check read freshness (`read_commit`) keep a ghost record of each read request
+// the application made; every other model leaves it empty, so its states and its behaviors are
+// what they were without it.
+const TRACK_READS: Bool;
+
 // Bounds of the checked model (constraints, so they never disable an input).
 // Config::max_inflight_msgs: each progress's Inflights capacity.
 const MAX_INFLIGHT: Int;
@@ -194,6 +199,20 @@ struct Msg {
 struct RS {
     index: Int,
     ctx: Int,
+}
+
+// A read request the application made of a node, as a ghost (raft-rs keeps nothing like it, and no
+// driver observes it): its context, and the highest commit index of any node when it was made
+// (the floor its ReadState's index must reach). Kept per node, oldest first, because the context
+// is reused: raft-rs's ReadOnly queues, acknowledges and answers by context alone.
+struct Ask {
+    ctx: Int,
+    floor: Int,
+    // How many ReadStates the node had since it started: a request is answered by a later one.
+    seen: Int,
+    // False once the node restarted: its application lost the request, but the context was used,
+    // and a response already on the way can still come in for the new incarnation.
+    live: Bool,
 }
 
 // ReadIndexStatus: a read request waiting for a quorum to acknowledge its context. `from` is
@@ -427,6 +446,8 @@ struct State {
     net: Set<Msg>,
     disk: Map<Node, any Storage>,
     app: Map<Node, any App>,
+    // The read requests each node's application made since it started (TRACK_READS), a ghost.
+    asks: Map<Node, Seq<Ask>>,
 }
 
 // A node after an input's Readys are handled, and the network after it.
@@ -1268,6 +1289,93 @@ fn read_ack(r: Raft, me: Node, m: Msg) -> Out {
     }
 }
 
+// ---- Read freshness: the ghost record of read requests and what a ReadState must reach ----
+//
+// What a correct node does with a read: a linearizable read sees every write that completed
+// before it was requested (Raft thesis 6.4; raft-rs RawNode::read_index and ReadState::index: "once
+// the application advances further than the read index, any linearizable read requests issued
+// before the read request can be processed safely"). A write is complete only once committed, so
+// the index of the ReadState that answers a request is at least the highest commit index of any
+// node when it was requested, its floor. raft-rs's ReadState::request_ctx wants "a unique id": the
+// callers' contexts must differ. The model does not enforce that (MAX_CTX is small and `read`
+// reuses contexts), and raft-rs does not either: ReadOnly queues, acknowledges and answers by
+// context alone, so an echo of an earlier request's heartbeat acknowledges a later request that
+// reuses the context (R-01). The model copies that, as it copies the rest of raft-rs; the
+// invariants below say what a correct node answers.
+
+// A heartbeat response that acknowledges a read: its context is not empty.
+fn is_echo(m: Msg) -> Bool {
+    m.kind == MsgHeartbeatResponse && m.ctx != 0
+}
+
+// Whether a read request of this context leaves a ReadState to wait for: a leader that committed
+// in its term queues it (a context already queued is dropped), or answers at once under a lease
+// or alone; a follower that knows a leader forwards it; any other node drops it.
+fn read_accepted(r: Raft, ctx: Int) -> Bool {
+    match r.role {
+        Leader => commit_to_current_term(r) && (READ_LEASE || singleton(r) || !queued(r.read_queue, ctx)),
+        Follower => r.leader != None,
+        _ => false,
+    }
+}
+
+// The requests after the node restarted.
+fn lost(asks: Seq<Ask>) -> Seq<Ask> {
+    if asks.len() == 0 { asks } else { [Ask { ..asks.head(), live: false }] ++ lost(asks.tail()) }
+}
+
+// The floor of the oldest request with context c that was made before the j-th ReadState (that
+// is, with at most j ReadStates already there), or -1 for none.
+fn ask_floor(asks: Seq<Ask>, c: Int, j: Int) -> Int {
+    if asks.len() == 0 {
+        -1
+    } else if asks.head().live && asks.head().ctx == c && asks.head().seen <= j {
+        asks.head().floor
+    } else {
+        ask_floor(asks.tail(), c, j)
+    }
+}
+
+// The requests without that one.
+fn ask_answered(asks: Seq<Ask>, c: Int, j: Int) -> Seq<Ask> {
+    if asks.len() == 0 {
+        asks
+    } else if asks.head().live && asks.head().ctx == c && asks.head().seen <= j {
+        asks.tail()
+    } else {
+        [asks.head()] ++ ask_answered(asks.tail(), c, j)
+    }
+}
+
+// Every ReadState reaches the floor of the oldest request of its context made before it that had
+// no answer yet. A request raft-rs dropped stays pending, and a later answer is then held to its
+// (no higher) floor: the check can miss a stale answer, it cannot call a fresh one stale. A
+// ReadState no request of this incarnation asked for is not checked. `j` counts the ReadStates before this one.
+fn answers_reach_floor(asks: Seq<Ask>, reads: Seq<RS>, j: Int) -> Bool {
+    if reads.len() == 0 {
+        true
+    } else {
+        let f = ask_floor(asks, reads.head().ctx, j);
+        (f < 0 || reads.head().index >= f) && answers_reach_floor(ask_answered(asks, reads.head().ctx, j), reads.tail(), j + 1)
+    }
+}
+
+// Whether a context is among the requests.
+fn asked_ctx(asks: Seq<Ask>, c: Int) -> Bool {
+    if asks.len() == 0 { false } else if asks.head().ctx == c { true } else { asked_ctx(asks.tail(), c) }
+}
+
+// Whether the requests of one node use no context twice (the empty one is not an id either: an
+// answer to it cannot be told from another's).
+fn ctx_distinct(asks: Seq<Ask>) -> Bool {
+    if asks.len() == 0 { true } else { !asked_ctx(asks.tail(), asks.head().ctx) && ctx_distinct(asks.tail()) }
+}
+
+// Whether two nodes' requests share a context.
+fn ctx_shared(a: Seq<Ask>, b: Seq<Ask>) -> Bool {
+    if a.len() == 0 { false } else { asked_ctx(b, a.head().ctx) || ctx_shared(a.tail(), b) }
+}
+
 // What a leader's uncommitted size is once the input's committed entries are applied
 // (RawNode reduces it by every committed entry past the log's tail at become_leader; only
 // proposals carry data). The leader's entries from tail + 1 on are those of its term, the
@@ -2105,6 +2213,7 @@ impl State {
             net: {},
             disk: { k -> h for k: Node },
             app: { k -> a for k: Node },
+            asks: { k -> [] for k: Node },
         }
     }
 
@@ -2231,13 +2340,23 @@ impl State {
         let r = Raft { ..self.node[n], term: d.term, vote: d.vote, commit: d.commit, log: d.log, stable: d.log.len(), outbox: {}, handed: 0, saved_term: d.term, saved_vote: d.vote, stored: d.commit, saved_log: d.log };
         let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(become_follower(Raft { ..r, uncommitted: 0, reads: [], pending_req: 0, group_commit: false, groups: { p -> 0 for p in members(r) }, prs: {}, idle: { p -> new_idle() for p in members(r) }, check_quorum: CHECK_QUORUM, skip_bcast: SKIP_BCAST, priority: PRIO[n], batch_append: BATCH, persisted: r.log.len(), held: none(), fetch: None }, r.term, None)), self.net, pol);
         let h2 = h.save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log);
-        Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h2), app: self.app.update(n, a) }
+        Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h2), app: self.app.update(n, a), asks: self.asks.update(n, lost(self.asks[n])) }
     }
 
     // RawNode::read_index with context c (0: empty).
     action read(self, n: Node, c: Int) -> State {
         require c >= 0 && c <= MAX_CTX;
-        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, read_index(self.node[n], n, None, c), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, read_index(self.node[n], n, None, c), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a), asks: self.asked(n, c) } }
+    }
+
+    // The ghost record after n's application requests a read with context c (TRACK_READS): the
+    // request, with the highest commit index of any node now.
+    fn asked(self, n: Node, c: Int) -> Map<Node, Seq<Ask>> {
+        if TRACK_READS && read_accepted(self.node[n], c) {
+            self.asks.update(n, self.asks[n].push(Ask { ctx: c, floor: { self.node[a].commit for a: Node }.max(), seen: self.node[n].reads.len(), live: true }))
+        } else {
+            self.asks
+        }
     }
 
     // The application compacts n's MemStorage up to its applied (commit) index: entries
@@ -2432,6 +2551,15 @@ impl State {
         { let (a, pol) = self.app[n].handle(); let x = self.settled(n, step(self.node[n], n, m), self.net - {m}, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
+    // The network hands a heartbeat response that acknowledges a read (a non-empty context) to its
+    // receiver: `deliver` for a message that only walks of `wide_read` give a name of its own, so
+    // that a walk can weigh holding such an echo apart from delivering the rest of the network.
+    action deliver_echo(self, m: Msg) -> State {
+        require m in self.net && is_echo(m);
+        let n = m.to;
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, step(self.node[n], n, m), self.net - {m}, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
+    }
+
     // The application restarts n from a MemStorage whose hard state's commit is past its last
     // entry (a torn write): Raft::load_state must refuse to start (it panics, and the driver
     // reports the input refused). Never enabled.
@@ -2461,6 +2589,30 @@ impl State {
             },
             any m in self.net {
                 any { self.deliver(m), self.drop(m) }
+            },
+        }
+    }
+
+    // next_restart where the network hands an echo of a read's heartbeat over by `deliver_echo`
+    // and everything else by `deliver` (model wide_read): the same behaviors, with one more name
+    // to weigh.
+    action next_read(self) -> State {
+        any {
+            any n: Node {
+                any {
+                    self.campaign(n),
+                    self.beat(n),
+                    self.tick(n),
+                    self.propose(n),
+                    any to: Node { self.transfer(n, to) },
+                    any c in 0..=MAX_CTX { self.read(n, c) },
+                    any c: CC { self.propose_cc(n, c) },
+                    self.restart(n),
+                    self.restart_corrupt(n),
+                }
+            },
+            any m in self.net {
+                if is_echo(m) { self.deliver_echo(m) } else { any { self.deliver(m), self.drop(m) } }
             },
         }
     }
@@ -2610,6 +2762,7 @@ impl State {
         any {
             self.next_snap(), self.next_group(), self.next_inflight(), self.next_config(), self.next_async(),
             self.next_batch(), self.next_fetch(), self.next_persist(), self.next_multi(), self.next_defer(),
+            self.next_read(),
         }
     }
 
@@ -2656,6 +2809,22 @@ impl State {
         }
     }
 
+    // A ReadState's index is at least the highest commit of any node when its request was made
+    // (R-01 breaks it: an old heartbeat echo answers a request that reuses its context).
+    fn read_commit(self) -> Bool {
+        all n: Node { answers_reach_floor(self.asks[n], self.node[n].reads, 0) }
+    }
+
+    // read_commit for callers that follow raft-rs's rule that a read's context is a unique id (what
+    // ReadState::request_ctx documents): no context requested twice, at any node, since any node
+    // started. A violation here is a defect even for such a caller. With a reused context an
+    // answer cannot be told from another request's (the application cannot tell them either), so
+    // read_commit alone failing is a hazard of that caller, not a defect: R-01.
+    fn read_commit_unique(self) -> Bool {
+        (all a: Node, b: Node { a == b || !ctx_shared(self.asks[a], self.asks[b]) } && all a: Node { ctx_distinct(self.asks[a]) })
+            ==> all n: Node { answers_reach_floor(self.asks[n], self.node[n].reads, 0) }
+    }
+
     // A commit index never passes the log.
     fn commit_in_log(self) -> Bool {
         all a: Node { self.node[a].commit <= self.node[a].log.len() }
@@ -2700,6 +2869,7 @@ model small {
     const MAX_MSG_ENTRIES = 0;
     const READ_LEASE = false;
     const MAX_CTX = 2;
+    const TRACK_READS = false;
     const MAX_INFLIGHT = 256;
     const ASYNC = false;
     const BATCH = false;
@@ -2787,6 +2957,19 @@ model wide_no_pre_vote {
 model wide_skip_bcast {
     ..wide_restart;
     const SKIP_BCAST = true;
+}
+
+// wide_restart that checks read freshness: every read request is recorded with its floor, and
+// `read_commit` (and `read_commit_unique`, which comes first so a reuse-free violation reports as
+// the defect it is) holds every ReadState to it. The model copies raft-rs's answering of a request
+// by its context alone, so a walk that reuses a context and delivers a stale echo violates
+// `read_commit` in the model as well as in raft-rs: R-01, which is the finding.
+model wide_read {
+    ..wide_restart;
+    next = State::next_read;
+    const TRACK_READS = true;
+    const MAX_CTX = 3;
+    invariants = [State::election_safety, State::committed_agree, State::commit_in_log, State::read_commit_unique, State::read_commit];
 }
 
 // ReadOnlyOption::LeaseBased.

@@ -21,6 +21,8 @@ pub struct Observation {
     pub disk: Option<Map<Node, Disk>>,
     #[serde(rename = "app", default, skip_serializing_if = "Option::is_none")]
     pub app: Option<Map<Node, Pump>>,
+    #[serde(rename = "asks", default, skip_serializing_if = "Option::is_none")]
+    pub asks: Option<Map<Node, Vec<Ask>>>,
 }
 
 /// A step of `next`, as a test drives it: the action and its arguments after `self`.
@@ -90,6 +92,8 @@ pub enum Action {
     ApplyEntries { n: Node },
     /// `State::deliver`
     Deliver { m: Msg },
+    /// `State::deliver_echo`
+    DeliverEcho { m: Msg },
     /// `State::restart_corrupt`
     RestartCorrupt { n: Node },
     /// `State::drop`
@@ -132,6 +136,7 @@ impl Action {
             Action::Persist { .. } => "State::persist",
             Action::ApplyEntries { .. } => "State::apply_entries",
             Action::Deliver { .. } => "State::deliver",
+            Action::DeliverEcho { .. } => "State::deliver_echo",
             Action::RestartCorrupt { .. } => "State::restart_corrupt",
             Action::Drop { .. } => "State::drop",
         }
@@ -172,6 +177,7 @@ impl Action {
             Action::Persist { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::ApplyEntries { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::Deliver { m: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
+            Action::DeliverEcho { m: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::RestartCorrupt { n: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
             Action::Drop { m: a0 } => serde_json::Value::Array(vec![serde_json::to_value(a0).expect("an argument is JSON")]),
         }
@@ -216,6 +222,7 @@ impl Action {
             "State::persist" | "persist" => Ok(Action::Persist { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::persist argument 0: {e}"))? }),
             "State::apply_entries" | "apply_entries" => Ok(Action::ApplyEntries { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::apply_entries argument 0: {e}"))? }),
             "State::deliver" | "deliver" => Ok(Action::Deliver { m: serde_json::from_value(arg(0)?).map_err(|e| format!("State::deliver argument 0: {e}"))? }),
+            "State::deliver_echo" | "deliver_echo" => Ok(Action::DeliverEcho { m: serde_json::from_value(arg(0)?).map_err(|e| format!("State::deliver_echo argument 0: {e}"))? }),
             "State::restart_corrupt" | "restart_corrupt" => Ok(Action::RestartCorrupt { n: serde_json::from_value(arg(0)?).map_err(|e| format!("State::restart_corrupt argument 0: {e}"))? }),
             "State::drop" | "drop" => Ok(Action::Drop { m: serde_json::from_value(arg(0)?).map_err(|e| format!("State::drop argument 0: {e}"))? }),
             other => Err(format!("no step action is named {other}")),
@@ -248,7 +255,7 @@ impl Action {
 const INPUTS: &str = r#"[["State::campaign",[["n1","n2","n3"]]],["State::beat",[["n1","n2","n3"]]],["State::propose",[["n1","n2","n3"]]],["State::propose_cc",[["n1","n2","n3"],[{"Simple":{"AddVoter":"n1"}},{"Simple":{"AddVoter":"n2"}},{"Simple":{"AddVoter":"n3"}},{"Simple":{"AddLearner":"n1"}},{"Simple":{"AddLearner":"n2"}},{"Simple":{"AddLearner":"n3"}},{"Simple":{"Remove":"n1"}},{"Simple":{"Remove":"n2"}},{"Simple":{"Remove":"n3"}},{"Joint":{"auto":false,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":false,"ch":{"Remove":"n1"}}},{"Joint":{"auto":true,"ch":{"Remove":"n1"}}},{"Joint":{"auto":false,"ch":{"Remove":"n2"}}},{"Joint":{"auto":true,"ch":{"Remove":"n2"}}},{"Joint":{"auto":false,"ch":{"Remove":"n3"}}},{"Joint":{"auto":true,"ch":{"Remove":"n3"}}},"Leave"]]],["State::tick",[["n1","n2","n3"]]],["State::transfer",[["n1","n2","n3"],["n1","n2","n3"]]],["State::restart",[["n1","n2","n3"]]],["State::read",[["n1","n2","n3"],[0,1,2]]],["State::compact",[["n1","n2","n3"]]],["State::request_snapshot",[["n1","n2","n3"]]],["State::report_snapshot",[["n1","n2","n3"],["n1","n2","n3"],[false,true]]],["State::report_unreachable",[["n1","n2","n3"],["n1","n2","n3"]]],["State::enable_group_commit",[["n1","n2","n3"],[false,true]]],["State::assign_group",[["n1","n2","n3"],["n1","n2","n3"],[1,2]]],["State::clear_groups",[["n1","n2","n3"]]],["State::adjust_inflight",[["n1","n2","n3"],["n1","n2","n3"],[0,1,2,3]]],["State::free_buffers",[["n1","n2","n3"]]],["State::set_check_quorum",[["n1","n2","n3"],[false,true]]],["State::set_skip_bcast",[["n1","n2","n3"],[false,true]]],["State::set_priority",[["n1","n2","n3"],[-1,0,1,2]]],["State::set_policy",[["n1","n2","n3"],["Handle","Defer"]]],["State::ready",[["n1","n2","n3"]]],["State::set_apply_limit",[["n1","n2","n3"],[0,1,2]]],["State::set_timeout",[["n1","n2","n3"],[3,4]]],["State::set_batch_append",[["n1","n2","n3"],[false,true]]],["State::set_unavailable",[["n1","n2","n3"],[false,true]]],["State::fetched",[["n1","n2","n3"]]],["State::snap_unavailable",[["n1","n2","n3"]]],["State::propose_pair",[["n1","n2","n3"],[{"Simple":{"AddVoter":"n1"}},{"Simple":{"AddVoter":"n2"}},{"Simple":{"AddVoter":"n3"}},{"Simple":{"AddLearner":"n1"}},{"Simple":{"AddLearner":"n2"}},{"Simple":{"AddLearner":"n3"}},{"Simple":{"Remove":"n1"}},{"Simple":{"Remove":"n2"}},{"Simple":{"Remove":"n3"}},{"Joint":{"auto":false,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n1"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n2"}}},{"Joint":{"auto":false,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":true,"ch":{"AddVoter":"n3"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n1"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n2"}}},{"Joint":{"auto":false,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":true,"ch":{"AddLearner":"n3"}}},{"Joint":{"auto":false,"ch":{"Remove":"n1"}}},{"Joint":{"auto":true,"ch":{"Remove":"n1"}}},{"Joint":{"auto":false,"ch":{"Remove":"n2"}}},{"Joint":{"auto":true,"ch":{"Remove":"n2"}}},{"Joint":{"auto":false,"ch":{"Remove":"n3"}}},{"Joint":{"auto":true,"ch":{"Remove":"n3"}}},"Leave"]]],["State::persist",[["n1","n2","n3"]]],["State::apply_entries",[["n1","n2","n3"]]],["State::restart_corrupt",[["n1","n2","n3"]]]]"#;
 
 /// Step actions `Action::all()` leaves out, and why.
-pub const OMITTED: &[(&str, &str)] = &[("State::deliver", "an Int argument has no finite list of values"), ("State::drop", "an Int argument has no finite list of values")];
+pub const OMITTED: &[(&str, &str)] = &[("State::deliver", "an Int argument has no finite list of values"), ("State::deliver_echo", "an Int argument has no finite list of values"), ("State::drop", "an Int argument has no finite list of values")];
 
 /// What a driver did with a step.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -378,6 +385,8 @@ pub trait Driver: Sized {
     fn apply_entries(&mut self, n: Node) -> Result<Applied, DriverError>;
     /// Take a step of `State::deliver`.
     fn deliver(&mut self, m: Msg) -> Result<Applied, DriverError>;
+    /// Take a step of `State::deliver_echo`.
+    fn deliver_echo(&mut self, m: Msg) -> Result<Applied, DriverError>;
     /// Take a step of `State::restart_corrupt`.
     fn restart_corrupt(&mut self, n: Node) -> Result<Applied, DriverError>;
     /// Take a step of `State::drop`.
@@ -426,6 +435,7 @@ pub fn dispatch<D: Driver>(driver: &mut D, action: &Action) -> Result<Applied, D
         Action::Persist { n: a0 } => driver.persist(a0),
         Action::ApplyEntries { n: a0 } => driver.apply_entries(a0),
         Action::Deliver { m: a0 } => driver.deliver(a0),
+        Action::DeliverEcho { m: a0 } => driver.deliver_echo(a0),
         Action::RestartCorrupt { n: a0 } => driver.restart_corrupt(a0),
         Action::Drop { m: a0 } => driver.drop(a0),
     }
@@ -580,6 +590,19 @@ pub struct Conf {
     pub learners_next: std::collections::BTreeSet<Node>,
     #[serde(rename = "auto_leave")]
     pub auto_leave: bool,
+}
+
+/// `Ask`
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct Ask {
+    #[serde(rename = "ctx")]
+    pub ctx: i64,
+    #[serde(rename = "floor")]
+    pub floor: i64,
+    #[serde(rename = "seen")]
+    pub seen: i64,
+    #[serde(rename = "live")]
+    pub live: bool,
 }
 
 /// `Raft`
@@ -846,6 +869,8 @@ pub struct State_ {
     pub disk: Map<Node, Disk>,
     #[serde(rename = "app")]
     pub app: Map<Node, Pump>,
+    #[serde(rename = "asks")]
+    pub asks: Map<Node, Vec<Ask>>,
 }
 
 /// A model's map, as the trace writes one: an array of `[key, value]` pairs.

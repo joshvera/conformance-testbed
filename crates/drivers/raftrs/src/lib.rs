@@ -17,7 +17,7 @@ use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use generated::{
-    Applied, CC, Change, Conf, Data, Disk, DriverError, Ent, Fetch, Fwd, Idle, Kind, Map, Msg,
+    Applied, Ask, CC, Change, Conf, Data, Disk, DriverError, Ent, Fetch, Fwd, Idle, Kind, Map, Msg,
     Node, Observation, Pend, Policy, PrState, Prog, Pump, RS, Raft, Role, Saved, Snap, SpockOption,
     State,
 };
@@ -161,10 +161,13 @@ pub enum Instance {
     /// `wide_defer`: `wide`'s Config; the application may defer a node's Readys (leave
     /// RawNode::ready uncalled) and take them on its `ready` input.
     Defer,
+    /// `wide_read`: `wide_restart`'s Config; the application also keeps a ledger of its read
+    /// requests (`RaftRs::asks`), which the model's ghost record is checked against.
+    Read,
 }
 
 impl Instance {
-    pub const ALL: [Instance; 16] = [
+    pub const ALL: [Instance; 17] = [
         Instance::Wide,
         Instance::Forward,
         Instance::NoPreVote,
@@ -181,6 +184,7 @@ impl Instance {
         Instance::Persist,
         Instance::Multi,
         Instance::Defer,
+        Instance::Read,
     ];
 
     /// The model the instance walks (all of them with `restart`).
@@ -202,6 +206,7 @@ impl Instance {
             Instance::Persist => "wide_persist",
             Instance::Multi => "wide_multi",
             Instance::Defer => "wide_defer",
+            Instance::Read => "wide_read",
         }
     }
 
@@ -527,6 +532,9 @@ pub struct RaftRs {
     instance: Instance,
     /// The read states each node's application got from its `Ready`s, in order.
     reads: BTreeMap<Node, Vec<RS>>,
+    /// The read requests each node's application made since it started (`Instance::Read`): the
+    /// ledger that read freshness is checked against, kept from raft-rs's state, not the model's.
+    asks: BTreeMap<Node, Vec<Ask>>,
     /// What Raft::check_group_commit_consistent answered after each node's last input.
     consistent: BTreeMap<Node, Option<bool>>,
     /// Applying asynchronously: the committed entries each node handed and the application
@@ -618,6 +626,7 @@ impl RaftRs {
             applied: BTreeMap::new(),
             instance,
             reads: BTreeMap::new(),
+            asks: BTreeMap::new(),
             consistent: BTreeMap::new(),
             queued: BTreeMap::new(),
             held: BTreeMap::new(),
@@ -891,6 +900,60 @@ impl RaftRs {
             self.net.insert(seen(&m)?, m);
         }
         Ok(())
+    }
+
+    /// The application requests a read with context `c` of `n` (`Instance::Read`): a ledger entry
+    /// for each request raft-rs keeps to answer, with the highest commit index of any node now,
+    /// and how many read states `n` had. A leader that committed in its term queues it (a context
+    /// already queued is dropped), a follower that knows a leader forwards it, any other node
+    /// drops it.
+    fn ask(&mut self, n: &Node, c: i64) -> Result<(), DriverError> {
+        let r = self.observe_node(n)?;
+        let committed_in_term = match r.commit {
+            0 => false,
+            i => r.log.get(i as usize - 1).is_some_and(|e| e.term == r.term),
+        };
+        let singleton = r.voters.len() == 1 && r.voters_out.is_empty();
+        let accepted = match r.role {
+            Role::Leader => {
+                committed_in_term && (singleton || !r.read_queue.iter().any(|p| p.ctx == c))
+            }
+            Role::Follower => matches!(r.leader, SpockOption::Some(_)),
+            _ => false,
+        };
+        if accepted {
+            let floor = self
+                .nodes
+                .values()
+                .map(|rn| rn.raft.raft_log.committed as i64)
+                .max()
+                .unwrap_or(0);
+            let seen = r.reads.len() as i64;
+            self.asks.entry(n.clone()).or_default().push(Ask {
+                ctx: c,
+                floor,
+                seen,
+                live: true,
+            });
+        }
+        Ok(())
+    }
+
+    /// The network hands `m` to its receiver (RawNode::step).
+    fn hand_over(&mut self, m: Msg) -> Result<Applied, DriverError> {
+        let Some(raw) = self.net.remove(&m) else {
+            return Ok(Applied::Refused("the network holds no such message".into()));
+        };
+        let to = m.to.clone();
+        // A forwarded proposal the receiver can't take (no leader, a candidate, a transfer
+        // in progress, the uncommitted limit) is dropped: the network delivered it, and the
+        // model's step drops it too, so the delivery took.
+        // A response from a node with no progress is refused (StepPeerNotFound) the same way:
+        // the network delivered it and nothing changed.
+        self.input(&to, |rn| match rn.step(raw) {
+            Err(Error::ProposalDropped | Error::StepPeerNotFound) => Ok(()),
+            r => r,
+        })
     }
 
     fn input(
@@ -1475,6 +1538,10 @@ impl generated::Driver for RaftRs {
             RawNode::new(&cfg, store, &logger).map_err(|e| DriverError::Broken(e.to_string()))?;
         self.nodes.insert(n.clone(), rn);
         self.reads.remove(&n);
+        // The application lost its requests, which stay in the ledger as lost.
+        for ask in self.asks.entry(n.clone()).or_default() {
+            ask.live = false;
+        }
         // Raft-rs hands the unapplied committed entries again. Messages waiting to be persisted
         // and a fetch context were the application's: lost. The storage's trigger stays.
         self.queued.remove(&n);
@@ -1566,6 +1633,9 @@ impl generated::Driver for RaftRs {
     fn read(&mut self, n: Node, c: i64) -> Result<Applied, DriverError> {
         self.history
             .push(generated::Action::Read { n: n.clone(), c });
+        if self.instance == Instance::Read {
+            self.ask(&n, c)?;
+        }
         self.input(&n, |rn| {
             rn.read_index(ctx_bytes(c));
             Ok(())
@@ -1910,19 +1980,15 @@ impl generated::Driver for RaftRs {
     fn deliver(&mut self, m: Msg) -> Result<Applied, DriverError> {
         self.history
             .push(generated::Action::Deliver { m: m.clone() });
-        let Some(raw) = self.net.remove(&m) else {
-            return Ok(Applied::Refused("the network holds no such message".into()));
-        };
-        let to = m.to.clone();
-        // A forwarded proposal the receiver can't take (no leader, a candidate, a transfer
-        // in progress, the uncommitted limit) is dropped: the network delivered it, and the
-        // model's step drops it too, so the delivery took.
-        // A response from a node with no progress is refused (StepPeerNotFound) the same way:
-        // the network delivered it and nothing changed.
-        self.input(&to, |rn| match rn.step(raw) {
-            Err(Error::ProposalDropped | Error::StepPeerNotFound) => Ok(()),
-            r => r,
-        })
+        self.hand_over(m)
+    }
+
+    /// `deliver` of a heartbeat response that acknowledges a read (`wide_read` gives it a name,
+    /// so that a walk can hold such a message).
+    fn deliver_echo(&mut self, m: Msg) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::DeliverEcho { m: m.clone() });
+        self.hand_over(m)
     }
 
     fn drop(&mut self, m: Msg) -> Result<Applied, DriverError> {
@@ -1965,6 +2031,12 @@ impl generated::Driver for RaftRs {
                         };
                         (n.clone(), Pump { policy })
                     })
+                    .collect(),
+            ),
+            asks: Some(
+                NODES
+                    .iter()
+                    .map(|n| (n.clone(), self.asks.get(n).cloned().unwrap_or_default()))
                     .collect(),
             ),
         })
