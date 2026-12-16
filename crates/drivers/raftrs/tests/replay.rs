@@ -93,7 +93,12 @@ fn generated_code_is_current() {
 /// a node from storage whose commit is below its applied index (R-02's state) or is 0 while
 /// it applied something (the state the `restart_commit_zero` fault builds), and how many walks
 /// raft-rs then aborts in. A walk stops at its first abort or refusal, and what it took before
-/// that is checked strictly with `spock trace`. Prints one REACH line.
+/// that is checked strictly with `spock trace`. Prints one REACH line, and fails if fewer than
+/// `RAFTRS_REACH_FLOOR` walks (default 0) restarted a node with applied above its commit.
+///
+/// What unaimed walks reach is mostly the commit 0 / applied 1 shape (a crash that keeps only
+/// the durable cut of a node that applied the leader's empty entry), not R-02's aimed shape
+/// (stored commit 2, applied 3); both put applied above the commit read back.
 #[test]
 #[ignore = "hosted reach count"]
 fn walks_reach_crash_states() {
@@ -110,6 +115,10 @@ fn walks_reach_crash_states() {
         .ok()
         .and_then(|s| s.parse().ok())
         .unwrap_or(60);
+    let floor: u64 = std::env::var("RAFTRS_REACH_FLOOR")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(0);
     let (mut restarts, mut above, mut zero, mut aborts, mut refusals) = (0, 0, 0, 0, 0);
     let (mut walks_above, mut walks_zero, mut conform, mut diverge) = (0, 0, 0, 0);
     for seed in first..first + n {
@@ -190,6 +199,10 @@ fn walks_reach_crash_states() {
     assert_eq!(
         diverge, 0,
         "a walk diverged from the model before any abort"
+    );
+    assert!(
+        walks_above >= floor,
+        "{walks_above} walks restarted a node with applied above its commit, below the floor {floor}"
     );
 }
 

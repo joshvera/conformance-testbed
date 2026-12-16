@@ -1491,8 +1491,11 @@ fn after(r: Raft, me: Node) -> Out {
     if PERSIST_ASYNC {
         // Persisting asynchronously, the Ready loop applies what is committed and persisted;
         // the Ready's entries are stable (advance_append_async), not persisted.
-        // A node restarted with applied above what it may apply (its commit, or the persisted
-        // index plus the limit) waits until that catches up: the applied index never goes back.
+        // The applied index never goes back (RaftLog::applied_to, raft_log.rs:322-336): when
+        // what the node may apply (its commit, or the persisted index plus the limit) is below
+        // it, after the limit is lowered or a restart, it stays. After a crash this waiting is a
+        // model choice: an application that keeps applied durable ahead of the commit breaks
+        // the contract of vendor/raft-rs/src/lib.rs:304-309 and raft-rs aborts (R-02).
         let a = apply_committed(r, me, c0 + 1);
         let t = top(a.r);
         Out { r: auto_leave(Raft { ..a.r, applied: if t > c0 { t } else { c0 } }, c0), sent: batched(r, a.sent) }

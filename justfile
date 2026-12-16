@@ -49,8 +49,8 @@ durable-cut-controls:
     ci/durable_cut.sh controls
 
 # Unaimed wide_persist walks and what they reach.
-durable-cut-reach walks="100" seed0="0":
-    ci/durable_cut.sh reach {{walks}} {{seed0}}
+durable-cut-reach walks="100" seed0="0" floor="0":
+    ci/durable_cut.sh reach {{walks}} {{seed0}} {{floor}}
 
 # Every raft-rs model's state count at `base` and here.
 durable-cut-parity base="bc2a995e87296ff27f823bbc5e394ac22eb97329" budget="20000":

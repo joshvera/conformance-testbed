@@ -335,10 +335,10 @@ jobs:
       - run: echo "SPOCK_BIN=$PWD/bin/spock" >> "$GITHUB_ENV"
       - name: Generated types are current
         run: cargo test --release --locked -p raftrs-driver --test replay generated_code_is_current -- --exact
-      - name: Aimed R-02 (red on the vendor) and every write kept (green)
+      - name: Aimed R-02 (red on the vendor), every write kept and a lowered limit (green)
         run: ci/durable_cut.sh controls 2>&1 | tee controls.log
-      - name: Unaimed wide_persist walks
-        run: ci/durable_cut.sh reach "${{ inputs.durable_walks }}" 2>&1 | tee reach.log
+      - name: Unaimed wide_persist walks, at least one restarting with applied above its commit
+        run: ci/durable_cut.sh reach "${{ inputs.durable_walks }}" 0 1 2>&1 | tee reach.log
       - name: State counts at the base commit and here
         if: always()
         run: ci/durable_cut.sh parity "$BASE_REF" "${{ inputs.durable_budget }}" 2>&1 | tee parity.log
