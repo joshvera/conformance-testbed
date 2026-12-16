@@ -1,0 +1,54 @@
+// A small membership model, the control of the negated-guard cover family.
+//
+// `campaign` is guarded by membership and then saves to the node's disk through a Vrai effect, so
+// its guard precedes an operation: the shape `--cover guards` leaves out and `--cover
+// negated-guards` reaches (vrai-lang/vrai#418). `offer` stands between `next` and `campaign`
+// as the wrapper raft-rs's `next_restart` is. Two implementations of it live in the driver
+// crate: one enforces the guard, one omits it.
+
+type Node = 0..2;
+
+effect Storage {
+    action new() -> Self;
+    action save(self, n: Node) -> Self;
+}
+
+struct Disk { last: Node }
+
+impl Storage for Disk {
+    action new() -> Disk { Disk { last: 0 } }
+    action save(self, n: Node) -> Disk { Disk { last: n } }
+}
+
+struct State { member: Map<Node, Bool>, leader: Node, disk: any Storage }
+
+impl State {
+    action init() -> State {
+        let disk = Storage::new();
+        State { member: { n -> true for n: Node }, leader: 0, disk }
+    }
+
+    action remove(self, n: Node) -> State {
+        require self.member[n];
+        State { ..self, member: self.member.update(n, false) }
+    }
+
+    action campaign(self, n: Node) -> State {
+        require self.member[n] || self.leader == n;
+        let disk = self.disk.save(n);
+        State { ..self, leader: n, disk }
+    }
+
+    action offer(self, n: Node) -> State { self.campaign(n) }
+
+    action next(self) -> State { any n: Node { self.remove(n), self.offer(n) } }
+
+    // Nobody is ever removed, so no campaign is ever refused.
+    action keep(self) -> State { any n: Node { self.offer(n) } }
+}
+
+model m { type Storage = Disk; init = State::init; next = State::next; deadlock = false; }
+
+// The same state with every node's removal out of reach: no campaign is ever refused, and a
+// complete search says so.
+model no_removal { type Storage = Disk; init = State::init; next = State::keep; deadlock = false; }
