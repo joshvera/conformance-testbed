@@ -434,6 +434,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      # The binary runs against the legacy model in blind-controls, -walks and -cases.
+      - uses: ./.github/actions/legacy-raftrs-model
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
