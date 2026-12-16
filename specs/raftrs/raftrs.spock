@@ -2786,6 +2786,13 @@ model wide_conf {
     const MAX_MSG_ENTRIES = 0;
 }
 
+// The search model of the blind runs (eval/raftrs/blind): wide_conf inside wide_bounded's bounds,
+// so `--cover` can reach states with a conf change applied.
+model wide_conf_bounded {
+    ..wide_conf;
+    constraints = [State::bounded];
+}
+
 // wide_conf with compaction and snapshots: the application compacts its storage, asks for
 // snapshots, reports how sending one went, and makes the next snapshot its storage builds
 // temporarily unavailable.

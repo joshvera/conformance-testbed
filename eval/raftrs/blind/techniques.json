@@ -1,0 +1,47 @@
+{
+ "dispatch60": {
+  "steps": 60,
+  "walks": 1500,
+  "weights": "--weight campaign=1 --weight drop=1 --weight deliver=20 --weight beat=3 --weight propose=4 --weight transfer=1 --weight tick=2 --weight restart=1 --weight read=3 --weight propose_cc=3 --weight compact=2 --weight request_snapshot=1 --weight report_snapshot=2 --weight report_unreachable=1 --weight enable_group_commit=2 --weight assign_group=3 --weight clear_groups=1 --weight adjust_inflight=2 --weight free_buffers=1 --weight set_check_quorum=1 --weight set_skip_bcast=1 --weight set_priority=1 --weight apply_entries=3"
+ },
+ "dispatch200": {
+  "steps": 200,
+  "walks": 1000,
+  "weights": "--weight campaign=1 --weight drop=1 --weight deliver=20 --weight beat=3 --weight propose=4 --weight transfer=1 --weight tick=2 --weight restart=1 --weight read=3 --weight propose_cc=3 --weight compact=2 --weight request_snapshot=1 --weight report_snapshot=2 --weight report_unreachable=1 --weight enable_group_commit=2 --weight assign_group=3 --weight clear_groups=1 --weight adjust_inflight=2 --weight free_buffers=1 --weight set_check_quorum=1 --weight set_skip_bcast=1 --weight set_priority=1 --weight apply_entries=3"
+ },
+ "favor60": {
+  "steps": 60,
+  "walks": 1500,
+  "weights": "--weight campaign=2 --weight drop=1 --weight deliver=20 --weight beat=6 --weight propose=4 --weight transfer=1 --weight tick=4 --weight restart=3 --weight read=12 --weight propose_cc=10 --weight compact=2 --weight request_snapshot=1 --weight report_snapshot=2 --weight report_unreachable=1 --weight enable_group_commit=2 --weight assign_group=3 --weight clear_groups=1 --weight adjust_inflight=2 --weight free_buffers=1 --weight set_check_quorum=1 --weight set_skip_bcast=1 --weight set_priority=1 --weight apply_entries=3"
+ },
+ "favor200": {
+  "steps": 200,
+  "walks": 1000,
+  "weights": "--weight campaign=2 --weight drop=1 --weight deliver=20 --weight beat=6 --weight propose=4 --weight transfer=1 --weight tick=4 --weight restart=3 --weight read=12 --weight propose_cc=10 --weight compact=2 --weight request_snapshot=1 --weight report_snapshot=2 --weight report_unreachable=1 --weight enable_group_commit=2 --weight assign_group=3 --weight clear_groups=1 --weight adjust_inflight=2 --weight free_buffers=1 --weight set_check_quorum=1 --weight set_skip_bcast=1 --weight set_priority=1 --weight apply_entries=3"
+ },
+ "w60": {
+  "steps": 60,
+  "walks": 1500,
+  "weights": "derive"
+ },
+ "uniform60": {
+  "steps": 60,
+  "walks": 1500,
+  "weights": ""
+ },
+ "uniform200": {
+  "steps": 200,
+  "walks": 1000,
+  "weights": ""
+ },
+ "uniform500": {
+  "steps": 500,
+  "walks": 500,
+  "weights": ""
+ },
+ "swarm60": {
+  "steps": 0,
+  "walks": 1500,
+  "weights": "swarm"
+ }
+}
