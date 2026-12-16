@@ -8,6 +8,7 @@ description = "Drives three tikv/raft-rs RawNodes (vendor/raft-rs) from specs/ra
 [features]
 test-removed-campaign = []
 test-issue-511 = ["raft/test-issue-511"]
+test-tolerate-compacted-scan = ["raft/test-tolerate-compacted-scan"]
 
 [dependencies]
 raft = { path = "../../../vendor/raft-rs", default-features = false, features = ["protobuf-codec"] }

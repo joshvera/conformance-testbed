@@ -15,6 +15,9 @@ edition = "2021"
 [features]
 # Testbed only. Reproduce tikv/raft-rs#511 in the aimed campaign.
 test-issue-511 = []
+# Testbed only. The campaign scan of Raft::hup starts at the log's first index, as its comment
+# says a node with a persisted snapshot may: the control for R-08.
+test-tolerate-compacted-scan = []
 default = ["protobuf-codec", "default-logger"]
 # Enable failpoints
 failpoints = ["fail/failpoints"]

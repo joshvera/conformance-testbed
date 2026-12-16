@@ -2227,8 +2227,11 @@ impl State {
     action restart(self, n: Node) -> State {
         let (h, d) = self.disk[n].load();
         // Raft::new makes the whole log stable and persisted; what raft-rs held for the
-        // application (messages, read states) is gone.
-        let r = Raft { ..self.node[n], term: d.term, vote: d.vote, commit: d.commit, log: d.log, stable: d.log.len(), outbox: {}, handed: 0, saved_term: d.term, saved_vote: d.vote, stored: d.commit, saved_log: d.log };
+        // application (messages, read states) is gone. RaftLog::new starts the applied index at
+        // the log's first index minus one: a stored snapshot is the state the application
+        // restarts from, whether or not it had applied it.
+        let floor = first_index(d.log) - 1;
+        let r = Raft { ..self.node[n], applied: if self.node[n].applied < floor { floor } else { self.node[n].applied }, term: d.term, vote: d.vote, commit: d.commit, log: d.log, stable: d.log.len(), outbox: {}, handed: 0, saved_term: d.term, saved_vote: d.vote, stored: d.commit, saved_log: d.log };
         let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(become_follower(Raft { ..r, uncommitted: 0, reads: [], pending_req: 0, group_commit: false, groups: { p -> 0 for p in members(r) }, prs: {}, idle: { p -> new_idle() for p in members(r) }, check_quorum: CHECK_QUORUM, skip_bcast: SKIP_BCAST, priority: PRIO[n], batch_append: BATCH, persisted: r.log.len(), held: none(), fetch: None }, r.term, None)), self.net, pol);
         let h2 = h.save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log);
         Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h2), app: self.app.update(n, a) }
@@ -2240,12 +2243,14 @@ impl State {
         { let (a, pol) = self.app[n].handle(); let x = self.settled(n, read_index(self.node[n], n, None, c), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
-    // The application compacts n's MemStorage up to its applied (commit) index: entries
-    // before it are gone (MemStorage::compact(commit)).
+    // The application compacts n's MemStorage up to its applied index: entries before it are
+    // gone (MemStorage::compact(applied)). Never past it: the application keeps what it has not
+    // applied, and with ASYNC the applied index is behind the commit index. Where the Ready loop
+    // applies at once the two are the same.
     action compact(self, n: Node) -> State {
         let r = self.node[n];
-        require r.commit > first_index(r.log);
-        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(Raft { ..r, log: compacted(r.log, r.commit) }), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
+        require r.applied > first_index(r.log);
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(Raft { ..r, log: compacted(r.log, r.applied) }), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
     // RawNode::request_snapshot on a follower that knows a leader, has no request pending, and
@@ -2417,7 +2422,8 @@ impl State {
 
     // The application applies the committed entries it holds (conf changes included) and
     // advances the applied index to the commit index (RawNode::advance_apply_to), which may
-    // start leaving a joint configuration.
+    // start leaving a joint configuration. After a snapshot the log holds none of the entries
+    // it covers: the application has only the snapshot to apply, and the index moves to it.
     action apply_entries(self, n: Node) -> State {
         let r = self.node[n];
         require ASYNC && r.applied < r.commit;
@@ -2505,6 +2511,15 @@ impl State {
                     },
                 }
             },
+        }
+    }
+
+    // next_snap where the application also applies when it chooses (model wide_snap_async): a
+    // snapshot can be persisted while the applied index is still behind it.
+    action next_snap_async(self) -> State {
+        any {
+            self.next_snap(),
+            any n: Node { self.apply_entries(n) },
         }
     }
 
@@ -2826,6 +2841,17 @@ model seek_stale_read {
 model wide_snap {
     ..wide_conf;
     next = State::next_snap;
+}
+
+// wide_snap where the application applies committed entries, and a snapshot, when it chooses
+// (apply_entries). A node can then persist a snapshot that its applied index has not reached:
+// raft-rs's own comment on Raft::hup says a campaign is safe there, since a snapshot already
+// carries the configuration. The hup guard reads the committed entries past the applied index,
+// of which a restored log holds only Gone ones.
+model wide_snap_async {
+    ..wide_conf;
+    const ASYNC = true;
+    next = State::next_snap_async;
 }
 
 // wide_conf with group commit: the application turns it on and off and assigns groups.

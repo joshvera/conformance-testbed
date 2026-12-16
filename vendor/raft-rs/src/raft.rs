@@ -1651,6 +1651,11 @@ impl<T: Storage> Raft<T> {
             Some(idx) => idx,
             None => self.raft_log.applied + 1,
         };
+        let low = if cfg!(feature = "test-tolerate-compacted-scan") {
+            low.max(self.raft_log.first_index())
+        } else {
+            low
+        };
         let high = self.raft_log.committed + 1;
         let ctx = GetEntriesContext(GetEntriesFor::TransferLeader);
         if self.has_unapplied_conf_changes(low, high, ctx) {
