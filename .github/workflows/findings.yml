@@ -412,7 +412,7 @@ jobs:
           diff <(grep -v '^//' eval/raftrs/known-bugs/ready.spock) \
                <(grep -v '^//' eval/raftrs/blind/ready_wide.spock | sed 's/any i in 0\.\.=255/any i in 0..=3/')
           bin/blind --ignored --exact control_r01 control_r07 control_r01_green control_r01_high \
-            control_violation_before_divergence --nocapture
+            control_learner control_violation_before_divergence --nocapture
       - name: The high-floor schedule must be unreadable to the narrow spec
         run: |
           export MONITOR_BIN="$PWD/bin/monitor"
