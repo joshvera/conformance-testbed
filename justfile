@@ -45,6 +45,7 @@ negated-guards-parity new_ref branch=`git branch --show-current`:
 # The controls of the widened instance, and generated.rs against `spock types`.
 widen-removed-test:
     cargo test --locked -p raftrs-driver --test removed
+    cargo test --locked -p raftrs-driver --test known_bugs removed_
     cargo test --locked -p raftrs-driver --test replay generated_code_is_current -- --exact
 
 # Rewrite crates/drivers/raftrs/src/generated.rs from the spec.
@@ -57,5 +58,5 @@ widen-removed-walks walks="20" steps="60" seed0="0":
         cargo test --release --locked -p raftrs-driver --test removed removed_walks_reach_a_removed_campaign -- --ignored --exact --nocapture
 
 # Dispatch the hosted experiment on a branch: controls, unaimed walks, base-vs-head parity.
-widen-removed-dispatch branch=`git branch --show-current` walks="400" steps="100":
+widen-removed-dispatch branch=`git branch --show-current` walks="400" steps="150":
     gh workflow run findings.yml --ref {{branch}} -f removed=true -f removed_walks={{walks}} -f removed_steps={{steps}}

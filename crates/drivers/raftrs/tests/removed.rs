@@ -2,8 +2,8 @@
 //! to, as inputs of the model (instance `wide_removed`). Needs `spock` on the PATH or `$SPOCK_BIN`.
 //!
 //! `removed_walks_reach_a_removed_campaign` walks the model unaimed (`spock walk`, no weights
-//! unless `SPOCK_WALK_ARGS` names them, no schedule) and counts what the walks reach and what
-//! raft-rs does there. The controls are ordinary tests: a member's campaign conforms, and the
+//! unless `SPOCK_WALK_ARGS` names them, no schedule), then probes `campaign_removed` and
+//! `propose_removed` in every state after a node applied its removal, and counts what raft-rs does. The controls are ordinary tests: a member's campaign conforms, and the
 //! model and the driver both refuse the new inputs where no node is removed.
 mod common;
 
@@ -18,6 +18,10 @@ use serde_json::json;
 
 use common::{Impl, root};
 
+/// The model walked: `$RAFTRS_MODEL`, `wide_removed` unless a triage names another (`wide_conf`).
+fn model() -> String {
+    std::env::var("RAFTRS_MODEL").unwrap_or_else(|_| MODEL.into())
+}
 const MODEL: &str = "wide_removed";
 
 static PANIC_AT: Mutex<String> = Mutex::new(String::new());
@@ -95,24 +99,35 @@ fn the_new_inputs_are_refused_where_no_node_is_removed() {
     assert!(matches!(verdict, Verdict::Pass), "{verdict}");
 }
 
-/// Unaimed walks of the widened instance. Prints one `REMOVED-WALK` line per walk and a
-/// `REMOVED-SUMMARY` line: how many walks reached a state with a removed node, how many asked a
-/// removed node to campaign (a step the model takes only for a node that is no member and does
-/// not lead), how many proposed to a removed leader, and what the strict replay of each walk
-/// said. A panic names the raft-rs line that aborted (R-07 is the unwrap in become_leader), a
-/// failed verdict is a difference between raft-rs and the model.
+/// Unaimed walks of the widened instance. Neither new input is a step of a walk (each changes
+/// nothing, and a walk takes only steps that change the state), so the experiment drives each walk
+/// on raft-rs, finds the first state where a node applied its removal, and replays the walk
+/// strictly with the two inputs probed in every state after it. Prints a `REMOVED-WALK` line per
+/// walk (with the raft-rs line that aborted, and whether a removed node came first) and a
+/// `REMOVED-SUMMARY` line. `r07-probe-diverges` is raft-rs taking `campaign_removed`, which the
+/// model says a correct node ignores; `REMOVED-FAIL` carries every other failure whole.
 #[test]
 #[ignore = "a hosted experiment: RAFTRS_WALKS, RAFTRS_SEED0, RAFTRS_STEPS"]
 fn removed_walks_reach_a_removed_campaign() {
     let walks = env_number("RAFTRS_WALKS", 20);
     let first = env_number("RAFTRS_SEED0", 0);
     let steps = env_number("RAFTRS_STEPS", 60) as u32;
+    let model = model();
+    let instance = Instance::of_model(&model).expect("an instance the driver runs");
+    let probes: Vec<Input> = if model == MODEL {
+        ["n1", "n2", "n3"]
+            .iter()
+            .flat_map(|n| [input("campaign_removed", n), input("propose_removed", n)])
+            .collect()
+    } else {
+        vec![]
+    };
     let mut reached: BTreeMap<&str, u64> = BTreeMap::new();
     let mut verdicts: BTreeMap<String, u64> = BTreeMap::new();
     let mut errors = 0;
     remember_panic_site();
     for seed in first..first + walks {
-        let inputs = match harness::shrink::walk(&spec(), MODEL, seed, steps) {
+        let inputs = match harness::shrink::walk(&spec(), &model, seed, steps) {
             Ok((inputs, _)) => inputs,
             Err(e) => {
                 eprintln!("walk {seed}: spock walk failed: {e}");
@@ -120,76 +135,95 @@ fn removed_walks_reach_a_removed_campaign() {
                 continue;
             }
         };
-        let count = |action: &str| {
-            inputs
-                .iter()
-                .filter(|i| i.action == format!("State::{action}"))
-                .count()
-        };
-        let (campaigns, proposals) = (count("campaign_removed"), count("propose_removed"));
         *reached.entry("walks").or_default() += 1;
-        if campaigns > 0 {
-            *reached.entry("walks_with_removed_campaign").or_default() += 1;
+        if inputs
+            .iter()
+            .any(|i| i.action == "State::campaign_removed" || i.action == "State::propose_removed")
+        {
+            *reached.entry("walks_taking_a_removed_input").or_default() += 1;
         }
-        if proposals > 0 {
-            *reached.entry("walks_with_removed_proposal").or_default() += 1;
+        // The inputs alone on raft-rs, no model: the step after which a node is removed, and the
+        // step and raft-rs line of a panic.
+        let mut driver = Impl(RaftRs::start(instance).expect("start raft-rs"));
+        let (mut removed_at, mut panic_at) = (None, None);
+        if let Ok(mut site) = PANIC_AT.lock() {
+            site.clear();
         }
-        // How far the walk gets toward a removed node, whatever raft-rs then does: the step at
-        // which a node first applied its removal (the inputs alone, no model).
-        let mut probe = Impl(RaftRs::start(Instance::Removed).expect("start raft-rs"));
-        let removed_at = inputs.iter().position(|i| {
-            catch_unwind(AssertUnwindSafe(|| {
-                let _ = probe.apply(i);
-                !probe.0.removed().is_empty()
-            }))
-            .unwrap_or(false)
-        });
-        if let Some(at) = removed_at {
+        for (k, i) in inputs.iter().enumerate() {
+            let step = catch_unwind(AssertUnwindSafe(|| {
+                let _ = driver.apply(i);
+                !driver.0.removed().is_empty()
+            }));
+            match step {
+                Ok(true) if removed_at.is_none() => removed_at = Some(k),
+                Ok(_) => {}
+                Err(_) => {
+                    panic_at = Some((k, PANIC_AT.lock().map(|s| s.clone()).unwrap_or_default()));
+                    break;
+                }
+            }
+        }
+        if removed_at.is_some() {
             *reached.entry("walks_with_a_removed_node").or_default() += 1;
-            eprintln!(
-                "REMOVED-NODE seed {seed} at step {at} {:?}",
-                probe.0.removed()
-            );
         }
         let w = Witness {
             action: format!("walk {seed}"),
             inputs,
             probe: None,
         };
-        let target = Impl(RaftRs::start(Instance::Removed).expect("start raft-rs"));
+        let target = Impl(RaftRs::start(instance).expect("start raft-rs"));
+        let probe_from = removed_at.map(|k| k + 1);
         let run = catch_unwind(AssertUnwindSafe(|| {
-            harness::replay(&spec(), MODEL, target, &w, &[], true, &mut HashSet::new())
+            harness::replay_probing(
+                &spec(),
+                &model,
+                target,
+                &w,
+                &probes,
+                true,
+                &mut HashSet::new(),
+                &|k| probe_from.is_some_and(|from| k >= from),
+            )
         }));
         let class = match run {
-            Err(_) => format!(
-                "panic at {}",
-                PANIC_AT.lock().map(|s| s.clone()).unwrap_or_default()
-            ),
+            Err(_) => match &panic_at {
+                Some((k, site)) => format!(
+                    "panic at {site} (step {k}, {} a removed node)",
+                    match removed_at {
+                        Some(j) if j <= *k => "after",
+                        _ => "without",
+                    }
+                ),
+                None => "panic".to_string(),
+            },
             Ok(Err(e)) => {
                 errors += 1;
                 format!("spock error: {e}")
             }
             Ok(Ok(Verdict::Pass)) => "pass".to_string(),
-            Ok(Ok(Verdict::Fail(f))) => format!("fail {} at {}", f.trigger.action, f.at),
+            Ok(Ok(Verdict::Fail(f))) if f.probe && f.trigger.action == "State::campaign_removed" => {
+                "r07-probe-diverges".to_string()
+            }
+            Ok(Ok(Verdict::Fail(f))) => {
+                eprintln!("REMOVED-FAIL seed {seed} {f}");
+                format!("fail {} at {}{}", f.trigger.action, f.at, if f.probe { " (probe)" } else { "" })
+            }
             Ok(Ok(other)) => format!("{other}"),
         };
         eprintln!(
-            "REMOVED-WALK seed {seed} steps {} campaign_removed {campaigns} propose_removed {proposals} verdict {class}",
+            "REMOVED-WALK seed {seed} steps {} removed_at {removed_at:?} verdict {class}",
             w.inputs.len()
         );
-        let key = if campaigns + proposals == 0 {
-            format!(
-                "no removed input: {}",
-                class.split(' ').next().unwrap_or("")
-            )
+        let key = if removed_at.is_some() {
+            format!("removed node: {class}")
         } else {
-            class
+            format!("no removed node: {}", class.split(" at ").next().unwrap_or(""))
         };
         *verdicts.entry(key).or_default() += 1;
     }
     eprintln!(
         "REMOVED-SUMMARY {}",
-        json!({"model": MODEL, "steps": steps, "reached": reached, "verdicts": verdicts, "errors": errors})
+        json!({"model": model, "steps": steps, "reached": reached, "verdicts": verdicts, "errors": errors})
     );
     assert_eq!(errors, 0, "walks the experiment could not judge");
 }

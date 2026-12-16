@@ -83,7 +83,7 @@ on:
       removed_steps:
         description: Steps of each wide_removed walk
         type: string
-        default: "100"
+        default: "150"
       removed_base:
         description: Testbed commit the parity compares the branch with (an unwidened spec); empty is the merge base with origin/main
         type: string
@@ -1264,13 +1264,28 @@ jobs:
           export SPOCK_BIN="$PWD/bin/spock"
           cargo test --release --locked -p raftrs-driver --test replay generated_code_is_current -- --exact --nocapture
           cargo test --release --locked -p raftrs-driver --test removed -- --nocapture
-      - name: Strict probed walks of wide_removed (every input probed in every state; not a gate)
+      - name: The gating schedules of wide_removed (a removed node's campaign diverges, a removed leader's proposal conforms)
+        run: |
+          export SPOCK_BIN="$PWD/bin/spock"
+          cargo test --release --locked -p raftrs-driver --test known_bugs removed_ -- --nocapture
+      - name: Strict probed walks of wide_removed
+        shell: bash
         run: |
           export SPOCK_BIN="$PWD/bin/spock"
           export SPOCK_WALK_ARGS="--weight deliver=20 --weight propose_cc=10 --weight tick=4 --weight campaign=1 --weight drop=1 --weight restart=1"
-          RAFTRS_MODEL=wide_removed RAFTRS_WALKS=30 RAFTRS_STEPS=100 \
-            cargo test --release --locked -p raftrs-driver --test replay walks_conform_strictly_under_probes -- --exact --nocapture 2>&1 \
-            | grep -E '^walk [0-9]+:|panicked|test result|FAIL' | cut -c1-300 || true
+          set +e
+          RAFTRS_MODEL=wide_removed RAFTRS_WALKS=30 RAFTRS_STEPS=150 \
+            cargo test --release --locked -p raftrs-driver --test replay walks_conform_strictly_under_probes -- --exact --nocapture > strict.log 2>&1
+          rc=$?
+          set -e
+          grep -E '^walk [0-9]+:|^  |panicked|test result' strict.log | cut -c1-400
+          # A walk that fails may fail only where raft-rs campaigns as a removed node (R-07), the
+          # divergence this instance exists to show; any other failure, or a panic, fails here.
+          fails=$(grep -c -E '^walk [0-9]+:.*FAIL' strict.log || true)
+          other=$(grep -E '^walk [0-9]+:.*FAIL' strict.log | grep -v -c 'campaign_removed' || true)
+          echo "strict walks failing: $fails, of them not at campaign_removed: $other, exit $rc"
+          test "$other" = 0
+          if [ "$rc" != 0 ]; then test "$fails" != 0; ! grep -q panicked strict.log; fi
 
   removed-walks:
     if: github.event_name == 'workflow_dispatch' && inputs.removed
@@ -1417,4 +1432,49 @@ jobs:
         with:
           name: removed-parity
           path: out
+          retention-days: 7
+
+  # Walks that failed on the first widened run (faithful campaign_removed), rerun on wide_conf and
+  # wide_removed with the same seeds, weights and steps, with each failure whole.
+  removed-triage:
+    if: github.event_name == 'workflow_dispatch' && inputs.removed
+    needs: [removed-spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [wide_conf, wide_removed]
+    env:
+      SPOCK_VM: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: removed-spock
+          path: bin
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: removed
+      - name: Rerun the failing seeds
+        shell: bash
+        run: |
+          chmod +x bin/spock
+          export SPOCK_BIN="$PWD/bin/spock" RAFTRS_MODEL="${{ matrix.model }}" RAFTRS_STEPS=150 RAFTRS_WALKS=1
+          campaign="$(jq -r .walk_args eval/raftrs/dispatch.json)"
+          conf="--weight deliver=20 --weight propose_cc=10 --weight tick=4 --weight campaign=1 --weight drop=1 --weight restart=1"
+          cargo test --release --locked -p raftrs-driver --test removed --no-run
+          for c in "campaign:213" "campaign:317" "campaign:640" "campaign:1105" "conf:673" "conf:1196"; do
+            setting=${c%%:*}; seed=${c##*:}
+            if [ "$setting" = campaign ]; then export SPOCK_WALK_ARGS="$campaign"; else export SPOCK_WALK_ARGS="$conf"; fi
+            echo "=== ${{ matrix.model }} $setting seed $seed"
+            RAFTRS_SEED0=$seed cargo test --release --locked -p raftrs-driver --test removed \
+              removed_walks_reach_a_removed_campaign -- --ignored --exact --nocapture 2>&1 \
+              | grep -E '^(REMOVED-WALK|REMOVED-FAIL|REMOVED-SUMMARY|panicked)' | cut -c1-6000 || true
+          done | tee triage.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: removed-triage-${{ matrix.model }}
+          path: triage.log
           retention-days: 7
