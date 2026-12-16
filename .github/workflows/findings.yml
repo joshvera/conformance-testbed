@@ -1273,23 +1273,46 @@ jobs:
         run: |
           export SPOCK_BIN="$PWD/bin/spock"
           export SPOCK_WALK_ARGS="--weight deliver=20 --weight propose_cc=10 --weight tick=4 --weight campaign=1 --weight drop=1 --weight restart=1"
+          export RAFTRS_WALKS=30 RAFTRS_STEPS=150
           set +e
-          RAFTRS_MODEL=wide_removed RAFTRS_WALKS=30 RAFTRS_STEPS=150 \
-            cargo test --release --locked -p raftrs-driver --test replay walks_conform_strictly_under_probes -- --exact --nocapture > strict.log 2>&1
+          cargo test --release --locked -p raftrs-driver --test removed removed_walks_reach_a_removed_campaign \
+            -- --ignored --exact --nocapture > strict.log 2>&1
           rc=$?
           set -e
-          grep -E '^walk [0-9]+:|^  |panicked|test result' strict.log | cut -c1-400
-          # A failing walk may fail only where raft-rs campaigns as a removed node (R-07, the
-          # divergence this instance exists to show) or in a class wide_conf has too (a Storage
-          # ops difference at propose_cc, a deliver the model has and raft-rs never sent: see the
-          # triage job). Any other failure, or a panic other than raft-rs's removed leader
-          # (raft.rs:966) and its refused corrupt restart (raft.rs:2961), fails here.
-          fails=$(grep -c -E '^walk [0-9]+:.*FAIL' strict.log || true)
-          other=$(grep -E '^walk [0-9]+:.*FAIL' strict.log | grep -v -c -E 'campaign_removed|took State::propose_cc|no such message' || true)
-          odd=$(grep 'panicked at' strict.log | grep -v -c -E 'raft.rs:(966|2961)|replay.rs:70' || true)
-          echo "strict walks failing: $fails, of them in no known class: $other, other panics: $odd, exit $rc"
-          test "$other" = 0
-          test "$odd" = 0
+          grep -E '^(REMOVED-WALK|REMOVED-FAIL|REMOVED-SUMMARY)' strict.log | cut -c1-400
+          # Fail closed: exactly RAFTRS_WALKS judged walks, and exit 0 or every failure whitelisted.
+          # Whitelist (pre-existing divergences of wide_conf, testbed issue #81), by harness kind,
+          # whys and trigger, never by text: a Storage-ops-only difference at propose_cc, and a
+          # deliver the model has that raft-rs never sent. A panic must be raft-rs's removed
+          # leader (raft.rs:966); they are reported as known-bug aborts with their count.
+          RC=$rc python3 - <<'PY'
+          import json, os, re, sys
+          log = open("strict.log", errors="replace").read().splitlines()
+          walks = [l for l in log if l.startswith("REMOVED-WALK ")]
+          fails = [json.loads(l.split(" ", 3)[3]) for l in log if l.startswith("REMOVED-FAIL ")]
+          rc = int(os.environ["RC"])
+          problems = []
+          if len(walks) != int(os.environ["RAFTRS_WALKS"]):
+              problems.append(f"{len(walks)} walks judged, expected {os.environ['RAFTRS_WALKS']}")
+          if not any(l.startswith("REMOVED-SUMMARY ") for l in log):
+              problems.append("no summary: the experiment did not finish")
+          known = lambda f: (not f["probe"] and (
+              (f["kind"] == "diverged" and f["whys"] == ["ops"] and f["trigger"] == "State::propose_cc")
+              or (f["kind"] == "refused_enabled" and f["whys"] == [] and f["trigger"] == "State::deliver")))
+          unknown = [f for f in fails if not known(f)]
+          if unknown:
+              problems.append(f"{len(unknown)} failures outside the issue #81 classes: {unknown[:3]}")
+          if rc != 0 and not fails and not problems:
+              problems.append(f"exit {rc} with no failure to explain it")
+          panics = [re.search(r"panic at (\S+)", l).group(1) for l in walks if " panic" in l]
+          odd = [p for p in panics if not p.endswith("raft.rs:966")]
+          if odd:
+              problems.append(f"panics outside raft.rs:966: {odd}")
+          print(f"strict walks {len(walks)}, exit {rc}, failures in issue #81 classes {len(fails) - len(unknown)}, other failures {len(unknown)}, known-bug aborts (raft.rs:966, a removed leader) {len(panics) - len(odd)}")
+          if problems:
+              print("::error::" + "; ".join(problems))
+              sys.exit(1)
+          PY
 
   removed-walks:
     if: github.event_name == 'workflow_dispatch' && inputs.removed
