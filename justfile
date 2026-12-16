@@ -1,17 +1,61 @@
-# Recipes for the scripts under ci/. Each needs SPOCK_BIN (see the script's header).
+# Recipes for the scripts under ci/. Negated-guard recipes (vrai-lang/vrai#418) first; `just --list` names them all.
+
+repo := "joshvera/conformance-testbed"
+
+# The python tests of the recipes' fail-closed checks.
+negated-guards-ci-test:
+    python3 ci/test_negated_guards.py
+
+# Local tests that need no negated-guards spock: verdict table, standing, case form.
+negated-guards-test:
+    cargo test -p raftrs-driver --features test-removed-campaign --test blind
+    just negated-guards-ci-test
+
+# Local controls: need SPOCK_BIN and MONITOR_BIN, a Vrai spock with --experimental-negated-guards.
+negated-guards-controls-local:
+    cargo test -p membership-driver -- --ignored --nocapture
+    cargo test -p harness --test session enabledness
+    cargo test -p raftrs-driver --features test-removed-campaign --test blind -- --ignored --exact control_r01 control_r07 control_r01_green control_r01_high control_learner control_violation_before_divergence --nocapture
+
+# Dispatch a hosted recipe on a branch: ng is a comma list of controls, known-answer, baselines, perf.
+negated-guards-dispatch ng branch=`git branch --show-current`:
+    gh workflow run findings.yml -R {{repo}} --ref {{branch}} -f ng={{ng}}
+
+negated-guards-controls branch=`git branch --show-current`:
+    just negated-guards-dispatch controls {{branch}}
+
+negated-guards-raftrs branch=`git branch --show-current`:
+    just negated-guards-dispatch known-answer {{branch}}
+
+negated-guards-baselines branch=`git branch --show-current`:
+    just negated-guards-dispatch baselines {{branch}}
+
+negated-guards-perf branch=`git branch --show-current`:
+    just negated-guards-dispatch perf {{branch}}
+
+# Parity of the effect migration against the pre-migration model on Spock 9053281b.
+negated-guards-parity new_ref branch=`git branch --show-current`:
+    gh workflow run findings.yml -R {{repo}} --ref {{branch}} -f parity=true -f parity_new_ref={{new_ref}}
+
+# Issue 56 recipes: ci/durable_cut.sh, against SPOCK_BIN (a Vrai spock that reads
+# specs/raftrs/raftrs.spock; see the script's header).
 
 # The merge gate (MERGING.md).
 gate:
     ci/gate.sh
 
-# Issue 56: the aimed R-02 walk and its green control on wide_persist.
+# The aimed R-02 walk, its green control and the crash-free apply-limit control on wide_persist.
 durable-cut-controls:
     ci/durable_cut.sh controls
 
-# Issue 56: unaimed wide_persist walks and what they reach.
+# Unaimed wide_persist walks and what they reach.
 durable-cut-reach walks="100" seed0="0":
     ci/durable_cut.sh reach {{walks}} {{seed0}}
 
-# Issue 56: every raft-rs model's state count at `base` and here.
+# Every raft-rs model's state count at `base` and here.
 durable-cut-parity base="bc2a995e87296ff27f823bbc5e394ac22eb97329" budget="20000":
     ci/durable_cut.sh parity {{base}} {{budget}}
+
+# Dispatch the hosted durable-cut job on a branch.
+durable-cut-dispatch walks="200" branch=`git branch --show-current`:
+    gh workflow run findings.yml -R {{repo}} --ref {{branch}} -f durable_cut=true -f durable_walks={{walks}}
