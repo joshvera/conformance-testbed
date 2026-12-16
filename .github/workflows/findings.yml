@@ -3,6 +3,11 @@ on:
   # Pull requests and pushes to main run it through gate.yml, which holds its paths.
   workflow_call:
   workflow_dispatch:
+    inputs:
+      walks:
+        description: Also run strict raft-rs conformance walks
+        type: boolean
+        default: false
 jobs:
   raftrs:
     runs-on: ubuntu-latest
@@ -10,3 +15,47 @@ jobs:
       - uses: actions/checkout@v4
       - run: cargo test --locked
         working-directory: findings/raftrs
+
+  walks:
+    if: github.event_name == 'workflow_dispatch' && inputs.walks
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 90
+    env:
+      VRAI_REF: 9053281b960eb7ee2c17f5bc47ec2058ce69404a
+      SPOCK_VM: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: joshvera/vrai
+          ref: ${{ env.VRAI_REF }}
+          path: vrai
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            vrai/spock
+            .
+      - name: Build the effects CLI and the vendored driver
+        run: |
+          cargo build --locked --release --manifest-path vrai/spock/Cargo.toml -p spock-cli
+          echo "SPOCK_BIN=$PWD/vrai/spock/target/release/spock" >> "$GITHUB_ENV"
+          cargo test --release --locked -p raftrs-driver --test replay --no-run
+      - name: Strict generated walks across the eight targets
+        env:
+          RAFTRS_PROBES: "0"
+          RAFTRS_WALKS: "5"
+          RAFTRS_STEPS: "60"
+        shell: bash
+        run: |
+          export SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json)"
+          models="$(jq -r .env.RAFTRS_MODELS eval/raftrs/dispatch.json),wide_persist"
+          failed=0
+          for model in ${models//,/ }; do
+            echo "=== $model ==="
+            RAFTRS_MODEL="$model" cargo test --release --locked -p raftrs-driver --test replay \
+              walks_conform_strictly_under_probes -- --exact --nocapture || failed=1
+          done
+          exit "$failed"
