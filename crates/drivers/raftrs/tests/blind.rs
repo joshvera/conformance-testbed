@@ -215,6 +215,10 @@ struct Stats {
     stale_answers: usize,
     attempts: usize,
     nonpromotable_steps: usize,
+    /// Elections started by a node that was not promotable, by what it was in its own view.
+    unpromotable_learner: usize,
+    unpromotable_voter: usize,
+    unpromotable_other: usize,
     probes: usize,
     probe_starts: usize,
 }
@@ -230,6 +234,9 @@ impl Stats {
         self.stale_answers += o.stale_answers;
         self.attempts += o.attempts;
         self.nonpromotable_steps += o.nonpromotable_steps;
+        self.unpromotable_learner += o.unpromotable_learner;
+        self.unpromotable_voter += o.unpromotable_voter;
+        self.unpromotable_other += o.unpromotable_other;
         self.probes += o.probes;
         self.probe_starts += o.probe_starts;
     }
@@ -339,6 +346,15 @@ impl Watch {
             if campaigning(a) && !campaigning(b) {
                 self.attempts.attempt(b.promotable, true);
                 self.stats.attempts += 1;
+                if !b.promotable {
+                    if b.learners.contains(n) || b.learners_next.contains(n) {
+                        self.stats.unpromotable_learner += 1;
+                    } else if b.voters.contains(n) || b.voters_out.contains(n) {
+                        self.stats.unpromotable_voter += 1;
+                    } else {
+                        self.stats.unpromotable_other += 1;
+                    }
+                }
             }
             if !a.promotable && a.role != Role::Leader {
                 self.stats.nonpromotable_steps += 1;
