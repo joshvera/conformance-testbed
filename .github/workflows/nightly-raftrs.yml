@@ -1,6 +1,7 @@
 # The raft-rs originals (specs/raftrs, which the PR check leaves out: ci/breaks.py EXCLUDED), on
 # current vrai main, where the effect-syntax model parses, under a larger state budget. Issue 53. A property violation fails
 # the run. A model that exhausts its budget or time is reported as exhausted, which is not a pass.
+# Budget: tests3_pre_vote used 8.5 GB at 4M states on the 16 GB runner, so 6M is about what fits.
 name: nightly-raftrs
 on:
   schedule:
@@ -9,16 +10,16 @@ on:
     inputs:
       max_distinct:
         description: "distinct-state budget per model"
-        default: "30000000"
+        default: "6000000"
       timeout_minutes:
         description: "minutes per model"
-        default: "300"
+        default: "120"
       model:
         description: "only this model (default: every raft-rs original)"
         default: ""
 env:
-  MAX_DISTINCT: ${{ inputs.max_distinct || '30000000' }}
-  TIMEOUT_MINUTES: ${{ inputs.timeout_minutes || '300' }}
+  MAX_DISTINCT: ${{ inputs.max_distinct || '6000000' }}
+  TIMEOUT_MINUTES: ${{ inputs.timeout_minutes || '120' }}
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -36,7 +37,7 @@ jobs:
   check:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
