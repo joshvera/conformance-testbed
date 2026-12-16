@@ -2302,6 +2302,16 @@ impl<T: Storage> Raft<T> {
                     return Ok(());
                 }
 
+                if cfg!(feature = "test-drop-empty-read-index") && m.entries.is_empty() {
+                    warn!(
+                        self.logger,
+                        "invalid format of MsgReadIndex from {}; dropping it",
+                        m.from;
+                        "entries count" => m.entries.len(),
+                    );
+                    return Ok(());
+                }
+
                 // The postponed requests are released when the commit index
                 // moves in `maybe_commit`. If the application moved it some
                 // other way, release them here so that they are answered,

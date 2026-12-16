@@ -161,10 +161,13 @@ pub enum Instance {
     /// `wide_defer`: `wide`'s Config; the application may defer a node's Readys (leave
     /// RawNode::ready uncalled) and take them on its `ready` input.
     Defer,
+    /// `wide_local`: `wide_conf`'s Config; a leader also steps local MsgReadIndex and
+    /// MsgPropose of no entry or two (R-03).
+    Local,
 }
 
 impl Instance {
-    pub const ALL: [Instance; 16] = [
+    pub const ALL: [Instance; 17] = [
         Instance::Wide,
         Instance::Forward,
         Instance::NoPreVote,
@@ -181,6 +184,7 @@ impl Instance {
         Instance::Persist,
         Instance::Multi,
         Instance::Defer,
+        Instance::Local,
     ];
 
     /// The model the instance walks (all of them with `restart`).
@@ -202,6 +206,7 @@ impl Instance {
             Instance::Persist => "wide_persist",
             Instance::Multi => "wide_multi",
             Instance::Defer => "wide_defer",
+            Instance::Local => "wide_local",
         }
     }
 
@@ -216,7 +221,12 @@ impl Instance {
     fn config(self, n: &Node) -> Config {
         let unlimited = matches!(
             self,
-            Instance::Conf | Instance::Snap | Instance::Group | Instance::Async | Instance::Multi
+            Instance::Conf
+                | Instance::Snap
+                | Instance::Group
+                | Instance::Async
+                | Instance::Multi
+                | Instance::Local
         );
         Config {
             id: id(n),
@@ -1848,6 +1858,63 @@ impl generated::Driver for RaftRs {
         m.set_msg_type(MessageType::MsgPropose);
         m.set_entries(vec![prop, cc].into());
         self.input(&n, |rn| rn.raft.step(m))
+    }
+
+    /// A leader steps a local MsgReadIndex of `k` entries, the first holding context `c`
+    /// (`k` of 0 has no entry, and `c` is then unused). Only a leader takes it, as in the model.
+    /// An entry-less read at a leader that has committed in its term aborts the vendored build
+    /// (R-03); the panic is not caught.
+    fn read_entries(&mut self, n: Node, k: i64, c: i64) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::ReadEntries { n: n.clone(), k, c });
+        if self.raw(&n).raft.state != StateRole::Leader {
+            return Ok(Applied::Refused("not a leader".into()));
+        }
+        let mut m = Message::default();
+        m.set_msg_type(MessageType::MsgReadIndex);
+        let mut entries = vec![];
+        for i in 0..k {
+            let mut e = Entry::default();
+            // The second entry's data is not a context: raft-rs reads the first entry's.
+            e.data = if i == 0 {
+                ctx_bytes(c)
+            } else {
+                b"extra".to_vec()
+            }
+            .into();
+            entries.push(e);
+        }
+        m.set_entries(entries.into());
+        self.input(&n, |rn| rn.step(m))
+    }
+
+    /// A leader steps a local MsgPropose of `k` one-byte entries. `k` of 0 is raft-rs's
+    /// `fatal!("stepped empty MsgProp")`, a documented precondition: the panic is caught and
+    /// reported as a refusal, as for `restart_corrupt`.
+    fn propose_entries(&mut self, n: Node, k: i64) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::ProposeEntries { n: n.clone(), k });
+        if self.raw(&n).raft.state != StateRole::Leader {
+            return Ok(Applied::Refused("not a leader".into()));
+        }
+        let mut m = Message::default();
+        m.set_msg_type(MessageType::MsgPropose);
+        let entries: Vec<Entry> = (0..k)
+            .map(|_| {
+                let mut e = Entry::default();
+                e.data = b"x".to_vec().into();
+                e
+            })
+            .collect();
+        m.set_entries(entries.into());
+        if k > 0 {
+            return self.input(&n, |rn| rn.raft.step(m));
+        }
+        let stepped = catch_unwind(AssertUnwindSafe(|| self.raw(&n).raft.step(m)));
+        match stepped {
+            Err(_) => Ok(Applied::Refused("stepped empty MsgProp".into())),
+            Ok(r) => Ok(applied(r)?),
+        }
     }
 
     /// RawNode::on_entries_fetched with the context the application took.

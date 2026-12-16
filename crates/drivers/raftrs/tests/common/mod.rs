@@ -121,6 +121,8 @@ pub fn probes(model: &str) -> Vec<Input> {
                 )
         })
         .filter(|a| model == "wide_multi" || !matches!(a, Action::ProposePair { .. }))
+        // A leader steps local reads and proposals of no entry or several in wide_local only.
+        .filter(|a| model == "wide_local" || !matches!(a, Action::ReadEntries { .. } | Action::ProposeEntries { .. }))
         .filter(|a| model == "wide_defer" || !matches!(a, Action::SetPolicy { .. } | Action::Ready { .. }))
         // Five conf changes per node stand for the 28 (a simple add and remove, entering a
         // joint config with and without auto-leave, leaving): probing each input in each state
