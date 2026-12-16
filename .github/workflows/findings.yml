@@ -12,6 +12,18 @@ on:
         description: Also run the normal generated raft-rs walks
         type: boolean
         default: false
+      durable_cut:
+        description: "Issue 56: the durable-cut controls, wide_persist reach walks and base-vs-head state counts (ci/durable_cut.sh)"
+        type: boolean
+        default: false
+      durable_walks:
+        description: Unaimed wide_persist walks of the durable-cut job
+        type: string
+        default: "200"
+      durable_budget:
+        description: --max-distinct of the durable-cut parity searches that stop on a budget
+        type: string
+        default: "20000"
       campaign_walks:
         description: Walks per model in the detection campaign (0 skips it)
         type: string
@@ -314,6 +326,65 @@ jobs:
           grep -c '^walk [0-9]*:.*pass' walk.log || true
           grep -E 'panicked|failed walks|FAIL' walk.log | head -5 || true
 
+  # Issue 56 on the effect-syntax model (no legacy copy) and a Vrai spock that reads it:
+  # the aimed R-02 walk and its control, unaimed wide_persist walks (what they reach, each
+  # checked strictly up to any abort), and every model's state count at the base commit and here.
+  durable-cut:
+    if: github.event_name == 'workflow_dispatch' && inputs.durable_cut
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    defaults:
+      run:
+        # pipefail: a step piped into tee fails with its command.
+        shell: bash
+    env:
+      VRAI_REF: ${{ inputs.parity_new_ref }}
+      # The main commit before the durable cut.
+      BASE_REF: bc2a995e87296ff27f823bbc5e394ac22eb97329
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: vrai-lang/vrai
+          ref: ${{ env.VRAI_REF }}
+          path: vrai
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            vrai/spock
+            .
+          key: durable-cut
+      - uses: actions/cache/restore@v4
+        id: cli
+        with:
+          path: bin/spock
+          key: parity-spock-new-${{ env.VRAI_REF }}
+      - if: steps.cli.outputs.cache-hit != 'true'
+        run: |
+          cargo build --locked --release --manifest-path vrai/spock/Cargo.toml -p spock-cli
+          install -D vrai/spock/target/release/spock bin/spock
+      - run: echo "SPOCK_BIN=$PWD/bin/spock" >> "$GITHUB_ENV"
+      - name: Generated types are current
+        run: cargo test --release --locked -p raftrs-driver --test replay generated_code_is_current -- --exact
+      - name: Aimed R-02 (red on the vendor), every write kept and a lowered limit (green)
+        run: ci/durable_cut.sh controls 2>&1 | tee controls.log
+      - name: Unaimed wide_persist walks, at least one restarting with applied above its commit
+        run: ci/durable_cut.sh reach "${{ inputs.durable_walks }}" 0 1 2>&1 | tee reach.log
+      - name: State counts at the base commit and here
+        if: always()
+        run: ci/durable_cut.sh parity "$BASE_REF" "${{ inputs.durable_budget }}" 2>&1 | tee parity.log
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '```'
+            grep -hE '^(test |detected panic|terminal step|R-02|wide_persist strict)' controls.log || true
+            grep -hE '^REACH ' reach.log || true
+            grep -hE '^PARITY ' parity.log | cut -c1-400 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   discipline:
     if: github.event_name == 'workflow_dispatch' && inputs.aimed
     runs-on: ubuntu-24.04
@@ -426,9 +497,35 @@ jobs:
           path: bin/blind
           retention-days: 3
 
+  # The blind binary on the legacy driver, for the jobs that check it against the legacy model
+  # (blind-controls, -walks and -cases); the ng-* jobs check blind-driver's against the
+  # migrated one.
+  blind-driver-legacy:
+    if: github.event_name == 'workflow_dispatch' && inputs.blind != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/legacy-raftrs-model
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: blind-driver-legacy
+      - name: Build the blind test binary
+        run: |
+          cargo test --release --locked -p raftrs-driver --features test-removed-campaign \
+            --test blind --no-run --message-format=json > build.json
+          exe=$(jq -r 'select(.executable != null and .target.name == "blind") | .executable' build.json | tail -1)
+          install -D "$exe" bin/blind
+      - uses: actions/upload-artifact@v4
+        with:
+          name: legacy-blind-driver
+          path: bin/blind
+          retention-days: 3
+
   blind-controls:
     if: github.event_name == 'workflow_dispatch' && inputs.blind != ''
-    needs: [blind-monitor, blind-driver]
+    needs: [blind-monitor, blind-driver-legacy]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -438,6 +535,10 @@ jobs:
         with:
           pattern: blind-*
           merge-multiple: true
+          path: bin
+      - uses: actions/download-artifact@v4
+        with:
+          name: legacy-blind-driver
           path: bin
       - name: The aimed schedules through the generic watch
         run: |
@@ -499,7 +600,7 @@ jobs:
 
   blind-walks:
     if: github.event_name == 'workflow_dispatch' && inputs.blind != ''
-    needs: [blind-plan, blind-spock, blind-monitor, blind-driver, blind-controls]
+    needs: [blind-plan, blind-spock, blind-monitor, blind-driver-legacy, blind-controls]
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     strategy:
@@ -515,6 +616,11 @@ jobs:
         with:
           pattern: blind-*
           merge-multiple: true
+          path: bin
+      - if: matrix.tech != 'none'
+        uses: actions/download-artifact@v4
+        with:
+          name: legacy-blind-driver
           path: bin
       - name: Challenge, the spec without its member guard on campaign
         if: matrix.tech != 'none' && matrix.challenge == 'spec'
@@ -610,7 +716,7 @@ jobs:
 
   blind-cases:
     if: github.event_name == 'workflow_dispatch' && inputs.blind != ''
-    needs: [blind-plan, blind-spock, blind-monitor, blind-driver, blind-controls]
+    needs: [blind-plan, blind-spock, blind-monitor, blind-driver-legacy, blind-controls]
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     strategy:
@@ -626,6 +732,11 @@ jobs:
         with:
           pattern: blind-*
           merge-multiple: true
+          path: bin
+      - if: matrix.cover != 'none'
+        uses: actions/download-artifact@v4
+        with:
+          name: legacy-blind-driver
           path: bin
       - name: Cover search, then replay the witnesses
         if: matrix.cover != 'none'
