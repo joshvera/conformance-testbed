@@ -1362,6 +1362,10 @@ jobs:
           python3 ci/widen_parity.py --spock "$PWD/bin/spock" --base base --head head \
             --budget 300000 --seeds 20 --jobs 3 | tee parity.log
           tail -1 parity.log >> "$GITHUB_STEP_SUMMARY"
+          # cert3 has 770,206 states: a budget past that searches it to the end on both sides.
+          python3 ci/widen_parity.py --spock "$PWD/bin/spock" --base base --head head \
+            --models cert3 --budget 1000000 --seeds 0 | tee -a parity.log
+          grep -q "^check cert3: same, exit=0 distinct=770206 " parity.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
