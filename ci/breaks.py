@@ -48,9 +48,15 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SPEC_DIRS = [ROOT / "specs", ROOT / "eval" / "targets" / "specs"]
 LISTS = ("invariants", "step_properties", "properties", "refines")
 BREAK_PREFIX = "break_"
-# Distinct states an original may reach in the PR check. The largest original that runs there
-# is redb cert_strict, within it by a wide margin; bigger models need an entry in SLOW.
-DEFAULT_BUDGET = 3_000_000
+# Distinct states an original may reach in the PR check. Measured on hosted CI (run 49833830912):
+# the largest originals are kvs medium (17.2M), kvs small (3.4M), inbox small (2.8M). A model
+# that is bigger needs a BUDGETS entry, or an entry in SLOW. Memory sets the ceiling: a raft-rs
+# model took up to 8.5 GB at 4M states, so a much larger default could exhaust a 16 GB runner
+# before it reached the budget.
+DEFAULT_BUDGET = 5_000_000
+BUDGETS = {
+    ("specs/kvs/kvs.spock", "medium"): 20_000_000,
+}
 # Models too big for a CI runner, with where they are checked instead.
 SLOW = {
     ("specs/multipaxos/multipaxos.spock", "three_ballots"): "over 100M states; tests search it with a budget",
@@ -153,7 +159,6 @@ def run_originals(props, budget, nightly=False, only="", model=None, timeout=Non
     distinct states (0: none). Returns (problems, exhausted): a model that hits the budget is
     a problem, or in the nightly run, exhausted: the search says nothing about it."""
     problems, exhausted = [], []
-    budget_args = ["--max-distinct", str(budget)] if budget else []
     for spec, name in sorted({sm for v in props.values() for sm in v}):
         rel = str(spec.relative_to(ROOT))
         if not rel.startswith(only) or (model and name != model):
@@ -163,6 +168,8 @@ def run_originals(props, budget, nightly=False, only="", model=None, timeout=Non
             continue
         start = time.monotonic()
         try:
+            limit = max(budget, BUDGETS.get((rel, name), 0)) if budget else 0
+            budget_args = ["--max-distinct", str(limit)] if limit else []
             reports = spock(["--model", name, *budget_args, spec.name], spec.parent, timeout)
         except subprocess.TimeoutExpired:
             print(f"EXHAUSTED {rel} {name}: timeout after {timeout}s", flush=True)
@@ -177,7 +184,7 @@ def run_originals(props, budget, nightly=False, only="", model=None, timeout=Non
         for r in reports:
             seen = f"{r.get('distinct', 0):,} states in {time.monotonic() - start:.0f}s"
             if hit_budget(r):
-                msg = f"{rel} model {name}: stopped at the {budget:,}-state budget"
+                msg = f"{rel} model {name}: stopped at the {limit:,}-state budget"
                 if nightly:
                     print(f"EXHAUSTED {msg}", flush=True)
                     exhausted.append(msg)
