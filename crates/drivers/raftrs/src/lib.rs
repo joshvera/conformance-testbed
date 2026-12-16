@@ -689,6 +689,15 @@ impl RaftRs {
         self.handle(n, !deferring)
     }
 
+    /// The nodes that are no member in their own configuration (they applied their removal).
+    pub fn removed(&self) -> Vec<Node> {
+        NODES
+            .iter()
+            .filter(|n| self.nodes[*n].raft.prs().get(id(n)).is_none())
+            .cloned()
+            .collect()
+    }
+
     /// Whether the application deferred n's Readys after its last input: the policy `App`
     /// logs (`handle`).
     pub fn defers(&self, n: &Node) -> bool {
@@ -1522,7 +1531,7 @@ impl generated::Driver for RaftRs {
     }
 
     /// RawNode::campaign by a node that is no member, which the application asks for as it is:
-    /// the model says a correct node ignores it, raft-rs's hup does not.
+    /// raft-rs's hup has no promotable check, and a win panics in become_leader (R-07).
     fn campaign_removed(&mut self, n: Node) -> Result<Applied, DriverError> {
         self.history
             .push(generated::Action::CampaignRemoved { n: n.clone() });

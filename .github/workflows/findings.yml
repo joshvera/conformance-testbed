@@ -77,7 +77,7 @@ on:
         type: boolean
         default: false
       removed_walks:
-        description: Unaimed walks of wide_removed per setting (uniform and the campaign weights), in four shards
+        description: Unaimed walks of wide_removed per setting (uniform, the campaign weights, conf-change weights), in four shards
         type: string
         default: "400"
       removed_steps:
@@ -1264,6 +1264,13 @@ jobs:
           export SPOCK_BIN="$PWD/bin/spock"
           cargo test --release --locked -p raftrs-driver --test replay generated_code_is_current -- --exact --nocapture
           cargo test --release --locked -p raftrs-driver --test removed -- --nocapture
+      - name: Strict probed walks of wide_removed (every input probed in every state; not a gate)
+        run: |
+          export SPOCK_BIN="$PWD/bin/spock"
+          export SPOCK_WALK_ARGS="--weight deliver=20 --weight propose_cc=10 --weight tick=4 --weight campaign=1 --weight drop=1 --weight restart=1"
+          RAFTRS_MODEL=wide_removed RAFTRS_WALKS=30 RAFTRS_STEPS=100 \
+            cargo test --release --locked -p raftrs-driver --test replay walks_conform_strictly_under_probes -- --exact --nocapture 2>&1 \
+            | grep -E '^walk [0-9]+:|panicked|test result|FAIL' | cut -c1-300 || true
 
   removed-walks:
     if: github.event_name == 'workflow_dispatch' && inputs.removed
@@ -1273,7 +1280,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        setting: [uniform, campaign-weights]
+        setting: [uniform, campaign-weights, conf-weights]
         shard: [0, 1, 2, 3]
     env:
       SPOCK_VM: "1"
@@ -1292,10 +1299,13 @@ jobs:
         run: |
           chmod +x bin/spock
           export SPOCK_BIN="$PWD/bin/spock"
-          # Unaimed: uniform picks, or the weights of the detection campaign (eval/raftrs/dispatch.json),
-          # which name no removed input and so weigh it 1. No schedule, no goal.
-          if [ "${{ matrix.setting }}" = uniform ]; then export SPOCK_WALK_ARGS=""; else
-            export SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json)"; fi
+          # Unaimed: no schedule and no goal; weights never name a removed input, which weighs 1.
+          case "${{ matrix.setting }}" in
+            uniform) export SPOCK_WALK_ARGS="" ;;
+            campaign-weights) export SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json)" ;;
+            # Weights toward conf changes, the way to a removed node, and none on a removed input.
+            conf-weights) export SPOCK_WALK_ARGS="--weight deliver=20 --weight propose_cc=10 --weight tick=4 --weight campaign=1 --weight drop=1 --weight restart=1" ;;
+          esac
           per=$(( (${{ inputs.removed_walks }} + 3) / 4 ))
           export RAFTRS_WALKS=$per RAFTRS_SEED0=$(( ${{ matrix.shard }} * per )) RAFTRS_STEPS=${{ inputs.removed_steps }}
           echo "setting ${{ matrix.setting }} shard ${{ matrix.shard }} walks $per from seed $RAFTRS_SEED0 steps $RAFTRS_STEPS args: ${SPOCK_WALK_ARGS:-uniform}"

@@ -2441,20 +2441,22 @@ impl State {
     }
 
     // RawNode::campaign by a node that is no member (it applied its own removal, or was never
-    // added) and does not lead. raft-rs's hup has no promotable check, so it starts an election
-    // and, winning, panics in become_leader for lack of its own progress (R-07). A correct node
-    // ignores MsgHup when it is not promotable (etcd's Raft.hup), which is what the model says:
-    // nothing changes but what the application does with its Ready. Only the instances whose
-    // `next` offers it (wide_removed) walk it; `campaign` keeps its member guard.
+    // added) and does not lead: raft-rs's hup has no promotable check, so it starts an election
+    // as any follower does, and winning it panics in become_leader for lack of its own progress
+    // (R-07). The model takes the step as raft-rs does up to there. (etcd's hup ignores MsgHup
+    // when the node is not promotable, but that step changes nothing, and a walk takes only
+    // steps that change the state.) Only the instances whose `next` offers it (wide_removed)
+    // walk it; `campaign` keeps its member guard.
     action campaign_removed(self, n: Node) -> State {
         let r = self.node[n];
         require !(n in members(r)) && r.role != Leader;
-        { let (a, _p) = self.app[n].handle(); let h = self.disk[n].save(r.saved_term, r.saved_vote, r.stored, r.saved_log); Self { ..self, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, hup(r, n, PRE_VOTE, false), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
     // RawNode::propose of one entry to a leader that is no member (it applied its own removal and
     // stays leader): Raft::step_leader drops it (ProposalDropped) because the leader has no
-    // progress of its own, so the node reports it taken with nothing changed.
+    // progress of its own, so the node reports it taken with nothing changed. That step is a
+    // stutter, which a walk does not take; a strict probe of it in a removed leader's state does.
     action propose_removed(self, n: Node) -> State {
         let r = self.node[n];
         require r.role == Leader && !(n in members(r));
@@ -2920,8 +2922,8 @@ model wide_persist {
 
 // wide_conf where a node that is no member also campaigns, and a leader that removed itself is
 // proposed to (issue 60): the inputs the member guard of `campaign` and `takes` kept out of every
-// other instance. The model says a correct node ignores both, so raft-rs's election (R-07) is a
-// divergence a generated walk can reach.
+// other instance. A removed node's election runs as raft-rs runs it, so what a generated walk can
+// reach is the election's win (R-07), where raft-rs panics.
 model wide_removed {
     ..wide_conf;
     next = State::next_removed;
