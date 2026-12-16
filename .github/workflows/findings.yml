@@ -1301,7 +1301,7 @@ jobs:
           export SPOCK_BIN="$PWD/bin/spock"
           # Unaimed: no schedule and no goal; weights never name a removed input, which weighs 1.
           case "${{ matrix.setting }}" in
-            uniform) export SPOCK_WALK_ARGS="" ;;
+            uniform) unset SPOCK_WALK_ARGS ;;
             campaign-weights) export SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json)" ;;
             # Weights toward conf changes, the way to a removed node, and none on a removed input.
             conf-weights) export SPOCK_WALK_ARGS="--weight deliver=20 --weight propose_cc=10 --weight tick=4 --weight campaign=1 --weight drop=1 --weight restart=1" ;;
@@ -1310,7 +1310,7 @@ jobs:
           export RAFTRS_WALKS=$per RAFTRS_SEED0=$(( ${{ matrix.shard }} * per )) RAFTRS_STEPS=${{ inputs.removed_steps }}
           echo "setting ${{ matrix.setting }} shard ${{ matrix.shard }} walks $per from seed $RAFTRS_SEED0 steps $RAFTRS_STEPS args: ${SPOCK_WALK_ARGS:-uniform}"
           set +e
-          cargo test --release --locked -p raftrs-driver --test removed removed_walks_reach_a_removed_campaign \
+          timeout 80m cargo test --release --locked -p raftrs-driver --test removed removed_walks_reach_a_removed_campaign \
             -- --ignored --exact --nocapture > walk.log 2>&1
           echo "exit $?" | tee rc
           set -e
