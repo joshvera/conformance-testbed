@@ -376,7 +376,21 @@ jobs:
         run: |
           chmod +x bin/*
           export MONITOR_BIN="$PWD/bin/monitor"
-          bin/blind --ignored --exact control_r01 control_r07 control_r01_green --nocapture
+          # The blind monitor spec is ready.spock with a wider alphabet and nothing else.
+          diff <(grep -v '^//' eval/raftrs/known-bugs/ready.spock) \
+               <(grep -v '^//' eval/raftrs/blind/ready_wide.spock | sed 's/any i in 0\.\.=255/any i in 0..=3/')
+          bin/blind --ignored --exact control_r01 control_r07 control_r01_green control_r01_high \
+            control_violation_before_divergence --nocapture
+      - name: The high-floor schedule must be unreadable to the narrow spec
+        run: |
+          export MONITOR_BIN="$PWD/bin/monitor"
+          set +e
+          READY_SPEC=eval/raftrs/known-bugs/ready.spock bin/blind --ignored --exact control_r01_high --nocapture > narrow.log 2>&1
+          rc=$?
+          set -e
+          tail -n 12 narrow.log | cut -c1-600
+          [ "$rc" != 0 ] || { echo "the narrow spec read the high-floor journal"; exit 1; }
+          grep -q 'monitor error' narrow.log
 
   blind-plan:
     if: github.event_name == 'workflow_dispatch' && inputs.blind != ''
@@ -484,12 +498,22 @@ jobs:
           bad=0
           for p in "${pids[@]}"; do wait "$p" || bad=1; done
           echo "chunk exit status bad=$bad"
-          grep -h -E 'test result|HIT-INPUTS' c*.log | cut -c1-12000 | head -24 || true
-          grep -h -E '^walk [0-9]+:|panicked|monitor error' c*.log | head -40 || true
-          STEPS="$steps" WALKS_N="$walks" python3 - <<'PY'
+          cat c*.log > all.log
+          echo "walk lines: $(grep -c -E '^walk [0-9]+:' all.log || true), panics: $(grep -c 'panicked at' all.log || true), monitor errors: $(grep -c '^monitor error' all.log || true)"
+          grep -h 'test result' all.log || true
+          grep 'panicked at' all.log | sed -E 's/^panicked at ([^:]*:[0-9]+):.*/\1/' | sort | uniq -c || true
+          grep '^monitor error' all.log | cut -c1-400 || true
+          # Every R-01 hit whole: its read steps, the journal the monitor read, the inputs.
+          grep -E '^(HIT-READS|HIT-JOURNAL) ' all.log || true
+          for s in $(grep -o -E '^HIT-READS walk [0-9]+' all.log | awk '{print $3}'); do
+            grep -E "^HIT-INPUTS walk $s " all.log || true
+          done
+          grep -E '^walk [0-9]+:.*State::read_commit' all.log | cut -c1-700 || true
+          grep -E '^HIT-INPUTS' all.log | cut -c1-12000 | head -8 || true
+          STEPS="$steps" WALKS_N="$walks" BAD="$bad" python3 - <<'PY'
           import glob, json, os, re
           out = {"tech": "${{ matrix.tech }}", "model": "${{ matrix.model }}", "challenge": "${{ matrix.challenge }}",
-                 "steps": int(os.environ["STEPS"]), "walks": 0, "errors": 0, "stats": {}, "first": {}, "hits": {}, "stopped": {}, "first_stop": {}}
+                 "steps": int(os.environ["STEPS"]), "walks": 0, "errors": 0, "monitor_errors": 0, "stats": {}, "first": {}, "hits": {}, "stopped": {}, "first_stop": {}}
           for f in sorted(glob.glob("c*.log")):
               for line in open(f, errors="replace"):
                   m = re.search(r"BLIND-SUMMARY (.*)$", line)
@@ -498,8 +522,9 @@ jobs:
                   d = json.loads(m.group(1))
                   out["walks"] += d["runs"]
                   out["errors"] += d["walk_errors"]
+                  out["monitor_errors"] += d["monitor_errors"]
                   for k, v in d["stats"].items():
-                      out["stats"][k] = out["stats"].get(k, 0) + v
+                      out["stats"][k] = max(out["stats"].get(k, v), v) if k.startswith("max_") else out["stats"].get(k, 0) + v
                   for k, v in d["hits"].items():
                       out["hits"][k] = out["hits"].get(k, 0) + v
                   for k, v in d["stopped"].items():
@@ -510,6 +535,8 @@ jobs:
           print("BLIND-RESULT " + json.dumps(out, sort_keys=True))
           want = int(os.environ["WALKS_N"])
           assert out["walks"] + out["errors"] == want, f"walks {out['walks']} + errors {out['errors']} != {want}"
+          assert out["monitor_errors"] == 0, f"{out['monitor_errors']} journals the monitor could not check"
+          assert os.environ["BAD"] == "0", "a walk chunk exited with an error"
           PY
 
   blind-cases:
@@ -548,16 +575,34 @@ jobs:
           jq -c '.coverage.actions[]? | {action, steps: (.trace | length)}' check.json | head -80 || true
           echo "cases written: $(ls cases | wc -l)"
           if [ -f cases/goals.json ]; then
-            echo "--- campaign, read and conf goals"
-            jq -c '(.goals // [])[] | select((.action // "") | test("campaign|read|propose_cc"))' cases/goals.json | head -80 || true
+            echo "--- guard goals on State::campaign (family guard), every one"
+            jq -c '(.goals // [])[] | select(.family == "guard" and (.action | test("campaign")))' cases/goals.json
+            echo "--- guard goals whose text mentions members, every one"
+            jq -c '(.goals // [])[] | select(.family == "guard" and (tostring | test("members")))' cases/goals.json
+            echo "--- every guard goal, counted by action and status"
+            jq -c '(.goals // []) | map(select(.family == "guard")) | group_by([.action, .status]) | map({action: .[0].action, status: .[0].status, n: length})[]' cases/goals.json
+            echo "--- member guard in the spec"
+            grep -n -F 'require n in members(r) || r.role == Leader;' specs/raftrs/raftrs.spock
+            echo "--- read and propose_cc goals"
+            jq -c '(.goals // [])[] | select((.action // "") | test("read|propose_cc"))' cases/goals.json
             echo "--- goal statuses"
-            jq -c '(.goals // []) | group_by([.family, .status]) | map({family: .[0].family, status: .[0].status, n: length})' cases/goals.json || true
+            jq -c '(.goals // []) | group_by([.family, .status]) | map({family: .[0].family, status: .[0].status, n: length})' cases/goals.json
           fi
+          bad=0
           for challenge in 0 1; do
             echo "=== replay on ${{ matrix.replay }}, challenge $challenge"
+            set +e
             RAFTRS_MODEL="${{ matrix.replay }}" RAFTRS_CHALLENGE=$challenge RAFTRS_CASES="$PWD/cases" \
-              bin/blind --ignored --exact blind_cases --nocapture 2>&1 | grep -E 'BLIND-SUMMARY|^case |panicked|monitor error' | head -60 || true
+              bin/blind --ignored --exact blind_cases --nocapture > "replay$challenge.log" 2>&1
+            rc=$?
+            set -e
+            echo "replay exit $rc"
+            echo "case lines: $(grep -c '^case ' replay$challenge.log || true), panics: $(grep -c 'panicked at' replay$challenge.log || true), monitor errors: $(grep -c '^monitor error' replay$challenge.log || true)"
+            grep -E '^(BLIND-SUMMARY|case |monitor error)' replay$challenge.log | cut -c1-1500 || true
+            grep 'panicked at' replay$challenge.log | sed -E 's/^panicked at ([^:]*:[0-9]+):.*/\1/' | sort | uniq -c || true
+            [ "$rc" = 0 ] || bad=1
           done
+          [ "$bad" = 0 ]
 
   blind-seek:
     if: github.event_name == 'workflow_dispatch' && contains(inputs.blind, 'seek')
@@ -582,5 +627,6 @@ jobs:
           set +e
           timeout 200m bin/spock check --model "${{ matrix.model }}" --max-distinct "${{ inputs.blind_budget }}" --json specs/raftrs/raftrs.spock > seek.json 2> seek.err
           echo "seek ${{ matrix.model }} exit $? after $(( $(date +%s) - start )) s, budget ${{ inputs.blind_budget }}"
-          head -c 1200 seek.err; head -c 1200 seek.json; echo
-          jq -c '{outcome, searched_depth: (.. | .searched_depth? // empty), steps: ((.trace // []) | length), actions: [(.trace // [])[] | .action]}' seek.json | head -c 3000 || head -c 1500 seek.json
+          head -c 1200 seek.err; echo
+          jq -r '"seek outcome: \(.outcome.kind) \(.outcome.name // .outcome.cause // "") distinct \(.distinct) depth \(.depth) seconds \(.seconds)"' seek.json || head -c 1500 seek.json
+          jq -c '{outcome, steps: ((.trace // []) | length), actions: [(.trace // [])[] | .action]}' seek.json | head -c 6000 || true

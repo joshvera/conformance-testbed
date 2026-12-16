@@ -1,0 +1,117 @@
+// The blind runs' copy of known-bugs/ready.spock. The invariants, effects and model are the
+// same; only the finite alphabet of `next` differs: a read floor or ReadState index runs to
+// 255, not 3, because a walk's commit index passes 3 after a few proposals and a journal
+// outside the alphabet diverges instead of being checked (the first blind runs lost most of
+// their R-01 journals that way). The blind-controls job diffs the two files.
+// A second projection of one synchronous application's Ready stream. The
+// full Raft walk checks the protocol. This monitor checks the contract at
+// the boundary, including campaign attempts the standard scheduler hides.
+struct Ticket { ctx: Int, floor: Int }
+
+effect Application {
+    action new() -> Self;
+    action request(self, ctx: Int, floor: Int) -> Self;
+    action answer(self, ctx: Int) -> (Self, Int);
+    action campaign(self, promotable: Bool) -> (Self, Bool);
+}
+
+// One journal per observed leader. FIFO position identifies the request,
+// even if a later request reuses its context. A missing or mismatched
+// request has no valid floor. This projection covers local queued reads.
+struct Journal { tickets: Seq<Ticket>, done: Int }
+impl Application for Journal {
+    action new() -> Self { Journal { tickets: [], done: 0 } }
+    action request(self, ctx: Int, floor: Int) -> Self {
+        Self { ..self, tickets: self.tickets.push(Ticket { ctx, floor }) }
+    }
+    action answer(self, ctx: Int) -> (Self, Int) {
+        if self.done < self.tickets.len() {
+            let t = self.tickets[self.done];
+            (Self { ..self, done: self.done + 1 }, if t.ctx == ctx { t.floor } else { -1 })
+        } else { (self, -1) }
+    }
+    // Accept the application call even after removal. A non-promotable
+    // follower must ignore it, never start an election.
+    action campaign(self, promotable: Bool) -> (Self, Bool) {
+        (self, promotable)
+    }
+}
+
+// Raft::send, restricted to responses to pre-votes. The seed drops
+// exactly the term-zero exception for a rejected pre-vote (#511).
+effect Transport {
+    action new() -> Self;
+    action pre_vote_response(self, term: Int, rejected: Bool) -> (Self, Bool);
+}
+struct Fixed { seeded: Bool }
+impl Transport for Fixed {
+    action new() -> Self { Fixed { seeded: false } }
+    action pre_vote_response(self, term: Int, rejected: Bool) -> (Self, Bool) {
+        (self, term != 0 || rejected)
+    }
+}
+struct Seed { seeded: Bool }
+impl Transport for Seed {
+    action new() -> Self { Seed { seeded: true } }
+    action pre_vote_response(self, term: Int, rejected: Bool) -> (Self, Bool) {
+        (self, term != 0)
+    }
+}
+
+struct State {
+    app: any Application,
+    tx: any Transport,
+    minimum: Int,
+    index: Int,
+    allowed: Bool,
+    started: Bool,
+    sent: Bool,
+}
+impl State {
+    action init() -> State {
+        let app = Application::new();
+        let tx = Transport::new();
+        State { app, tx, minimum: 0, index: 0, allowed: false, started: false, sent: true }
+    }
+    action read(self, ctx: Int, floor: Int) -> State {
+        let app = self.app.request(ctx, floor);
+        Self { ..self, app }
+    }
+    action ready(self, ctx: Int, index: Int) -> State {
+        let (app, minimum) = self.app.answer(ctx);
+        Self { ..self, app, minimum, index }
+    }
+    action attempt(self, promotable: Bool, started: Bool) -> State {
+        let (app, allowed) = self.app.campaign(promotable);
+        Self { ..self, app, allowed, started }
+    }
+    action respond(self, term: Int, rejected: Bool) -> State {
+        let (tx, sent) = self.tx.pre_vote_response(term, rejected);
+        Self { ..self, tx, sent }
+    }
+    fn read_commit(self) -> Bool { self.minimum >= 0 && self.index >= self.minimum }
+    fn campaign_guard(self) -> Bool { !self.started || self.allowed }
+    fn send_defined(self) -> Bool { self.sent }
+
+    // Finite alphabet for the aimed schedules. The inputs are observations,
+    // so only a projection from a real walk is evidence of a Raft bug.
+    action next(self) -> State {
+        any {
+            any c in 0..=2 { any i in 0..=255 { any { self.read(c, i), self.ready(c, i) } } },
+            any p: Bool { any s: Bool { self.attempt(p, s) } },
+            any t in 0..=1 { any r: Bool { self.respond(t, r) } },
+        }
+    }
+}
+model fixed {
+    type Application = Journal;
+    type Transport = Fixed;
+    init = State::init;
+    next = State::next;
+    invariants = [State::read_commit, State::campaign_guard, State::send_defined];
+    deadlock = false;
+}
+model issue511 {
+    ..fixed;
+    type Transport = Seed;
+}

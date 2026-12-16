@@ -12,7 +12,11 @@
 //! runs here: the monitors and the panic verdict are the oracles under test, and a model with
 //! its member guard lifted (the guard challenge) would diverge on purpose.
 //!
-//! Environment: `MONITOR_BIN`, `RAFTRS_MODEL` (the driver's instance), `RAFTRS_CHALLENGE=1`
+//! The monitor reads `eval/raftrs/blind/ready_wide.spock`, ready.spock with an alphabet wide
+//! enough for the commit indexes of a long walk (`READY_SPEC` names another file). A journal the
+//! monitor cannot read is a monitor error: counted per run, and it fails the job.
+//!
+//! Environment: `MONITOR_BIN`, `READY_SPEC`, `RAFTRS_MODEL` (the driver's instance), `RAFTRS_CHALLENGE=1`
 //! (the driver stops refusing a campaign by a non-member, feature `test-removed-campaign`),
 //! and for walks `RAFTRS_WALKS`, `RAFTRS_SEED0`, `RAFTRS_STEPS` (and `SPOCK_WALK_ARGS`), for
 //! cases `RAFTRS_CASES` (a `spock check --cases` directory).
@@ -150,6 +154,13 @@ impl Projection {
 
     /// `Some((invariant, event))` for the first violated invariant, `None` for a match.
     fn check(&self) -> Result<Option<(String, usize)>, String> {
+        self.check_with(&ready_spec())
+    }
+
+    /// [`Projection::check`] against another spec. An event the spec's alphabet does not take
+    /// is a divergence, and a divergence is an `Err`; a violation earlier in the journal is
+    /// reported first, as the monitor checks each prefix.
+    fn check_with(&self, spec: &std::path::Path) -> Result<Option<(String, usize)>, String> {
         let mut child = Command::new(std::env::var_os("MONITOR_BIN").expect("MONITOR_BIN"))
             .args([
                 "trace",
@@ -159,7 +170,7 @@ impl Projection {
                 "--model",
                 "fixed",
             ])
-            .arg(root().join("eval/raftrs/known-bugs/ready.spock"))
+            .arg(spec)
             .arg("-")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -180,6 +191,12 @@ impl Projection {
             _ => Err(format!("monitor outcome {result}")),
         }
     }
+}
+
+fn ready_spec() -> std::path::PathBuf {
+    root().join(
+        std::env::var("READY_SPEC").unwrap_or_else(|_| "eval/raftrs/blind/ready_wide.spock".into()),
+    )
 }
 
 type Nodes = BTreeMap<Node, Raft>;
@@ -218,9 +235,34 @@ struct Stats {
     /// Elections started by a node that was not promotable, by what it was in its own view.
     unpromotable_learner: usize,
     unpromotable_voter: usize,
-    unpromotable_other: usize,
+    /// Neither a learner nor a voter in the node's own configuration: a removed node.
+    unpromotable_removed: usize,
     probes: usize,
     probe_starts: usize,
+    /// The probe's starts, classified as the attempts are.
+    probe_learner: usize,
+    probe_voter: usize,
+    probe_removed: usize,
+    /// The largest read floor and ReadState index of any answered read.
+    max_floor: i64,
+    max_index: i64,
+}
+
+/// What a node that is not promotable is, in its own configuration.
+enum Unpromotable {
+    Learner,
+    Voter,
+    Removed,
+}
+
+fn unpromotable(r: &Raft, n: &Node) -> Unpromotable {
+    if r.learners.contains(n) || r.learners_next.contains(n) {
+        Unpromotable::Learner
+    } else if r.voters.contains(n) || r.voters_out.contains(n) {
+        Unpromotable::Voter
+    } else {
+        Unpromotable::Removed
+    }
 }
 
 impl Stats {
@@ -236,9 +278,14 @@ impl Stats {
         self.nonpromotable_steps += o.nonpromotable_steps;
         self.unpromotable_learner += o.unpromotable_learner;
         self.unpromotable_voter += o.unpromotable_voter;
-        self.unpromotable_other += o.unpromotable_other;
+        self.unpromotable_removed += o.unpromotable_removed;
         self.probes += o.probes;
         self.probe_starts += o.probe_starts;
+        self.probe_learner += o.probe_learner;
+        self.probe_voter += o.probe_voter;
+        self.probe_removed += o.probe_removed;
+        self.max_floor = self.max_floor.max(o.max_floor);
+        self.max_index = self.max_index.max(o.max_index);
     }
 }
 
@@ -278,6 +325,11 @@ impl Watch {
         if campaigning(&after[n]) && !campaigning(&before[n]) {
             self.probes.attempt(before[n].promotable, true);
             self.stats.probe_starts += 1;
+            match unpromotable(&before[n], n) {
+                Unpromotable::Learner => self.stats.probe_learner += 1,
+                Unpromotable::Voter => self.stats.probe_voter += 1,
+                Unpromotable::Removed => self.stats.probe_removed += 1,
+            }
         }
     }
 
@@ -333,6 +385,8 @@ impl Watch {
                             .get_or_insert_with(Projection::new)
                             .answered(ctx, floor, rs.index);
                         self.stats.answered += 1;
+                        self.stats.max_floor = self.stats.max_floor.max(floor);
+                        self.stats.max_index = self.stats.max_index.max(rs.index);
                         if was_stale {
                             self.stats.stale_answers += 1;
                         }
@@ -347,12 +401,10 @@ impl Watch {
                 self.attempts.attempt(b.promotable, true);
                 self.stats.attempts += 1;
                 if !b.promotable {
-                    if b.learners.contains(n) || b.learners_next.contains(n) {
-                        self.stats.unpromotable_learner += 1;
-                    } else if b.voters.contains(n) || b.voters_out.contains(n) {
-                        self.stats.unpromotable_voter += 1;
-                    } else {
-                        self.stats.unpromotable_other += 1;
+                    match unpromotable(b, n) {
+                        Unpromotable::Learner => self.stats.unpromotable_learner += 1,
+                        Unpromotable::Voter => self.stats.unpromotable_voter += 1,
+                        Unpromotable::Removed => self.stats.unpromotable_removed += 1,
                     }
                 }
             }
@@ -362,8 +414,9 @@ impl Watch {
         }
     }
 
-    /// Runs the monitor over every journal: the violated invariants as (oracle, where).
-    fn verdicts(mut self) -> (Vec<(String, String, usize)>, Vec<String>, Stats) {
+    /// Runs the monitor over every journal: the violated invariants as (invariant, journal,
+    /// event), the monitor errors, the stats, and the events of each violated journal.
+    fn verdicts(mut self) -> Verdicts {
         for (n, slot) in std::mem::take(&mut self.reads) {
             if let Some(p) = slot.journal {
                 self.finished.push((name(&n), p));
@@ -371,6 +424,7 @@ impl Watch {
         }
         let mut violated = vec![];
         let mut errors = vec![];
+        let mut journals = vec![];
         let mut all: Vec<(String, &Projection)> =
             self.finished.iter().map(|(n, p)| (n.clone(), p)).collect();
         if self.attempts.attempts > 0 {
@@ -382,12 +436,27 @@ impl Watch {
         for (label, p) in all {
             match p.check() {
                 Ok(None) => {}
-                Ok(Some((invariant, event))) => violated.push((invariant, label, event)),
-                Err(e) => errors.push(e),
+                Ok(Some((invariant, event))) => {
+                    journals.push((label.clone(), p.run.jsonl()));
+                    violated.push((invariant, label, event));
+                }
+                Err(e) => errors.push(format!("{label}: {e}")),
             }
         }
-        (violated, errors, self.stats)
+        Verdicts {
+            violated,
+            errors,
+            stats: self.stats,
+            journals,
+        }
     }
+}
+
+struct Verdicts {
+    violated: Vec<(String, String, usize)>,
+    errors: Vec<String>,
+    stats: Stats,
+    journals: Vec<(String, String)>,
 }
 
 enum Stop {
@@ -404,6 +473,8 @@ struct Report {
     violated: Vec<(String, String, usize)>,
     errors: Vec<String>,
     stats: Stats,
+    /// The monitor's input for each journal that violated an invariant: (journal, JSONL).
+    journals: Vec<(String, String)>,
     /// The probe's fate in a witness: took or refused.
     probe: Option<bool>,
 }
@@ -463,12 +534,13 @@ fn drive(model: &str, inputs: &[Input], probe: Option<&Input>, challenge: bool) 
             }
         }
     }
-    let (violated, errors, stats) = watch.verdicts();
+    let v = watch.verdicts();
     Report {
         stop,
-        violated,
-        errors,
-        stats,
+        violated: v.violated,
+        errors: v.errors,
+        stats: v.stats,
+        journals: v.journals,
         probe: probe_took,
     }
 }
@@ -488,6 +560,8 @@ fn challenge() -> bool {
     std::env::var("RAFTRS_CHALLENGE").as_deref() == Ok("1")
 }
 
+const READ_COMMIT: &str = "State::read_commit";
+
 fn hit(r: &Report, oracle: &str) -> bool {
     r.violated.iter().any(|(i, _, _)| i == oracle)
 }
@@ -502,6 +576,8 @@ struct Tally {
     stopped: BTreeMap<String, u64>,
     first_stop: BTreeMap<String, u64>,
     walk_errors: u64,
+    /// Journals the monitor could not check. Any is a failed run.
+    monitor_errors: u64,
 }
 
 impl Tally {
@@ -525,6 +601,7 @@ impl Tally {
             *self.stopped.entry(why.clone()).or_default() += 1;
             self.first_stop.entry(why).or_insert(at);
         }
+        self.monitor_errors += r.errors.len() as u64;
         for e in &r.errors {
             eprintln!("monitor error at {at}: {e}");
         }
@@ -537,6 +614,7 @@ impl Tally {
                 "run": label,
                 "runs": self.runs,
                 "walk_errors": self.walk_errors,
+                "monitor_errors": self.monitor_errors,
                 "stats": self.stats,
                 "first": self.first,
                 "hits": self.hits,
@@ -604,7 +682,26 @@ fn blind_walks() {
                 },
                 report.stats
             );
-            if report.violated.iter().any(|(oracle, _, _)| shown.insert(oracle.clone())) {
+            // Every R-01 hit is shown whole, with its read steps and the journal the monitor
+            // read; other oracles show their first hit.
+            let r01 = report.violated.iter().any(|(oracle, _, _)| oracle == READ_COMMIT);
+            let new_oracle = report
+                .violated
+                .iter()
+                .fold(false, |any, (oracle, _, _)| shown.insert(oracle.clone()) || any);
+            if r01 {
+                let reads: Vec<Value> = inputs
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, i)| i.action == "State::read")
+                    .map(|(k, i)| json!({"step": k, "node": i.args[0], "ctx": i.args[1]}))
+                    .collect();
+                eprintln!("HIT-READS walk {seed} {}", json!(reads));
+                for (label, jsonl) in &report.journals {
+                    eprintln!("HIT-JOURNAL walk {seed} {label} {}", json!(jsonl.lines().collect::<Vec<_>>()));
+                }
+            }
+            if r01 || new_oracle {
                 let lines: Vec<String> = inputs
                     .iter()
                     .map(|i| json!({"action": i.action, "args": i.args}).to_string())
@@ -618,6 +715,7 @@ fn blind_walks() {
         "probe": std::env::var("RAFTRS_PROBE").unwrap_or_default(),
         "walks": walks, "seed0": first, "steps": steps,
         "args": std::env::var("SPOCK_WALK_ARGS").unwrap_or_default()}));
+    assert_eq!(tally.monitor_errors, 0, "journals the monitor could not check");
 }
 
 /// Witnesses of `spock check --cover FAMILY --cases DIR` (`RAFTRS_CASES`), replayed on
@@ -677,6 +775,8 @@ fn blind_cases() {
             "challenge": challenge(), "cases": files.len(), "undrivable": undrivable,
             "probes": probes}));
     }
+    let unread: u64 = families.values().map(|t| t.monitor_errors).sum();
+    assert_eq!(unread, 0, "journals the monitor could not check");
 }
 
 fn control(file: &str, model: &str, challenge: bool, oracle: &str) {
@@ -738,4 +838,60 @@ fn control_r01_green() {
     assert!(report.errors.is_empty(), "{:?}", report.errors);
     assert!(report.violated.is_empty(), "{:?}", report.violated);
     assert_eq!(report.stats.answered, 2, "{:?}", report.stats);
+}
+
+/// The aimed R-01 schedule after more commits (floors up to 6, above the alphabet of
+/// known-bugs/ready.spock): the blind monitor must still flag `read_commit`. With
+/// `READY_SPEC=eval/raftrs/known-bugs/ready.spock` it must fail on a monitor error instead,
+/// which is what the first blind runs did with such journals.
+#[test]
+#[ignore = "hosted blind campaign"]
+fn control_r01_high() {
+    remember_panic_site();
+    let inputs: Vec<Input> = include_str!("../../../../eval/raftrs/blind/control_r01_high.jsonl")
+        .lines()
+        .map(|l| serde_json::from_str::<Value>(l).unwrap())
+        .map(|v| Input {
+            action: v["action"].as_str().unwrap().to_string(),
+            args: v["args"].clone(),
+        })
+        .collect();
+    let started = std::time::Instant::now();
+    let report = drive("wide_restart", &inputs, None, false);
+    eprintln!(
+        "high control: {:?} stats {:?} in {:?}",
+        report.violated,
+        report.stats,
+        started.elapsed()
+    );
+    assert!(report.errors.is_empty(), "monitor error: {:?}", report.errors);
+    assert!(matches!(report.stop, Stop::End), "the schedule stopped early");
+    assert!(report.stats.max_floor > 3, "{:?}", report.stats);
+    assert!(hit(&report, READ_COMMIT), "read_commit missed: {:?}", report.violated);
+}
+
+/// A journal that violates `read_commit` and then leaves the alphabet of the narrow spec: the
+/// monitor reports the violation, so a later divergence cannot hide an earlier one; the same
+/// journal without the violation diverges, so the alphabet does bite.
+#[test]
+#[ignore = "hosted blind campaign"]
+fn control_violation_before_divergence() {
+    let narrow = root().join("eval/raftrs/known-bugs/ready.spock");
+    let wide = root().join("eval/raftrs/blind/ready_wide.spock");
+    let mut violating = Projection::new();
+    violating.answered(0, 2, 1);
+    violating.answered(1, 9, 9);
+    let name = |r: Result<Option<(String, usize)>, String>| r.map(|o| o.map(|(i, _)| i));
+    assert_eq!(
+        name(violating.check_with(&narrow)),
+        Ok(Some(READ_COMMIT.to_string()))
+    );
+    assert_eq!(
+        name(violating.check_with(&wide)),
+        Ok(Some(READ_COMMIT.to_string()))
+    );
+    let mut clean = Projection::new();
+    clean.answered(1, 9, 9);
+    assert!(clean.check_with(&narrow).is_err(), "the narrow alphabet takes a floor of 9");
+    assert_eq!(name(clean.check_with(&wide)), Ok(None));
 }
