@@ -4,8 +4,12 @@ on:
   workflow_call:
   workflow_dispatch:
     inputs:
+      aimed:
+        description: Also replay the aimed raft-rs schedules
+        type: boolean
+        default: false
       walks:
-        description: Also run strict raft-rs conformance walks
+        description: Also run the normal generated raft-rs walks
         type: boolean
         default: false
 jobs:
@@ -17,7 +21,7 @@ jobs:
         working-directory: findings/raftrs
 
   walks:
-    if: github.event_name == 'workflow_dispatch' && inputs.walks
+    if: github.event_name == 'workflow_dispatch' && (inputs.walks || inputs.aimed)
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -35,15 +39,26 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
+          cache-on-failure: true
           workspaces: |
             vrai/spock
             .
-      - name: Build the effects CLI and the vendored driver
+      - uses: actions/cache@v4
+        id: cli
+        with:
+          path: bin/spock
+          key: raft-rs-spock-${{ runner.os }}-${{ runner.arch }}-${{ env.VRAI_REF }}
+      - name: Build the effects CLI
+        if: steps.cli.outputs.cache-hit != 'true'
         run: |
           cargo build --locked --release --manifest-path vrai/spock/Cargo.toml -p spock-cli
-          echo "SPOCK_BIN=$PWD/vrai/spock/target/release/spock" >> "$GITHUB_ENV"
+          install -D vrai/spock/target/release/spock bin/spock
+      - name: Prepare the vendored driver
+        run: |
+          echo "SPOCK_BIN=$PWD/bin/spock" >> "$GITHUB_ENV"
           cargo test --release --locked -p raftrs-driver --test replay --no-run
       - name: Strict generated walks across the eight targets
+        if: inputs.walks
         env:
           RAFTRS_PROBES: "0"
           RAFTRS_WALKS: "5"
@@ -59,3 +74,6 @@ jobs:
               walks_conform_strictly_under_probes -- --exact --nocapture || failed=1
           done
           exit "$failed"
+      - name: Aimed conformance walks
+        if: inputs.aimed
+        run: cargo test --release --locked -p raftrs-driver --test known_bugs -- --ignored --nocapture --test-threads 1

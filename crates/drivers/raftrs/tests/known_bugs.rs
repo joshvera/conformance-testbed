@@ -1,0 +1,268 @@
+//! Aimed walks on the same driver, observations, effects and strict trace
+//! oracle as replay.rs. Only inputs and message delivery order are chosen.
+mod common;
+
+use common::{Impl, root};
+use harness::{Applied, Input, Run, Target, Verdict};
+use raftrs_driver::{Instance, RaftRs};
+use serde_json::{Value, json};
+use std::io::Write;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::process::{Command, Stdio};
+
+struct Walk {
+    model: &'static str,
+    driver: Impl,
+    run: Run,
+}
+
+fn input(name: &str, args: Value) -> Input {
+    Input {
+        action: format!("State::{name}"),
+        args,
+    }
+}
+
+impl Walk {
+    fn new(model: &'static str) -> Self {
+        let driver = Impl(RaftRs::start(Instance::of_model(model).unwrap()).unwrap());
+        let run = Run::new(&driver.observe().unwrap());
+        Self { model, driver, run }
+    }
+
+    fn state(&self) -> Value {
+        self.driver.observe().unwrap()
+    }
+
+    fn take(&mut self, i: Input) {
+        eprintln!("step {} {} {}", self.run.len(), i.action, i.args);
+        let result = self.driver.apply(&i).unwrap();
+        assert!(matches!(result, Applied::Took), "{result:?}");
+        self.run.step_ops(&i, &self.state(), self.driver.ops());
+    }
+
+    fn act(&mut self, name: &str, args: Value) {
+        self.take(input(name, args));
+    }
+
+    fn message(&self, kind: &str, from: &str, to: &str, fields: Value) -> Input {
+        let state = self.state();
+        let net = state["net"].as_array().unwrap();
+        let hits: Vec<_> = net
+            .iter()
+            .filter(|m| {
+                m["kind"] == kind
+                    && m["from"] == from
+                    && m["to"] == to
+                    && fields.as_object().unwrap().iter().all(|(k, v)| m[k] == *v)
+            })
+            .collect();
+        let [message] = hits.as_slice() else {
+            panic!("not unique: {kind} {from}->{to} {fields} in {net:?}");
+        };
+        input("deliver", json!([message]))
+    }
+
+    fn send(&mut self, kind: &str, from: &str, to: &str) {
+        self.take(self.message(kind, from, to, json!({})));
+    }
+
+    fn append(&mut self, from: &str, to: &str, index: i64) {
+        self.take(self.message("MsgAppend", from, to, json!({"index": index})));
+    }
+
+    fn ack(&mut self, from: &str, to: &str, index: i64) {
+        self.take(self.message("MsgAppendResponse", from, to, json!({"index": index})));
+    }
+
+    fn elect(&mut self, n: &str, via: &str) {
+        self.act("campaign", json!([n]));
+        for (vote, reply) in [
+            ("MsgRequestPreVote", "MsgRequestPreVoteResponse"),
+            ("MsgRequestVote", "MsgRequestVoteResponse"),
+        ] {
+            self.send(vote, n, via);
+            self.send(reply, via, n);
+        }
+        assert_eq!(self.state()["node"][n]["role"], "Leader");
+    }
+
+    fn establish(&mut self) {
+        self.elect("n1", "n2");
+        for n in ["n2", "n3"] {
+            self.append("n1", n, 0);
+            self.ack(n, "n1", 1);
+        }
+        assert_eq!(self.state()["node"]["n1"]["commit"], 1);
+    }
+
+    fn remove_leader(&mut self) {
+        self.act("propose_cc", json!(["n1", {"Simple":{"Remove":"n1"}}]));
+        for n in ["n2", "n3"] {
+            self.take(self.message(
+                "MsgAppend",
+                "n1",
+                n,
+                json!({"entries":[{"term":1,"data":{"Conf":{"Simple":{"Remove":"n1"}}}}]}),
+            ));
+        }
+    }
+
+    fn check(&self) {
+        let spec = root().join("specs/raftrs/raftrs.spock");
+        let verdict = harness::check(&spec, self.model, &self.run).unwrap();
+        eprintln!(
+            "{} strict {} steps: {verdict}",
+            self.model,
+            self.run.steps()
+        );
+        assert_eq!(verdict, Verdict::Pass);
+    }
+
+    // Verify every observation strictly before asking a separate, input-only
+    // enabledness question at the panic/refusal (harness/session.rs).
+    fn terminal(&self, i: &Input, enabled: bool) {
+        self.check();
+        let mut query = self.run.clone();
+        query.step(i, &json!({}));
+        let mut child = Command::new(harness::spock())
+            .args(["trace", "--json", "--model", self.model])
+            .arg(root().join("specs/raftrs/raftrs.spock"))
+            .arg("-")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(query.jsonl().as_bytes())
+            .unwrap();
+        let out = child.wait_with_output().unwrap();
+        let report: Value = serde_json::from_slice(&out.stdout).unwrap();
+        let outcome = &report["outcome"];
+        eprintln!(
+            "terminal step {} {} {}: {outcome}",
+            self.run.len(),
+            i.action,
+            i.args
+        );
+        if enabled {
+            assert_eq!(outcome["kind"], "matches");
+            assert!(out.status.success());
+        } else {
+            assert_eq!(outcome["kind"], "diverges");
+            assert_eq!(outcome["line"], query.len());
+        }
+    }
+
+    fn abort(&mut self, i: Input, reason: &str) {
+        self.terminal(&i, true);
+        let err =
+            catch_unwind(AssertUnwindSafe(|| self.driver.apply(&i))).expect_err("missing panic");
+        let text = err
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| err.downcast_ref::<&str>().copied())
+            .unwrap();
+        assert!(text.contains(reason), "unexpected panic: {text}");
+        eprintln!("detected panic at step {}: {text}", self.run.len());
+    }
+}
+
+#[test]
+#[ignore = "hosted known-bug campaign"]
+fn r01_delayed_echo() {
+    let mut w = Walk::new("wide_restart");
+    w.establish();
+    w.act("read", json!(["n1", 1]));
+    for n in ["n2", "n3"] {
+        w.send("MsgHeartbeat", "n1", n);
+    }
+    w.send("MsgHeartbeatResponse", "n2", "n1");
+    assert_eq!(
+        w.state()["node"]["n1"]["reads"],
+        json!([{"index":1,"ctx":1}])
+    );
+    // Keep n1 alive and isolated. Let n3's leader lease expire.
+    for _ in 0..3 {
+        w.act("tick", json!(["n3"]));
+    }
+    w.elect("n2", "n3");
+    w.append("n2", "n3", 1);
+    w.ack("n3", "n2", 2);
+    w.act("propose", json!(["n2"]));
+    w.take(w.message(
+        "MsgAppend",
+        "n2",
+        "n3",
+        json!({"index":2,"entries":[{"term":2,"data":"Prop"}]}),
+    ));
+    w.ack("n3", "n2", 3);
+    w.append("n2", "n3", 3);
+    for n in ["n2", "n3"] {
+        assert_eq!(w.state()["node"][n]["commit"], 3);
+    }
+    let delayed = w.message("MsgHeartbeatResponse", "n3", "n1", json!({"ctx":1}));
+    w.act("read", json!(["n1", 2]));
+    w.act("read", json!(["n1", 1]));
+    w.take(delayed);
+    let reads = w.state()["node"]["n1"]["reads"].clone();
+    assert_eq!(
+        reads,
+        json!([{"ctx":1,"index":1},{"ctx":2,"index":1},{"ctx":1,"index":1}])
+    );
+    eprintln!("R-01: quorum commit 3, old leader reads {reads}");
+    w.check();
+}
+
+#[test]
+#[ignore = "hosted known-bug campaign"]
+fn r04_prevote() {
+    let mut w = Walk::new("wide_restart");
+    w.act("campaign", json!(["n3"]));
+    let vote = w.message("MsgRequestPreVote", "n3", "n1", json!({"term":1}));
+    assert_eq!(w.state()["node"]["n1"]["term"], 0);
+    w.take(vote);
+    w.check();
+}
+
+#[test]
+#[ignore = "hosted known-bug campaign"]
+fn r05_removed_leader() {
+    let mut w = Walk::new("wide_conf");
+    w.establish();
+    w.remove_leader();
+    w.act("propose", json!(["n1"]));
+    for n in ["n2", "n3"] {
+        w.append("n1", n, 2);
+    }
+    for n in ["n2", "n3"] {
+        w.ack(n, "n1", 2);
+    }
+    assert_eq!(w.state()["node"]["n1"]["voters"], json!(["n2", "n3"]));
+    w.ack("n2", "n1", 3);
+    w.abort(
+        w.message("MsgAppendResponse", "n3", "n1", json!({"index":3})),
+        "None",
+    );
+}
+
+#[test]
+#[ignore = "hosted known-bug campaign"]
+fn r07_removed_campaign() {
+    let mut w = Walk::new("wide_conf");
+    w.establish();
+    w.remove_leader();
+    w.ack("n2", "n1", 2);
+    w.act("restart", json!(["n1"]));
+    assert_eq!(w.state()["node"]["n1"]["voters"], json!(["n2", "n3"]));
+    let campaign = input("campaign", json!(["n1"]));
+    w.terminal(&campaign, false);
+    let Applied::Refused(reason) = w.driver.apply(&campaign).unwrap() else {
+        panic!("missing guard")
+    };
+    assert!(reason.contains("no member"));
+    eprintln!("R-07: {reason}");
+}
