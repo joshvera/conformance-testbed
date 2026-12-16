@@ -5,8 +5,8 @@ Eight raft-rs bugs found by [ReFlex][reflex] (MIT license, copy at
 [`findings/raftrs/`](../../../findings/raftrs/README.md). Every witness reproduces on the unmodified
 upstream pin, so each is a known answer. This file asks, for each one, whether a generated walk of
 `specs/raftrs/raftrs.spock` driven through `crates/drivers/raftrs` against `vendor/raft-rs` could reach the
-schedule, and whether the oracle would flag it. No ReFlex code is used. Nothing here was run: the
-detection column is pending, and no model or driver was widened.
+schedule, and whether the oracle would flag it. No ReFlex code is used. The scope table below is the
+read-only scope check; "Results" after it is what ran on GitHub-hosted runners.
 
 ## Verdict rule
 
@@ -33,6 +33,56 @@ is a safety violation. Models and weights below are those of `eval/raftrs/dispat
 | R-07 | [Finding 7][f7] | panic | [`r07_former_leader_steps_down_before_applying_its_removal`](../../../findings/raftrs/tests/reflex_panics.rs), [`c2_unpromotable_campaign`](../../../findings/raftrs/tests/c2_unpromotable_campaign.rs) | Partially | Schedule: masked on both sides. `campaign` requires the node to be a member or a leader (`raftrs.spock:2144`), and the driver refuses it with "the model keeps it from campaigning" (`lib.rs:1509-1521`). The other routes are gated as raft-rs gates them: `tick` on `promotable` (`:2191`, `raft.rs:1192`) and `MsgTimeoutNow` (`:1955`, `raft.rs:2525`). With the guard lifted, the removed node must be n1 or n2: the voters refuse n3's pre-vote on priority (`handle_vote` `:1901-1907`, priorities 2, 2, 1). The schedule: n1 removes n2, n2 applies it as a follower, n1 and n3 restart (a node with no leader is outside the lease check at `step` `:2013-2019`, which a leader or a follower that knows one is in), then `campaign(n2)` and both votes; about 20 inputs. Oracle: panic verdict; the vendor `hup` still has no `promotable` check (`raft.rs:1632-1650`) and `become_leader` unwraps (`raft.rs:1343`). | pending, not run | Model `campaign` (`:2144`) accepts a non-member and gives it etcd's effect (a no-op unless promotable). Driver `campaign` (`lib.rs:1513-1521`) stops refusing. A raft-rs that campaigns then diverges or panics. |
 | R-08 | [Finding 8][f8] | panic | [`r08_campaign_between_snapshot_persistence_and_apply`](../../../findings/raftrs/tests/reflex_panics.rs) | Out of scope | Schedule: needs a snapshot persisted but not applied, and no instance has both halves. The split exists only in `Async` (`advance_append`, apply on `apply_entries`, `lib.rs:826`, `1883-1900`); snapshots, compaction and `request_snapshot` exist only in `Snap` (`next_snap` `:2491`, `probes` filters in `tests/common/mod.rs`). `wide_all` mixes them but has `ASYNC = false` and no `Instance` (`lib.rs:167-184`). The model already leaves `applied` behind the restored commit (`restore` `:1819`), and its `hup` check sees only `Gone` entries (`:1541`), so it would say the campaign proceeds. Oracle: panic verdict; the vendor `hup` scan still starts below the first index and is fatal on error (`raft.rs:1632-1700`). | pending, not run | A combined instance: model `wide_snap_async` (`next_snap` plus `apply_entries`, on `wide_conf`) and a driver `Instance` with `advance_append` and snapshots. The driver's `apply_entries` must also call `advance_apply_to(snapshot index)` when only a snapshot is pending; today it refuses with "nothing to apply" (`lib.rs:1887-1889`) where the model enables it (`:2421-2423`). |
 | F10 | [Finding 10][f10] | safety (learner applies a different entry) | [`f10_lost_term_leaves_the_learner_applying_a_different_command`](../../../findings/raftrs/tests/reflex_safety.rs) | Out of scope | Schedule: three missing pieces. (1) A crash that loses unfsynced writes: `restart` reads back whatever MemStorage holds (`:2227`, `lib.rs:1440-1470`), including the Ready the application wrote but had not persisted, so the new term survives every restart. (2) A single voter plus a learner under asynchronous persist: reachable in `wide_persist` by two simple conf changes (`AddLearner(n2)`, `Remove(n3)`), each taken when nothing is uncommitted (`takes` `:1722-1726`), but `wide_persist` is outside `dispatch.json`'s `RAFTRS_MODELS` and has no `persist` weight. (3) The model can elect a lone voter (`campaign` `:1569-1581`) and sends a leader's messages before persist, as raft-rs does (`settled` `:2117-2130`). Oracle: weak. Proposals are all `Prop` and the driver proposes `b"x"` (`lib.rs:375`, `1543`), so X and Y are equal entries and `committed_agree` (`:2650`) sees a difference only if one of them is a conf change or an entry `checked` turned into `Empty` (`Data`, `:118`). | pending, not run | Model `Disk` keeps a durable cut written only by `persist`, and `restart` loads it. The driver copies MemStorage at `on_persist_ready` and restarts from the copy. Raises the hit rate rather than being strictly needed: `Prop` carries a payload (the driver proposes distinct bytes) so `committed_agree` sees X differ from Y. Add `wide_persist` to `RAFTRS_MODELS` with a `persist` weight. |
+
+## Results
+
+All runs are hosted (`findings.yml`, workflow_dispatch on `codex/raftrs-detect`). Generated walks are the
+default `dispatch.json` weights, 60 steps, strict, no probes, on the Vrai spock pinned in the workflow, 1500
+walks per model over the twelve instances (the eleven of `RAFTRS_MODELS` plus `wide_persist`). A panic aborts the
+test at the walk that found it. Walk numbers are seeds from 0. "Step" is the input of that walk where the driver
+call aborted (run [49769671805][dump]).
+
+| Target | Generated walks (clean vendor) | Aimed schedule + Ready monitor | Verdict |
+|---|---|---|---|
+| R-01 | missed: no walk flags a read, the model has no read-commit oracle | detected: monitor invariant `read_commit` at line 6 (the fifth event) of a schedule that `raftrs.spock` replays as a pass ([49761483244][aimed]) | detected only with the new effect-handler invariant |
+| R-02 | out of scope, not run (no durable-cut restart) | not applicable | out of scope |
+| R-03 | out of scope, not run (no entry-less read) | not applicable | out of scope |
+| R-04 | missed on the fixed vendor (nothing to find). With #511 put back behind `test-issue-511`: detected in 11 of 12 models, first at walk 0 to 8 (walk 0 in `wide_group`, `wide_config` and `wide_persist`; `wide_group` aborts at step 4, `wide_config` at step 15) as the panic `term should be set when sending MsgRequestPreVoteResponse` ([49767087157][seed]); `wide_no_pre_vote` correctly never | detected on the seed (`send_defined` at line 2 and the panic), clean on the fixed code ([49761483244][aimed]) | detected with the seed |
+| R-05 | detected: the `raft.rs:966` unwrap, first at walk 60 (`wide_lease`, step 59), 508 (`wide_restart`, `wide_skip_bcast`, step 56), 1155 (`wide_group`, step 57), 1228 (`wide_conf`, step 44); not in the other seven in 1500 ([49767054732][clean]) | detected at step 19, after a strict pass of the first 18 ([49761483244][aimed]) | detected |
+| R-07 | missed: the model and driver refuse `campaign` for a non-member, so no walk takes it | detected: `campaign_guard` at line 2, then the abort at `raft.rs:1345` (step 25 of the schedule) with the driver guard lifted by the test-only feature | detected only with the guard challenged |
+| R-08 | out of scope, not run (no persisted, unapplied snapshot) | not applicable | out of scope |
+| F10 | out of scope, not run (no durable-cut restart) | not applicable | out of scope |
+
+Incidental, not analysed: the clean walks also gave three strict divergences, `wide_conf` walk 213 (line 61),
+`wide_snap` walks 32 and 38 (lines 57 and 54), and `wide_snap` aborts the driver at walk 88 with
+`Driver(Broken("snapshot out of date"))`. None touches an R-id; they are model or driver gaps for another thread.
+
+### Gap closures
+
+Each is an effect handler on a second projection of the Ready stream (`ready.spock`, the `Application` and
+`Transport` effects, checked with the Vrai effect-trait spock and the Discipline checker), because
+`raftrs.spock` is written in the older `interface` dialect that checker cannot read. The projection is fed
+only observations of real walks (`tests/known_bugs/monitor.rs`), so a violation is a fact about raft-rs, not
+about the projection.
+
+- R-01: `Application::request` records the highest commit of any node when a read is made (the ghost floor, by
+  FIFO position, since the context is reused); `answer` returns it; `read_commit` says every ReadState
+  index is at or above it. Red: `r01_delayed_echo`. Green: `r01_reuse_after_completion` and the first answer
+  of the same schedule. Not shown: a raft-rs with the #600 fix, which the vendor does not have.
+- R-04: `Transport::pre_vote_response` is the Raft::send term rule; `Fixed` keeps the term-0 exception for a
+  rejected pre-vote, `Seed` drops it (the same change as the `test-issue-511` feature in `vendor/raft-rs`).
+  Red: the seeded build, in the aimed test and in the walks. Green: the default build, same test and walks.
+- R-07: the guard that hides it is the member check in `campaign` (`raftrs.spock:2144`, `lib.rs`
+  `Driver::campaign`). It stays in the walks, because lifting it in the model needs etcd's promotable
+  semantics there and changes every walk. The aimed test lifts it in the driver only (`test-removed-campaign`),
+  and `Application::campaign` states the contract: a non-promotable node never starts an election.
+  Red: `r07_removed_campaign`. Green: a fresh member's campaign passes both oracles. Not shown: a raft-rs
+  with a `promotable` check in `hup`.
+
+[dump]: https://github.com/joshvera/conformance-testbed/actions/runs/49769671805
+[aimed]: https://github.com/joshvera/conformance-testbed/actions/runs/49761483244
+[seed]: https://github.com/joshvera/conformance-testbed/actions/runs/49767087157
+[clean]: https://github.com/joshvera/conformance-testbed/actions/runs/49767054732
 
 [reflex]: https://github.com/reflex-prover/reflex/blob/c7f6215aba402981b3d754dd486fe4e33db06de3/docs/ghost-log/raftrs/findings.md
 [f1]: https://github.com/reflex-prover/reflex/blob/c7f6215aba402981b3d754dd486fe4e33db06de3/docs/ghost-log/raftrs/findings.md#finding-1-first-advance-aborts-when-the-applied-index-is-ahead-of-the-stored-commit-index
