@@ -464,7 +464,7 @@ jobs:
             weights=$(python3 eval/raftrs/blind/goalpath.py bin/spock specs/raftrs/raftrs.spock "$RAFTRS_MODEL" "$cover" 400000)
           fi
           if [ "$weights" = swarm ]; then
-            export RAFTRS_SWARM=$(grep -oE '^    action [a-z_0-9]+\(self' specs/raftrs/raftrs.spock | awk '{print $2}' | sed 's/(self//' | grep -v '^next' | paste -sd, -)
+            export RAFTRS_SWARM=campaign,beat,tick,propose,transfer,read,propose_cc,restart,deliver,drop,compact,request_snapshot,report_snapshot,report_unreachable,enable_group_commit,assign_group,clear_groups,adjust_inflight,free_buffers,set_check_quorum,set_skip_bcast,set_priority,apply_entries
             weights=""
           fi
           # The pinned spock has no --uniform: an empty SPOCK_WALK_ARGS walks uniformly. Swarm
