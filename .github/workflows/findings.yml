@@ -60,6 +60,18 @@ on:
         description: --max-distinct of the parity searches that stop on a budget
         type: string
         default: "200000"
+      ng:
+        description: "Negated-guard recipes (vrai-lang/vrai#418), comma list of: controls, known-answer, baselines, perf"
+        type: string
+        default: ""
+      ng_spock_ref:
+        description: vrai-lang/vrai commit the negated-guard recipes build, on the migrated effect model
+        type: string
+        default: 4f12c5fa55e6b7182cce721c439476c621272378
+      ng_budget:
+        description: "--max-distinct of the known-answer and baseline searches (the seek model's trap was reached after about 32M states under a 60M budget)"
+        type: string
+        default: "60000000"
 env:
   # The original walks use the original interface dialect. The supplemental
   # Ready monitor and Discipline use the same effect-trait pin.
@@ -334,7 +346,7 @@ jobs:
           retention-days: 3
 
   blind-monitor:
-    if: github.event_name == 'workflow_dispatch' && inputs.blind != ''
+    if: github.event_name == 'workflow_dispatch' && (inputs.blind != '' || inputs.ng != '')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -358,7 +370,7 @@ jobs:
           retention-days: 3
 
   blind-driver:
-    if: github.event_name == 'workflow_dispatch' && inputs.blind != ''
+    if: github.event_name == 'workflow_dispatch' && (inputs.blind != '' || inputs.ng != '')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -655,6 +667,270 @@ jobs:
           head -c 1200 seek.err; echo
           jq -r '"seek outcome: \(.outcome.kind) \(.outcome.name // .outcome.cause // "") distinct \(.distinct) depth \(.depth) seconds \(.seconds)"' seek.json || head -c 1500 seek.json
           jq -c '{outcome, steps: ((.trace // []) | length), actions: [(.trace // [])[] | .action]}' seek.json | head -c 6000 || true
+
+  # Negated-guard cover (vrai-lang/vrai#418), on the migrated model and a current Vrai. The
+  # legacy-model action is deliberately absent: these jobs read specs/raftrs/raftrs.spock as it
+  # is. They reuse blind-monitor and blind-driver. Each is fail-closed (ci/negated_guards.py):
+  # an unfinished search, a missing case, an unsupported or refused prefix or a monitor error
+  # fails the job instead of reading as "nothing found".
+  ng-spock:
+    if: github.event_name == 'workflow_dispatch' && inputs.ng != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: vrai-lang/vrai
+          ref: ${{ inputs.ng_spock_ref }}
+          path: vrai
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: vrai/spock
+          key: ng-spock
+      - run: |
+          cargo build --locked --release --manifest-path vrai/spock/Cargo.toml -p spock-cli
+          install -D vrai/spock/target/release/spock bin/spock
+          bin/spock --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ng-spock
+          path: bin/spock
+          retention-days: 3
+
+  # The controls of plan section 7.4 that need no 32M-state search.
+  ng-controls:
+    if: github.event_name == 'workflow_dispatch' && contains(inputs.ng, 'controls')
+    needs: [ng-spock, blind-monitor, blind-driver]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      SPOCK_VM: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ng-spock
+          path: bin
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: blind-*
+          merge-multiple: true
+          path: bin
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ng-controls
+      - name: The migrated model checks on this Vrai, exhaustively
+        run: |
+          chmod +x bin/*
+          bin/spock check --model cert3_small --json specs/raftrs/raftrs.spock > cert3_small.json
+          jq -e '.outcome.kind == "ok" and .distinct == 16002' cert3_small.json
+      - name: Small model, guard enforced and guard omitted; no case for an unreachable guard
+        run: SPOCK_BIN="$PWD/bin/spock" cargo test --release --locked -p membership-driver -- --ignored --nocapture
+      - name: Verdict table, classification of removed and learner targets, case form
+        run: cargo test --release --locked -p raftrs-driver --features test-removed-campaign --test blind
+      - name: Aimed R-07 and R-01 controls, and the learner-only campaign
+        run: |
+          export MONITOR_BIN="$PWD/bin/monitor"
+          bin/blind --ignored --exact control_r01 control_r07 control_r01_green control_r01_high \
+            control_learner control_violation_before_divergence --nocapture
+      - name: A deliberately insufficient budget is an explicit incomplete result, with no case
+        run: |
+          set +e
+          bin/spock check --experimental-negated-guards --cover negated-guards --model wide_conf_bounded \
+            --max-distinct 5000 --cases cases --json specs/raftrs/raftrs.spock > budget.json 2> budget.err
+          rc=$?
+          set -e
+          echo "exit $rc"; tail -3 budget.err
+          [ "$rc" != 0 ] || { echo "::error::a search that ran out of budget exited cleanly"; exit 1; }
+          python3 ci/negated_guards.py goal budget.json State::campaign --status budget_exhausted --cases cases
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ng-controls
+          path: |
+            budget.json
+            cert3_small.json
+          retention-days: 7
+
+  # Plan section 7.3: only the new family generates the cases, the model's campaign guard is the
+  # one in the file, and nothing is seeded or hand-written. The same cases then replay twice on
+  # wide_conf, once with the driver refusing a removed node itself (a clean refusal) and once
+  # with the guard challenge on (raft-rs sees the campaign). RAFTRS_PROBE stays unset.
+  ng-known-answer:
+    if: github.event_name == 'workflow_dispatch' && contains(inputs.ng, 'known-answer')
+    needs: [ng-spock, blind-monitor, blind-driver]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      SPOCK_VM: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ng-spock
+          path: bin
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: blind-*
+          merge-multiple: true
+          path: bin
+      - name: The inputs of the experiment are the unchanged ones
+        run: |
+          chmod +x bin/*
+          test -z "${RAFTRS_PROBE:-}" || { echo "::error::RAFTRS_PROBE must stay off"; exit 1; }
+          test "$(grep -c -F 'require n in members(r) || r.role == Leader;' specs/raftrs/raftrs.spock)" = 1
+          sha256sum specs/raftrs/raftrs.spock specs/raftrs/raftrs_commit.spock
+          bin/spock --version
+      - name: Search the negated-guard family alone
+        run: |
+          start=$(date +%s)
+          set +e
+          timeout 340m bin/spock check --experimental-negated-guards --cover negated-guards \
+            --model wide_conf_bounded --max-distinct "${{ inputs.ng_budget }}" \
+            --cases cases --json specs/raftrs/raftrs.spock > check.json 2> check.err
+          rc=$?
+          set -e
+          echo "spock check exit $rc after $(( $(date +%s) - start )) s, budget ${{ inputs.ng_budget }}"
+          tail -5 check.err
+          jq -c '.coverage.negated_guards[] | {action, status, searched_depth}' check.json
+          jq -c '{outcome, distinct, depth, searches: .coverage.searches}' check.json
+          python3 ci/negated_guards.py goal check.json State::campaign --status reached --cases cases
+      - name: Every case holds on the model
+        run: bin/spock cases check cases
+      - name: Replay with the driver refusing a removed node itself (harness control)
+        run: |
+          export SPOCK_BIN="$PWD/bin/spock" MONITOR_BIN="$PWD/bin/monitor"
+          set +e
+          RAFTRS_MODEL=wide_conf RAFTRS_CHALLENGE=0 RAFTRS_CASES="$PWD/cases" \
+            bin/blind --ignored --exact blind_cases --nocapture > replay0.log 2>&1
+          echo "replay exit $?"
+          set -e
+          grep -E '^(case |monitor error|BLIND-SUMMARY)' replay0.log | cut -c1-1500 || true
+          python3 ci/negated_guards.py replay replay0.log --challenge 0 --action State::campaign
+      - name: Replay with the guard challenge on, so raft-rs is asked to campaign
+        run: |
+          export SPOCK_BIN="$PWD/bin/spock" MONITOR_BIN="$PWD/bin/monitor"
+          set +e
+          RAFTRS_MODEL=wide_conf RAFTRS_CHALLENGE=1 RAFTRS_CASES="$PWD/cases" \
+            bin/blind --ignored --exact blind_cases --nocapture > replay1.log 2>&1
+          echo "replay exit $?"
+          set -e
+          grep -E '^(case |monitor error|BLIND-SUMMARY)' replay1.log | cut -c1-1500 || true
+          python3 ci/negated_guards.py replay replay1.log --challenge 1 --action State::campaign
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ng-known-answer
+          path: |
+            check.json
+            check.err
+            cases
+            replay0.log
+            replay1.log
+          retention-days: 14
+
+  # Plan section 7.5, the families this Vrai still has, on the migrated model and the same
+  # budget, replayed with the same monitors and removed-node classification. The walk and swarm
+  # techniques stay on the PR 52 pin (`blind=` inputs): a current Vrai walks with its default
+  # weights where the old pin walked uniformly. Actions and conditions need older revisions.
+  ng-baselines:
+    if: github.event_name == 'workflow_dispatch' && contains(inputs.ng, 'baselines')
+    needs: [ng-spock, blind-monitor, blind-driver]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [guards, writes]
+    env:
+      SPOCK_VM: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ng-spock
+          path: bin
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: blind-*
+          merge-multiple: true
+          path: bin
+      - name: Search
+        run: |
+          chmod +x bin/*
+          start=$(date +%s)
+          set +e
+          timeout 340m bin/spock check --cover "${{ matrix.family }}" --model wide_conf_bounded \
+            --max-distinct "${{ inputs.ng_budget }}" --cases cases --json specs/raftrs/raftrs.spock > check.json 2> check.err
+          echo "spock check exit $? after $(( $(date +%s) - start )) s"
+          set -e
+          tail -3 check.err
+          jq -c '{outcome, distinct, depth}' check.json
+          echo "cases written: $(ls cases | wc -l)"
+          test "$(ls cases | wc -l)" -gt 1
+      - name: Replay on wide_conf with the guard challenge on
+        run: |
+          export SPOCK_BIN="$PWD/bin/spock" MONITOR_BIN="$PWD/bin/monitor"
+          set +e
+          RAFTRS_MODEL=wide_conf RAFTRS_CHALLENGE=1 RAFTRS_CASES="$PWD/cases" \
+            bin/blind --ignored --exact blind_cases --nocapture > replay.log 2>&1
+          echo "replay exit $?"
+          set -e
+          grep -E '^(case |monitor error|BLIND-SUMMARY)' replay.log | cut -c1-1500 || true
+          python3 ci/negated_guards.py baseline replay.log --family "${{ matrix.family }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ng-baseline-${{ matrix.family }}
+          path: |
+            check.json
+            replay.log
+          retention-days: 14
+
+  # Plan section 4.3: the flag alone changes nothing about an ordinary search; the family's own
+  # cost is recorded beside it.
+  ng-perf:
+    if: github.event_name == 'workflow_dispatch' && contains(inputs.ng, 'perf')
+    needs: [ng-spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      SPOCK_VM: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ng-spock
+          path: bin
+      - name: Ordinary search with and without the flag, then the family
+        run: |
+          chmod +x bin/spock
+          for c in cert3:0 bounded:5000000; do
+            IFS=: read -r model budget <<< "$c"
+            args=(); [ "$budget" != 0 ] && args=(--max-distinct "$budget")
+            for variant in plain flag family; do
+              case "$variant" in
+                plain) extra=() ;;
+                flag) extra=(--experimental-negated-guards) ;;
+                family) extra=(--experimental-negated-guards --cover negated-guards) ;;
+              esac
+              set +e
+              /usr/bin/time -f "$model $variant: %e s, peak %M KB" -o "time-$model-$variant.txt" \
+                bin/spock check --model "$model" "${args[@]}" "${extra[@]}" --json specs/raftrs/raftrs.spock > "$model-$variant.json" 2> /dev/null
+              set -e
+              cat "time-$model-$variant.txt"
+            done
+            python3 ci/negated_guards.py same-search "$model-plain.json" "$model-flag.json"
+          done
+          cat time-*.txt | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ng-perf
+          path: time-*.txt
+          retention-days: 14
 
   # Parity of the effect migration (eval/raftrs/parity.py): the model before it on Spock 9053281b
   # against the migrated model on current Vrai, over the aimed and blind controls, strict driver
