@@ -104,18 +104,6 @@ on:
         description: "Snapshot with delayed apply (R-08's input space, model wide_snap_async), comma list of: aimed, walks, parity"
         type: string
         default: ""
-      sa_walks:
-        description: Unprobed walks per snapshot_apply cell
-        type: string
-        default: "300"
-      sa_probed_walks:
-        description: Probed walks per snapshot_apply cell (every input probed in every state)
-        type: string
-        default: "80"
-      sa_base:
-        description: Ref of the base side of the snapshot_apply parity job
-        type: string
-        default: main
 env:
   # The original walks use the original interface dialect. The supplemental
   # Ready monitor and Discipline use the same effect-trait pin.
@@ -1792,9 +1780,9 @@ jobs:
           export RAFTRS_PROBES="${{ matrix.probes }}"
           export RAFTRS_SEED0="0"
           if [ "${{ matrix.probes }}" = 1 ]; then
-            export RAFTRS_WALKS="${{ inputs.sa_probed_walks }}"
+            export RAFTRS_WALKS="80"
           else
-            export RAFTRS_WALKS="${{ inputs.sa_walks }}"
+            export RAFTRS_WALKS="600"
           fi
           f=(); [ -n "${{ matrix.features }}" ] && f=(--features "${{ matrix.features }}")
           set +e
@@ -1833,7 +1821,7 @@ jobs:
           path: head
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.sa_base }}
+          ref: main
           path: base
       - uses: actions/download-artifact@v4
         with:
@@ -1872,7 +1860,7 @@ jobs:
           refused=$(bin/spock check --model wide_snap_async --max-distinct 1000 --json base/specs/raftrs/raftrs.spock 2>&1 || true)
           if echo "$refused" | jq -e '.kind == "error" or .outcome.kind == "error"' > /dev/null; then echo "control: the base refuses wide_snap_async"; else echo "::error::the base reads wide_snap_async"; diffs=$((diffs+1)); fi
           {
-            echo "### snapshot_apply parity, base ${{ inputs.sa_base }} against head, one Spock"
+            echo "### snapshot_apply parity, base main against head, one Spock"
             echo "searches: --max-distinct 200000 (a prefix of the state graph); walks: seeds 0-19 x 60 steps, weights of eval/raftrs/dispatch.json"
             echo "differences: $diffs"
           } | tee -a "$GITHUB_STEP_SUMMARY"
