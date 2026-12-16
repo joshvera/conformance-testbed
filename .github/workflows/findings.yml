@@ -12,6 +12,22 @@ on:
         description: Also run the normal generated raft-rs walks
         type: boolean
         default: false
+      widen_local:
+        description: "Local MsgReadIndex and MsgPropose with no entry or several (issue 57), comma list of: controls, walks, parity"
+        type: string
+        default: ""
+      widen_spock_ref:
+        description: vrai-lang/vrai commit the widen_local jobs build, on the migrated effect model
+        type: string
+        default: da6b5d6f45faffbb547716d0a90fc839abf57858
+      widen_base:
+        description: Commit whose specs/raftrs/raftrs.spock is the base of the widen_local parity (a71dd5f5, main before the widening)
+        type: string
+        default: a71dd5f5ad44869878ab7277ffe7171fa0e50642
+      widen_walks:
+        description: Walks per widen_local walk job that probes every input (the unprobed jobs run ten times as many)
+        type: string
+        default: "100"
       campaign_walks:
         description: Walks per model in the detection campaign (0 skips it)
         type: string
@@ -1172,3 +1188,177 @@ jobs:
             done
           done
           python3 eval/raftrs/parity.py compare res/old res/new | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Local MsgReadIndex and MsgPropose with no entry or several (issue 57, R-03), on the migrated
+  # model and a current Vrai. Like the negated-guard jobs these read specs/raftrs/raftrs.spock as
+  # it is: the legacy model has no wide_local, so the legacy-model action is deliberately absent.
+  widen-spock:
+    if: github.event_name == 'workflow_dispatch' && inputs.widen_local != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: vrai-lang/vrai
+          ref: ${{ inputs.widen_spock_ref }}
+          path: vrai
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: vrai/spock
+          key: ng-spock
+      - run: |
+          cargo build --locked --release --manifest-path vrai/spock/Cargo.toml -p spock-cli
+          install -D vrai/spock/target/release/spock bin/spock
+          bin/spock --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: widen-spock
+          path: bin/spock
+          retention-days: 3
+
+  # The aimed R-03 schedule on the vendored build (red: the panic at handle_read_index) and on the
+  # build with test-drop-empty-read-index (green: the model's drop, strict trace), the
+  # arity controls beside it, and the driver's types against the model.
+  widen-controls:
+    if: github.event_name == 'workflow_dispatch' && contains(inputs.widen_local, 'controls')
+    needs: widen-spock
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      SPOCK_VM: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: widen-spock
+          path: bin
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: widen-controls
+      - name: The driver's generated types are the model's
+        run: |
+          chmod +x bin/spock
+          SPOCK_BIN="$PWD/bin/spock" cargo test --release --locked -p raftrs-driver --test replay generated_code_is_current -- --exact --nocapture
+      - name: Red, the vendored build
+        run: |
+          SPOCK_BIN="$PWD/bin/spock" cargo test --release --locked -p raftrs-driver --features test-local-msg \
+            --test known_bugs r03 -- --ignored --nocapture --test-threads 1 2>&1 | tee red.log
+          grep -E "^test |detected panic|test result" red.log
+          grep -q "detected panic at step 11: index out of bounds" red.log
+      - name: Green, the build that drops it
+        run: |
+          SPOCK_BIN="$PWD/bin/spock" cargo test --release --locked -p raftrs-driver \
+            --features test-local-msg,test-drop-empty-read-index \
+            --test known_bugs r03 -- --ignored --nocapture --test-threads 1 2>&1 | tee green.log
+          grep -E "^test |test result" green.log
+          ! grep -q "detected panic" green.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: widen-controls
+          path: |
+            red.log
+            green.log
+          retention-days: 7
+
+  # Generated walks of wide_local, with the dispatch weights and every input probed in every
+  # state the walk reaches (probes), and without probes. A walk never takes a step that leaves
+  # the state as it was, and the model drops an entry-less read, so only the probed runs can
+  # step one: pinned with probes is expected to abort at handle_read_index, and the other three
+  # to pass. The job fails when its build does otherwise.
+  widen-walks:
+    if: github.event_name == 'workflow_dispatch' && contains(inputs.widen_local, 'walks')
+    needs: widen-spock
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [pinned, fixed]
+        probes: ["1", "0"]
+    env:
+      SPOCK_VM: "1"
+      RAFTRS_MODEL: wide_local
+      RAFTRS_STEPS: "60"
+      RAFTRS_PROBES: ${{ matrix.probes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: widen-spock
+          path: bin
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: widen-walks-${{ matrix.build }}
+      - name: Walk
+        shell: bash
+        run: |
+          chmod +x bin/spock
+          export SPOCK_BIN="$PWD/bin/spock"
+          SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json)"
+          export SPOCK_WALK_ARGS
+          walks="${{ inputs.widen_walks }}"
+          [ "${{ matrix.probes }}" = 0 ] && walks=$((walks * 10))
+          export RAFTRS_WALKS="$walks"
+          f=(); [ "${{ matrix.build }}" = fixed ] && f=(--features test-drop-empty-read-index)
+          set +e
+          cargo test --release --locked -p raftrs-driver "${f[@]}" --test replay \
+            walks_conform_strictly_under_probes -- --exact --nocapture > walk.log 2>&1
+          rc=$?
+          set -e
+          passed=$(grep -cE '^walk [0-9]+:.*pass' walk.log || true)
+          hit=$(grep -E -B1 'index out of bounds: the len is 0 but the index is 0' walk.log | grep -E 'panicked at vendor/raft-rs/src/raft.rs' | tail -1 || true)
+          {
+            echo "### widen_local walks: build ${{ matrix.build }}, probes ${{ matrix.probes }}"
+            echo "- walks requested $walks, passed $passed, test exit $rc"
+            echo "- entry-less read at a committed leader: ${hit:-not reached}"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          tail -5 walk.log
+          if [ "${{ matrix.build }}-${{ matrix.probes }}" = pinned-1 ]; then
+            [ "$rc" != 0 ] && [ -n "$hit" ]
+          else
+            [ "$rc" = 0 ]
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: widen-walks-${{ matrix.build }}-${{ matrix.probes }}
+          path: walk.log
+          retention-days: 7
+
+  # Base-versus-head parity on one Spock: every model but wide_local and wide_all checks and
+  # walks exactly as it did at widen_base (ci/widen_parity.py).
+  widen-parity:
+    if: github.event_name == 'workflow_dispatch' && contains(inputs.widen_local, 'parity')
+    needs: widen-spock
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: widen-spock
+          path: bin
+      - name: Same Spock, base and head
+        shell: bash
+        run: |
+          chmod +x bin/spock
+          mkdir -p base head
+          git show "${{ inputs.widen_base }}:specs/raftrs/raftrs.spock" > base/raftrs.spock
+          git show "${{ inputs.widen_base }}:specs/raftrs/raftrs_commit.spock" > base/raftrs_commit.spock
+          cp specs/raftrs/raftrs.spock specs/raftrs/raftrs_commit.spock head/
+          cmp -s base/raftrs.spock head/raftrs.spock && { echo "::error::base and head are the same file"; exit 1; }
+          python3 ci/widen_parity.py --spock "$PWD/bin/spock" --base base --head head \
+            --budget 300000 --seeds 20 --jobs 3 | tee parity.log
+          tail -1 parity.log >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: widen-parity
+          path: parity.log
+          retention-days: 7

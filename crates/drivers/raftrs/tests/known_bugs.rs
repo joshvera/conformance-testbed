@@ -264,8 +264,11 @@ fn r01_reuse_after_completion() {
 /// model drops it, as raft-rs does for a leader that has not (raft.rs, "invalid format of
 /// MsgReadIndex"). Red: the vendored build indexes `entries[0]` and aborts. Green: with
 /// `test-drop-empty-read-index` the committed arm drops it too and the strict trace passes.
+/// Both need `wide_local`, so they are behind `test-local-msg`: the jobs that run this file with
+/// the legacy model (which has no such model) leave them out.
 #[test]
 #[ignore = "hosted known-bug campaign"]
+#[cfg(feature = "test-local-msg")]
 fn r03_empty_read_index_after_current_term_commit() {
     let fixed = cfg!(feature = "test-drop-empty-read-index");
     let mut w = Walk::new("wide_local");
@@ -292,6 +295,7 @@ fn r03_empty_read_index_after_current_term_commit() {
 /// The widened inputs next to R-03: the arities raft-rs serves or refuses by its own contract.
 #[test]
 #[ignore = "hosted known-bug campaign"]
+#[cfg(feature = "test-local-msg")]
 fn r03_controls_for_the_widened_inputs() {
     let mut w = Walk::new("wide_local");
     w.establish();
