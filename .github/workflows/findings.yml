@@ -1685,6 +1685,8 @@ jobs:
         run: |
           chmod +x bin/spock
           SPOCK_BIN="$PWD/bin/spock" cargo test --release --locked -p raftrs-driver --test replay generated_code_is_current -- --exact --nocapture
+      - name: The gates reject what they should
+        run: python3 ci/test_read_fresh_gate.py
       - name: The controls
         run: |
           export SPOCK_BIN="$PWD/bin/spock"
@@ -1692,7 +1694,7 @@ jobs:
           cargo test --release --locked -p raftrs-driver --test read_fresh -- --include-ignored --exact --nocapture \
             pins_r01_stale_answers_at_a_deposed_leader pins_fresh_context_stays_pending \
             pins_reuse_after_completion_is_fresh asks_are_recorded_only_where_the_node_accepts_the_read \
-            pins_reuse_alone_is_stale_for_the_reused_context_only \
+            pins_reuse_alone_is_stale_for_the_reused_context_only a_stale_answer_with_no_reuse_is_a_defect \
             r01_is_red_for_the_unique_context_invariant_through_y r01_without_y_is_red_for_read_commit_alone fresh_context_is_green reuse_after_completion_is_green \
             > controls.log 2>&1
           rc=$?
@@ -1752,9 +1754,7 @@ jobs:
           chmod +x bin/spock
           export SPOCK_BIN="$PWD/bin/spock"
           export SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json | sed -E 's/--weight (read|propose_cc)=[0-9]+ ?//g') --weight read=10 --weight propose_cc=0 --weight deliver_echo=20"
-          walks=100
-          for kv in $READ_FRESH; do [ "${kv%%=*}" = walks ] && walks="${kv#*=}"; done
-          case "$walks" in ''|*[!0-9]*) echo "::error::walks=$walks is no number"; exit 1;; esac
+          walks=$(python3 ci/read_fresh_gate.py settings "$READ_FRESH" walks)
           [ "$PROBES" = 0 ] && walks=$((walks * 10))
           export RAFTRS_WALKS="$walks"
           set +e
@@ -1797,9 +1797,7 @@ jobs:
           chmod +x bin/spock
           export SPOCK_BIN="$PWD/bin/spock"
           export SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json | sed -E 's/--weight (read|propose_cc)=[0-9]+ ?//g') --weight read=10 --weight propose_cc=0 --weight deliver_echo=20"
-          ledger=3000
-          for kv in $READ_FRESH; do [ "${kv%%=*}" = ledger ] && ledger="${kv#*=}"; done
-          case "$ledger" in ''|*[!0-9]*) echo "::error::ledger=$ledger is no number"; exit 1;; esac
+          ledger=$(python3 ci/read_fresh_gate.py settings "$READ_FRESH" ledger)
           export RAFTRS_WALKS="$ledger"
           set +e
           cargo test --release --locked -p raftrs-driver --test read_fresh generated_walks_hit_the_oracle \
@@ -1836,7 +1834,7 @@ jobs:
           READ_FRESH: ${{ inputs.read_fresh }}
         run: |
           chmod +x bin/spock
-          ref=""; for kv in $READ_FRESH; do [ "${kv%%=*}" = base ] && ref="${kv#*=}"; done
+          ref=$(python3 ci/read_fresh_gate.py settings "$READ_FRESH" base)
           [ -n "$ref" ] || ref=$(git merge-base HEAD origin/main)
           echo "base $ref"
           mkdir -p base head

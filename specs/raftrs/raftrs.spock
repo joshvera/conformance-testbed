@@ -2401,7 +2401,7 @@ impl State {
         let r = Raft { ..self.node[n], term: d.term, vote: d.vote, commit: d.commit, log: d.log, stable: d.log.len(), outbox: {}, handed: 0, saved_term: d.term, saved_vote: d.vote, stored: d.commit, saved_log: d.log };
         let (a, pol) = self.app[n].handle(); let x = self.settled(n, same(become_follower(Raft { ..r, uncommitted: 0, reads: [], pending_req: 0, group_commit: false, groups: { p -> 0 for p in members(r) }, prs: {}, idle: { p -> new_idle() for p in members(r) }, check_quorum: CHECK_QUORUM, skip_bcast: SKIP_BCAST, priority: PRIO[n], batch_append: BATCH, persisted: r.log.len(), held: none(), fetch: None }, r.term, None)), self.net, pol);
         let h2 = h.save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log);
-        Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h2), app: self.app.update(n, a) }
+        Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h2), app: self.app.update(n, a), asks: self.asks.update(n, lost(self.asks[n])) }
     }
 
     // RawNode::read_index with context c (0: empty).
@@ -2914,8 +2914,11 @@ impl State {
     // read_commit, but only for a stale ReadState whose own context was requested once, at any
     // node, since any node started: a caller that follows raft-rs's rule that a read's context is
     // a unique id (the `request_ctx` doc gives it as the way to tell answers apart) cannot have
-    // mistaken it for another request's answer. A violation here is a defect even for such a
-    // caller; read_commit alone failing is the reused-context hazard: R-01.
+    // mistaken it for another request's answer. A violation here is not yet a defect: raft-rs
+    // releases every request queued before the one an echo names, so a context requested once
+    // goes stale as collateral of a reused one (the R-01 schedule trips it that way). It is a
+    // defect only if the walk reused no context, which the driver's ledger and the hosted gate
+    // check; read_commit alone failing is the reused-context hazard: R-01.
     fn read_commit_unique(self) -> Bool {
         all n: Node { answers_reach_floor_unique(self.asks, n, self.asks[n], self.asks[n], self.node[n].reads, 0) }
     }
@@ -3055,9 +3058,10 @@ model wide_skip_bcast {
 }
 
 // wide_restart that checks read freshness: every read request is recorded with its floor, and
-// `read_commit` (and `read_commit_unique`, which comes first so a violation by a ReadState of a
-// context requested once reports as the defect it is) holds every ReadState to it. The model copies raft-rs's answering of a request
-// by its context alone, so a walk that reuses a context and delivers a stale echo violates
+// `read_commit` (and `read_commit_unique`, which comes first so a stale ReadState whose own
+// context was requested once is reported as that; it is a defect only if the walk reused no
+// context, which the ledger and the gate check) holds every ReadState to it. The model copies
+// raft-rs's answering of a request by its context alone, so a walk that reuses a context and delivers a stale echo violates
 // `read_commit` in the model as well as in raft-rs: R-01, which is the finding.
 model wide_read {
     ..wide_restart;

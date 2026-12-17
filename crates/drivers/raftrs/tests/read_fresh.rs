@@ -3,9 +3,11 @@
 //!
 //! The ledger below is a second implementation of the model's `read_commit` over what the
 //! driver observes (`asks` and `reads`), so the walks can be checked without a trace per step.
-//! Its violations are split as the model splits them: `read_commit_unique` (a defect even for a
-//! caller that gives every request its own context, as `ReadState::request_ctx` documents) and
-//! `read_commit` alone (a reused context: R-01, a hazard of that caller).
+//! Its violations are split as the model splits them: `read_commit_unique` means the stale
+//! answer's own context was requested once (collateral of a reused context in the R-01
+//! schedule, so not yet a defect), and `read_commit` alone means a reused context was the stale
+//! one: R-01, a hazard of that caller. A stale answer is a defect only if the walk reused no
+//! context anywhere (`is_defect`), which is what the walks and the hosted gate fail on.
 //!
 //! The aimed tests and the walks need `spock` on the PATH or `$SPOCK_BIN` (the walks only to
 //! generate inputs); the pure driver tests (`pins_*`) do not.
@@ -99,6 +101,12 @@ fn ledger(obs: &Observation) -> Findings {
     }
     f.reused = uses.values().any(|&k| k > 1);
     f
+}
+
+/// A stale answer of a context requested once, in a walk that reused no context anywhere:
+/// nothing it could be collateral of, so a stale read for a caller that followed the contract.
+fn is_defect(f: &Findings) -> bool {
+    f.stale.iter().any(|s| s.unique) && !f.reused
 }
 
 struct Walk {
@@ -281,6 +289,40 @@ fn pins_r01_stale_answers_at_a_deposed_leader() {
     // releases every request queued before the second X.
     let unique: Vec<_> = f.stale.iter().map(|s| (s.ctx, s.unique)).collect();
     assert_eq!(unique, [(2, true), (1, false)], "{f:?}");
+}
+
+/// Control of the defect path, with no spock: an answered request of a context used once, no
+/// reuse anywhere, and the record's floor raised above the answer (a hand-built observation, as
+/// if raft-rs had answered it stale) is a defect; the same with a reused context is not.
+#[test]
+fn a_stale_answer_with_no_reuse_is_a_defect() {
+    let mut w = Walk::new();
+    w.establish();
+    w.read("n1", 1);
+    w.send("MsgHeartbeat", "n1", "n2", json!({}));
+    w.send("MsgHeartbeatResponse", "n2", "n1", json!({}));
+    let mut obs = w.observation();
+    let clean = ledger(&obs);
+    assert_eq!(
+        (clean.answered, clean.stale.len(), is_defect(&clean)),
+        (1, 0, false)
+    );
+    let n1: Node = serde_json::from_value(json!("n1")).unwrap();
+    obs.asks.as_mut().unwrap().0.get_mut(&n1).unwrap()[0].floor = 5;
+    let f = ledger(&obs);
+    assert_eq!(f.stale.len(), 1, "{f:?}");
+    assert!(f.stale[0].unique && !f.reused && is_defect(&f), "{f:?}");
+    // The same stale answer beside a second request of the context is the hazard, not a defect.
+    let again = obs.asks.as_ref().unwrap().0[&n1][0].clone();
+    obs.asks
+        .as_mut()
+        .unwrap()
+        .0
+        .get_mut(&n1)
+        .unwrap()
+        .push(again);
+    let g = ledger(&obs);
+    assert!(g.reused && !is_defect(&g), "{g:?}");
 }
 
 /// Without Y, the only stale answer is the reused context's own.
@@ -473,7 +515,7 @@ fn generated_walks_hit_the_oracle() {
             t.unique_ctx_stale.push(seed);
             // No context requested twice anywhere in the walk: nothing the stale answer could be
             // collateral of, so a stale read for a caller that followed the contract.
-            if !last.reused {
+            if is_defect(&last) {
                 t.defects.push(seed);
             }
         }

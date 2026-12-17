@@ -6,6 +6,7 @@ decision reads a JSON field, and a missing line is a failure.
   read_fresh_gate.py controls LOG RC          the named control tests all ran and passed
   read_fresh_gate.py strict LOG RC WALKS      READ-WALK / READ-SUMMARY lines of the strict walks
   read_fresh_gate.py ledger LOG RC WALKS      the READ-LEDGER line of the driver's own oracle
+  read_fresh_gate.py settings TEXT KEY        one setting of the dispatch input, every token checked
 
 Exit 0 only when every check holds.
 """
@@ -20,6 +21,7 @@ CONTROLS = (
     "pins_reuse_after_completion_is_fresh",
     "asks_are_recorded_only_where_the_node_accepts_the_read",
     "pins_reuse_alone_is_stale_for_the_reused_context_only",
+    "a_stale_answer_with_no_reuse_is_a_defect",
     "r01_is_red_for_the_unique_context_invariant_through_y",
     "r01_without_y_is_red_for_read_commit_alone",
     "fresh_context_is_green",
@@ -133,7 +135,37 @@ def ledger(log: str, rc: int, walks: int) -> list[str]:
     return problems
 
 
+DEFAULTS = {"walks": "100", "ledger": "3000", "base": ""}
+
+
+def settings(text: str) -> dict[str, str]:
+    """The dispatch input `walks=N ledger=N base=SHA`: any other token, a repeated or empty
+    value, a non-number or a malformed commit is an error, and so is whitespace alone."""
+    if not text.strip():
+        raise ValueError("the input holds no settings")
+    out = dict(DEFAULTS)
+    seen = set()
+    for token in text.split():
+        key, eq, value = token.partition("=")
+        if not eq or key not in DEFAULTS or key in seen or not value:
+            raise ValueError(f"unrecognized token {token!r}")
+        if key == "base" and not re.fullmatch(r"[0-9a-f]{7,40}", value):
+            raise ValueError(f"base={value!r} is no commit")
+        if key != "base" and not (value.isascii() and value.isdigit() and int(value) >= 1):
+            raise ValueError(f"{key}={value!r} is no positive number")
+        seen.add(key)
+        out[key] = value
+    return out
+
+
 def main() -> int:
+    if sys.argv[1] == "settings":
+        try:
+            print(settings(sys.argv[2])[sys.argv[3]])
+        except (ValueError, KeyError) as e:
+            print(f"::error::{e}")
+            return 1
+        return 0
     mode, log, rc = sys.argv[1], sys.argv[2], int(sys.argv[3])
     if mode == "controls":
         problems = controls(log, rc)
