@@ -16,18 +16,6 @@ on:
         description: "Local MsgReadIndex and MsgPropose with no entry or several (issue 57), comma list of: controls, walks, parity"
         type: string
         default: ""
-      widen_spock_ref:
-        description: vrai-lang/vrai commit the widen_local jobs build, on the migrated effect model
-        type: string
-        default: da6b5d6f45faffbb547716d0a90fc839abf57858
-      widen_base:
-        description: Commit whose specs/raftrs/raftrs.spock is the base of the widen_local parity (d6d3c8bf, main before the local-message widening)
-        type: string
-        default: d6d3c8bfd24a367481680bd237fad6e12a915d52
-      widen_walks:
-        description: Walks per widen_local walk job that probes every input (the unprobed jobs run ten times as many)
-        type: string
-        default: "100"
       durable_cut:
         description: "Issue 56: the durable-cut controls, wide_persist reach walks and base-vs-head state counts (ci/durable_cut.sh)"
         type: boolean
@@ -1645,7 +1633,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: vrai-lang/vrai
-          ref: ${{ inputs.widen_spock_ref }}
+          ref: da6b5d6f45faffbb547716d0a90fc839abf57858
           path: vrai
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
@@ -1748,7 +1736,7 @@ jobs:
           export SPOCK_BIN="$PWD/bin/spock"
           SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json)"
           export SPOCK_WALK_ARGS
-          total="${{ inputs.widen_walks }}"
+          total=100
           [ "${{ matrix.probes }}" = 0 ] && total=$((total * 10))
           f=(); [ "${{ matrix.build }}" = fixed ] && f=(--features test-drop-empty-read-index,test-drop-empty-propose)
           # A walk that aborts at a known bug ends the test, so the next run starts past it.
@@ -1818,8 +1806,8 @@ jobs:
         run: |
           chmod +x bin/spock
           mkdir -p base head
-          git show "${{ inputs.widen_base }}:specs/raftrs/raftrs.spock" > base/raftrs.spock
-          git show "${{ inputs.widen_base }}:specs/raftrs/raftrs_commit.spock" > base/raftrs_commit.spock
+          git show "d6d3c8bfd24a367481680bd237fad6e12a915d52:specs/raftrs/raftrs.spock" > base/raftrs.spock
+          git show "d6d3c8bfd24a367481680bd237fad6e12a915d52:specs/raftrs/raftrs_commit.spock" > base/raftrs_commit.spock
           cp specs/raftrs/raftrs.spock specs/raftrs/raftrs_commit.spock head/
           cmp -s base/raftrs.spock head/raftrs.spock && { echo "::error::base and head are the same file"; exit 1; }
           python3 ci/widen_parity.py --spock "$PWD/bin/spock" --base base --head head \

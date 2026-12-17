@@ -85,7 +85,7 @@ durable-cut-dispatch walks="200" branch=`git branch --show-current`:
     gh workflow run findings.yml -R {{repo}} --ref {{branch}} -f durable_cut=true -f durable_walks={{walks}}
 
 # Local messages with no entry or several (issue 57, R-03). The local recipes need SPOCK_BIN, a
-# Vrai spock that reads the migrated model (findings.yml's widen_spock_ref).
+# Vrai spock that reads the migrated model (the ref pinned in findings.yml's widen-spock job).
 
 # The aimed R-03 schedule: red on the vendored build (the panic), green with the drop.
 widen-local-msg-controls:
