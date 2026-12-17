@@ -2073,8 +2073,7 @@ jobs:
           echo "base $(git -C base rev-parse HEAD) head $(git -C head rev-parse HEAD)"
           mkdir -p out
           diffs=0
-          # Instances the shared edits of this branch cannot reach. wide_snap and wide_all are
-          # left out on purpose: the heartbeat-response resend, compact (to the applied index)
+          # Instances compared base against head. wide_snap and wide_all are left out on purpose: the heartbeat-response resend, compact (to the applied index)
           # and the restart floor of the spec change what they do, so base and head are not
           # meant to agree there (see the PR and the README of the known bugs).
           models="wide_restart wide_conf wide_async wide_persist wide_defer wide_multi wide_batch wide_fetch wide_group wide_inflight wide_config"

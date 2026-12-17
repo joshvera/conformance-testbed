@@ -65,7 +65,7 @@ Three actions of `raftrs.spock` that every instance shares changed, because `wid
 - `compact` requires `applied > first_index` and compacts to `applied` (it compacted to `commit`). An application does not compact past what it applied. Sync instances apply what they commit, so for them this is the old behavior; it differs in `wide_snap_async`, `wide_async` and `wide_all`.
 - `restart` starts the applied index at `first_index - 1` (`RaftLog::new`), a floor the instances that never held a snapshot above `applied` never reach.
 
-The parity job (`snapshot_apply=parity`) therefore compares the eleven instances these edits cannot change (a search prefix of 200000 states and walks of seeds 0 to 19), and leaves `wide_snap` and `wide_all` out of its claim. Evidence on those two is the aimed tests and walks of `wide_snap_async`, which shares the actions.
+The parity job (`snapshot_apply=parity`) therefore compares eleven instances (a search prefix of 200000 states and walks of seeds 0 to 19) and leaves `wide_snap` and `wide_all` out of its claim, since the heartbeat resend changes them. `wide_async` stays in: its `compact` change could differ from the base where applied lags commit, and the compared prefix and walks showed no difference, which a prefix does not rule out. Evidence on those two is the aimed tests and walks of `wide_snap_async`, which shares the actions.
 
 ### Gap closures
 
