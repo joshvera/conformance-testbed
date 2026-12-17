@@ -199,3 +199,6 @@ history-measure: history-models
 
 history-shared:
     gh workflow run findings.yml --ref codex/history-m5 -f blind="$(jq -r 'keys | join(",")' eval/raftrs/blind/techniques.json),cases,historical,shared" -f blind_budget=80000000
+
+history-legacy-search:
+    bash eval/raftrs/history/legacy.sh

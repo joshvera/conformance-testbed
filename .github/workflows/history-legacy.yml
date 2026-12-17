@@ -1,0 +1,52 @@
+name: Pinned historical searches
+on: workflow_call
+permissions:
+  contents: read
+  actions: read
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [actions, conditions, guards, conf-guards, writes, seek]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/legacy-raftrs-model
+      - uses: actions/checkout@v4
+        if: matrix.lane == 'actions' || matrix.lane == 'conditions'
+        with:
+          repository: joshvera/spock
+          ref: ${{ matrix.lane == 'actions' && '159a23a8db383198a92da374864476de2710e888' || '07d728b24dd824eed546970dc6912a8641f03ce9' }}
+          path: old
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49958824361
+          github-token: ${{ github.token }}
+          pattern: 'blind-*'
+          merge-multiple: true
+          path: bin
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49958824361
+          github-token: ${{ github.token }}
+          name: legacy-blind-driver
+          path: bin
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: extractions/setup-just@v3
+      - run: just history-legacy-search
+        env:
+          LANE: ${{ matrix.lane }}
+      - if: matrix.lane != 'seek'
+        uses: ./.github/actions/history-counts
+        with:
+          log: raw/replay0.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pinned-${{ matrix.lane }}
+          path: |
+            raw
+            history-counts.json
+            specs/raftrs/raftrs.spock

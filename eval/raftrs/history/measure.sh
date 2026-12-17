@@ -16,9 +16,15 @@ if [[ "$LANE" == *-small ]]; then
     budget=250000
     LANE=${LANE%-small}
 fi
+if [[ "$LANE" == *-medium ]]; then
+    budget=1000000
+    LANE=${LANE%-medium}
+fi
 case "$LANE" in
     ladder) ;;
     diverse) seeds=64; LANE=ladder ;;
+    single) seeds=1; LANE=ladder ;;
+    three) seeds=3; LANE=ladder ;;
     tiny) budget=1 ;;
     flat|invariant)
         python3 "$src/baseline.py" "$LANE"
@@ -50,7 +56,11 @@ rc=0
 /usr/bin/time -v -o "$out/resources" timeout 320m "$SPOCK_BIN" "${args[@]}" "$spec" > "$out/search.json" 2>"$out/search.err" || rc=$?
 echo "$rc" > "$out/search.rc"
 cat "$out/resources"; tail -c 1500 "$out/search.err"
-[[ "$rc" == 0 || "$rc" == 20 || ( "$LANE" == invariant && "$rc" == 12 ) ]]
+if [[ "$LANE" == invariant && "$rc" == 150 ]]; then
+    jq -e '.outcome.kind == "error" and .outcome.cause == "budget"' "$out/search.json"
+else
+    [[ "$rc" == 0 || "$rc" == 20 || ( "$LANE" == invariant && "$rc" == 12 ) ]]
+fi
 jq -e '{outcome,distinct,depth,history:[.coverage.history[]? | {goal,status,searched_depth,distinct,projected_distinct,stages}]}' "$out/search.json"
 if [[ "$LANE" == invariant ]]; then exit 0; fi
 if [[ "$LANE" == tiny ]]; then

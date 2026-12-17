@@ -10,9 +10,13 @@ on:
         default: ""
 permissions:
   contents: read
+  actions: read
 jobs:
+  historical:
+    if: inputs.lanes == 'legacy'
+    uses: ./.github/workflows/history-legacy.yml
   evaluation:
-    if: inputs.lanes != ''
+    if: inputs.lanes != '' && inputs.lanes != 'legacy'
     uses: ./.github/workflows/history-eval.yml
     with:
       lanes: ${{ inputs.lanes }}
