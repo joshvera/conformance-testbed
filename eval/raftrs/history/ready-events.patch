@@ -1,0 +1,101 @@
+--- a/ready.spock
++++ b/ready.spock
+@@ -5,2 +5,3 @@
+ type Node;
++const INDEX_LIMIT: Int;
+
+@@ -60,2 +61,4 @@
+     app: any Application,
++    position: Int, serving: Int, answers: Int, events: Int,
++    expected: Int, check_key: Set<Node>, stage: Int,
+     #reads: Map<Node, any reads::Reads>,
+@@ -74,3 +77,4 @@
+         State {
+-            app, tx, #reads: { k -> journal for k: Node },
++            app, tx, position: 0, serving: 0, answers: 0, events: 0,
++            expected: 0, check_key: {}, stage: 0, #reads: { k -> journal for k: Node },
+             minimum: 0, index: 0, allowed: false, started: false, sent: true,
+@@ -94,3 +98,61 @@
+     }
+-    fn read_commit(self) -> Bool { self.minimum >= 0 && self.index >= self.minimum }
++    action start(self, n: Node, t: Int) -> State {
++        let j = self.#reads[n].begin(t);
++        Self { ..self, #reads: self.#reads.update(n, j), minimum: 0, check_key: {} }
++    }
++    action clear(self, n: Node) -> State {
++        let j = self.#reads[n].reset();
++        Self { ..self, #reads: self.#reads.update(n, j) }
++    }
++    action commit(self, x: Int) -> State {
++        Self { ..self, minimum: if x > self.minimum { x } else { self.minimum } }
++    }
++    action serve(self, t: Int) -> State { Self { ..self, serving: t } }
++    action offset(self, x: Int) -> State { Self { ..self, position: x } }
++    action ask(self, n: Node, c: Int) -> State {
++        let j = self.#reads[n].request(c, self.minimum, self.serving, self.position);
++        Self { ..self, #reads: self.#reads.update(n, j), events: self.events + 1 }
++    }
++    action returned(self, x: Int) -> State { Self { ..self, index: x } }
++    action give(self, n: Node, c: Int) -> State {
++        let j = self.#reads[n].answer(c, self.position);
++        Self { ..self, #reads: self.#reads.update(n, j), answers: self.answers + 1,
++            events: self.events + 1, check_key: {n}, stage: 0 }
++    }
++    // Expectations are test assertions only. Neither operation consumes them.
++    action expect_floor(self, x: Int) -> State { Self { ..self, expected: x } }
++    action inspect(self, n: Node, x: Int) -> State {
++        Self { ..self, check_key: {n}, stage: x }
++    }
++    spec fn read_commit(&self) -> Bool {
++        all k in self.check_key {
++            self.stage != 0 || (self.#reads[k].floor() >= 0 && self.#reads[k].floor() <= self.index)
++        }
++    }
++    spec fn confirmed(&self) -> Bool {
++        all k in self.check_key {
++            if self.stage == 0 { self.#reads[k].floor() == self.expected }
++            else if self.stage == 1 { self.#reads[k].pending() }
++            else if self.stage == 2 { self.#reads[k].stale_pending() }
++            else if self.stage == 3 { self.#reads[k].stale_reuse() }
++            else if self.stage == 4 { self.#reads[k].stale_reuse_answered() }
++            else if self.stage == 5 { !self.#reads[k].pending() && !self.#reads[k].stale_reuse_answered() }
++            else { self.#reads[k].stale_pending() && !self.#reads[k].stale_reuse() && !self.#reads[k].stale_reuse_answered() }
++        }
++    }
++    action observe(self) -> State {
++        any {
++            any n: Node {
++                any {
++                    any t in 0..=255 { self.start(n, t) },
++                    self.clear(n),
++                    any x in 1..=6 { self.inspect(n, x) },
++                    any c in 0..=255 { any { self.ask(n, c), self.give(n, c) } },
++                }
++            },
++            any x in 0..=INDEX_LIMIT { any { self.expect_floor(x), self.commit(x), self.returned(x) } },
++            any x in 0..=255 { any { self.serve(x), self.offset(x) } },
++        }
++    }
++    fn legacy_commit(self) -> Bool { self.minimum >= 0 && self.index >= self.minimum }
+     fn campaign_guard(self) -> Bool { !self.started || self.allowed }
+@@ -109,2 +171,3 @@
+ model fixed {
++    const INDEX_LIMIT = 3;
+     type Node = {n1, n2, n3};
+@@ -115,3 +178,3 @@
+     next = State::next;
+-    invariants = [State::read_commit, State::campaign_guard, State::send_defined];
++    invariants = [State::legacy_commit, State::campaign_guard, State::send_defined];
+     deadlock = false;
+@@ -126,2 +189,4 @@
+     ..fixed;
++    next = State::observe;
++    invariants = [State::read_commit];
+     type reads::Reads = reads::Journal;
+@@ -138 +203,6 @@
+ }
++
++model ready_confirm {
++    ..ready_goals;
++    invariants = [State::confirmed];
++}

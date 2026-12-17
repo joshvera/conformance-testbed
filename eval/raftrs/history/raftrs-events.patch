@@ -1,0 +1,173 @@
+--- a/raftrs.spock
++++ b/raftrs.spock
+@@ -30,2 +30,3 @@
+
++const HISTORY_KEYS: Seq<Node>;
+ const PRIO: Map<Node, Int>;
+@@ -2298,3 +2299,54 @@
+     // election without pre-vote.
++    // A distinct action per key keeps each per-key effect linear. Calls
++    // below are non-tail so the real input continues to name the step.
++    spec fn no_final(&self) -> Bool {
++        !self.#reads[HISTORY_KEYS[0]].stale_reuse_answered()
++    }
++    action begin_input(self, n: Node, t: Int) -> State {
++        let j = self.#reads[n].begin(t);
++        Self { ..self, #reads: self.#reads.update(n, j) }
++    }
++    action invalidate(self, n: Node) -> State {
++        let j = self.#reads[n].reset();
++        Self { ..self, #reads: self.#reads.update(n, j) }
++    }
++    action record(self, n: Node, c: Int, floor: Int, old: Raft) -> State {
++        if c >= 0 && old.role == Leader && read_accepted(old, c) {
++            let j = self.#reads[n].request(c, floor, old.term, old.reads.len());
++            Self { ..self, #reads: self.#reads.update(n, j) }
++        } else { self }
++    }
++    action hand(self, n: Node, i: Int) -> State {
++        if i < self.node[n].handed {
++            let j = self.#reads[n].answer(self.node[n].reads[i].ctx, i);
++            Self { ..self, #reads: self.#reads.update(n, j) }
++        } else { self }
++    }
++    action boundary(self, n: Node, old: Raft, c: Int, floor: Int, restarted: Bool) -> State {
++        let newest = { if self.node[k].role == Leader { self.node[k].term } else { 0 } for k: Node }.max();
++        let a = self.begin_input(HISTORY_KEYS[0], newest);
++        let b = a.begin_input(HISTORY_KEYS[1], newest);
++        let d = b.begin_input(HISTORY_KEYS[2], newest);
++        if restarted || self.node[n].role != Leader || self.node[n].term != old.term {
++            let e = d.invalidate(n);
++            e
++        } else {
++            // hist_restart handles every Ready. A quorum releases a prefix
++            // of the distinct-context queue (MAX_CTX = 2, including zero).
++            let e = d.record(n, c, floor, old);
++            let f = e.hand(n, old.handed);
++            let g = f.hand(n, old.handed + 1);
++            let h = g.hand(n, old.handed + 2);
++            h
++        }
++    }
++
+     action campaign(self, n: Node) -> State {
++        let old = self.node[n];
++        let floor = 0;
++        let a = self.raw_campaign(n);
++        let b = a.boundary(n, old, -1, floor, false);
++        b
++    }
++    action raw_campaign(self, n: Node) -> State {
+         let r = self.node[n];
+@@ -2309,2 +2361,9 @@
+     action beat(self, n: Node) -> State {
++        let old = self.node[n];
++        let floor = 0;
++        let a = self.raw_beat(n);
++        let b = a.boundary(n, old, -1, floor, false);
++        b
++    }
++    action raw_beat(self, n: Node) -> State {
+         let r = self.node[n];
+@@ -2317,2 +2376,9 @@
+     action propose(self, n: Node) -> State {
++        let old = self.node[n];
++        let floor = 0;
++        let a = self.raw_propose(n);
++        let b = a.boundary(n, old, -1, floor, false);
++        b
++    }
++    action raw_propose(self, n: Node) -> State {
+         let r = self.node[n];
+@@ -2329,2 +2395,9 @@
+     action propose_cc(self, n: Node, c: CC) -> State {
++        let old = self.node[n];
++        let floor = 0;
++        let a = self.raw_propose_cc(n, c);
++        let b = a.boundary(n, old, -1, floor, false);
++        b
++    }
++    action raw_propose_cc(self, n: Node, c: CC) -> State {
+         let r = self.node[n];
+@@ -2347,2 +2420,9 @@
+     action tick(self, n: Node) -> State {
++        let old = self.node[n];
++        let floor = 0;
++        let a = self.raw_tick(n);
++        let b = a.boundary(n, old, -1, floor, false);
++        b
++    }
++    action raw_tick(self, n: Node) -> State {
+         let r = self.node[n];
+@@ -2371,2 +2451,9 @@
+     action transfer(self, n: Node, to: Node) -> State {
++        let old = self.node[n];
++        let floor = 0;
++        let a = self.raw_transfer(n, to);
++        let b = a.boundary(n, old, -1, floor, false);
++        b
++    }
++    action raw_transfer(self, n: Node, to: Node) -> State {
+         let r = self.node[n];
+@@ -2389,2 +2476,9 @@
+     action restart(self, n: Node) -> State {
++        let old = self.node[n];
++        let floor = 0;
++        let a = self.raw_restart(n);
++        let b = a.boundary(n, old, -1, floor, true);
++        b
++    }
++    action raw_restart(self, n: Node) -> State {
+         let (h, d) = self.disk[n].load();
+@@ -2401,2 +2495,9 @@
+     action crash(self, n: Node, k: Int) -> State {
++        let old = self.node[n];
++        let floor = 0;
++        let a = self.raw_crash(n, k);
++        let b = a.boundary(n, old, -1, floor, true);
++        b
++    }
++    action raw_crash(self, n: Node, k: Int) -> State {
+         let (h, d) = self.disk[n].crash(k);
+@@ -2412,2 +2513,9 @@
+     action read(self, n: Node, c: Int) -> State {
++        let old = self.node[n];
++        let floor = { self.node[k].commit for k: Node }.max();
++        let a = self.raw_read(n, c);
++        let b = a.boundary(n, old, c, floor, false);
++        b
++    }
++    action raw_read(self, n: Node, c: Int) -> State {
+         require c >= 0 && c <= MAX_CTX;
+@@ -2656,2 +2764,9 @@
+     action deliver(self, m: Msg) -> State {
++        let old = self.node[m.to];
++        let floor = 0;
++        let a = self.raw_deliver(m);
++        let b = a.boundary(m.to, old, -1, floor, false);
++        b
++    }
++    action raw_deliver(self, m: Msg) -> State {
+         require m in self.net;
+@@ -2704,2 +2819,9 @@
+     action drop(self, m: Msg) -> State {
++        let old = self.node[m.to];
++        let floor = 0;
++        let a = self.raw_drop(m);
++        let b = a.boundary(m.to, old, -1, floor, false);
++        b
++    }
++    action raw_drop(self, m: Msg) -> State {
+         require m in self.net;
+@@ -3032,2 +3154,3 @@
+     const READ_LEASE = false;
++    const HISTORY_KEYS = [n1, n2, n3];
+     const MAX_CTX = 2;
+@@ -3308 +3431,7 @@
+ }
++
++// Negative sentinel for checking the first keyed hit on a known prefix.
++model history_sentinel {
++    ..hist_restart;
++    invariants = [State::no_final];
++}

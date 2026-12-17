@@ -143,3 +143,12 @@ history-observations: history-specs
     HISTORY_OUT="$PWD/target/history" cargo test --locked -p raftrs-driver --test known_bugs -- --ignored --exact r01_delayed_echo r01_reuse_after_completion history_observations --nocapture
     HISTORY_OUT="$PWD/target/history" RAFTRS_UNIQUE_CTX=1 cargo test --locked -p raftrs-driver --test known_bugs -- --ignored --exact history_observations --nocapture
     cargo test --locked -p raftrs-driver --test known_bugs history_rejects_context_wraparound -- --exact
+
+history-models: history-specs
+    #!/usr/bin/env bash
+    set -euo pipefail
+    src=eval/raftrs/history
+    out=target/history
+    patch --posix -s -f -F 0 "$out/raftrs.spock" < "$src/raftrs-events.patch"
+    patch --posix -s -f -F 0 "$out/ready.spock" < "$src/ready-events.patch"
+    sed 's/const INDEX_LIMIT = 3;/const INDEX_LIMIT = 255;/' "$src/ready-events.patch" | patch --posix -s -f -F 0 "$out/ready_wide.spock"
