@@ -434,3 +434,120 @@ fn removed_leader_drops_a_proposal_as_the_model_says() {
     assert_eq!(w.node("n1").log, before);
     w.check();
 }
+
+/// R-02 up to the crash: a leader that applies before it persists (`set_apply_limit`) commits
+/// 2 and then 3 with its followers' acks, applies 3, and crashes with its durable cut and
+/// every cached write but the last (the one that stored commit 3). It restarts with log 1..=3,
+/// stored commit 2 and applied 3.
+///
+/// The application here keeps `applied` (and the ConfStates of what it applied, which the
+/// driver assumes are durable together with it) at once, while its raft writes wait for
+/// `persist`. vendor/raft-rs/src/lib.rs:304-309 documents that raft-rs does not persist the
+/// commit index before entries are applied, and tells the application to persist the commit
+/// with what it applies, or to clamp the commit to max(commit, applied) after a restart. This
+/// application does neither, so R-02 is a contract hazard of that documented misuse, not an
+/// undocumented vendor bug.
+fn r02_schedule() -> Walk {
+    let mut w = Walk::new("wide_persist");
+    // Messages of a node that does not lead wait for its `persist`.
+    w.act("campaign", json!(["n1"]));
+    w.act("persist", json!(["n1"]));
+    w.send("MsgRequestPreVote", "n1", "n2");
+    w.act("persist", json!(["n2"]));
+    w.send("MsgRequestPreVoteResponse", "n2", "n1");
+    w.act("persist", json!(["n1"]));
+    w.send("MsgRequestVote", "n1", "n2");
+    w.act("persist", json!(["n2"]));
+    w.send("MsgRequestVoteResponse", "n2", "n1");
+    assert_eq!(w.node("n1").role, Role::Leader);
+    w.act("set_apply_limit", json!(["n1", 2]));
+    for n in ["n2", "n3"] {
+        w.append("n1", n, 0);
+        w.act("persist", json!([n]));
+        w.ack(n, "n1", 1);
+    }
+    w.act("persist", json!(["n1"]));
+    assert_eq!(w.node("n1").commit, 1);
+    w.act("propose", json!(["n1"]));
+    w.act("propose", json!(["n1"]));
+    for n in ["n2", "n3"] {
+        for index in [1, 2] {
+            let prop = json!({"index": index, "entries": [{"term": 1, "data": "Prop"}]});
+            w.take(w.message("MsgAppend", "n1", n, prop));
+        }
+        w.act("persist", json!([n]));
+        w.ack(n, "n1", 2);
+        w.ack(n, "n1", 3);
+    }
+    let leader = w.node("n1");
+    assert_eq!((leader.commit, leader.applied, leader.persisted), (3, 3, 1));
+    w
+}
+
+/// The writes n1 cached since its last persist, as the model's `Disk` shows them.
+fn cached(w: &Walk) -> Vec<Value> {
+    let state = w.state();
+    let disk = state["disk"].as_array().unwrap();
+    let [_, d] = disk
+        .iter()
+        .find(|kv| kv[0] == "n1")
+        .unwrap()
+        .as_array()
+        .unwrap()
+        .as_slice()
+    else {
+        panic!("a disk entry is [node, disk]")
+    };
+    d["cache"].as_array().unwrap().clone()
+}
+
+#[test]
+#[ignore = "hosted known-bug campaign"]
+fn r02_crash_with_applied_above_stored_commit() {
+    let mut w = r02_schedule();
+    let cache = cached(&w);
+    let k = cache.len() - 1;
+    // The last write is the one that stored commit 3; the one before it stored commit 2.
+    assert_eq!(cache[k]["commit"], 3);
+    assert_eq!(cache[k - 1]["commit"], 2);
+    assert_eq!(cache[k - 1]["log"].as_array().unwrap().len(), 3);
+    w.act("crash", json!(["n1", k]));
+    let n1 = w.node("n1");
+    assert_eq!((n1.commit, n1.applied, n1.log.len()), (2, 3, 3));
+    eprintln!("R-02: n1 restarted with stored commit 2 and applied 3");
+    // The model's node waits for its commit to reach its applied index (a model choice, not
+    // what lib.rs:304-309 prescribes); raft-rs aborts on the first Ready it advances.
+    w.abort(
+        input("campaign", json!(["n1"])),
+        "applied(3) is out of range [prev_applied(3), committed(2)]",
+    );
+}
+
+/// R-02's green control: the same schedule, but the crash keeps every write (`restart`), so
+/// the stored commit is 3 and raft-rs conforms through the next campaign.
+#[test]
+#[ignore = "hosted known-bug campaign"]
+fn r02_control_every_write_kept() {
+    let mut w = r02_schedule();
+    w.act("restart", json!(["n1"]));
+    let n1 = w.node("n1");
+    assert_eq!((n1.commit, n1.applied), (3, 3));
+    w.act("campaign", json!(["n1"]));
+    w.check();
+}
+
+/// Crash-free, and no R-02: after r02_schedule the leader has applied 3 with persisted 1 and a
+/// limit of 2. Lowering the limit to 0 leaves raft-rs's applied index at 3: only the
+/// application moves it, and RaftLog::applied_to refuses to move it back (raft_log.rs:322-336).
+/// Before issue 56 the model's `after()` set applied to `top` (persisted + limit = 1), which
+/// rolled it back to 1 and diverged here.
+#[test]
+#[ignore = "hosted known-bug campaign"]
+fn r02_lowered_limit_keeps_applied() {
+    let mut w = r02_schedule();
+    w.act("set_apply_limit", json!(["n1", 0]));
+    w.act("propose", json!(["n1"]));
+    let n1 = w.node("n1");
+    assert_eq!((n1.applied, n1.persisted, n1.apply_limit), (3, 1, 0));
+    w.check();
+}

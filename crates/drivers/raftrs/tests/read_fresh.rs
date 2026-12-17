@@ -30,7 +30,21 @@ fn input(name: &str, args: Value) -> Input {
     }
 }
 
-/// What the ledger found at one node.
+/// A ReadState below the floor of the request it answers.
+#[derive(Debug, PartialEq, Eq)]
+struct Stale {
+    node: Node,
+    position: usize,
+    ctx: i64,
+    index: i64,
+    floor: i64,
+    /// Whether its context was requested once, at any node, since the start: a caller that
+    /// follows the unique id rule cannot have mistaken it for another request's answer, so this
+    /// is a defect and not the reused-context hazard.
+    unique: bool,
+}
+
+/// What the ledger found.
 #[derive(Debug, Default, PartialEq, Eq)]
 struct Findings {
     /// Requests the node accepted.
@@ -40,7 +54,7 @@ struct Findings {
     /// ... whose request had a floor above 1 (a stale answer was possible).
     answered_above_one: usize,
     /// ReadStates below the floor of the request they answer.
-    stale: Vec<(Node, usize, i64, i64)>,
+    stale: Vec<Stale>,
     /// Whether any context is requested twice, at any node, since the start.
     reused: bool,
 }
@@ -52,10 +66,14 @@ fn ledger(obs: &Observation) -> Findings {
     let (Some(asks), Some(nodes)) = (&obs.asks, &obs.node) else {
         return f;
     };
-    let mut all: Vec<i64> = vec![];
+    let mut uses: BTreeMap<i64, usize> = BTreeMap::new();
+    for mine in asks.0.values() {
+        for a in mine {
+            *uses.entry(a.ctx).or_default() += 1;
+        }
+    }
     for (n, mine) in &asks.0 {
         f.requests += mine.len();
-        all.extend(mine.iter().map(|a| a.ctx));
         let mut pending: Vec<Ask> = mine.clone();
         for (j, rs) in nodes.0[n].reads.iter().enumerate() {
             let Some(at) = pending
@@ -68,12 +86,18 @@ fn ledger(obs: &Observation) -> Findings {
             f.answered += 1;
             f.answered_above_one += (ask.floor > 1) as usize;
             if rs.index < ask.floor {
-                f.stale.push((n.clone(), j, rs.index, ask.floor));
+                f.stale.push(Stale {
+                    node: n.clone(),
+                    position: j,
+                    ctx: rs.ctx,
+                    index: rs.index,
+                    floor: ask.floor,
+                    unique: uses[&rs.ctx] == 1,
+                });
             }
         }
     }
-    all.sort();
-    f.reused = all.windows(2).any(|w| w[0] == w[1]);
+    f.reused = uses.values().any(|&k| k > 1);
     f
 }
 
@@ -170,6 +194,11 @@ impl Walk {
     /// The 25-input shape: read X, hold one echo, depose the leader without ticking it, read Y,
     /// then `retry` (X again, or a fresh Z), deliver the echo. Returns the shape's walk.
     fn deposed_leader(retry: i64) -> Self {
+        Self::deposed(true, retry)
+    }
+
+    /// The same shape with or without the read of Y in between.
+    fn deposed(with_y: bool, retry: i64) -> Self {
         let mut w = Self::new();
         w.establish();
         w.read("n1", 1);
@@ -192,7 +221,9 @@ impl Walk {
         ));
         w.ack("n3", "n2", 3);
         w.append("n2", "n3", 3);
-        w.read("n1", 2);
+        if with_y {
+            w.read("n1", 2);
+        }
         w.read("n1", retry);
         w.send("MsgHeartbeatResponse", "n3", "n1", json!({"ctx":1}));
         w
@@ -246,6 +277,23 @@ fn pins_r01_stale_answers_at_a_deposed_leader() {
     assert_eq!(f.answered_above_one, 2, "{f:?}");
     assert_eq!(f.stale.len(), 2, "{f:?}");
     assert!(f.reused, "{f:?}");
+    // Y (context 2, requested once) is stale only as collateral of X's reuse: the echo of X
+    // releases every request queued before the second X.
+    let unique: Vec<_> = f.stale.iter().map(|s| (s.ctx, s.unique)).collect();
+    assert_eq!(unique, [(2, true), (1, false)], "{f:?}");
+}
+
+/// Without Y, the only stale answer is the reused context's own.
+#[test]
+fn pins_reuse_alone_is_stale_for_the_reused_context_only() {
+    let w = Walk::deposed(false, 1);
+    assert_eq!(
+        w.reads("n1"),
+        json!([{"ctx":1,"index":1},{"ctx":1,"index":1}])
+    );
+    let f = ledger(&w.observation());
+    let unique: Vec<_> = f.stale.iter().map(|s| (s.ctx, s.unique)).collect();
+    assert_eq!(unique, [(1, false)], "{f:?}");
 }
 
 /// A caller that retries under a fresh context gets no answer from the stale echo: the echo
@@ -279,13 +327,28 @@ fn pins_reuse_after_completion_is_fresh() {
     assert!(f.stale.is_empty() && f.reused, "{f:?}");
 }
 
-/// Red: the model's invariant fails on the R-01 schedule, and it is `read_commit` alone: the
-/// schedule reuses a context, so `read_commit_unique` (the caller's side kept) holds.
+/// Red: the model's invariant fails on the R-01 schedule. Y's context is requested once, so
+/// `read_commit_unique` (listed first) reports it, as collateral of X's reuse; this also pins
+/// the order of the two invariants.
 #[test]
 #[ignore = "needs spock"]
 #[cfg(not(feature = "test-drop-stale-echo"))]
-fn r01_is_red_for_the_reuse_invariant_only() {
+fn r01_is_red_for_the_unique_context_invariant_through_y() {
     let verdict = Walk::deposed_leader(1).check();
+    assert_eq!(
+        violated(&verdict),
+        Some("State::read_commit_unique"),
+        "{verdict}"
+    );
+}
+
+/// Red for the reused context alone: without Y the only stale answer is X's own, a context
+/// requested twice, so `read_commit_unique` holds and `read_commit` fails.
+#[test]
+#[ignore = "needs spock"]
+#[cfg(not(feature = "test-drop-stale-echo"))]
+fn r01_without_y_is_red_for_read_commit_alone() {
+    let verdict = Walk::deposed(false, 1).check();
     assert_eq!(violated(&verdict), Some("State::read_commit"), "{verdict}");
 }
 
@@ -337,7 +400,8 @@ struct Totals {
     walks: usize,
     first_violating_walk: Option<u64>,
     violating: Vec<u64>,
-    unique_violations: Vec<u64>,
+    unique_ctx_stale: Vec<u64>,
+    defects: Vec<u64>,
     requests: usize,
     answered: usize,
     answered_above_one: usize,
@@ -366,7 +430,7 @@ fn generated_walks_hit_the_oracle() {
             .0;
         let mut driver = Impl(RaftRs::start(Instance::of_model(MODEL).unwrap()).unwrap());
         let mut last = Findings::default();
-        let mut stale_seen = false;
+        let (mut stale_seen, mut defect_seen) = (false, false);
         for i in &inputs {
             match catch_unwind(AssertUnwindSafe(|| driver.apply(i))) {
                 Ok(Ok(Applied::Took)) => {}
@@ -393,9 +457,7 @@ fn generated_walks_hit_the_oracle() {
             }
             last = ledger(&driver.0.observe().unwrap());
             stale_seen |= !last.stale.is_empty();
-            if stale_seen {
-                break;
-            }
+            defect_seen |= last.stale.iter().any(|s| s.unique);
         }
         t.walks += 1;
         t.requests += last.requests;
@@ -405,10 +467,15 @@ fn generated_walks_hit_the_oracle() {
         if stale_seen {
             t.first_violating_walk.get_or_insert(t.walks as u64);
             t.violating.push(seed);
-            if !last.reused {
-                t.unique_violations.push(seed);
-            }
             eprintln!("walk {seed}: stale {:?} reused {}", last.stale, last.reused);
+        }
+        if defect_seen {
+            t.unique_ctx_stale.push(seed);
+            // No context requested twice anywhere in the walk: nothing the stale answer could be
+            // collateral of, so a stale read for a caller that followed the contract.
+            if !last.reused {
+                t.defects.push(seed);
+            }
         }
     }
     eprintln!(
@@ -417,7 +484,8 @@ fn generated_walks_hit_the_oracle() {
             "walks": t.walks,
             "first_violating_walk": t.first_violating_walk,
             "violating": t.violating,
-            "unique_violations": t.unique_violations,
+            "unique_ctx_stale": t.unique_ctx_stale,
+            "defects": t.defects,
             "requests": t.requests,
             "answered": t.answered,
             "answered_floor_above_1": t.answered_above_one,
@@ -429,9 +497,9 @@ fn generated_walks_hit_the_oracle() {
     );
     assert!(t.refused.is_empty(), "the driver refused model steps");
     assert!(
-        t.unique_violations.is_empty(),
-        "a stale read with no reused context: {:?}",
-        t.unique_violations
+        t.defects.is_empty(),
+        "a stale read in a walk that reused no context: {:?}",
+        t.defects
     );
     assert!(t.answered > 0, "the walks never completed a read");
 }
@@ -445,6 +513,21 @@ fn asks_are_recorded_only_where_the_node_accepts_the_read() {
     w.read("n2", 1);
     let obs: BTreeMap<_, _> = w.observation().asks.unwrap().0.into_iter().collect();
     assert!(obs.values().all(|a| a.is_empty()), "{obs:?}");
+}
+
+/// The walk's inputs on a fresh driver without the model: the ledger at the end, or where a
+/// driver abort stopped it.
+fn dry_run(inputs: &[Input]) -> Findings {
+    let mut driver = Impl(RaftRs::start(Instance::of_model(MODEL).unwrap()).unwrap());
+    for i in inputs {
+        if !matches!(
+            catch_unwind(AssertUnwindSafe(|| driver.apply(i))),
+            Ok(Ok(Applied::Took))
+        ) {
+            break;
+        }
+    }
+    ledger(&driver.0.observe().unwrap())
 }
 
 /// Strict walks of `wide_read` through the harness (`$RAFTRS_PROBES=0` unprobed, else every input
@@ -467,7 +550,7 @@ fn strict_walks_report_structurally() {
         common::probes(MODEL)
     };
     remember_panic_site();
-    let mut errors = 0;
+    let (mut errors, mut requests) = (0, 0);
     for seed in first..first + n {
         let inputs = match harness::shrink::walk(&spec, MODEL, seed, steps) {
             Ok((inputs, _)) => inputs,
@@ -480,6 +563,9 @@ fn strict_walks_report_structurally() {
                 continue;
             }
         };
+        // The requests the node accepted and whether any context was reused, on the driver alone.
+        let seen = dry_run(&inputs);
+        requests += seen.requests;
         let w = Witness {
             action: format!("walk {seed}"),
             inputs,
@@ -489,7 +575,7 @@ fn strict_walks_report_structurally() {
         let run = catch_unwind(AssertUnwindSafe(|| {
             harness::replay(&spec, MODEL, target, &w, &probes, true, &mut HashSet::new())
         }));
-        let line = match run {
+        let mut line = match run {
             Err(_) => json!({"seed": seed, "verdict": "panic",
                 "site": PANIC_AT.lock().map(|s| s.clone()).unwrap_or_default()}),
             Ok(Err(e)) => json!({"seed": seed, "verdict": "error", "detail": e.to_string()}),
@@ -498,6 +584,7 @@ fn strict_walks_report_structurally() {
                 "probe": f.probe, "trigger": f.trigger.action, "at": f.at, "whys": f.whys}),
             Ok(Ok(other)) => json!({"seed": seed, "verdict": "other", "detail": other.to_string()}),
         };
+        line["reused"] = json!(seen.reused);
         if line["verdict"] == "error" {
             errors += 1;
         }
@@ -505,6 +592,6 @@ fn strict_walks_report_structurally() {
     }
     eprintln!(
         "READ-SUMMARY {}",
-        json!({"walks": n, "seed0": first, "steps": steps, "probed": !probes.is_empty(), "errors": errors})
+        json!({"walks": n, "seed0": first, "steps": steps, "probed": !probes.is_empty(), "errors": errors, "requests": requests})
     );
 }

@@ -1,4 +1,4 @@
-# Negated-guard recipes (vrai-lang/vrai#418). `just --list` names them.
+# Recipes for the scripts under ci/: negated guards (vrai-lang/vrai#418), then the widening lanes of the raft-rs model. `just --list` names them all.
 
 repo := "joshvera/conformance-testbed"
 
@@ -66,7 +66,7 @@ widen-removed-dispatch branch=`git branch --show-current` walks="400" steps="150
 # The controls (red on R-01, green with a fresh context and after completion) and generated.rs against `spock types`.
 widen-read-test:
     cargo test --locked -p raftrs-driver --test read_fresh
-    cargo test --locked -p raftrs-driver --test read_fresh -- --ignored --exact r01_is_red_for_the_reuse_invariant_only fresh_context_is_green reuse_after_completion_is_green
+    cargo test --locked -p raftrs-driver --test read_fresh -- --ignored --exact r01_is_red_for_the_unique_context_invariant_through_y r01_without_y_is_red_for_read_commit_alone fresh_context_is_green reuse_after_completion_is_green
     cargo test --locked -p raftrs-driver --features test-drop-stale-echo --test read_fresh -- --ignored --exact r01_red_control_catches_a_driver_that_drops_the_stale_echo
     cargo test --locked -p raftrs-driver --test replay generated_code_is_current -- --exact
 
@@ -78,3 +78,26 @@ widen-read-walks walks="200":
 # Dispatch the hosted experiment on a branch: controls, strict walks, ledger walks, base-vs-head parity.
 widen-read-dispatch branch=`git branch --show-current` walks="100" ledger="3000":
     gh workflow run findings.yml --ref {{branch}} -f read_fresh=true -f read_walks={{walks}} -f read_ledger_walks={{ledger}}
+
+# Issue 56 recipes: ci/durable_cut.sh, against SPOCK_BIN (a Vrai spock that reads
+# specs/raftrs/raftrs.spock; see the script's header).
+
+# The merge gate (MERGING.md).
+gate:
+    ci/gate.sh
+
+# The aimed R-02 walk, its green control and the crash-free apply-limit control on wide_persist.
+durable-cut-controls:
+    ci/durable_cut.sh controls
+
+# Unaimed wide_persist walks and what they reach.
+durable-cut-reach walks="100" seed0="0" floor="0":
+    ci/durable_cut.sh reach {{walks}} {{seed0}} {{floor}}
+
+# Every raft-rs model's state count at `base` and here.
+durable-cut-parity base="bc2a995e87296ff27f823bbc5e394ac22eb97329" budget="20000":
+    ci/durable_cut.sh parity {{base}} {{budget}}
+
+# Dispatch the hosted durable-cut job on a branch.
+durable-cut-dispatch walks="200" branch=`git branch --show-current`:
+    gh workflow run findings.yml -R {{repo}} --ref {{branch}} -f durable_cut=true -f durable_walks={{walks}}

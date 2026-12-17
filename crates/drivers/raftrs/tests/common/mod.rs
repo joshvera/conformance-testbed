@@ -27,9 +27,11 @@ impl Target for Impl {
             Action::from_step(&input.action, &input.args).map_err(harness::DriverError::Broken)?;
         let generated = harness::from_generated!(raftrs_driver::generated::DriverError);
         let node = written(input);
-        // A restart reads n's MemStorage back first (the model's `load`).
-        let loaded = match (&node, input.action.as_str()) {
-            (Some(n), "State::restart") => Some(self.0.saved(n).map_err(generated)?),
+        // A restart reads n's MemStorage back first (the model's `load`), a crash the write it
+        // kept (`crash`).
+        let loaded = match (&node, &action) {
+            (Some(n), Action::Restart { .. }) => Some(self.0.saved(n).map_err(generated)?),
+            (Some(n), Action::Crash { k, .. }) => self.0.cut(n, *k),
             _ => None,
         };
         let applied = match dispatch(&mut self.0, &action).map_err(generated)? {
@@ -42,9 +44,13 @@ impl Target for Impl {
             let on = serde_json::to_value(n).expect("a node");
             if let Some(d) = loaded {
                 let res = serde_json::to_value(d).expect("what storage holds");
-                self.0
-                    .ops
-                    .push(serde_json::json!({ "op": "load", "on": on, "res": res }));
+                let op = match &action {
+                    Action::Crash { k, .. } => {
+                        serde_json::json!({ "op": "crash", "on": on, "args": [k], "res": res })
+                    }
+                    _ => serde_json::json!({ "op": "load", "on": on, "res": res }),
+                };
+                self.0.ops.push(op);
             }
             // The application's `App`: the policy a set_policy input asks for, then what it did
             // with the input's Readys (a `ready` input takes them whatever the policy says).
@@ -59,6 +65,12 @@ impl Target for Impl {
                 self.0
                     .ops
                     .push(serde_json::json!({ "op": "handle", "on": on, "res": res }));
+            }
+            // on_persist_ready: what MemStorage holds is durable (`persist`), before the save.
+            if matches!(action, Action::Persist { .. }) {
+                self.0
+                    .ops
+                    .push(serde_json::json!({ "op": "persist", "on": on }));
             }
             let d = self.0.saved(n).map_err(generated)?;
             let args = serde_json::json!([d.term, d.vote, d.commit, d.log]);
@@ -114,6 +126,8 @@ pub fn probes(model: &str) -> Vec<Input> {
             model == "wide_removed"
                 || !matches!(a, Action::CampaignRemoved { .. } | Action::ProposeRemoved { .. })
         })
+        // A crash that keeps part of the cached writes is in wide_persist's next only.
+        .filter(|a| model == "wide_persist" || !matches!(a, Action::Crash { .. }))
         // Compaction and the snapshot inputs are in wide_snap's next only.
         .filter(|a| {
             model == "wide_snap"

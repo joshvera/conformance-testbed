@@ -19,7 +19,9 @@ CONTROLS = (
     "pins_fresh_context_stays_pending",
     "pins_reuse_after_completion_is_fresh",
     "asks_are_recorded_only_where_the_node_accepts_the_read",
-    "r01_is_red_for_the_reuse_invariant_only",
+    "pins_reuse_alone_is_stale_for_the_reused_context_only",
+    "r01_is_red_for_the_unique_context_invariant_through_y",
+    "r01_without_y_is_red_for_read_commit_alone",
     "fresh_context_is_green",
     "reuse_after_completion_is_green",
 )
@@ -52,6 +54,8 @@ def controls(log: str, rc: int) -> list[str]:
 
 def strict(log: str, rc: int, walks: int) -> list[str]:
     problems = []
+    if walks < 1:
+        problems.append(f"{walks} walks requested: the gate would pass on nothing")
     rows = lines(log, "READ-WALK")
     summary = lines(log, "READ-SUMMARY")
     if len(rows) != walks or len({r["seed"] for r in rows}) != walks:
@@ -60,16 +64,20 @@ def strict(log: str, rc: int, walks: int) -> list[str]:
         problems.append(f"{len(summary)} summary lines, expected 1: the experiment did not finish")
     elif summary[0]["walks"] != walks or summary[0]["errors"] != 0:
         problems.append(f"summary {summary[0]}")
+    elif summary[0]["requests"] < 1:
+        problems.append("no walk had a read request accepted: the oracle was never exercised")
     hazard, defect, aborts, issue81, other = [], [], [], [], []
     for r in rows:
         v = r["verdict"]
         if v == "pass":
             continue
         kind = r.get("kind")
-        if v == "fail" and not r["probe"] and kind == {"violated": "State::read_commit"}:
-            hazard.append(r["seed"])
-        elif v == "fail" and kind == {"violated": "State::read_commit_unique"}:
-            defect.append(r["seed"])
+        if v == "fail" and kind in ({"violated": "State::read_commit"}, {"violated": "State::read_commit_unique"}):
+            # R-01 hits, probed or not, are informational: the reused-context hazard, which
+            # read_commit_unique also reports when a stale answer's own context was used once
+            # (collateral of the reused one). With no context reused anywhere in the walk it is
+            # a defect.
+            (hazard if r["reused"] else defect).append(r["seed"])
         elif v == "panic" and r["site"].endswith(KNOWN_ABORT):
             aborts.append(r["seed"])
         elif (
@@ -87,13 +95,13 @@ def strict(log: str, rc: int, walks: int) -> list[str]:
     if rc != 0:
         problems.append(f"cargo test exited {rc}; the test never fails on a walk, so this is a crash")
     if defect:
-        problems.append(f"read_commit_unique violated (a stale read with no reused context) in walks {defect}")
+        problems.append(f"a stale read in walks that reused no context (a defect, not R-01): {defect}")
     if other:
         problems.append(f"{len(other)} walks failed outside the known classes: {other[:3]}")
     print(
         f"strict walks {len(rows)} of {walks}, exit {rc}: pass {len(rows) - len(hazard) - len(defect) - len(aborts) - len(issue81) - len(other)}, "
-        f"read_commit alone (R-01, a reused context) {len(hazard)} {hazard[:5]}, first at seed {min(hazard) if hazard else None}, "
-        f"read_commit_unique {len(defect)}, known-bug aborts ({KNOWN_ABORT}) {len(aborts)}, issue #81 divergences {len(issue81)} {issue81[:5]}, other {len(other)}"
+        f"R-01 hits (informational; a reused context in the walk) {len(hazard)} {hazard[:5]}, first at seed {min(hazard) if hazard else None}, "
+        f"stale with no reused context (defect) {len(defect)}, known-bug aborts ({KNOWN_ABORT}) {len(aborts)}, issue #81 divergences {len(issue81)} {issue81[:5]}, other {len(other)}"
     )
     return problems
 
@@ -107,14 +115,18 @@ def ledger(log: str, rc: int, walks: int) -> list[str]:
         problems.append(f"{len(rows)} ledger lines, expected 1")
         return problems
     d = rows[0]
+    if walks < 1:
+        problems.append(f"{walks} walks requested: the gate would pass on nothing")
+    if d["requests"] < 1:
+        problems.append("no read request was accepted in any walk")
     if d["walks"] != walks:
         problems.append(f"{d['walks']} walks judged, expected {walks}")
     if d["other_aborts"]:
         problems.append(f"driver aborts outside {KNOWN_ABORT}: {d['other_aborts']}")
     if d["refused"]:
         problems.append(f"the driver refused model steps in walks {d['refused']}")
-    if d["unique_violations"]:
-        problems.append(f"a stale read with no reused context in walks {d['unique_violations']}")
+    if d["defects"]:
+        problems.append(f"a stale read in walks that reused no context (a defect, not R-01): {d['defects']}")
     if d["answered"] == 0:
         problems.append("no walk completed a read: the oracle was never exercised")
     print("READ-LEDGER " + json.dumps(d))
