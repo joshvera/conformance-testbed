@@ -574,7 +574,7 @@ jobs:
           for t in want:
               for m in models:
                   walks.append({"tech": t, "model": m, "challenge": "0"})
-                  if m in conf:
+                  if m in conf and "shared" not in os.environ["BLIND"].split(","):
                       walks.append({"tech": t, "model": m, "challenge": "probe"})
                       walks.append({"tech": t, "model": m, "challenge": "spec"})
           cases = []
@@ -597,6 +597,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.blind-plan.outputs.walks) }}
+    env:
+      HISTORY_SAMPLE: ${{ contains(inputs.blind, 'shared') && '1' || '' }}
     steps:
       - if: matrix.tech != 'none'
         uses: actions/checkout@v4
@@ -705,11 +707,16 @@ jobs:
           assert os.environ["BAD"] == "0", "a walk chunk exited with an error"
           PY
 
+      - if: contains(inputs.blind, 'shared')
+        uses: ./.github/actions/history-counts
+        with:
+          log: all.log
       - uses: actions/upload-artifact@v4
         if: always() && contains(inputs.blind, 'historical')
         with:
           name: historical-walk-${{ matrix.tech }}-${{ matrix.model }}-${{ matrix.challenge }}
           path: |
+            history-counts.json
             all.log
             c*.log
 
@@ -721,6 +728,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.blind-plan.outputs.cases) }}
+    env:
+      HISTORY_SAMPLE: ${{ contains(inputs.blind, 'shared') && '1' || '' }}
     steps:
       - if: matrix.cover != 'none'
         uses: actions/checkout@v4
@@ -786,11 +795,16 @@ jobs:
           done
           [ "$bad" = 0 ]
 
+      - if: contains(inputs.blind, 'shared')
+        uses: ./.github/actions/history-counts
+        with:
+          log: replay0.log
       - uses: actions/upload-artifact@v4
         if: always() && contains(inputs.blind, 'historical')
         with:
           name: historical-cases-${{ matrix.cover }}-${{ matrix.family }}
           path: |
+            history-counts.json
             cases
             check.json
             search.rc

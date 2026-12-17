@@ -120,3 +120,38 @@ fn history_observations() {
         }
     }
 }
+
+// Compact observations for the historical matrix. No ticket matching or
+// floor calculation here. Leadership boundaries invalidate even quiet books.
+pub(super) fn sample(out: &mut Vec<Value>, i: &Input, before: &super::Nodes, after: &super::Nodes) {
+    use super::{Raft, Role};
+    for (node, a) in after {
+        let b = &before[node];
+        let n = super::name(node);
+        if b.role == Role::Leader && (b.term != a.term || a.role != Role::Leader) {
+            out.push(json!({"clear": n}));
+        }
+        if a.role != Role::Leader {
+            continue;
+        }
+        let held = |r: &Raft| r.read_queue.len() + r.postponed.len() + r.reads.len();
+        let accepted = i.action == "State::read" && i.args[0] == n && held(a) == held(b) + 1;
+        if !accepted && b.handed == a.handed {
+            continue;
+        }
+        let newest = after
+            .values()
+            .filter(|r| r.role == Role::Leader)
+            .map(|r| r.term)
+            .max()
+            .unwrap();
+        let commits: Vec<_> = before.values().map(|r| r.commit).collect();
+        let start = usize::try_from(b.handed).unwrap();
+        let end = usize::try_from(a.handed).unwrap();
+        out.push(
+            json!({"node":n, "term":a.term, "newest":newest, "commits":commits,
+            "ctx":accepted.then(|| &i.args[1]), "seen":b.reads.len(), "start":start,
+            "answers":&a.reads[start..end]}),
+        );
+    }
+}

@@ -1,0 +1,29 @@
+name: Shared history counters
+description: Replay the observation streams with the frozen Ready journal.
+inputs:
+  log:
+    required: true
+    description: Legacy driver log containing observation streams
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@v4
+      with:
+        name: history-cli
+        run-id: 49958499547
+        github-token: ${{ github.token }}
+        path: current
+    - uses: actions/download-artifact@v4
+      with:
+        name: history-m5
+        run-id: 49958078326
+        github-token: ${{ github.token }}
+        path: target/history
+    - shell: bash
+      env:
+        LOG: ${{ inputs.log }}
+      run: |
+        chmod +x current/spock
+        cmp target/history/reads.spock eval/raftrs/history/reads.spock
+        cmp target/history/reads.spock <(git show HEAD:eval/raftrs/history/reads.spock)
+        SPOCK_BIN="$PWD/current/spock" python3 eval/raftrs/history/counts.py "$LOG" | tee history-counts.json

@@ -757,6 +757,8 @@ fn drive(
     assert!(!challenge, "the guard challenge needs --features test-removed-campaign");
     let probing = std::env::var("RAFTRS_PROBE").as_deref() == Ok("1");
     let mut watch = Watch::new(&nodes(&target));
+    let mut sample =
+        (std::env::var("HISTORY_SAMPLE").as_deref() == Ok("1")).then(Vec::new);
     let mut stop = Stop::End;
     let mut fate = None;
     let mut says = ModelSays::NotAsked;
@@ -814,6 +816,9 @@ fn drive(
         match catch_unwind(AssertUnwindSafe(|| target.apply(i))) {
             Ok(Ok(Applied::Took)) => {
                 let after = nodes(&target);
+                if let Some(events) = &mut sample {
+                    history::sample(events, i, &before, &after);
+                }
                 watch.took(i, &before, &after);
                 if is_probe {
                     fate = Some(Fate::Took);
@@ -883,6 +888,9 @@ fn drive(
                 stop = Stop::Panic(k, PANIC_AT.lock().unwrap().clone());
             }
         }
+    }
+    if let Some(events) = sample {
+        eprintln!("HISTORY-SAMPLE {}", json!({"complete":matches!(stop, Stop::End), "events":events}));
     }
     let v = watch.verdicts();
     Report {

@@ -196,3 +196,6 @@ history-evaluate lanes='["ladder","flat","invariant","tiny","toy","unique-toy"]'
 
 history-measure: history-models
     bash eval/raftrs/history/measure.sh
+
+history-shared:
+    gh workflow run findings.yml --ref codex/history-m5 -f blind="$(jq -r 'keys | join(",")' eval/raftrs/blind/techniques.json),cases,historical,shared" -f blind_budget=80000000
