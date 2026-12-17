@@ -15,7 +15,7 @@ pub struct Impl(pub RaftRs);
 fn written(input: &Input) -> Option<Node> {
     let arg = match input.action.as_str() {
         "State::drop" => return None,
-        "State::deliver" => &input.args[0]["to"],
+        "State::deliver" | "State::deliver_echo" => &input.args[0]["to"],
         _ => &input.args[0],
     };
     serde_json::from_value(arg.clone()).ok()
