@@ -2986,9 +2986,11 @@ model wide_snap {
 
 // wide_snap where the application applies committed entries, and a snapshot, when it chooses
 // (apply_entries). A node can then persist a snapshot that its applied index has not reached:
-// raft-rs's own comment on Raft::hup says a campaign is safe there, since a snapshot already
-// carries the configuration. The hup guard reads the committed entries past the applied index,
-// of which a restored log holds only Gone ones.
+// the model extends the reasoning of raft-rs's comment on Raft::hup (a pending, unstable
+// snapshot already carries the configuration, so a campaign is safe) to the state where the
+// snapshot is persisted and not yet applied: a correct node campaigns there too. The comment
+// itself covers only the pending snapshot. The hup guard reads the committed entries past the
+// applied index, of which a restored log holds only Gone ones.
 model wide_snap_async {
     ..wide_conf;
     const ASYNC = true;

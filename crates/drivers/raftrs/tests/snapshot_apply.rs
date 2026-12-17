@@ -24,6 +24,8 @@ use raftrs_driver::{Instance, RaftRs};
 use common::{Impl, probes, root};
 
 const R08: &str = "error scanning unapplied entries";
+/// The error raft-rs prints with it: the scan hit compacted storage.
+const R08_CAUSE: &str = "Store(Compacted)";
 /// The driver's `Broken` error when MemStorage refuses a snapshot at an index it already
 /// holds (a leader's snapshot at index 1 had term 0, a second one at index 1 has term 1): a
 /// model and driver gap of the snapshot path that `wide_snap` has too, which is not R-08.
@@ -34,6 +36,10 @@ fn env<T: std::str::FromStr>(name: &str, default: T) -> T {
         .ok()
         .and_then(|s| s.parse().ok())
         .unwrap_or(default)
+}
+
+fn is_r08(text: &str) -> bool {
+    text.contains(R08) && text.contains(R08_CAUSE)
 }
 
 fn panic_text(p: &Box<dyn std::any::Any + Send>) -> String {
@@ -105,7 +111,7 @@ fn walks_reach_the_snapshot_before_apply() {
         let shown = match (&verdict, &abort) {
             (Ok(v), None) => format!("{v}"),
             // In a step of the walk (the driver alone panics there too) or in a probe.
-            (Err(p), _) if panic_text(p).contains(R08) => {
+            (Err(p), _) if is_r08(&panic_text(p)) => {
                 aborted += 1;
                 let at = if abort.is_some() {
                     "walk step"
@@ -145,6 +151,13 @@ fn walks_reach_the_snapshot_before_apply() {
     );
     assert!(failed.is_empty(), "failed walks: {failed:?}");
     assert!(bad.is_empty(), "unexpected panics in walks: {bad:?}");
+    // The out-of-date gap is a bounded, known driver limit (its rate is in the summary), not a
+    // pass: more of it than RAFTRS_MAX_DRIVER_GAPS means the snapshot path drifted.
+    let max_gaps: usize = env("RAFTRS_MAX_DRIVER_GAPS", 0);
+    assert!(
+        gaps <= max_gaps,
+        "{gaps} walks hit the snapshot-out-of-date driver gap, more than {max_gaps}"
+    );
     if std::env::var("RAFTRS_REQUIRE_REACH").as_deref() == Ok("1") {
         assert!(
             reached > 0,

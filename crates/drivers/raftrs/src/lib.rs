@@ -183,7 +183,7 @@ pub enum Instance {
 }
 
 impl Instance {
-    pub const ALL: [Instance; 18] = [
+    pub const ALL: [Instance; 19] = [
         Instance::Wide,
         Instance::Forward,
         Instance::NoPreVote,

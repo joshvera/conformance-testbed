@@ -16,7 +16,7 @@ edition = "2021"
 # Testbed only. Reproduce tikv/raft-rs#511 in the aimed campaign.
 test-issue-511 = []
 # Testbed only. The campaign scan of Raft::hup starts at the log's first index, as its comment
-# says a node with a persisted snapshot may: the control for R-08.
+# says a node with a pending snapshot may (the model extends that to a persisted, unapplied one): the control for R-08.
 test-tolerate-compacted-scan = []
 # Testbed only. Drop a MsgReadIndex without entries at a leader that has committed in its term, as the
 # branch before that commit does (R-03, tikv/raft-rs#595, #596); the default build still indexes entries[0].

@@ -1886,10 +1886,11 @@ jobs:
           export SPOCK_BIN="$PWD/bin/spock"
           cargo test --release --locked -p raftrs-driver --test known_bugs -- --ignored --nocapture --test-threads 1 \
             r08_campaign_between_snapshot_persistence_and_apply r08_campaign_after_the_snapshot_is_applied \
-            snapshot_supersedes_the_unapplied_conf_change 2>&1 | tee aimed-red.log | grep -E '^(test |detected panic|terminal step|wide_snap_async strict)' 
+            snapshot_supersedes_the_unapplied_conf_change restart_with_an_unapplied_snapshot_applies_up_to_it \
+            pending_snapshot_request_is_resent_on_a_heartbeat_response 2>&1 | tee aimed-red.log | grep -E '^(test |detected panic|terminal step|wide_snap_async strict)' 
           grep -qF 'detected panic at step 14: error scanning unapplied entries [1, 2): Store(Compacted)' aimed-red.log
           grep -qF 'terminal step 14 State::campaign ["n2"]: {"kind":"matches"}' aimed-red.log
-          grep -q '^test result: ok. 3 passed' aimed-red.log
+          grep -q '^test result: ok. 5 passed' aimed-red.log
           echo "R-08: known-bug abort at the vendor's hup scan, enabled by the model (terminal step matches)" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Green with the scan starting at the first index (test-tolerate-compacted-scan)
         run: |
@@ -1897,7 +1898,7 @@ jobs:
           cargo test --release --locked -p raftrs-driver --features test-tolerate-compacted-scan --test known_bugs -- --ignored --nocapture --test-threads 1 \
             r08_campaign_between_snapshot_persistence_and_apply 2>&1 | tee aimed-green.log | grep -E '^(test |terminal step|wide_snap_async strict)'
           grep -q '^test result: ok. 1 passed' aimed-green.log
-          ! grep -q 'detected panic' aimed-green.log
+          if grep -q 'detected panic' aimed-green.log; then echo "::error::an abort with the tolerant scan"; exit 1; fi
       - name: Gates, each with the driver mutated (each must turn a test red)
         run: |
           export SPOCK_BIN="$PWD/bin/spock"
@@ -1929,7 +1930,32 @@ jobs:
           mutate 'if first > 1 && rn.raft.raft_log.applied < first - 1 {' 'if false && first > 1 && rn.raft.raft_log.applied < first - 1 {'
           red r08_campaign_after_the_snapshot_is_applied
           cp lib.rs.orig "$f"
+          echo "--- a restart keeps the applied index below the snapshot the storage holds"
+          mutate 'raft_log.applied.max(first - 1);' 'raft_log.applied.max(0 * first);'
+          red restart_with_an_unapplied_snapshot_applies_up_to_it
+          cp lib.rs.orig "$f"
           git diff --exit-code -- "$f"
+          # The same for the model: the heartbeat-response resend and the restart floor.
+          spec=specs/raftrs/raftrs.spock
+          cp "$spec" spec.orig
+          mutate_spec() { # OLD NEW
+            python3 - "$1" "$2" <<'PY'
+          import sys
+          p = "specs/raftrs/raftrs.spock"
+          s = open(p).read()
+          assert s.count(sys.argv[1]) == 1, sys.argv[1]
+          open(p, "w").write(s.replace(sys.argv[1], sys.argv[2]))
+          PY
+          }
+          echo "--- the model resends on a heartbeat response only when the follower is behind"
+          mutate_spec 'if pr.matched < r1.log.len() || pr.pending_req != 0 {' 'if pr.matched < r1.log.len() {'
+          red pending_snapshot_request_is_resent_on_a_heartbeat_response
+          cp spec.orig "$spec"
+          echo "--- the model's restart has no applied floor"
+          mutate_spec 'applied: if self.node[n].applied < floor { floor } else { self.node[n].applied }, term: d.term' 'applied: self.node[n].applied, term: d.term'
+          red restart_with_an_unapplied_snapshot_applies_up_to_it
+          cp spec.orig "$spec"
+          git diff --exit-code -- "$spec" "$f"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -1983,8 +2009,12 @@ jobs:
           export RAFTRS_SEED0="0"
           if [ "${{ matrix.probes }}" = 1 ]; then
             export RAFTRS_WALKS="80"
+            export RAFTRS_MAX_DRIVER_GAPS="1"
           else
             export RAFTRS_WALKS="600"
+            # The measured rate is 1 of 600 (seed 540, MemStorage refusing a second snapshot at
+            # an index it holds); three is the bound, and the rate is in the summary.
+            export RAFTRS_MAX_DRIVER_GAPS="3"
           fi
           f=(); [ -n "${{ matrix.features }}" ] && f=(--features "${{ matrix.features }}")
           set +e
@@ -1999,6 +2029,11 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
           if [ -n "${{ matrix.features }}" ]; then
             grep -q 'known_bug_aborts=0 ' walks.log || { echo "::error::an abort with the tolerant scan"; exit 1; }
+          else
+            # The pinned vendor must show the known bug: zero aborts would mean the walks no
+            # longer reach the campaign the model enables.
+            if grep -q 'known_bug_aborts=0 ' walks.log; then echo "::error::no known-bug abort on the pinned vendor"; exit 1; fi
+            grep -q 'known_bug_aborts=[1-9]' walks.log || { echo "::error::no summary with a known-bug abort"; exit 1; }
           fi
           exit "$rc"
       - uses: actions/upload-artifact@v4
@@ -2038,17 +2073,27 @@ jobs:
           echo "base $(git -C base rev-parse HEAD) head $(git -C head rev-parse HEAD)"
           mkdir -p out
           diffs=0
-          for m in wide_restart wide_conf wide_snap wide_async wide_persist wide_defer wide_multi wide_batch wide_fetch wide_group wide_inflight wide_config; do
+          # Instances the shared edits of this branch cannot reach. wide_snap and wide_all are
+          # left out on purpose: the heartbeat-response resend, compact (to the applied index)
+          # and the restart floor of the spec change what they do, so base and head are not
+          # meant to agree there (see the PR and the README of the known bugs).
+          models="wide_restart wide_conf wide_async wide_persist wide_defer wide_multi wide_batch wide_fetch wide_group wide_inflight wide_config"
+          for m in $models; do
             for side in base head; do
-              timeout 80m bin/spock check --model "$m" --max-distinct "200000" --json "$side/specs/raftrs/raftrs.spock" > "out/$side-search-$m.json" 2> /dev/null || true
+              rc=0
+              # Exit 150 is the spec's budget stop (a prefix of the state graph), the expected end.
+              timeout 80m bin/spock check --model "$m" --max-distinct "200000" --json "$side/specs/raftrs/raftrs.spock" > "out/$side-search-$m.json" 2> "out/$side-search-$m.err" || rc=$?
+              if [ "$rc" != 0 ] && [ "$rc" != 150 ]; then echo "::error::spock check $m on $side exited $rc"; head -c 400 "out/$side-search-$m.err"; diffs=$((diffs+1)); fi
+              jq -e '.distinct | type == "number"' "out/$side-search-$m.json" > /dev/null || { echo "::error::no state count in the $side report of $m"; diffs=$((diffs+1)); }
               python3 head/eval/raftrs/parity.py search "out/$side-search-$m.json" > "out/$side-search-$m.txt"
             done
             if cmp -s "out/base-search-$m.txt" "out/head-search-$m.txt"; then echo "search $m: same $(cat out/head-search-$m.txt | cut -c1-160)"; else echo "::error::search $m differs"; diff "out/base-search-$m.txt" "out/head-search-$m.txt"; diffs=$((diffs+1)); fi
           done
-          for m in wide_restart wide_conf wide_snap wide_async wide_persist wide_defer wide_multi wide_batch wide_fetch wide_group wide_inflight wide_config; do
+          for m in $models; do
             for seed in $(seq 0 19); do
               for side in base head; do
-                bin/spock walk --json --model "$m" --seed "$seed" --steps 60 $SPOCK_WALK_ARGS "$side/specs/raftrs/raftrs.spock" > "out/$side-walk-$m-$seed.json" 2> /dev/null || true
+                bin/spock walk --json --model "$m" --seed "$seed" --steps 60 $SPOCK_WALK_ARGS "$side/specs/raftrs/raftrs.spock" > "out/$side-walk-$m-$seed.json" 2> "out/$side-walk-$m-$seed.err" || { echo "::error::spock walk $m seed $seed on $side failed"; diffs=$((diffs+1)); }
+                jq -e '.taken | type == "number" and . > 0' "out/$side-walk-$m-$seed.json" > /dev/null || { echo "::error::empty walk $m seed $seed on $side"; diffs=$((diffs+1)); }
               done
               cmp -s "out/base-walk-$m-$seed.json" "out/head-walk-$m-$seed.json" || {
                 # The spec path is in the report; compare what the walk did.
@@ -2058,11 +2103,18 @@ jobs:
             done
             echo "walks $m: seeds 0-19 compared"
           done
-          # The control: the base has no wide_snap_async, so the comparison does differ there.
-          refused=$(bin/spock check --model wide_snap_async --max-distinct 1000 --json base/specs/raftrs/raftrs.spock 2>&1 || true)
-          if echo "$refused" | jq -e '.kind == "error" or .outcome.kind == "error"' > /dev/null; then echo "control: the base refuses wide_snap_async"; else echo "::error::the base reads wide_snap_async"; diffs=$((diffs+1)); fi
+          # The control: the base has no wide_snap_async, so it must say so (not stop on a
+          # budget, which also reports an error outcome; the error goes to stderr), where the head
+          # checks the model.
+          rc=0
+          bin/spock check --model wide_snap_async --max-distinct 1000 --json base/specs/raftrs/raftrs.spock > out/control-base.json 2>&1 || rc=$?
+          if [ "$rc" != 0 ] && jq -e '.kind == "error" and (.message | contains("no models named")) and (has("outcome") | not)' out/control-base.json > /dev/null; then echo "control: the base refuses wide_snap_async"; else echo "::error::the base reads wide_snap_async (exit $rc)"; diffs=$((diffs+1)); fi
+          rc=0
+          bin/spock check --model wide_snap_async --max-distinct 1000 --json head/specs/raftrs/raftrs.spock > out/control-head.json 2> /dev/null || rc=$?
+          if [ "$rc" = 150 ] && jq -e '.outcome.cause == "budget" and (.distinct | type == "number")' out/control-head.json > /dev/null; then echo "control: the head checks wide_snap_async (stops at the budget)"; else echo "::error::the head does not check wide_snap_async (exit $rc)"; diffs=$((diffs+1)); fi
           {
             echo "### snapshot_apply parity, base main against head, one Spock"
+            echo "models: $models (wide_snap and wide_all excluded: the heartbeat resend, compact and the restart floor change them)"
             echo "searches: --max-distinct 200000 (a prefix of the state graph); walks: seeds 0-19 x 60 steps, weights of eval/raftrs/dispatch.json"
             echo "differences: $diffs"
           } | tee -a "$GITHUB_STEP_SUMMARY"
