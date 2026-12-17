@@ -260,6 +260,91 @@ fn r01_reuse_after_completion() {
     m.check(None);
 }
 
+/// R-03: a MsgReadIndex with no entry stepped at a leader that has committed in its term. The
+/// model drops it, as raft-rs does for a leader that has not (raft.rs, "invalid format of
+/// MsgReadIndex"). Red: the vendored build indexes `entries[0]` and aborts. Green: with
+/// `test-drop-empty-read-index` the committed arm drops it too and the strict trace passes.
+/// Both need `wide_local`, so they are behind `test-local-msg`: the jobs that run this file with
+/// the legacy model (which has no such model) leave them out.
+#[test]
+#[ignore = "hosted known-bug campaign"]
+#[cfg(feature = "test-local-msg")]
+fn r03_empty_read_index_after_current_term_commit() {
+    let fixed = cfg!(feature = "test-drop-empty-read-index");
+    let mut w = Walk::new("wide_local");
+    w.elect("n1", "n2");
+    // Before the leader's first commit the same input is dropped on both builds.
+    w.act("read_entries", json!(["n1", 0, 0]));
+    w.check();
+    for n in ["n2", "n3"] {
+        w.append("n1", n, 0);
+        w.ack(n, "n1", 1);
+    }
+    assert_eq!(w.node("n1").commit, 1);
+    let before = w.state();
+    let bare = input("read_entries", json!(["n1", 0, 0]));
+    if fixed {
+        w.take(bare);
+        w.check();
+        assert_eq!(w.state(), before, "a dropped read changes nothing");
+    } else {
+        w.abort(bare, "index out of bounds");
+    }
+}
+
+/// The second known-bug abort of `wide_local`: a MsgPropose with no entry stepped at a leader.
+/// The model rejects it with no effect, whatever the leader's state. Red: the vendored build
+/// reaches `fatal!("stepped empty MsgProp")`. Green: with `test-drop-empty-propose` it drops it.
+#[test]
+#[ignore = "hosted known-bug campaign"]
+#[cfg(feature = "test-local-msg")]
+fn empty_proposal_at_a_leader() {
+    let fixed = cfg!(feature = "test-drop-empty-propose");
+    let mut w = Walk::new("wide_local");
+    w.establish();
+    let before = w.state();
+    let empty = input("propose_entries", json!(["n1", 0]));
+    if fixed {
+        w.take(empty);
+        w.check();
+        assert_eq!(w.state(), before, "a rejected proposal changes nothing");
+    } else {
+        w.abort(empty, "stepped empty MsgProp");
+    }
+}
+
+/// The widened inputs next to R-03: the arities raft-rs serves or refuses by its own contract.
+#[test]
+#[ignore = "hosted known-bug campaign"]
+#[cfg(feature = "test-local-msg")]
+fn r03_controls_for_the_widened_inputs() {
+    let mut w = Walk::new("wide_local");
+    w.establish();
+    // Two entries: served as the first entry's context, as `read` with it.
+    w.act("read_entries", json!(["n1", 2, 1]));
+    assert_eq!(json!(w.node("n1").read_queue.len()), json!(1));
+    w.check();
+    // One entry is RawNode::read_index.
+    w.act("read_entries", json!(["n1", 1, 2]));
+    assert_eq!(json!(w.node("n1").read_queue.len()), json!(2));
+    w.check();
+    // Two plain entries append at once, and k = 1 is `propose`.
+    let log = w.node("n1").log.len();
+    w.act("propose_entries", json!(["n1", 2]));
+    assert_eq!(w.node("n1").log.len(), log + 2);
+    w.act("propose_entries", json!(["n1", 1]));
+    assert_eq!(w.node("n1").log.len(), log + 3);
+    w.check();
+    // Neither input is offered off a leader.
+    for i in [
+        input("read_entries", json!(["n2", 0, 0])),
+        input("propose_entries", json!(["n2", 2])),
+    ] {
+        w.terminal(&i, false);
+        assert!(matches!(w.driver.apply(&i).unwrap(), Applied::Refused(_)));
+    }
+}
+
 #[test]
 #[ignore = "hosted known-bug campaign"]
 fn r04_prevote() {

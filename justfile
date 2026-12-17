@@ -83,3 +83,28 @@ durable-cut-parity base="bc2a995e87296ff27f823bbc5e394ac22eb97329" budget="20000
 # Dispatch the hosted durable-cut job on a branch.
 durable-cut-dispatch walks="200" branch=`git branch --show-current`:
     gh workflow run findings.yml -R {{repo}} --ref {{branch}} -f durable_cut=true -f durable_walks={{walks}}
+
+# Local messages with no entry or several (issue 57, R-03). The local recipes need SPOCK_BIN, a
+# Vrai spock that reads the migrated model (the ref pinned in findings.yml's widen-spock job).
+
+# The aimed R-03 schedule: red on the vendored build (the panic), green with the drop.
+widen-local-msg-controls:
+    cargo test -p raftrs-driver --features test-local-msg --test known_bugs -- --ignored --nocapture --test-threads 1 r03 empty_proposal
+    cargo test -p raftrs-driver --features test-local-msg,test-drop-empty-read-index,test-drop-empty-propose --test known_bugs -- --ignored --nocapture --test-threads 1 r03 empty_proposal
+
+# Generated walks of wide_local with every input probed: pinned aborts (read or empty proposal), fixed passes; features for fixed: test-drop-empty-read-index,test-drop-empty-propose.
+widen-local-msg-walks walks="20" features="":
+    SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json)" RAFTRS_MODEL=wide_local RAFTRS_WALKS={{walks}} RAFTRS_STEPS=60 \
+        cargo test --release -p raftrs-driver {{ if features != "" { "--features " + features } else { "" } }} --test replay walks_conform_strictly_under_probes -- --exact --nocapture
+
+# Every model but wide_local and wide_all checks and walks as it did at base (default: main before the widening).
+widen-local-msg-parity base="d6d3c8bf" models="" budget="300000" seeds="10":
+    rm -rf target/widen-parity && mkdir -p target/widen-parity/base target/widen-parity/head
+    git show {{base}}:specs/raftrs/raftrs.spock > target/widen-parity/base/raftrs.spock
+    git show {{base}}:specs/raftrs/raftrs_commit.spock > target/widen-parity/base/raftrs_commit.spock
+    cp specs/raftrs/raftrs.spock specs/raftrs/raftrs_commit.spock target/widen-parity/head/
+    python3 ci/widen_parity.py --spock "$SPOCK_BIN" --base target/widen-parity/base --head target/widen-parity/head --models "{{models}}" --budget {{budget}} --seeds {{seeds}}
+
+# Dispatch the hosted jobs on a branch: what is a comma list of controls, walks, parity.
+widen-local-msg-dispatch what="controls,walks,parity" branch=`git branch --show-current`:
+    gh workflow run findings.yml -R {{repo}} --ref {{branch}} -f widen_local={{what}}
