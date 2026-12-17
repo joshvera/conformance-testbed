@@ -10,14 +10,21 @@ model=hist_bounded
 spec="$out/raftrs.spock"
 seeds=8
 budget=20000000
+# Keep the preliminary ordinary search separate from the per-stage allocation.
+# The initial uncapped search exhausted a hosted runner before any stage ran.
+if [[ "$LANE" == *-small ]]; then
+    budget=250000
+    LANE=${LANE%-small}
+fi
 case "$LANE" in
     ladder) ;;
+    diverse) seeds=64; LANE=ladder ;;
     tiny) budget=1 ;;
     flat|invariant)
         python3 "$src/baseline.py" "$LANE"
         model=flat_final
         if [[ "$LANE" == invariant ]]; then model=flat_invariant; fi
-        budget=80000000 ;;
+        budget=$((4 * budget)) ;;
     toy|unique-toy)
         model=m
         spec="$out/toy.spock"
@@ -34,6 +41,7 @@ args=(check --json --model "$model" --workers 4)
 if [[ "$LANE" == invariant ]]; then
     args+=(--max-distinct "$budget")
 else
+    if [[ "$model" != m ]]; then args+=(--max-distinct 1000); fi
     args+=(--experimental-history-goals --cover history --history-seeds "$seeds" --history-stage-max-distinct "$budget" --cases "$out/generated")
 fi
 printf '%q ' "$SPOCK_BIN" "${args[@]}" "$spec" > "$out/command"
@@ -48,6 +56,7 @@ if [[ "$LANE" == invariant ]]; then exit 0; fi
 if [[ "$LANE" == tiny ]]; then
     test "$rc" = 20
     jq -e '.coverage.history[0].status == "budget_exhausted"' "$out/search.json"
+    test -d "$out/generated"
     test -z "$(find "$out/generated" -name '*.json' ! -name goals.json -print -quit)"
     exit 0
 fi
