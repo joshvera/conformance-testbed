@@ -24,8 +24,14 @@ jobs:
         with:
           run-id: 49958824361
           github-token: ${{ github.token }}
-          pattern: 'blind-*'
-          merge-multiple: true
+          name: blind-monitor
+          path: bin
+      - uses: actions/download-artifact@v4
+        if: matrix.lane != 'actions' && matrix.lane != 'conditions'
+        with:
+          run-id: 49958824361
+          github-token: ${{ github.token }}
+          name: blind-spock
           path: bin
       - uses: actions/download-artifact@v4
         with:
