@@ -77,7 +77,7 @@ widen-read-walks walks="200":
 
 # Dispatch the hosted experiment on a branch: controls, strict walks, ledger walks, base-vs-head parity.
 widen-read-dispatch branch=`git branch --show-current` walks="100" ledger="3000":
-    gh workflow run findings.yml --ref {{branch}} -f read_fresh=true -f read_walks={{walks}} -f read_ledger_walks={{ledger}}
+    gh workflow run findings.yml --ref {{branch}} -f "read_fresh=walks={{walks}} ledger={{ledger}}"
 
 # Issue 56 recipes: ci/durable_cut.sh, against SPOCK_BIN (a Vrai spock that reads
 # specs/raftrs/raftrs.spock; see the script's header).

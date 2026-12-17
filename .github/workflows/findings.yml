@@ -101,19 +101,7 @@ on:
         type: string
         default: ""
       read_fresh:
-        description: "Issue 59: controls, strict walks, ledger walks and base-vs-head parity of wide_read (R-01)"
-        type: boolean
-        default: false
-      read_walks:
-        description: Strict walks of wide_read per probed job (the unprobed job runs ten times as many)
-        type: string
-        default: "100"
-      read_ledger_walks:
-        description: Walks of the ledger job (the driver's own read oracle, no trace per step)
-        type: string
-        default: "3000"
-      read_base:
-        description: Testbed commit the read_fresh parity compares the branch with (an unwidened spec); empty is the merge base with origin/main
+        description: "Issue 59: empty skips it; otherwise controls, strict walks, ledger walks and base-vs-head parity of wide_read, with space-separated settings walks=N (probed strict walks, the unprobed job runs ten times as many), ledger=N and base=SHA (default merge base with origin/main), for example `walks=100 ledger=3000`"
         type: string
         default: ""
 env:
@@ -1638,7 +1626,7 @@ jobs:
   # fails closed (ci/read_fresh_gate.py): the exact walk count, a summary line, a zero exit and
   # no failure outside the named classes. The Spock is the one the removed jobs build.
   read-spock:
-    if: github.event_name == 'workflow_dispatch' && inputs.read_fresh
+    if: github.event_name == 'workflow_dispatch' && inputs.read_fresh != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -1677,7 +1665,7 @@ jobs:
   # without Spock. The mutation (a driver that drops the stale echo) must make the red control's
   # strict trace diverge.
   read-controls:
-    if: github.event_name == 'workflow_dispatch' && inputs.read_fresh
+    if: github.event_name == 'workflow_dispatch' && inputs.read_fresh != ''
     needs: [read-spock]
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -1733,7 +1721,7 @@ jobs:
   # R-01 hit (a reused context), a failure of read_commit_unique is a defect, a panic at
   # raft.rs:966 is a known-bug abort, and anything else fails the job.
   read-walks:
-    if: github.event_name == 'workflow_dispatch' && inputs.read_fresh
+    if: github.event_name == 'workflow_dispatch' && inputs.read_fresh != ''
     needs: [read-spock]
     runs-on: ubuntu-24.04
     timeout-minutes: 240
@@ -1758,13 +1746,15 @@ jobs:
       - name: Walk
         shell: bash
         env:
-          READ_WALKS: ${{ inputs.read_walks }}
+          READ_FRESH: ${{ inputs.read_fresh }}
           PROBES: ${{ matrix.probes }}
         run: |
           chmod +x bin/spock
           export SPOCK_BIN="$PWD/bin/spock"
           export SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json | sed -E 's/--weight (read|propose_cc)=[0-9]+ ?//g') --weight read=10 --weight propose_cc=0 --weight deliver_echo=20"
-          walks="$READ_WALKS"
+          walks=100
+          for kv in $READ_FRESH; do [ "${kv%%=*}" = walks ] && walks="${kv#*=}"; done
+          case "$walks" in ''|*[!0-9]*) echo "::error::walks=$walks is no number"; exit 1;; esac
           [ "$PROBES" = 0 ] && walks=$((walks * 10))
           export RAFTRS_WALKS="$walks"
           set +e
@@ -1783,7 +1773,7 @@ jobs:
 
   # The driver's own ledger over many walks (no trace per step): walks to the first violation.
   read-ledger:
-    if: github.event_name == 'workflow_dispatch' && inputs.read_fresh
+    if: github.event_name == 'workflow_dispatch' && inputs.read_fresh != ''
     needs: [read-spock]
     runs-on: ubuntu-24.04
     timeout-minutes: 240
@@ -1802,12 +1792,15 @@ jobs:
       - name: Ledger walks
         shell: bash
         env:
-          READ_LEDGER_WALKS: ${{ inputs.read_ledger_walks }}
+          READ_FRESH: ${{ inputs.read_fresh }}
         run: |
           chmod +x bin/spock
           export SPOCK_BIN="$PWD/bin/spock"
           export SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json | sed -E 's/--weight (read|propose_cc)=[0-9]+ ?//g') --weight read=10 --weight propose_cc=0 --weight deliver_echo=20"
-          export RAFTRS_WALKS="$READ_LEDGER_WALKS"
+          ledger=3000
+          for kv in $READ_FRESH; do [ "${kv%%=*}" = ledger ] && ledger="${kv#*=}"; done
+          case "$ledger" in ''|*[!0-9]*) echo "::error::ledger=$ledger is no number"; exit 1;; esac
+          export RAFTRS_WALKS="$ledger"
           set +e
           cargo test --release --locked -p raftrs-driver --test read_fresh generated_walks_hit_the_oracle \
             -- --ignored --exact --nocapture > ledger.log 2>&1
@@ -1825,7 +1818,7 @@ jobs:
   # Every model but wide_read and wide_all checks and walks as it did at the base, on one Spock,
   # once walk states lose the new (empty) asks field (ci/read_fresh_parity.py).
   read-parity:
-    if: github.event_name == 'workflow_dispatch' && inputs.read_fresh
+    if: github.event_name == 'workflow_dispatch' && inputs.read_fresh != ''
     needs: [read-spock]
     runs-on: ubuntu-24.04
     timeout-minutes: 240
@@ -1840,10 +1833,11 @@ jobs:
       - name: Same Spock, base and head
         shell: bash
         env:
-          READ_BASE: ${{ inputs.read_base }}
+          READ_FRESH: ${{ inputs.read_fresh }}
         run: |
           chmod +x bin/spock
-          ref="$READ_BASE"; [ -n "$ref" ] || ref=$(git merge-base HEAD origin/main)
+          ref=""; for kv in $READ_FRESH; do [ "${kv%%=*}" = base ] && ref="${kv#*=}"; done
+          [ -n "$ref" ] || ref=$(git merge-base HEAD origin/main)
           echo "base $ref"
           mkdir -p base head
           git show "$ref:specs/raftrs/raftrs.spock" > base/raftrs.spock
