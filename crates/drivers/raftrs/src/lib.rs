@@ -145,6 +145,9 @@ pub enum Instance {
     /// `wide_snap`: `wide_conf`'s Config, and the application compacts, requests and
     /// reports snapshots.
     Snap,
+    /// `wide_snap_async`: `wide_snap`'s inputs, and the application applies committed
+    /// entries and a persisted snapshot only on its `apply_entries` input.
+    SnapAsync,
     /// `wide_group`: `wide_conf`'s Config, and the application turns group commit on and
     /// off and assigns commit groups.
     Group,
@@ -183,7 +186,7 @@ pub enum Instance {
 }
 
 impl Instance {
-    pub const ALL: [Instance; 19] = [
+    pub const ALL: [Instance; 20] = [
         Instance::Wide,
         Instance::Forward,
         Instance::NoPreVote,
@@ -191,6 +194,7 @@ impl Instance {
         Instance::Lease,
         Instance::Conf,
         Instance::Snap,
+        Instance::SnapAsync,
         Instance::Group,
         Instance::Inflight,
         Instance::Config,
@@ -215,6 +219,7 @@ impl Instance {
             Instance::Lease => "wide_lease",
             Instance::Conf => "wide_conf",
             Instance::Snap => "wide_snap",
+            Instance::SnapAsync => "wide_snap_async",
             Instance::Group => "wide_group",
             Instance::Inflight => "wide_inflight",
             Instance::Config => "wide_config",
@@ -243,6 +248,7 @@ impl Instance {
             self,
             Instance::Conf
                 | Instance::Snap
+                | Instance::SnapAsync
                 | Instance::Group
                 | Instance::Async
                 | Instance::Multi
@@ -751,7 +757,7 @@ impl RaftRs {
         let mut announced = 0;
         self.restored.remove(n);
         let mut reads: Vec<RS> = vec![];
-        let asynchronous = self.instance == Instance::Async;
+        let asynchronous = matches!(self.instance, Instance::Async | Instance::SnapAsync);
         let persist_async = self.instance == Instance::Persist;
         let queued = self.queued.entry(n.clone()).or_default();
         let held = self.held.entry(n.clone()).or_default();
@@ -796,7 +802,14 @@ impl RaftRs {
             if !rd.snapshot().is_empty() {
                 let md = rd.snapshot().get_metadata();
                 applied.clear();
-                applied.push((md.index, md.term));
+                if asynchronous {
+                    // The snapshot replaces the state machine, so the committed entries still
+                    // queued (all at or before its index: raft-rs ignores an older snapshot)
+                    // are not applied. The applied index waits for `apply_entries`.
+                    queued.retain(|e| e.index > md.index);
+                } else {
+                    applied.push((md.index, md.term));
+                }
                 restored = true;
                 let old = all_entries(&store);
                 if !fault("skip_snapshot") {
@@ -1078,8 +1091,13 @@ impl RaftRs {
     /// (`Config::applied`, from the live node), and its Readys handled.
     fn reboot(&mut self, n: &Node, store: MemStorage) -> Result<(), DriverError> {
         // The application persisted what it applied (with the ConfStates of applied conf
-        // changes), so raft-rs hands only what comes after.
-        let applied = self.nodes[n].raft.raft_log.applied;
+        // changes), so raft-rs hands only what comes after. A snapshot in the storage is applied
+        // by then: RaftLog::new starts at the first index minus one, and Config::applied below
+        // it is fatal.
+        let first = store
+            .first_index()
+            .map_err(|e| DriverError::Broken(e.to_string()))?;
+        let applied = self.nodes[n].raft.raft_log.applied.max(first - 1);
         let mut cfg = self.instance.config(n);
         cfg.applied = applied;
         let logger = slog::Logger::root(slog::Discard, slog::o!());
@@ -1849,7 +1867,8 @@ impl generated::Driver for RaftRs {
         })
     }
 
-    /// MemStorage::compact up to the applied index, which is the commit index.
+    /// MemStorage::compact up to the applied index (the commit index, unless the application
+    /// applies on its own input).
     fn compact(&mut self, n: Node) -> Result<Applied, DriverError> {
         self.history
             .push(generated::Action::Compact { n: n.clone() });
@@ -2210,16 +2229,27 @@ impl generated::Driver for RaftRs {
         self.history
             .push(generated::Action::ApplyEntries { n: n.clone() });
         let ents = self.queued.remove(&n).unwrap_or_default();
-        let Some(last) = ents.last().map(|e| e.index) else {
+        let rn = self.raw(&n);
+        // A snapshot the storage holds and the application has not applied: the indices it
+        // covers are no entries, so with nothing queued the application has only the
+        // snapshot to apply (raft-rs's `applied` waits for `advance_apply_to`).
+        let first = rn.raft.raft_log.first_index();
+        let mut snapshot = None;
+        if first > 1 && rn.raft.raft_log.applied < first - 1 {
+            let term = rn
+                .store()
+                .term(first - 1)
+                .map_err(|e| DriverError::Broken(e.to_string()))?;
+            snapshot = Some((first - 1, term));
+        }
+        let Some(last) = ents.last().map(|e| e.index).or(snapshot.map(|(i, _)| i)) else {
             return Ok(Applied::Refused("nothing to apply".into()));
         };
-        let rn = self.raw(&n);
         apply_conf_changes(rn, &ents)?;
         rn.advance_apply_to(last);
-        self.applied
-            .entry(n.clone())
-            .or_default()
-            .extend(ents.iter().map(|e| (e.index, e.term)));
+        let handed = self.applied.entry(n.clone()).or_default();
+        handed.extend(snapshot);
+        handed.extend(ents.iter().map(|e| (e.index, e.term)));
         self.pump(&n)?;
         Ok(Applied::Took)
     }

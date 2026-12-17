@@ -130,7 +130,7 @@ pub fn probes(model: &str) -> Vec<Input> {
         .filter(|a| model == "wide_persist" || !matches!(a, Action::Crash { .. }))
         // Compaction and the snapshot inputs are in wide_snap's next only.
         .filter(|a| {
-            model == "wide_snap"
+            matches!(model, "wide_snap" | "wide_snap_async")
                 || !matches!(
                     a,
                     Action::Compact { .. }
@@ -158,7 +158,9 @@ pub fn probes(model: &str) -> Vec<Input> {
             _ => true,
         })
         // Applying on demand is in wide_async's next only.
-        .filter(|a| model == "wide_async" || !matches!(a, Action::ApplyEntries { .. }))
+        .filter(|a| {
+            matches!(model, "wide_async" | "wide_snap_async") || !matches!(a, Action::ApplyEntries { .. })
+        })
         // The Config setters are in wide_config's next only.
         .filter(|a| {
             model == "wide_config"
