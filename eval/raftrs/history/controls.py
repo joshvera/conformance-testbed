@@ -9,13 +9,16 @@ OUT = Path("target/history")
 KEYS = ("n1", "n2", "n3")
 
 
-def replay(spec, model, rows):
+def replay(spec, model, rows, evidence=None):
     data = "".join(json.dumps(r) + "\n" for r in rows)
     run = subprocess.run(
         [os.environ["SPOCK_BIN"], "trace", "check", "--json", "--model", model,
          OUT / f"{spec}.spock", "-"],
         input=data, text=True, stdout=subprocess.PIPE,
     )
+    if evidence:
+        evidence.with_suffix(".jsonl").write_text(data)
+        evidence.with_suffix(".json").write_text(run.stdout)
     outcome = json.loads(run.stdout)["outcome"]
     return run.returncode, outcome
 
@@ -155,30 +158,58 @@ def control(name, steps, floors, unique=False):
 
 
 def cases(directory):
+    unique = "RAFTRS_UNIQUE_CTX" in os.environ
+    output = OUT / ("unique" if unique else "cases")
     ladder = ["pending", "stale_pending", "stale_reuse", "stale_reuse_answered"]
     for path in sorted(directory.glob("*.json")):
         if path.name == "goals.json":
             continue
         case = json.loads(path.read_text())
-        capture = OUT / "cases" / (path.stem + ".jsonl")
+        capture = output / (path.stem + ".jsonl")
         rows = [json.loads(line) for line in capture.read_text().splitlines()]
         assert len(rows) == len(case["inputs"]) + 1
+        next_id = 1
+        for row, original in zip(rows[1:], case["inputs"], strict=True):
+            assert row["action"] == original["action"] and original["expect"] == "taken"
+            expected = original["args"].copy()
+            if unique and row["action"] == "State::read":
+                expected[1] = byte(next_id)
+                next_id += 1
+            assert row["args"] == expected
         hits = case["stages"]
+        if case["model"] == "flat_final":
+            ladder = ["stale_reuse_answered"]
         assert 1 <= len(hits) <= len(ladder)
         for name, hit in zip(ladder, hits):
             assert hit["goal"] == "reads::Reads::" + name
             assert hit["key"] in KEYS and 0 < hit["input_index"] < len(rows)
         assert hits[-1]["input_index"] == len(rows) - 1
-        check("raftrs", case["model"], rows)
-        log, answers = observations(rows, 255, stages=hits)
-        code, first = replay("ready_wide", "ready_oracle", log)
-        check("ready_wide", "ready_confirm", log)
+        def archive(label):
+            return output / (path.stem + "-" + label)
+        if not unique:
+            status, prefix = replay("raftrs", case["model"], rows, archive("prefix"))
+            assert status == 0 and prefix["kind"] == "matches", str(prefix)[:500]
+        # An oracle violation can stop early. Always check every handout separately.
+        log, answers = observations(rows, 255)
+        code, first = replay("ready_wide", "ready_oracle", log, archive("oracle"))
+        status, result = replay("ready_wide", "ready_confirm", log, archive("batch"))
+        assert status == 0 and result["kind"] == "matches", str(result)[:500]
+        for i, hit in enumerate(hits, 1):
+            stage = 4 if case["model"] == "flat_final" else i
+            probe, _ = observations(rows[:hit["input_index"] + 1], 255)
+            probe.append(event("inspect", hit["key"], stage))
+            status, result = replay("ready_wide", "ready_confirm", probe, archive(f"stage-{stage}"))
+            reached = status == 0 and result["kind"] == "matches"
+            if not reached:
+                assert unique and status == 12 and result["kind"] == "invariant"
+                assert result["line"] == len(probe) and result["name"] == "State::confirmed"
+            print(path.name, hit, "confirmed", reached)
         if code == 12 and first.get("name") == "State::read_commit":
             assert first["kind"] == "invariant" and first["line"] in [a[-1] for a in answers]
             print(path.name, "read_commit", first["line"])
         else:
             assert code == 0 and first["kind"] == "matches", str(first)[:500]
-            print(path.name, "reached_clean")
+            print(path.name, "oracle_clean" if unique else "reached_clean")
 
 
 def boundaries(spec, limit):

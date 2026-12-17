@@ -25,7 +25,7 @@ fn taken(case: &Value) -> Vec<Input> {
     assert_eq!(case["drivable"], true);
     assert!(matches!(
         case["model"].as_str(),
-        Some("hist_restart" | "hist_bounded")
+        Some("hist_restart" | "hist_bounded" | "flat_final")
     ));
     case["inputs"]
         .as_array()

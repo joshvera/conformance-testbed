@@ -1,0 +1,64 @@
+name: History evaluation
+on:
+  workflow_call:
+    inputs:
+      lanes:
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: vrai-lang/vrai
+          ref: ca3c2e58e04e218752a07a065880be2faad0fa3b
+          path: vrai
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: vrai/spock
+          key: history-release
+      - run: |
+          cargo build --locked --release --manifest-path vrai/spock/Cargo.toml -p spock-cli --features experimental-history-goals --bin spock
+          mkdir bin
+          git -C vrai rev-parse HEAD > bin/vrai.rev
+          cp vrai/spock/target/release/spock vrai/spock/crates/spock_engine/tests/fixtures/history_read_index.spock bin/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: history-cli
+          path: bin
+  measure:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: ${{ fromJSON(inputs.lanes) }}
+    env:
+      SPOCK_BIN: ${{ github.workspace }}/bin/spock
+      LANE: ${{ matrix.lane }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: history-cli
+          path: bin
+      - uses: extractions/setup-just@v3
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: |
+          chmod +x bin/spock
+          sudo apt-get update && sudo apt-get install -y protobuf-compiler time
+          just history-measure 2>&1 | tee measurement.log
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: history-${{ matrix.lane }}
+          path: |
+            target/history
+            measurement.log

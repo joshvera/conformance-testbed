@@ -190,3 +190,9 @@ snapshot-apply-local:
 # Preserve the historical walk weights, swarm, seed schedule and case pins.
 history-historical:
     gh workflow run findings.yml --ref codex/history-m5 -f blind="$(jq -r 'keys | join(",")' eval/raftrs/blind/techniques.json),cases,seek,historical" -f blind_budget=80000000
+
+history-evaluate lanes='["ladder","flat","invariant","tiny","toy","unique-toy"]':
+    gh workflow run history-m5.yml --ref codex/history-m5 -f lanes='{{lanes}}'
+
+history-measure: history-models
+    bash eval/raftrs/history/measure.sh

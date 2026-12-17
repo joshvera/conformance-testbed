@@ -3,10 +3,21 @@ on:
   push:
     branches: [codex/history-m5]
   workflow_dispatch:
+    inputs:
+      lanes:
+        description: JSON array of hosted M6 lanes, empty for M5
+        type: string
+        default: ""
 permissions:
   contents: read
 jobs:
+  evaluation:
+    if: inputs.lanes != ''
+    uses: ./.github/workflows/history-eval.yml
+    with:
+      lanes: ${{ inputs.lanes }}
   controls:
+    if: inputs.lanes == ''
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
