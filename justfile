@@ -110,7 +110,7 @@ widen-local-msg-dispatch what="controls,walks,parity" branch=`git branch --show-
     gh workflow run findings.yml -R {{repo}} --ref {{branch}} -f widen_local={{what}}
 
 # Snapshot with delayed apply (issue 58, R-08's input space): the hosted jobs of findings.yml.
-# `kinds` is a comma list of aimed, walks, parity.
+# `kinds` is a comma list of aimed, walks, parity, gap.
 snapshot-apply kinds branch=`git branch --show-current`:
     gh workflow run findings.yml -R {{repo}} --ref {{branch}} -f snapshot_apply={{kinds}}
 
@@ -125,5 +125,5 @@ snapshot-apply-parity branch=`git branch --show-current`:
 
 # Local, no Spock needed beyond SPOCK_BIN: the aimed schedules and a few unprobed walks.
 snapshot-apply-local:
-    cargo test -p raftrs-driver --test known_bugs -- --ignored --nocapture --test-threads 1 r08_campaign_between_snapshot_persistence_and_apply r08_campaign_after_the_snapshot_is_applied snapshot_supersedes_the_unapplied_conf_change
+    cargo test -p raftrs-driver --test known_bugs -- --ignored --nocapture --test-threads 1 r08_campaign_between_snapshot_persistence_and_apply r08_campaign_after_the_snapshot_is_applied snapshot_supersedes_the_unapplied_conf_change restart_with_an_unapplied_snapshot_applies_up_to_it pending_snapshot_request_is_resent_on_a_heartbeat_response
     RAFTRS_PROBES=0 RAFTRS_WALKS=20 cargo test -p raftrs-driver --test snapshot_apply -- --nocapture

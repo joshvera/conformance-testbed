@@ -27,7 +27,10 @@ import re
 import subprocess
 import sys
 
-CHANGED = {"wide_all", "wide_local"}
+# wide_all and wide_local: the widening of local messages. wide_snap: the snapshot-apply
+# widening's shared edits (heartbeat-response resend after request_snapshot, compact to applied,
+# the restart floor) change it.
+CHANGED = {"wide_all", "wide_local", "wide_snap"}
 DROPPED = {"seconds", "spec", "version", "seen_set", "warnings"}
 
 

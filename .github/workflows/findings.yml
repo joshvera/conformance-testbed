@@ -1367,6 +1367,8 @@ jobs:
           test "$(grep -c -F "$pat" specs/raftrs/raftrs.spock)" = 1
           ref=$(git merge-base HEAD origin/main)
           echo "base $ref"
+          # On main, or a branch main contains, the base is HEAD and the comparison is vacuous.
+          if [ "$ref" = "$(git rev-parse HEAD)" ]; then echo "::error::the base is the head"; exit 1; fi
           base=$(git show "$ref:specs/raftrs/raftrs.spock")
           test "$(printf '%s\n' "$base" | grep -c -F "$pat")" = 1
           # `campaign`'s action, its guard and its body, as they were.
@@ -1524,6 +1526,8 @@ jobs:
         run: |
           ref=$(git merge-base HEAD origin/main)
           echo "base $ref"
+          # On main, or a branch main contains, the base is HEAD and the comparison is vacuous.
+          if [ "$ref" = "$(git rev-parse HEAD)" ]; then echo "::error::the base is the head"; exit 1; fi
           git worktree add --detach base "$ref"
       - uses: actions/download-artifact@v4
         with:
@@ -2009,12 +2013,12 @@ jobs:
           export RAFTRS_SEED0="0"
           if [ "${{ matrix.probes }}" = 1 ]; then
             export RAFTRS_WALKS="80"
-            export RAFTRS_MAX_DRIVER_GAPS="1"
+            export RAFTRS_MAX_DRIVER_GAPS="0"
           else
             export RAFTRS_WALKS="600"
-            # The measured rate is 1 of 600 (seed 540, MemStorage refusing a second snapshot at
-            # an index it holds); three is the bound, and the rate is in the summary.
-            export RAFTRS_MAX_DRIVER_GAPS="3"
+            # The seeds are fixed: the measured count is 1 of 600 (seed 540, MemStorage refusing
+            # a second snapshot at an index it holds), 0 of 80 probed. No headroom.
+            export RAFTRS_MAX_DRIVER_GAPS="1"
           fi
           f=(); [ -n "${{ matrix.features }}" ] && f=(--features "${{ matrix.features }}")
           set +e
@@ -2102,6 +2106,7 @@ jobs:
             done
             echo "walks $m: seeds 0-19 compared"
           done
+          # (Once this branch merges, main has wide_snap_async and this control fails closed.)
           # The control: the base has no wide_snap_async, so it must say so (not stop on a
           # budget, which also reports an error outcome; the error goes to stderr), where the head
           # checks the model.
