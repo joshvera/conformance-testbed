@@ -24,7 +24,7 @@
 +    }
 +    action clear(self, n: Node) -> State {
 +        let j = self.#reads[n].reset();
-+        Self { ..self, #reads: self.#reads.update(n, j) }
++        Self { ..self, #reads: self.#reads.update(n, j), check_key: {} }
 +    }
 +    action commit(self, x: Int) -> State {
 +        Self { ..self, minimum: if x > self.minimum { x } else { self.minimum } }
