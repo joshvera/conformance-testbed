@@ -186,3 +186,7 @@ snapshot-apply-parity branch=`git branch --show-current`:
 snapshot-apply-local:
     cargo test -p raftrs-driver --test known_bugs -- --ignored --nocapture --test-threads 1 r08_campaign_between_snapshot_persistence_and_apply r08_campaign_after_the_snapshot_is_applied snapshot_supersedes_the_unapplied_conf_change restart_with_an_unapplied_snapshot_applies_up_to_it pending_snapshot_request_is_resent_on_a_heartbeat_response
     RAFTRS_PROBES=0 RAFTRS_WALKS=20 cargo test -p raftrs-driver --test snapshot_apply -- --nocapture
+
+# Preserve the historical walk weights, swarm, seed schedule and case pins.
+history-historical:
+    gh workflow run findings.yml --ref codex/history-m5 -f blind="$(jq -r 'keys | join(",")' eval/raftrs/blind/techniques.json),cases,seek,historical" -f blind_budget=80000000

@@ -24,7 +24,10 @@ runs:
         git fetch --no-tags --depth=1 origin "$DRIVER_REF"
         blind=$(mktemp)
         cp crates/drivers/raftrs/tests/blind.rs "$blind"
+        cp crates/drivers/raftrs/tests/blind/history.rs "$blind.history"
         rm -rf crates/drivers/raftrs
         git checkout "$DRIVER_REF" -- crates/drivers/raftrs
         cp "$blind" crates/drivers/raftrs/tests/blind.rs
+        mkdir -p crates/drivers/raftrs/tests/blind
+        mv "$blind.history" crates/drivers/raftrs/tests/blind/history.rs
         git reset -q -- crates/drivers/raftrs
