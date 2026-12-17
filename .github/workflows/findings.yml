@@ -21,13 +21,25 @@ on:
         type: string
         default: da6b5d6f45faffbb547716d0a90fc839abf57858
       widen_base:
-        description: Commit whose specs/raftrs/raftrs.spock is the base of the widen_local parity (a71dd5f5, main before the widening)
+        description: Commit whose specs/raftrs/raftrs.spock is the base of the widen_local parity (d6d3c8bf, main before the local-message widening)
         type: string
-        default: a71dd5f5ad44869878ab7277ffe7171fa0e50642
+        default: d6d3c8bfd24a367481680bd237fad6e12a915d52
       widen_walks:
         description: Walks per widen_local walk job that probes every input (the unprobed jobs run ten times as many)
         type: string
         default: "100"
+      durable_cut:
+        description: "Issue 56: the durable-cut controls, wide_persist reach walks and base-vs-head state counts (ci/durable_cut.sh)"
+        type: boolean
+        default: false
+      durable_walks:
+        description: Unaimed wide_persist walks of the durable-cut job
+        type: string
+        default: "200"
+      durable_budget:
+        description: --max-distinct of the durable-cut parity searches that stop on a budget
+        type: string
+        default: "20000"
       campaign_walks:
         description: Walks per model in the detection campaign (0 skips it)
         type: string
@@ -88,6 +100,22 @@ on:
         description: "--max-distinct of the known-answer and baseline searches (the seek model's trap was reached after about 32M states under a 60M budget)"
         type: string
         default: "60000000"
+      removed:
+        description: "Issue 60: controls, unaimed walks and base-vs-head parity of wide_removed"
+        type: boolean
+        default: false
+      removed_walks:
+        description: Unaimed walks of wide_removed per setting (uniform, the campaign weights, conf-change weights), in four shards
+        type: string
+        default: "400"
+      removed_steps:
+        description: Steps of each wide_removed walk
+        type: string
+        default: "150"
+      removed_base:
+        description: Testbed commit the parity compares the branch with (an unwidened spec); empty is the merge base with origin/main
+        type: string
+        default: ""
 env:
   # The original walks use the original interface dialect. The supplemental
   # Ready monitor and Discipline use the same effect-trait pin.
@@ -298,6 +326,65 @@ jobs:
           grep -c '^walk [0-9]*:.*pass' walk.log || true
           grep -E 'panicked|failed walks|FAIL' walk.log | head -5 || true
 
+  # Issue 56 on the effect-syntax model (no legacy copy) and a Vrai spock that reads it:
+  # the aimed R-02 walk and its control, unaimed wide_persist walks (what they reach, each
+  # checked strictly up to any abort), and every model's state count at the base commit and here.
+  durable-cut:
+    if: github.event_name == 'workflow_dispatch' && inputs.durable_cut
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    defaults:
+      run:
+        # pipefail: a step piped into tee fails with its command.
+        shell: bash
+    env:
+      VRAI_REF: ${{ inputs.parity_new_ref }}
+      # The main commit before the durable cut.
+      BASE_REF: bc2a995e87296ff27f823bbc5e394ac22eb97329
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: vrai-lang/vrai
+          ref: ${{ env.VRAI_REF }}
+          path: vrai
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            vrai/spock
+            .
+          key: durable-cut
+      - uses: actions/cache/restore@v4
+        id: cli
+        with:
+          path: bin/spock
+          key: parity-spock-new-${{ env.VRAI_REF }}
+      - if: steps.cli.outputs.cache-hit != 'true'
+        run: |
+          cargo build --locked --release --manifest-path vrai/spock/Cargo.toml -p spock-cli
+          install -D vrai/spock/target/release/spock bin/spock
+      - run: echo "SPOCK_BIN=$PWD/bin/spock" >> "$GITHUB_ENV"
+      - name: Generated types are current
+        run: cargo test --release --locked -p raftrs-driver --test replay generated_code_is_current -- --exact
+      - name: Aimed R-02 (red on the vendor), every write kept and a lowered limit (green)
+        run: ci/durable_cut.sh controls 2>&1 | tee controls.log
+      - name: Unaimed wide_persist walks, at least one restarting with applied above its commit
+        run: ci/durable_cut.sh reach "${{ inputs.durable_walks }}" 0 1 2>&1 | tee reach.log
+      - name: State counts at the base commit and here
+        if: always()
+        run: ci/durable_cut.sh parity "$BASE_REF" "${{ inputs.durable_budget }}" 2>&1 | tee parity.log
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '```'
+            grep -hE '^(test |detected panic|terminal step|R-02|wide_persist strict)' controls.log || true
+            grep -hE '^REACH ' reach.log || true
+            grep -hE '^PARITY ' parity.log | cut -c1-400 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   discipline:
     if: github.event_name == 'workflow_dispatch' && inputs.aimed
     runs-on: ubuntu-24.04
@@ -410,9 +497,35 @@ jobs:
           path: bin/blind
           retention-days: 3
 
+  # The blind binary on the legacy driver, for the jobs that check it against the legacy model
+  # (blind-controls, -walks and -cases); the ng-* jobs check blind-driver's against the
+  # migrated one.
+  blind-driver-legacy:
+    if: github.event_name == 'workflow_dispatch' && inputs.blind != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/legacy-raftrs-model
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: blind-driver-legacy
+      - name: Build the blind test binary
+        run: |
+          cargo test --release --locked -p raftrs-driver --features test-removed-campaign \
+            --test blind --no-run --message-format=json > build.json
+          exe=$(jq -r 'select(.executable != null and .target.name == "blind") | .executable' build.json | tail -1)
+          install -D "$exe" bin/blind
+      - uses: actions/upload-artifact@v4
+        with:
+          name: legacy-blind-driver
+          path: bin/blind
+          retention-days: 3
+
   blind-controls:
     if: github.event_name == 'workflow_dispatch' && inputs.blind != ''
-    needs: [blind-monitor, blind-driver]
+    needs: [blind-monitor, blind-driver-legacy]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -422,6 +535,10 @@ jobs:
         with:
           pattern: blind-*
           merge-multiple: true
+          path: bin
+      - uses: actions/download-artifact@v4
+        with:
+          name: legacy-blind-driver
           path: bin
       - name: The aimed schedules through the generic watch
         run: |
@@ -483,7 +600,7 @@ jobs:
 
   blind-walks:
     if: github.event_name == 'workflow_dispatch' && inputs.blind != ''
-    needs: [blind-plan, blind-spock, blind-monitor, blind-driver, blind-controls]
+    needs: [blind-plan, blind-spock, blind-monitor, blind-driver-legacy, blind-controls]
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     strategy:
@@ -499,6 +616,11 @@ jobs:
         with:
           pattern: blind-*
           merge-multiple: true
+          path: bin
+      - if: matrix.tech != 'none'
+        uses: actions/download-artifact@v4
+        with:
+          name: legacy-blind-driver
           path: bin
       - name: Challenge, the spec without its member guard on campaign
         if: matrix.tech != 'none' && matrix.challenge == 'spec'
@@ -594,7 +716,7 @@ jobs:
 
   blind-cases:
     if: github.event_name == 'workflow_dispatch' && inputs.blind != ''
-    needs: [blind-plan, blind-spock, blind-monitor, blind-driver, blind-controls]
+    needs: [blind-plan, blind-spock, blind-monitor, blind-driver-legacy, blind-controls]
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     strategy:
@@ -610,6 +732,11 @@ jobs:
         with:
           pattern: blind-*
           merge-multiple: true
+          path: bin
+      - if: matrix.cover != 'none'
+        uses: actions/download-artifact@v4
+        with:
+          name: legacy-blind-driver
           path: bin
       - name: Cover search, then replay the witnesses
         if: matrix.cover != 'none'
@@ -1188,6 +1315,324 @@ jobs:
             done
           done
           python3 eval/raftrs/parity.py compare res/old res/new | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Issue 60 (wide_removed): a node that is no member campaigns, and a leader that removed itself
+  # is proposed to. Every step runs on the current Vrai of the parity job; the legacy model is not
+  # involved.
+  removed-spock:
+    if: github.event_name == 'workflow_dispatch' && inputs.removed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: vrai-lang/vrai
+          ref: ${{ inputs.parity_new_ref }}
+          path: vrai
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: vrai/spock
+          key: parity-new
+      - uses: actions/cache/restore@v4
+        id: cli
+        with:
+          path: bin/spock
+          key: parity-spock-new-${{ inputs.parity_new_ref }}
+      - if: steps.cli.outputs.cache-hit != 'true'
+        run: |
+          cargo build --locked --release --manifest-path vrai/spock/Cargo.toml -p spock-cli
+          install -D vrai/spock/target/release/spock bin/spock
+      - uses: actions/cache/save@v4
+        if: steps.cli.outputs.cache-hit != 'true'
+        with:
+          path: bin/spock
+          key: ${{ steps.cli.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: removed-spock
+          path: bin/spock
+          retention-days: 3
+
+  removed-controls:
+    if: github.event_name == 'workflow_dispatch' && inputs.removed
+    needs: [removed-spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      SPOCK_VM: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: removed-spock
+          path: bin
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: removed
+      - name: The campaign guard is the line the negated-guard recipes read
+        run: |
+          pat='require n in members(r) || r.role == Leader;'
+          test "$(grep -c -F "$pat" specs/raftrs/raftrs.spock)" = 1
+          ref="${{ inputs.removed_base }}"; [ -n "$ref" ] || ref=$(git merge-base HEAD origin/main)
+          echo "base $ref"
+          base=$(git show "$ref:specs/raftrs/raftrs.spock")
+          test "$(printf '%s\n' "$base" | grep -c -F "$pat")" = 1
+          # `campaign`'s action, its guard and its body, as they were.
+          extract() { awk '/action campaign\(self, n: Node\)/{p=1} p{print} /^    }$/{if(p) exit}'; }
+          diff <(printf '%s\n' "$base" | extract) <(extract < specs/raftrs/raftrs.spock)
+          diff <(printf '%s\n' "$base" | awk '/^model wide_conf \{/,/^\}/') <(awk '/^model wide_conf \{/,/^\}/' specs/raftrs/raftrs.spock)
+      - name: generated.rs is what spock types writes, and the controls
+        run: |
+          chmod +x bin/spock
+          export SPOCK_BIN="$PWD/bin/spock"
+          cargo test --release --locked -p raftrs-driver --test replay generated_code_is_current -- --exact --nocapture
+          cargo test --release --locked -p raftrs-driver --test removed -- --nocapture
+      - name: The gating schedules of wide_removed (a removed node's campaign diverges, a removed leader's proposal conforms)
+        run: |
+          export SPOCK_BIN="$PWD/bin/spock"
+          cargo test --release --locked -p raftrs-driver --test known_bugs removed_ -- --nocapture
+      - name: Strict probed walks of wide_removed
+        shell: bash
+        run: |
+          export SPOCK_BIN="$PWD/bin/spock"
+          export SPOCK_WALK_ARGS="--weight deliver=20 --weight propose_cc=10 --weight tick=4 --weight campaign=1 --weight drop=1 --weight restart=1"
+          export RAFTRS_WALKS=30 RAFTRS_STEPS=150
+          set +e
+          cargo test --release --locked -p raftrs-driver --test removed removed_walks_reach_a_removed_campaign \
+            -- --ignored --exact --nocapture > strict.log 2>&1
+          rc=$?
+          set -e
+          grep -E '^(REMOVED-WALK|REMOVED-FAIL|REMOVED-SUMMARY)' strict.log | cut -c1-400
+          # Fail closed: exactly RAFTRS_WALKS judged walks, and exit 0 or every failure whitelisted.
+          # Whitelist (pre-existing divergences of wide_conf, testbed issue #81), by harness kind,
+          # whys and trigger, never by text: a Storage-ops-only difference at propose_cc, and a
+          # deliver the model has that raft-rs never sent. A panic must be raft-rs's removed
+          # leader (raft.rs:966); they are reported as known-bug aborts with their count.
+          RC=$rc python3 - <<'PY'
+          import json, os, re, sys
+          log = open("strict.log", errors="replace").read().splitlines()
+          walks = [l for l in log if l.startswith("REMOVED-WALK ")]
+          fails = [json.loads(l.split(" ", 3)[3]) for l in log if l.startswith("REMOVED-FAIL ")]
+          rc = int(os.environ["RC"])
+          problems = []
+          if len(walks) != int(os.environ["RAFTRS_WALKS"]):
+              problems.append(f"{len(walks)} walks judged, expected {os.environ['RAFTRS_WALKS']}")
+          if not any(l.startswith("REMOVED-SUMMARY ") for l in log):
+              problems.append("no summary: the experiment did not finish")
+          known = lambda f: (not f["probe"] and (
+              (f["kind"] == "diverged" and f["whys"] == ["ops"] and f["trigger"] == "State::propose_cc")
+              or (f["kind"] == "refused_enabled" and f["whys"] == [] and f["trigger"] == "State::deliver")))
+          unknown = [f for f in fails if not known(f)]
+          if unknown:
+              problems.append(f"{len(unknown)} failures outside the issue #81 classes: {unknown[:3]}")
+          if rc != 0 and not fails and not problems:
+              problems.append(f"exit {rc} with no failure to explain it")
+          panics = [re.search(r"panic at (\S+)", l).group(1) for l in walks if " panic" in l]
+          odd = [p for p in panics if not p.endswith("raft.rs:966")]
+          if odd:
+              problems.append(f"panics outside raft.rs:966: {odd}")
+          print(f"strict walks {len(walks)}, exit {rc}, failures in issue #81 classes {len(fails) - len(unknown)}, other failures {len(unknown)}, known-bug aborts (raft.rs:966, a removed leader) {len(panics) - len(odd)}")
+          if problems:
+              print("::error::" + "; ".join(problems))
+              sys.exit(1)
+          PY
+
+  removed-walks:
+    if: github.event_name == 'workflow_dispatch' && inputs.removed
+    needs: [removed-spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        setting: [uniform, campaign-weights, conf-weights]
+        shard: [0, 1, 2, 3]
+    env:
+      SPOCK_VM: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: removed-spock
+          path: bin
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: removed
+      - name: Walk
+        shell: bash
+        run: |
+          chmod +x bin/spock
+          export SPOCK_BIN="$PWD/bin/spock"
+          # Unaimed: no schedule and no goal; weights never name a removed input, which weighs 1.
+          case "${{ matrix.setting }}" in
+            uniform) unset SPOCK_WALK_ARGS ;;
+            campaign-weights) export SPOCK_WALK_ARGS="$(jq -r .walk_args eval/raftrs/dispatch.json)" ;;
+            # Weights toward conf changes, the way to a removed node, and none on a removed input.
+            conf-weights) export SPOCK_WALK_ARGS="--weight deliver=20 --weight propose_cc=10 --weight tick=4 --weight campaign=1 --weight drop=1 --weight restart=1" ;;
+          esac
+          per=$(( (${{ inputs.removed_walks }} + 3) / 4 ))
+          export RAFTRS_WALKS=$per RAFTRS_SEED0=$(( ${{ matrix.shard }} * per )) RAFTRS_STEPS=${{ inputs.removed_steps }}
+          echo "setting ${{ matrix.setting }} shard ${{ matrix.shard }} walks $per from seed $RAFTRS_SEED0 steps $RAFTRS_STEPS args: ${SPOCK_WALK_ARGS:-uniform}"
+          set +e
+          timeout 80m cargo test --release --locked -p raftrs-driver --test removed removed_walks_reach_a_removed_campaign \
+            -- --ignored --exact --nocapture > walk.log 2>&1
+          echo "exit $?" | tee rc
+          set -e
+          grep -E '^REMOVED-SUMMARY ' walk.log | tee "summary-${{ matrix.setting }}-${{ matrix.shard }}.txt"
+          grep -E '^REMOVED-WALK .*(campaign_removed [1-9]|propose_removed [1-9])' walk.log | head -20 || true
+          grep -E 'panicked at' walk.log | sed -E 's/^.*panicked at ([^:]*:[0-9]+):.*/\1/' | sort | uniq -c || true
+          test -s "summary-${{ matrix.setting }}-${{ matrix.shard }}.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: removed-walks-${{ matrix.setting }}-${{ matrix.shard }}
+          path: |
+            walk.log
+            summary-*.txt
+          retention-days: 7
+
+  removed-report:
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.removed
+    needs: [removed-walks]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: removed-walks-*
+          path: art
+      - name: What the unaimed walks reached
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import glob, json, collections
+          total = collections.defaultdict(lambda: collections.Counter())
+          for f in sorted(glob.glob("art/*/summary-*.txt")):
+              setting = f.split("summary-")[1].rsplit("-", 1)[0]
+              d = json.loads(open(f).read().split("REMOVED-SUMMARY ", 1)[1])
+              total[setting].update(d["reached"])
+              total[setting].update({"verdict: " + k: v for k, v in d["verdicts"].items()})
+              total[setting]["errors"] += d["errors"]
+          print("REMOVED-REACH " + json.dumps({k: dict(v) for k, v in total.items()}, sort_keys=True))
+          for k, v in total.items():
+              print(f"{k}: {dict(v)}")
+          PY
+
+  removed-parity:
+    if: github.event_name == 'workflow_dispatch' && inputs.removed
+    needs: [removed-spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      SPOCK_VM: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The base, an unwidened spec and driver
+        run: |
+          ref="${{ inputs.removed_base }}"; [ -n "$ref" ] || ref=$(git merge-base HEAD origin/main)
+          echo "base $ref"
+          git worktree add --detach base "$ref"
+      - uses: actions/download-artifact@v4
+        with:
+          name: removed-spock
+          path: bin
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: removed-parity
+          workspaces: |
+            .
+            base
+      - name: Same Spock, same seeds, base against head
+        shell: bash
+        run: |
+          chmod +x bin/spock
+          export SPOCK_BIN="$PWD/bin/spock"
+          mkdir -p out/base out/head
+          # An unwidened instance's walk is the same list of inputs on both sides, and its trace
+          # the same observations. Instances and seeds of the parity job (eval/raftrs/parity.py).
+          for side in base head; do
+            dir=.; [ "$side" = base ] && dir=base
+            for m in wide_restart wide_conf wide_snap wide_async wide_persist wide_defer wide_multi wide_batch; do
+              for s in 0 1 2 3 4 5; do
+                (cd "$dir" && RAFTRS_MODEL=$m RAFTRS_SEED=$s RAFTRS_DUMP="$GITHUB_WORKSPACE/out/$side/$m-$s.jsonl" \
+                  cargo test --release --locked -p raftrs-driver --test replay dump_walk -- --exact --ignored --nocapture > /dev/null 2>&1)
+              done
+            done
+            # Bounded searches: the same count of distinct states and the same outcome.
+            for m in bounded wide_bounded wide_conf_bounded cert3_small; do
+              set +e
+              timeout 40m bin/spock check --model "$m" --max-distinct 200000 --json "$dir/specs/raftrs/raftrs.spock" > "out/$side/search-$m.json" 2> /dev/null
+              set -e
+              jq -c '{model: "'"$m"'", outcome: .outcome.kind, distinct, depth}' "out/$side/search-$m.json" > "out/$side/search-$m.txt"
+            done
+          done
+          ls out/head | wc -l
+          bad=0
+          for f in out/base/*.jsonl out/base/*.txt; do
+            n=$(basename "$f")
+            test -s "$f" || { echo "empty on base: $n"; bad=1; continue; }
+            cmp -s "$f" "out/head/$n" && echo "same $n" || { echo "DIFFERS $n"; bad=1; }
+          done
+          test "$(ls out/base | wc -l)" = "$(ls out/head | wc -l)"
+          exit $bad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: removed-parity
+          path: out
+          retention-days: 7
+
+  # Walks that failed on the first widened run (faithful campaign_removed), rerun on wide_conf and
+  # wide_removed with the same seeds, weights and steps, with each failure whole.
+  removed-triage:
+    if: github.event_name == 'workflow_dispatch' && inputs.removed
+    needs: [removed-spock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        # The walks come from wide_removed; each is replayed under the model named.
+        model: [wide_conf, wide_removed]
+    env:
+      SPOCK_VM: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: removed-spock
+          path: bin
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: removed
+      - name: Rerun the failing seeds
+        shell: bash
+        run: |
+          chmod +x bin/spock
+          export SPOCK_BIN="$PWD/bin/spock" RAFTRS_MODEL=wide_removed RAFTRS_REPLAY_MODEL="${{ matrix.model }}" RAFTRS_STEPS=150 RAFTRS_WALKS=1
+          campaign="$(jq -r .walk_args eval/raftrs/dispatch.json)"
+          conf="--weight deliver=20 --weight propose_cc=10 --weight tick=4 --weight campaign=1 --weight drop=1 --weight restart=1"
+          cargo test --release --locked -p raftrs-driver --test removed --no-run
+          for c in "campaign:213" "campaign:317" "campaign:640" "campaign:1105" "conf:673" "conf:1196"; do
+            setting=${c%%:*}; seed=${c##*:}
+            if [ "$setting" = campaign ]; then export SPOCK_WALK_ARGS="$campaign"; else export SPOCK_WALK_ARGS="$conf"; fi
+            echo "=== ${{ matrix.model }} $setting seed $seed"
+            RAFTRS_SEED0=$seed cargo test --release --locked -p raftrs-driver --test removed \
+              removed_walks_reach_a_removed_campaign -- --ignored --exact --nocapture 2>&1 \
+              | grep -E '^(REMOVED-WALK|REMOVED-FAIL|REMOVED-SUMMARY|panicked)' || true
+          done | tee triage.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: removed-triage-${{ matrix.model }}
+          path: triage.log
+          retention-days: 7
 
   # Local MsgReadIndex and MsgPropose with no entry or several (issue 57, R-03), on the migrated
   # model and a current Vrai. Like the negated-guard jobs these read specs/raftrs/raftrs.spock as

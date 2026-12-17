@@ -1,4 +1,4 @@
-# Negated-guard recipes (vrai-lang/vrai#418). `just --list` names them.
+# Recipes for the scripts under ci/: negated guards (vrai-lang/vrai#418), then the widening lanes of the raft-rs model. `just --list` names them all.
 
 repo := "joshvera/conformance-testbed"
 
@@ -37,6 +37,53 @@ negated-guards-perf branch=`git branch --show-current`:
 negated-guards-parity new_ref branch=`git branch --show-current`:
     gh workflow run findings.yml -R {{repo}} --ref {{branch}} -f parity=true -f parity_new_ref={{new_ref}}
 
+# Recipes of the widening lanes of the raft-rs model. `just --list` names them.
+
+# Issue 60: a node that is no member campaigns, a removed leader is proposed to (wide_removed).
+# These need SPOCK_BIN, a Vrai spock that reads specs/raftrs/raftrs.spock.
+
+# The controls of the widened instance, and generated.rs against `spock types`.
+widen-removed-test:
+    cargo test --locked -p raftrs-driver --test removed
+    cargo test --locked -p raftrs-driver --test known_bugs removed_
+    cargo test --locked -p raftrs-driver --test replay generated_code_is_current -- --exact
+
+# Rewrite crates/drivers/raftrs/src/generated.rs from the spec.
+widen-removed-generate:
+    "$SPOCK_BIN" types --lang rust --model wide_all specs/raftrs/raftrs.spock > crates/drivers/raftrs/src/generated.rs
+
+# Unaimed walks of wide_removed and what raft-rs does at a removed node's campaign.
+widen-removed-walks walks="20" steps="60" seed0="0":
+    RAFTRS_WALKS={{walks}} RAFTRS_STEPS={{steps}} RAFTRS_SEED0={{seed0}} \
+        cargo test --release --locked -p raftrs-driver --test removed removed_walks_reach_a_removed_campaign -- --ignored --exact --nocapture
+
+# Dispatch the hosted experiment on a branch: controls, unaimed walks, base-vs-head parity.
+widen-removed-dispatch branch=`git branch --show-current` walks="400" steps="150":
+    gh workflow run findings.yml --ref {{branch}} -f removed=true -f removed_walks={{walks}} -f removed_steps={{steps}}
+
+# Issue 56 recipes: ci/durable_cut.sh, against SPOCK_BIN (a Vrai spock that reads
+# specs/raftrs/raftrs.spock; see the script's header).
+
+# The merge gate (MERGING.md).
+gate:
+    ci/gate.sh
+
+# The aimed R-02 walk, its green control and the crash-free apply-limit control on wide_persist.
+durable-cut-controls:
+    ci/durable_cut.sh controls
+
+# Unaimed wide_persist walks and what they reach.
+durable-cut-reach walks="100" seed0="0" floor="0":
+    ci/durable_cut.sh reach {{walks}} {{seed0}} {{floor}}
+
+# Every raft-rs model's state count at `base` and here.
+durable-cut-parity base="bc2a995e87296ff27f823bbc5e394ac22eb97329" budget="20000":
+    ci/durable_cut.sh parity {{base}} {{budget}}
+
+# Dispatch the hosted durable-cut job on a branch.
+durable-cut-dispatch walks="200" branch=`git branch --show-current`:
+    gh workflow run findings.yml -R {{repo}} --ref {{branch}} -f durable_cut=true -f durable_walks={{walks}}
+
 # Local messages with no entry or several (issue 57, R-03). The local recipes need SPOCK_BIN, a
 # Vrai spock that reads the migrated model (findings.yml's widen_spock_ref).
 
@@ -51,7 +98,7 @@ widen-local-msg-walks walks="20" features="":
         cargo test --release -p raftrs-driver {{ if features != "" { "--features " + features } else { "" } }} --test replay walks_conform_strictly_under_probes -- --exact --nocapture
 
 # Every model but wide_local and wide_all checks and walks as it did at base (default: main before the widening).
-widen-local-msg-parity base="a71dd5f5ad44869878ab7277ffe7171fa0e50642" models="" budget="300000" seeds="10":
+widen-local-msg-parity base="d6d3c8bf" models="" budget="300000" seeds="10":
     rm -rf target/widen-parity && mkdir -p target/widen-parity/base target/widen-parity/head
     git show {{base}}:specs/raftrs/raftrs.spock > target/widen-parity/base/raftrs.spock
     git show {{base}}:specs/raftrs/raftrs_commit.spock > target/widen-parity/base/raftrs_commit.spock
