@@ -27,12 +27,21 @@ import re
 import subprocess
 import sys
 
-CHANGED = {"wide_all", "wide_local"}
+CHANGED = {"wide_all", "wide_local", "wide_read"}
 DROPPED = {"seconds", "spec", "version", "seen_set", "warnings"}
 
 
 def models_of(spec: pathlib.Path) -> list[str]:
     return re.findall(r"^model (\w+)", spec.read_text(), re.M)
+
+
+def strip_asks(x):
+    """Drop the `asks` field of issue 59's State (empty outside wide_read), which the base lacks."""
+    if isinstance(x, dict):
+        return {k: strip_asks(v) for k, v in x.items() if k != "asks"}
+    if isinstance(x, list):
+        return [strip_asks(v) for v in x]
+    return x
 
 
 def run(spock: str, args: list[str], spec: pathlib.Path) -> dict:
@@ -47,7 +56,7 @@ def run(spock: str, args: list[str], spec: pathlib.Path) -> dict:
     except json.JSONDecodeError:
         return {"unreadable": out.stdout[:200] + out.stderr[:200], "exit": out.returncode}
     report["exit"] = out.returncode
-    return {k: v for k, v in report.items() if k not in DROPPED}
+    return {k: v for k, v in strip_asks(report).items() if k not in DROPPED}
 
 
 def check(spock: str, spec: pathlib.Path, model: str, budget: int) -> dict:
