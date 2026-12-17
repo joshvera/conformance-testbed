@@ -2100,7 +2100,8 @@ jobs:
               done
               cmp -s "out/base-walk-$m-$seed.json" "out/head-walk-$m-$seed.json" || {
                 # The spec path is in the report; compare what the walk did.
-                jq -S 'del(.spec)' "out/base-walk-$m-$seed.json" > a.json; jq -S 'del(.spec)' "out/head-walk-$m-$seed.json" > b.json
+                # issue 59's State field asks (empty outside wide_read) is not in the base's states
+                jq -S 'del(.spec) | walk(if type == "object" then del(.asks) else . end)' "out/base-walk-$m-$seed.json" > a.json; jq -S 'del(.spec) | walk(if type == "object" then del(.asks) else . end)' "out/head-walk-$m-$seed.json" > b.json
                 cmp -s a.json b.json || { echo "::error::walk $m seed $seed differs"; diffs=$((diffs+1)); }
               }
             done
