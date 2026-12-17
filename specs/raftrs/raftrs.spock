@@ -2456,6 +2456,49 @@ impl State {
         { let (a, pol) = self.app[n].handle(); let x = self.settled(n, bcast_append(r1, n, others(r1, n)), self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
     }
 
+    // A leader steps a local MsgReadIndex of k entries (RawNode::step of a message the application
+    // built; RawNode::read_index always attaches one entry). Offered at a leader only: a follower
+    // would forward the message, and the network's Msg has no entry count to tell a bare read
+    // from a read with the empty context (a model choice, recorded in
+    // eval/raftrs/known-bugs/README.md).
+    // - k = 0: a request without an entry can never be answered, and raft-rs says so where it
+    //   checks ("invalid format of MsgReadIndex ...; dropping it", step_leader before the leader
+    //   has committed in its term), so the model drops it with no effect at every leader. The
+    //   committed arm of step_leader and handle_read_index index entries[0] without that check
+    //   (R-03, tikv/raft-rs#595, #596): the vendored build aborts, a build that drops it matches.
+    // - k = 1: RawNode::read_index, so `read`.
+    // - k = 2: the contract is silent on the second entry. raft-rs reads the first entry's data as
+    //   the context (ReadOnly::add_request, handle_ready_read_index) and nothing reads another, so
+    //   the model serves it as `read` with that context (a model choice).
+    action read_entries(self, n: Node, k: Int, c: Int) -> State {
+        let r = self.node[n];
+        require r.role == Leader && k >= 0 && k <= 2 && c >= 0 && c <= MAX_CTX && (k > 0 || c == 0);
+        let o = if k == 0 { same(r) } else { read_index(r, n, None, c) };
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, o, self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
+    }
+
+    // A leader steps a local MsgPropose of k one-byte entries (RawNode::step; RawNode::propose
+    // attaches one). Offered at a leader only, as read_entries is.
+    // - k = 0: step_leader's MsgPropose arm opens with fatal!("stepped empty MsgProp"). What a
+    //   correct node does with it is the model's call: it rejects it, with no effect and whatever
+    //   the leader's state (the check comes first). The vendored build aborts instead, a second
+    //   known-bug abort beside R-03 (the same rule as a removed node's campaign).
+    // - k = 1: `propose`. k = 2: both entries are appended in the leader's term and one append is
+    //   broadcast (like propose_pair, only without a size limit, where one entry takes what two do).
+    action propose_entries(self, n: Node, k: Int) -> State {
+        let r = self.node[n];
+        require r.role == Leader && k >= 0 && k <= 2 && (k <= 1 || MAX_UNCOMMITTED == 0) && (k == 0 || takes(r, n, Prop));
+        let o = if k == 0 {
+            same(r)
+        } else if k == 1 {
+            leader_propose(r, n, Prop)
+        } else {
+            let r1 = Raft { ..r, log: r.log.push(Ent { term: r.term, data: Prop }).push(Ent { term: r.term, data: Prop }) };
+            bcast_append(r1, n, others(r1, n))
+        };
+        { let (a, pol) = self.app[n].handle(); let x = self.settled(n, o, self.net, pol); let h = self.disk[n].save(x.r.saved_term, x.r.saved_vote, x.r.stored, x.r.saved_log); Self { ..self, node: self.node.update(n, x.r), net: x.net, disk: self.disk.update(n, h), app: self.app.update(n, a) } }
+    }
+
     // The application has persisted every Ready so far: what MemStorage holds is durable, then
     // RawNode::on_persist_ready(the last number) persists the entries (Raft::on_persist_entries;
     // a leader counts them), and the held messages go out.
@@ -2692,6 +2735,21 @@ impl State {
         }
     }
 
+    // next_restart where the application also steps local MsgReadIndex and MsgPropose of no
+    // entry or several at a leader (model wide_local).
+    action next_local(self) -> State {
+        any {
+            self.next_restart(),
+            any n: Node {
+                any {
+                    self.read_entries(n, 0, 0),
+                    any k in 1..=2 { any c in 0..=MAX_CTX { self.read_entries(n, k, c) } },
+                    any k in 0..=2 { self.propose_entries(n, k) },
+                }
+            },
+        }
+    }
+
     // next_restart with the inputs of a node that is no member: it campaigns, or as a leader that
     // removed itself is proposed to (model wide_removed).
     action next_removed(self) -> State {
@@ -2706,6 +2764,7 @@ impl State {
         any {
             self.next_snap(), self.next_group(), self.next_inflight(), self.next_config(), self.next_async(),
             self.next_batch(), self.next_fetch(), self.next_persist(), self.next_multi(), self.next_defer(),
+            self.next_local(),
             self.next_removed(),
         }
     }
@@ -3011,6 +3070,13 @@ model wide_removed {
 model wide_multi {
     ..wide_conf;
     next = State::next_multi;
+}
+
+// wide_conf (no size limits) where a leader also steps local MsgReadIndex and MsgPropose with no
+// entry or two (R-03: an entry-less read at a leader that has committed in its term).
+model wide_local {
+    ..wide_conf;
+    next = State::next_local;
 }
 
 // The application holds Readys back (F0014 handler substitution): `Hold` in place of `Pump`,
