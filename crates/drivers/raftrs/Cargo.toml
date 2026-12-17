@@ -11,6 +11,9 @@ test-removed-campaign = []
 # node that a higher term has deposed, which a correct node would also do and the model does not.
 test-drop-stale-echo = []
 test-issue-511 = ["raft/test-issue-511"]
+test-local-msg = []
+test-drop-empty-read-index = ["raft/test-drop-empty-read-index"]
+test-drop-empty-propose = ["raft/test-drop-empty-propose"]
 
 [dependencies]
 raft = { path = "../../../vendor/raft-rs", default-features = false, features = ["protobuf-codec"] }

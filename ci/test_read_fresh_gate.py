@@ -92,15 +92,17 @@ class Strict(unittest.TestCase):
 
 class Settings(unittest.TestCase):
     def test_accepted(self):
-        self.assertEqual(gate.settings("walks=7 ledger=9 base=abcdef1")["ledger"], "9")
-        self.assertEqual(gate.settings("walks=7")["ledger"], "3000")
+        self.assertEqual(gate.settings("read n=7 ledger=9 base=abcdef1")["ledger"], "9")
+        self.assertEqual(gate.settings("read")["ledger"], "3000")
+        self.assertEqual(gate.settings("n=5 read")["n"], "5")
 
     def test_rejected(self):
-        for bad in ["   ", "go", "walks=7 extra=1", "walks=", "walks=1 walks=2", "walks=*", "walks=0",
-                    "walks=-1", "walks=1x", "base=HEAD", "base=abc", "*", "walks=7 ../x"]:
+        for bad in ["   ", "go", "n=7", "read read", "read extra=1", "read n=", "read n=1 n=2", "read n=*",
+                    "read n=0", "read n=-1", "read n=1x", "read base=HEAD", "read base=abc", "read *",
+                    "read walks=7", "read controls", "read parity", "read ../x"]:
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 gate.settings(bad)
-        self.assertEqual(main_exit("settings", "walks=7 bogus", "walks")[0], 1)
+        self.assertEqual(main_exit("settings", "read n=7 bogus", "n")[0], 1)
 
 
 if __name__ == "__main__":

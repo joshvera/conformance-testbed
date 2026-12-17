@@ -6,7 +6,7 @@ decision reads a JSON field, and a missing line is a failure.
   read_fresh_gate.py controls LOG RC          the named control tests all ran and passed
   read_fresh_gate.py strict LOG RC WALKS      READ-WALK / READ-SUMMARY lines of the strict walks
   read_fresh_gate.py ledger LOG RC WALKS      the READ-LEDGER line of the driver's own oracle
-  read_fresh_gate.py settings TEXT KEY        one setting of the dispatch input, every token checked
+  read_fresh_gate.py settings TEXT KEY        one setting of the dispatch input widen_local, every token checked
 
 Exit 0 only when every check holds.
 """
@@ -135,17 +135,24 @@ def ledger(log: str, rc: int, walks: int) -> list[str]:
     return problems
 
 
-DEFAULTS = {"walks": "100", "ledger": "3000", "base": ""}
+DEFAULTS = {"n": "100", "ledger": "3000", "base": ""}
 
 
 def settings(text: str) -> dict[str, str]:
-    """The dispatch input `walks=N ledger=N base=SHA`: any other token, a repeated or empty
-    value, a non-number or a malformed commit is an error, and so is whitespace alone."""
+    """The read part of the dispatch input widen_local: the token `read` and `n=N` (probed strict
+    walks; the unprobed job runs ten times as many), `ledger=N`, `base=SHA`. Any other token (the
+    lane 57 job names are separate dispatches), a repeated or empty value, a non-number, a
+    malformed commit, a missing `read` and whitespace alone are errors."""
     if not text.strip():
         raise ValueError("the input holds no settings")
     out = dict(DEFAULTS)
     seen = set()
-    for token in text.split():
+    tokens = text.split()
+    if tokens.count("read") != 1:
+        raise ValueError("the token `read` must appear once")
+    for token in tokens:
+        if token == "read":
+            continue
         key, eq, value = token.partition("=")
         if not eq or key not in DEFAULTS or key in seen or not value:
             raise ValueError(f"unrecognized token {token!r}")

@@ -2156,6 +2156,9 @@ impl<T: Storage> Raft<T> {
                 return Ok(());
             }
             MessageType::MsgPropose => {
+                if cfg!(feature = "test-drop-empty-propose") && m.entries.is_empty() {
+                    return Ok(());
+                }
                 if m.entries.is_empty() {
                     fatal!(self.logger, "stepped empty MsgProp");
                 }
@@ -2299,6 +2302,16 @@ impl<T: Storage> Raft<T> {
                             "from" => from,
                         );
                     }
+                    return Ok(());
+                }
+
+                if cfg!(feature = "test-drop-empty-read-index") && m.entries.is_empty() {
+                    warn!(
+                        self.logger,
+                        "invalid format of MsgReadIndex from {}; dropping it",
+                        m.from;
+                        "entries count" => m.entries.len(),
+                    );
                     return Ok(());
                 }
 

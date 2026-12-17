@@ -174,13 +174,16 @@ pub enum Instance {
     /// `wide_read`: `wide_restart`'s Config; the application also keeps a ledger of its read
     /// requests (`RaftRs::asks`), which the model's ghost record is checked against.
     Read,
+    /// `wide_local`: `wide_conf`'s Config; a leader also steps local MsgReadIndex and
+    /// MsgPropose of no entry or two (R-03).
+    Local,
     /// `wide_removed`: `wide_conf`'s Config; a node that is no member also campaigns, and a
     /// leader that removed itself is proposed to.
     Removed,
 }
 
 impl Instance {
-    pub const ALL: [Instance; 18] = [
+    pub const ALL: [Instance; 19] = [
         Instance::Wide,
         Instance::Forward,
         Instance::NoPreVote,
@@ -198,6 +201,7 @@ impl Instance {
         Instance::Multi,
         Instance::Defer,
         Instance::Read,
+        Instance::Local,
         Instance::Removed,
     ];
 
@@ -221,6 +225,7 @@ impl Instance {
             Instance::Multi => "wide_multi",
             Instance::Defer => "wide_defer",
             Instance::Read => "wide_read",
+            Instance::Local => "wide_local",
             Instance::Removed => "wide_removed",
         }
     }
@@ -241,6 +246,7 @@ impl Instance {
                 | Instance::Group
                 | Instance::Async
                 | Instance::Multi
+                | Instance::Local
                 | Instance::Removed
         );
         Config {
@@ -2102,6 +2108,57 @@ impl generated::Driver for RaftRs {
         let mut m = Message::default();
         m.set_msg_type(MessageType::MsgPropose);
         m.set_entries(vec![prop, cc].into());
+        self.input(&n, |rn| rn.raft.step(m))
+    }
+
+    /// A leader steps a local MsgReadIndex of `k` entries, the first holding context `c`
+    /// (`k` of 0 has no entry, and `c` is then unused). Only a leader takes it, as in the model.
+    /// An entry-less read at a leader that has committed in its term aborts the vendored build
+    /// (R-03); the panic is not caught.
+    fn read_entries(&mut self, n: Node, k: i64, c: i64) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::ReadEntries { n: n.clone(), k, c });
+        if self.raw(&n).raft.state != StateRole::Leader || (k == 0 && c != 0) {
+            return Ok(Applied::Refused(
+                "not a leader, or an unused context".into(),
+            ));
+        }
+        let mut m = Message::default();
+        m.set_msg_type(MessageType::MsgReadIndex);
+        let mut entries = vec![];
+        for i in 0..k {
+            let mut e = Entry::default();
+            // The second entry's data is not a context: raft-rs reads the first entry's.
+            e.data = if i == 0 {
+                ctx_bytes(c)
+            } else {
+                b"extra".to_vec()
+            }
+            .into();
+            entries.push(e);
+        }
+        m.set_entries(entries.into());
+        self.input(&n, |rn| rn.step(m))
+    }
+
+    /// A leader steps a local MsgPropose of `k` one-byte entries. `k` of 0 aborts the vendored
+    /// build at raft-rs's `fatal!("stepped empty MsgProp")`; the panic is not caught.
+    fn propose_entries(&mut self, n: Node, k: i64) -> Result<Applied, DriverError> {
+        self.history
+            .push(generated::Action::ProposeEntries { n: n.clone(), k });
+        if self.raw(&n).raft.state != StateRole::Leader {
+            return Ok(Applied::Refused("not a leader".into()));
+        }
+        let mut m = Message::default();
+        m.set_msg_type(MessageType::MsgPropose);
+        let entries: Vec<Entry> = (0..k)
+            .map(|_| {
+                let mut e = Entry::default();
+                e.data = b"x".to_vec().into();
+                e
+            })
+            .collect();
+        m.set_entries(entries.into());
         self.input(&n, |rn| rn.raft.step(m))
     }
 
