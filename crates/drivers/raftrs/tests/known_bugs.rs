@@ -9,7 +9,7 @@ use common::{Impl, root};
 use harness::{Applied, Input, Run, Target, Verdict};
 use raftrs_driver::{
     Instance, RaftRs,
-    generated::{Driver, Node, Raft, Role},
+    generated::{Data, Driver, Node, Raft, Role},
 };
 use serde_json::{Value, json};
 use std::io::Write;
@@ -132,6 +132,22 @@ impl Walk {
                 json!({"entries":[{"term":1,"data":{"Conf":{"Simple":{"Remove":"n1"}}}}]}),
             ));
         }
+    }
+
+    /// n2 asks n1, the leader, for a snapshot (n2 knows n1's commit index, or n1 takes the
+    /// request for a stale rejection) and persists it: its commit index and log are the
+    /// snapshot's, its applied index is not (the application applies on its own
+    /// `apply_entries` input).
+    fn snapshot_unapplied(&mut self) {
+        self.act("request_snapshot", json!(["n2"]));
+        self.take(self.message("MsgAppendResponse", "n2", "n1", json!({"reject":true})));
+        self.send("MsgSnapshot", "n1", "n2");
+        let n2 = self.node("n2");
+        assert!(n2.applied < n2.commit, "applied {} commit {}", n2.applied, n2.commit);
+        assert!(
+            n2.log.iter().all(|e| e.data == Data::Gone),
+            "a restored log holds only Gone entries"
+        );
     }
 
     fn check(&self) {
@@ -483,6 +499,145 @@ fn r07_removed_campaign() {
         }
     }
     panic!("missing winning vote");
+}
+
+/// R-08. n2 has persisted a snapshot (commit and log at its index) and not applied it, then
+/// campaigns. raft-rs's `Raft::hup` comment covers a pending (unstable) snapshot: it carries
+/// the configuration, so a campaign is safe. The model extends that reasoning to the persisted,
+/// unapplied snapshot: its `hup` sees only Gone entries, so the campaign proceeds.
+/// The vendor scans the unapplied range below its first index and aborts on the error. With
+/// `test-tolerate-compacted-scan` the scan starts at the first index and the campaign
+/// proceeds, as the model says.
+#[test]
+#[ignore = "hosted known-bug campaign"]
+fn r08_campaign_between_snapshot_persistence_and_apply() {
+    let tolerant = cfg!(feature = "test-tolerate-compacted-scan");
+    let mut w = Walk::new("wide_snap_async");
+    w.establish();
+    // n2 learns the commit index: a request for a snapshot below the leader's match is stale.
+    w.append("n1", "n2", 1);
+    w.snapshot_unapplied();
+    w.check();
+    let campaign = input("campaign", json!(["n2"]));
+    if tolerant {
+        w.terminal(&campaign, true);
+        w.take(campaign);
+        assert_eq!(w.node("n2").role, Role::PreCandidate);
+        w.check();
+    } else {
+        w.abort(
+            campaign,
+            "error scanning unapplied entries [1, 2): Store(Compacted)",
+        );
+    }
+}
+
+/// R-08's green control on the unpatched vendor: the application applies the snapshot first
+/// (`apply_entries` is `advance_apply_to` its index), then n2 campaigns and the vendor agrees
+/// with the model.
+#[test]
+#[ignore = "hosted known-bug campaign"]
+fn r08_campaign_after_the_snapshot_is_applied() {
+    let mut w = Walk::new("wide_snap_async");
+    w.establish();
+    // n2 learns the commit index: a request for a snapshot below the leader's match is stale.
+    w.append("n1", "n2", 1);
+    w.snapshot_unapplied();
+    w.act("apply_entries", json!(["n2"]));
+    let n2 = w.node("n2");
+    assert_eq!(n2.applied, n2.commit);
+    w.act("campaign", json!(["n2"]));
+    assert_eq!(w.node("n2").role, Role::PreCandidate);
+    w.check();
+}
+
+/// A snapshot supersedes the committed entries the application still holds: a conf change
+/// n2 committed (remove n3) and did not apply, then a snapshot from n1, whose application has
+/// not applied it either, so the snapshot's ConfState still has n3. The model applies nothing
+/// at `apply_entries` (the log is Gone); the driver must not apply the queued entry over the
+/// snapshot's configuration.
+#[test]
+#[ignore = "hosted known-bug campaign"]
+fn snapshot_supersedes_the_unapplied_conf_change() {
+    let mut w = Walk::new("wide_snap_async");
+    w.establish();
+    w.act("propose_cc", json!(["n1", {"Simple":{"Remove":"n3"}}]));
+    w.take(w.message(
+        "MsgAppend",
+        "n1",
+        "n2",
+        json!({"entries":[{"term":1,"data":{"Conf":{"Simple":{"Remove":"n3"}}}}]}),
+    ));
+    w.ack("n2", "n1", 2);
+    w.take(w.message("MsgAppend", "n1", "n2", json!({"index":2})));
+    assert_eq!(w.node("n2").commit, 2);
+    w.snapshot_unapplied();
+    w.check();
+    w.act("apply_entries", json!(["n2"]));
+    let n2 = w.node("n2");
+    assert_eq!(n2.applied, 2);
+    assert_eq!(json!(n2.voters), json!(["n1", "n2", "n3"]));
+    w.check();
+}
+
+/// A node that restarts holding a snapshot it has not applied. `RaftLog::new` starts the
+/// applied index at the log's first index minus one, so the restarted node's applied index is
+/// the snapshot's (the application restarts from the snapshot, not from the entries it never
+/// applied), and `hup` then scans nothing and campaigns, as in the applied control. The
+/// model's `restart` floor and the driver's `reboot` must both say so: a driver that restarts
+/// with an applied index below the floor (`Config.applied` is fatal there) or a model without
+/// the floor turns this red.
+#[test]
+#[ignore = "hosted known-bug campaign"]
+fn restart_with_an_unapplied_snapshot_applies_up_to_it() {
+    let mut w = Walk::new("wide_snap_async");
+    w.establish();
+    // n2 applies the first entry, then learns of a second the snapshot will cover: its applied
+    // index is above 0 (a restart cfg of 0 is "unset") and below the snapshot's.
+    w.append("n1", "n2", 1);
+    w.act("apply_entries", json!(["n2"]));
+    assert_eq!(w.node("n2").applied, 1);
+    w.act("propose", json!(["n1"]));
+    w.append("n1", "n2", 1);
+    w.ack("n2", "n1", 2);
+    w.append("n1", "n2", 2);
+    w.snapshot_unapplied();
+    let before = w.node("n2");
+    assert!(before.applied < before.commit);
+    w.act("restart", json!(["n2"]));
+    let after = w.node("n2");
+    assert_eq!(after.applied, before.commit, "applied starts at first_index - 1");
+    w.check();
+    w.act("campaign", json!(["n2"]));
+    assert_eq!(w.node("n2").role, Role::PreCandidate);
+    w.check();
+}
+
+/// A snapshot that could not be built is sent again on the next heartbeat response. n1's
+/// storage cannot build the snapshot n2 asks for (`snap_unavailable`), so the request stays
+/// pending on n1's progress for n2, though n2 (restarted, no longer asking) has matched n1's
+/// whole log; raft-rs resends on a
+/// heartbeat response when `matched < last_index || pending_request_snapshot != 0`
+/// (`raft.rs:1989`), and the model's `handle_heartbeat_response` says so. A model that resends
+/// only on `matched < last_index` expects no MsgSnapshot there and turns this red.
+#[test]
+#[ignore = "hosted known-bug campaign"]
+fn pending_snapshot_request_is_resent_on_a_heartbeat_response() {
+    let mut w = Walk::new("wide_snap_async");
+    w.establish();
+    w.append("n1", "n2", 1);
+    w.act("snap_unavailable", json!(["n1"]));
+    w.act("request_snapshot", json!(["n2"]));
+    w.take(w.message("MsgAppendResponse", "n2", "n1", json!({"reject":true})));
+    w.check();
+    // n2 restarts, forgetting its request: a follower with one pending answers a heartbeat by
+    // asking again, so the heartbeat response only comes from a node that is not asking.
+    w.act("restart", json!(["n2"]));
+    w.act("beat", json!(["n1"]));
+    w.send("MsgHeartbeat", "n1", "n2");
+    w.send("MsgHeartbeatResponse", "n2", "n1");
+    w.send("MsgSnapshot", "n1", "n2");
+    w.check();
 }
 
 /// Issue 60, gating. In the state R-07 starts from (n1 led, removed itself, applied its removal
