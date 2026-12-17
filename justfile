@@ -152,3 +152,6 @@ history-models: history-specs
     patch --posix -s -f -F 0 "$out/raftrs.spock" < "$src/raftrs-events.patch"
     patch --posix -s -f -F 0 "$out/ready.spock" < "$src/ready-events.patch"
     sed 's/const INDEX_LIMIT = 3;/const INDEX_LIMIT = 255;/' "$src/ready-events.patch" | patch --posix -s -f -F 0 "$out/ready_wide.spock"
+
+history-controls: history-models
+    python3 -u eval/raftrs/history/controls.py
