@@ -16,6 +16,13 @@ use std::io::Write;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::process::{Command, Stdio};
 
+fn capture(name: &str, run: &Run) {
+    if let Some(dir) = std::env::var_os("HISTORY_OUT") {
+        let path = std::path::PathBuf::from(dir).join(format!("{name}.jsonl"));
+        std::fs::write(path, run.jsonl()).unwrap();
+    }
+}
+
 struct Walk {
     model: &'static str,
     driver: Impl,
@@ -256,6 +263,7 @@ fn r01_delayed_echo() {
     eprintln!("R-01: quorum commit 3, old leader reads {reads}");
     w.check();
     m.ready(&w);
+    capture("aimed", &w.run);
     // X answered at floor 1, then Y and a new X at floor 3.
     m.check(Some(("read_commit", 5)));
 }
@@ -273,6 +281,7 @@ fn r01_reuse_after_completion() {
         m.ready(&w);
     }
     w.check();
+    capture("completed", &w.run);
     m.check(None);
 }
 

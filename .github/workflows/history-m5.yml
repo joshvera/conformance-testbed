@@ -1,0 +1,59 @@
+name: History M5
+on:
+  push:
+    branches: [codex/history-m5]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      SPOCK_BIN: ${{ github.workspace }}/vrai/spock/target/debug/spock
+      MONITOR_BIN: ${{ github.workspace }}/vrai/spock/target/debug/spock
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: vrai-lang/vrai
+          ref: 1c6f6f3e6d7207b81fdad5e76f319e716bbf01ce
+          path: vrai
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: extractions/setup-just@v3
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            vrai/spock
+          cache-on-failure: true
+      - run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+      - run: cargo build --locked --manifest-path vrai/spock/Cargo.toml -p spock-cli --features experimental-history-goals --bin spock
+      - run: just history-observations
+      - run: just history-controls
+      - run: just history-mutations
+      - run: just widen-read-test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: history-m5
+          path: target/history
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: history-freeze
+          path: target/history-evidence/freeze
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: history-stale_pending
+          path: target/history-evidence/stale_pending
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: history-stale_reuse
+          path: target/history-evidence/stale_reuse
+          if-no-files-found: error

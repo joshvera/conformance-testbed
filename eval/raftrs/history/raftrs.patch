@@ -1,0 +1,52 @@
+--- a/raftrs.spock
++++ b/raftrs.spock
+@@ -27,4 +27,5 @@
+ // Each node's election priority (Config::priority).
+ use raftrs_commit { const MAX_TERM = MAX_TERM; }
++use reads;
+
+ const PRIO: Map<Node, Int>;
+@@ -475,4 +476,5 @@
+     // The read requests each node's application made since it started (TRACK_READS), a ghost.
+     asks: Map<Node, Seq<Ask>>,
++    #reads: Map<Node, any reads::Reads>,
+ }
+
+@@ -2202,4 +2204,5 @@
+         let h = Storage::new();
+         let a = App::new();
++        let journal = reads::Reads::new();
+         State {
+             node: {
+@@ -2262,4 +2265,5 @@
+             app: { k -> a for k: Node },
+             asks: { k -> [] for k: Node },
++            #reads: { k -> journal for k: Node },
+         }
+     }
+@@ -3016,4 +3020,5 @@
+     type Storage = Disk;
+     type App = Pump;
++    type reads::Reads = reads::Silent;
+     const PRIO = {n1 -> 2, n2 -> 2, n3 -> 1};
+     const PRE_VOTE = true;
+@@ -3285,2 +3290,19 @@
+     const MAX_LOG = 0;
+ }
++
++// F0027. Preserve wide_restart's ordinary delivery, checks and context domain.
++model hist_restart {
++    ..wide_restart;
++    const TRACK_READS = false;
++    type reads::Reads = reads::Journal;
++    covers = [
++        reads::Reads::pending,
++        reads::Reads::stale_pending,
++        reads::Reads::stale_reuse,
++        reads::Reads::stale_reuse_answered,
++    ];
++}
++model hist_bounded {
++    ..hist_restart;
++    constraints = [State::bounded];
++}

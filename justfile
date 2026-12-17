@@ -127,6 +127,47 @@ widen-local-msg-parity base="d6d3c8bf" models="" budget="300000" seeds="10":
 widen-local-msg-dispatch what="controls,walks,parity" branch=`git branch --show-current`:
     gh workflow run findings.yml -R {{repo}} --ref {{branch}} -f widen_local={{what}}
 
+# F0027 freeze. Materialize only the experimental specs, without running any cases.
+history-specs:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    src=eval/raftrs/history
+    out=target/history
+    mkdir -p "$out"
+    cp "$src/reads.spock" specs/raftrs/raftrs_commit.spock "$out/"
+    patch --posix -s -f -F 0 -o "$out/raftrs.spock" specs/raftrs/raftrs.spock < "$src/raftrs.patch"
+    patch --posix -s -f -F 0 -o "$out/ready.spock" eval/raftrs/known-bugs/ready.spock < "$src/ready.patch"
+    patch --posix -s -f -F 0 -o "$out/ready_wide.spock" eval/raftrs/blind/ready_wide.spock < "$src/ready.patch"
+
+history-observations: history-specs
+    HISTORY_OUT="$PWD/target/history" cargo test --locked -p raftrs-driver --test known_bugs -- --ignored --exact r01_delayed_echo r01_reuse_after_completion --nocapture
+    HISTORY_OUT="$PWD/target/history" cargo test --locked -p raftrs-driver --test blind -- --ignored --exact history::history_observations --nocapture
+    HISTORY_OUT="$PWD/target/history" RAFTRS_UNIQUE_CTX=1 cargo test --locked -p raftrs-driver --test blind -- --ignored --exact history::history_observations --nocapture
+    cargo test --locked -p raftrs-driver --test blind history::history_rejects
+
+history-models: history-specs
+    #!/usr/bin/env bash
+    set -euo pipefail
+    src=eval/raftrs/history
+    out=target/history
+    patch --posix -s -f -F 0 "$out/raftrs.spock" < "$src/raftrs-events.patch"
+    patch --posix -s -f -F 0 "$out/ready.spock" < "$src/ready-events.patch"
+    sed 's/const INDEX_LIMIT = 3;/const INDEX_LIMIT = 255;/' "$src/ready-events.patch" | patch --posix -s -f -F 0 "$out/ready_wide.spock"
+
+history-controls: history-models
+    python3 -u eval/raftrs/history/controls.py
+
+# Replay a checked all-taken history suite without running discovery.
+history-cases: history-models
+    "$SPOCK_BIN" cases check "$RAFTRS_CASES"
+    mkdir -p target/history/cases
+    HISTORY_OUT="$PWD/target/history/cases" cargo test --locked -p raftrs-driver --test blind -- --ignored --exact history::history_observations --nocapture
+    python3 -u eval/raftrs/history/controls.py "$RAFTRS_CASES"
+
+# Replay the same recorded Ready streams with only one comparison changed per copy.
+history-mutations:
+    python3 eval/raftrs/history/mutations.py
+
 # Snapshot with delayed apply (issue 58, R-08's input space): the hosted jobs of findings.yml.
 # `kinds` is a comma list of aimed, walks, parity, gap.
 snapshot-apply kinds branch=`git branch --show-current`:
