@@ -126,3 +126,15 @@ widen-local-msg-parity base="d6d3c8bf" models="" budget="300000" seeds="10":
 # Dispatch the hosted jobs on a branch: what is a comma list of controls, walks, parity.
 widen-local-msg-dispatch what="controls,walks,parity" branch=`git branch --show-current`:
     gh workflow run findings.yml -R {{repo}} --ref {{branch}} -f widen_local={{what}}
+
+# F0027 freeze. Materialize only the experimental specs, without running any cases.
+history-specs:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    src=eval/raftrs/history
+    out=target/history
+    mkdir -p "$out"
+    cp "$src/reads.spock" specs/raftrs/raftrs_commit.spock "$out/"
+    patch --posix -s -f -F 0 -o "$out/raftrs.spock" specs/raftrs/raftrs.spock < "$src/raftrs.patch"
+    patch --posix -s -f -F 0 -o "$out/ready.spock" eval/raftrs/known-bugs/ready.spock < "$src/ready.patch"
+    patch --posix -s -f -F 0 -o "$out/ready_wide.spock" eval/raftrs/blind/ready_wide.spock < "$src/ready.patch"

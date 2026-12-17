@@ -1,0 +1,90 @@
+// F0027. One local leadership per journal. All fields stay behind a ghost carrier.
+// Begin each input with the newest leader term observed at its boundary.
+// Reset on loss of leadership, a term change, restart or crash. Record accepted
+// requests before handing out answers from the same input.
+effect Reads {
+    action new() -> Self;
+    action begin(self, newest: Int) -> Self;
+    action reset(self) -> Self;
+    action request(self, ctx: Int, floor: Int, term: Int, seen: Int) -> Self;
+    action answer(self, ctx: Int, position: Int) -> Self;
+    spec fn floor(&self) -> Int;
+    spec fn pending(&self) -> Bool;
+    spec fn stale_pending(&self) -> Bool;
+    spec fn stale_reuse(&self) -> Bool;
+    spec fn stale_reuse_answered(&self) -> Bool;
+}
+
+struct Ticket { ctx: Int, floor: Int, term: Int, seen: Int, reused: Bool }
+struct Journal {
+    #waiting: Seq<Ticket>,
+    #used: Set<Int>,
+    #newest: Int,
+    #answered: Bool,
+    #floor: Int,
+}
+
+// The oldest eligible ticket for this context, even when other contexts
+// precede it. A missing match has no floor and cannot confirm a goal.
+fn take_answer(q: Seq<Ticket>, ctx: Int, position: Int, newest: Int) -> (Seq<Ticket>, Int, Bool) {
+    if q.len() == 0 {
+        (q, -1, false)
+    } else {
+        let t = q.head();
+        if t.ctx == ctx && t.seen <= position {
+            (q.tail(), t.floor, t.reused && t.term < newest)
+        } else {
+            let (rest, floor, hit) = take_answer(q.tail(), ctx, position, newest);
+            ([t] ++ rest, floor, hit)
+        }
+    }
+}
+
+impl Reads for Journal {
+    action new() -> Journal {
+        Journal { #waiting: [], #used: {}, #newest: 0, #answered: false, #floor: -1 }
+    }
+    action begin(self, newest: Int) -> Journal {
+        Self { ..self, #newest: newest, #answered: false, #floor: -1 }
+    }
+    action reset(self) -> Journal {
+        Self { ..self, #waiting: [], #used: {}, #answered: false, #floor: -1 }
+    }
+    action request(self, ctx: Int, floor: Int, term: Int, seen: Int) -> Journal {
+        // Completing a request does not make its context fresh again.
+        let t = Ticket { ctx, floor, term, seen, reused: ctx in self.#used };
+        Self { ..self, #waiting: self.#waiting.push(t), #used: self.#used | {ctx} }
+    }
+    action answer(self, ctx: Int, position: Int) -> Journal {
+        let (waiting, floor, hit) = take_answer(self.#waiting, ctx, position, self.#newest);
+        // Remember any hit in this handout batch, independently of read_commit.
+        Self { ..self, #waiting: waiting, #answered: self.#answered || hit, #floor: floor }
+    }
+
+    spec fn floor(&self) -> Int { self.#floor }
+    spec fn pending(&self) -> Bool { self.#waiting.len() > 0 }
+    spec fn stale_pending(&self) -> Bool {
+        exists i in 0..self.#waiting.len() { self.#waiting[i].term < self.#newest }
+    }
+    spec fn stale_reuse(&self) -> Bool {
+        exists i in 0..self.#waiting.len() {
+            self.#waiting[i].reused && self.#waiting[i].term < self.#newest
+        }
+    }
+    spec fn stale_reuse_answered(&self) -> Bool { self.#answered }
+}
+
+// Ordinary models have no second request record.
+struct Silent {}
+impl Reads for Silent {
+    action new() -> Silent { Silent {} }
+    action begin(self, newest: Int) -> Silent { self }
+    action reset(self) -> Silent { self }
+    action request(self, ctx: Int, floor: Int, term: Int, seen: Int) -> Silent { self }
+    action answer(self, ctx: Int, position: Int) -> Silent { self }
+    spec fn floor(&self) -> Int { -1 }
+    spec fn pending(&self) -> Bool { false }
+    spec fn stale_pending(&self) -> Bool { false }
+    spec fn stale_reuse(&self) -> Bool { false }
+    spec fn stale_reuse_answered(&self) -> Bool { false }
+}

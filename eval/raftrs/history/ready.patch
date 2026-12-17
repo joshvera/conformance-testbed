@@ -1,0 +1,53 @@
+--- a/ready.spock
++++ b/ready.spock
+@@ -2,4 +2,7 @@
+ // full Raft walk checks the protocol. This monitor checks the contract at
+ // the boundary, including campaign attempts the standard scheduler hides.
++use reads;
++type Node;
++
+ struct Ticket { ctx: Int, floor: Int }
+
+@@ -56,4 +59,5 @@
+ struct State {
+     app: any Application,
++    #reads: Map<Node, any reads::Reads>,
+     tx: any Transport,
+     minimum: Int,
+@@ -67,5 +71,9 @@
+         let app = Application::new();
+         let tx = Transport::new();
+-        State { app, tx, minimum: 0, index: 0, allowed: false, started: false, sent: true }
++        let journal = reads::Reads::new();
++        State {
++            app, tx, #reads: { k -> journal for k: Node },
++            minimum: 0, index: 0, allowed: false, started: false, sent: true,
++        }
+     }
+     action read(self, ctx: Int, floor: Int) -> State {
+@@ -100,4 +108,6 @@
+ }
+ model fixed {
++    type Node = {n1, n2, n3};
++    type reads::Reads = reads::Silent;
+     type Application = Journal;
+     type Transport = Fixed;
+@@ -111,2 +121,18 @@
+     type Transport = Seed;
+ }
++
++// Oracle and non-stopping confirmation share the same keyed binding.
++model ready_oracle {
++    ..fixed;
++    type reads::Reads = reads::Journal;
++}
++model ready_goals {
++    ..ready_oracle;
++    invariants = [];
++    covers = [
++        reads::Reads::pending,
++        reads::Reads::stale_pending,
++        reads::Reads::stale_reuse,
++        reads::Reads::stale_reuse_answered,
++    ];
++}
