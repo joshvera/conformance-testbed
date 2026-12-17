@@ -2060,10 +2060,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: head
+      # The base is main just before the snapshot-apply widening (the first parent of the merge of
+      # #86, 5ac8ad8). It must lack wide_snap_async: the refusal control below only means something
+      # if the base cannot read that model, and `ref: main` stopped doing so when #86 merged.
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: eb8940ff55090a733049b4bc06cd97a7817b8db7
           path: base
+      - name: The base is neither the head nor a spec with wide_snap_async
+        run: |
+          if [ "$(git -C base rev-parse HEAD)" = "$(git -C head rev-parse HEAD)" ]; then echo "::error::the base is the head"; exit 1; fi
+          if grep -q "model wide_snap_async" base/specs/raftrs/raftrs.spock; then echo "::error::the base has wide_snap_async"; exit 1; fi
       - uses: actions/download-artifact@v4
         with:
           name: sa-spock
