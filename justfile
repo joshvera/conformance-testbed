@@ -163,3 +163,7 @@ history-cases: history-models
     mkdir -p target/history/cases
     HISTORY_OUT="$PWD/target/history/cases" cargo test --locked -p raftrs-driver --test blind -- --ignored --exact history::history_observations --nocapture
     python3 -u eval/raftrs/history/controls.py "$RAFTRS_CASES"
+
+# Replay the same recorded Ready streams with only one comparison changed per copy.
+history-mutations:
+    python3 eval/raftrs/history/mutations.py

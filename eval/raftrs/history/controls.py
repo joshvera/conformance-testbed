@@ -40,7 +40,7 @@ def byte(value, limit=255):
     return value
 
 
-def observations(rows, limit, floors=None, stages=()):
+def observations(rows, limit, floors=None, stages=(), fresh_at=()):
     # One start per node per input, even on a quiet step or a dropped packet.
     log = [event(None, events=0, answers=0)]
     answers = []
@@ -90,6 +90,10 @@ def observations(rows, limit, floors=None, stages=()):
                 answers.append((step, n, count, ctx, floor, index, len(log)))
                 if floors is not None and len(answers) == 1:
                     log.append(event("inspect", n, 5))
+        if step in fresh_at:
+            # Check the input boundary, after every handout. An empty book must fail.
+            assert row["action"] == "State::read" and row["args"] == ["n1", 1]
+            log.append(event("inspect", "n1", 7))
         for stage, hit in enumerate(stages, 1):
             if hit["input_index"] == step:
                 log.append(event("inspect", hit["key"], stage))
@@ -115,7 +119,8 @@ def control(name, steps, floors, unique=False):
         check("raftrs", "hist_restart", rows)
         check("raftrs", "history_sentinel", rows, ("no_final", steps + 1) if red else None)
 
-    log, answers = observations(rows, 3 if spec == "ready" else 255, floors)
+    fresh_at = {"control_r01_green": (10, 13), "unique": (10,)}.get(name, ())
+    log, answers = observations(rows, 3 if spec == "ready" else 255, floors, fresh_at=fresh_at)
     assert len(answers) == len(floors) and answers[0][1:6] == ("n1", 2, 1, 1, 1)
     if red:
         assert [a[:6] for a in answers[1:]] == [
@@ -177,6 +182,8 @@ def cases(directory):
 
 
 def boundaries(spec, limit):
+    # Neither negative stale predicate is enough to establish a pending request.
+    check(spec, "ready_confirm", [event(None), event("inspect", "n1", 7)], ("confirmed", 2))
     # Reset must remove both a pending ticket and the leadership's reuse history.
     log = [event(None), event("start", "n1", 1), event("serve", 1),
            event("ask", "n1", 3), event("clear", "n1"), event("inspect", "n1", 5),
