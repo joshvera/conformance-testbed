@@ -138,3 +138,8 @@ history-specs:
     patch --posix -s -f -F 0 -o "$out/raftrs.spock" specs/raftrs/raftrs.spock < "$src/raftrs.patch"
     patch --posix -s -f -F 0 -o "$out/ready.spock" eval/raftrs/known-bugs/ready.spock < "$src/ready.patch"
     patch --posix -s -f -F 0 -o "$out/ready_wide.spock" eval/raftrs/blind/ready_wide.spock < "$src/ready.patch"
+
+history-observations: history-specs
+    HISTORY_OUT="$PWD/target/history" cargo test --locked -p raftrs-driver --test known_bugs -- --ignored --exact r01_delayed_echo r01_reuse_after_completion history_observations --nocapture
+    HISTORY_OUT="$PWD/target/history" RAFTRS_UNIQUE_CTX=1 cargo test --locked -p raftrs-driver --test known_bugs -- --ignored --exact history_observations --nocapture
+    cargo test --locked -p raftrs-driver --test known_bugs history_rejects_context_wraparound -- --exact
