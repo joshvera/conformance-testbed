@@ -23,55 +23,6 @@ fn capture(name: &str, run: &Run) {
     }
 }
 
-// One allocator across every node of one fresh driver. Zero encodes empty.
-fn fresh(next: &mut u16) -> u8 {
-    let id = u8::try_from(*next).expect("unique read contexts exhausted");
-    *next += 1;
-    id
-}
-
-#[test]
-#[should_panic(expected = "unique read contexts exhausted")]
-fn history_rejects_context_wraparound() {
-    let mut next = 1;
-    for id in 1..=255 {
-        assert_eq!(fresh(&mut next), id);
-    }
-    fresh(&mut next);
-}
-
-#[test]
-#[ignore = "hosted history replay"]
-fn history_observations() {
-    let unique = std::env::var_os("RAFTRS_UNIQUE_CTX").is_some();
-    for name in ["control_r01", "control_r01_green", "control_r01_high"] {
-        let mut w = Walk::new("wide_restart");
-        let mut next = 1;
-        let path = root()
-            .join("eval/raftrs/blind")
-            .join(format!("{name}.jsonl"));
-        for line in std::fs::read_to_string(path).unwrap().lines() {
-            let row: Value = serde_json::from_str(line).unwrap();
-            let mut args = row["args"].clone();
-            let action = row["action"]
-                .as_str()
-                .unwrap()
-                .strip_prefix("State::")
-                .unwrap();
-            if unique && action == "read" {
-                args[1] = json!(fresh(&mut next));
-            }
-            w.act(action, args);
-        }
-        if unique {
-            capture("unique", &w.run);
-            break;
-        }
-        w.check();
-        capture(name, &w.run);
-    }
-}
-
 struct Walk {
     model: &'static str,
     driver: Impl,

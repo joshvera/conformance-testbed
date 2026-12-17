@@ -13,7 +13,7 @@
          State {
 -            app, tx, #reads: { k -> journal for k: Node },
 +            app, tx, position: 0, serving: 0, answers: 0, events: 0,
-+            expected: 0, check_key: {}, stage: 0, #reads: { k -> journal for k: Node },
++            expected: -1, check_key: {}, stage: 0, #reads: { k -> journal for k: Node },
              minimum: 0, index: 0, allowed: false, started: false, sent: true,
 @@ -94,3 +98,61 @@
      }
@@ -30,7 +30,7 @@
 +        Self { ..self, minimum: if x > self.minimum { x } else { self.minimum } }
 +    }
 +    action serve(self, t: Int) -> State { Self { ..self, serving: t } }
-+    action offset(self, x: Int) -> State { Self { ..self, position: x } }
++    action offset(self, x: Int) -> State { Self { ..self, position: x, check_key: {} } }
 +    action ask(self, n: Node, c: Int) -> State {
 +        let j = self.#reads[n].request(c, self.minimum, self.serving, self.position);
 +        Self { ..self, #reads: self.#reads.update(n, j), events: self.events + 1 }
@@ -53,7 +53,7 @@
 +    }
 +    spec fn confirmed(&self) -> Bool {
 +        all k in self.check_key {
-+            if self.stage == 0 { self.#reads[k].floor() == self.expected }
++            if self.stage == 0 { self.#reads[k].floor() >= 0 && (self.expected < 0 || self.#reads[k].floor() == self.expected) }
 +            else if self.stage == 1 { self.#reads[k].pending() }
 +            else if self.stage == 2 { self.#reads[k].stale_pending() }
 +            else if self.stage == 3 { self.#reads[k].stale_reuse() }

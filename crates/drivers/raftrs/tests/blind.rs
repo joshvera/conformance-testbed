@@ -21,6 +21,8 @@
 //! and for walks `RAFTRS_WALKS`, `RAFTRS_SEED0`, `RAFTRS_STEPS` (and `SPOCK_WALK_ARGS`), for
 //! cases `RAFTRS_CASES` (a `spock check --cases` directory).
 mod common;
+#[path = "blind/history.rs"]
+mod history;
 
 use common::{Impl, root};
 use harness::{Applied, Enabledness, Input, Run, Target};
@@ -1139,6 +1141,9 @@ fn blind_cases() {
             case["action"].as_str().unwrap_or("?"),
             case["goal"].as_str().unwrap_or("?")
         );
+        if family == "history" {
+            panic!("history needs prefix and keyed replay through just history-cases");
+        }
         let refusals = family == NEGATED;
         let tally = families.entry(family.clone()).or_default();
         let invalid = |tally: &mut Tally, why: &str| {

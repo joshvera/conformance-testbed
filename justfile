@@ -140,9 +140,10 @@ history-specs:
     patch --posix -s -f -F 0 -o "$out/ready_wide.spock" eval/raftrs/blind/ready_wide.spock < "$src/ready.patch"
 
 history-observations: history-specs
-    HISTORY_OUT="$PWD/target/history" cargo test --locked -p raftrs-driver --test known_bugs -- --ignored --exact r01_delayed_echo r01_reuse_after_completion history_observations --nocapture
-    HISTORY_OUT="$PWD/target/history" RAFTRS_UNIQUE_CTX=1 cargo test --locked -p raftrs-driver --test known_bugs -- --ignored --exact history_observations --nocapture
-    cargo test --locked -p raftrs-driver --test known_bugs history_rejects_context_wraparound -- --exact
+    HISTORY_OUT="$PWD/target/history" cargo test --locked -p raftrs-driver --test known_bugs -- --ignored --exact r01_delayed_echo r01_reuse_after_completion --nocapture
+    HISTORY_OUT="$PWD/target/history" cargo test --locked -p raftrs-driver --test blind -- --ignored --exact history::history_observations --nocapture
+    HISTORY_OUT="$PWD/target/history" RAFTRS_UNIQUE_CTX=1 cargo test --locked -p raftrs-driver --test blind -- --ignored --exact history::history_observations --nocapture
+    cargo test --locked -p raftrs-driver --test blind history::history_rejects
 
 history-models: history-specs
     #!/usr/bin/env bash
@@ -155,3 +156,10 @@ history-models: history-specs
 
 history-controls: history-models
     python3 -u eval/raftrs/history/controls.py
+
+# Replay a checked all-taken history suite without running discovery.
+history-cases: history-models
+    "$SPOCK_BIN" cases check "$RAFTRS_CASES"
+    mkdir -p target/history/cases
+    HISTORY_OUT="$PWD/target/history/cases" cargo test --locked -p raftrs-driver --test blind -- --ignored --exact history::history_observations --nocapture
+    python3 -u eval/raftrs/history/controls.py "$RAFTRS_CASES"

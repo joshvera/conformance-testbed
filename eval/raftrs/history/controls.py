@@ -3,12 +3,13 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 OUT = Path("target/history")
 KEYS = ("n1", "n2", "n3")
 
 
-def check(spec, model, rows, failure=None):
+def replay(spec, model, rows):
     data = "".join(json.dumps(r) + "\n" for r in rows)
     run = subprocess.run(
         [os.environ["SPOCK_BIN"], "trace", "check", "--json", "--model", model,
@@ -16,11 +17,16 @@ def check(spec, model, rows, failure=None):
         input=data, text=True, stdout=subprocess.PIPE,
     )
     outcome = json.loads(run.stdout)["outcome"]
+    return run.returncode, outcome
+
+
+def check(spec, model, rows, failure=None):
+    code, outcome = replay(spec, model, rows)
     if failure is None:
-        assert (run.returncode, outcome["kind"]) == (0, "matches"), str(outcome)[:1000]
+        assert (code, outcome["kind"]) == (0, "matches"), str(outcome)[:1000]
     else:
         name, line = failure
-        actual = run.returncode, outcome["kind"], outcome.get("name"), outcome.get("line")
+        actual = code, outcome["kind"], outcome.get("name"), outcome.get("line")
         assert actual == (12, "invariant", "State::" + name, line), (actual, failure, str(outcome)[:500])
 
 
@@ -34,7 +40,7 @@ def byte(value, limit=255):
     return value
 
 
-def observations(rows, limit, floors):
+def observations(rows, limit, floors=None, stages=()):
     # One start per node per input, even on a quiet step or a dropped packet.
     log = [event(None, events=0, answers=0)]
     answers = []
@@ -54,14 +60,18 @@ def observations(rows, limit, floors):
                 def held(r):
                     return sum(len(r[k]) for k in ("read_queue", "postponed", "reads"))
 
-                assert a["role"] == "Leader" and held(a) == held(b) + 1
+                accepted = a["role"] == "Leader" and held(a) == held(b) + 1
+            else:
+                accepted = False
+            if accepted:
                 ctx = byte(row["args"][1])
                 log.extend(event("commit", byte(r["commit"], limit)) for r in before.values())
                 log.extend([event("serve", byte(b["term"])), event("offset", byte(len(b["reads"])))])
                 count += 1
                 log.append(event("ask", n, ctx, events=count))
-                log.append(event("inspect", n, 1))
-                if newest > b["term"]:
+                if floors is not None:
+                    log.append(event("inspect", n, 1))
+                if floors is not None and newest > b["term"]:
                     log.append(event("inspect", n, 2))
                     if count == 4 and ctx == 1:
                         log.append(event("inspect", n, 3))
@@ -70,13 +80,19 @@ def observations(rows, limit, floors):
             for j in range(start, a["handed"]):
                 answer = a["reads"][j]
                 ctx, index = byte(answer["ctx"]), byte(answer["index"], limit)
-                floor = byte(floors[len(answers)], limit)
-                log.extend([event("offset", byte(j)), event("returned", index), event("expect_floor", floor)])
+                log.extend([event("offset", byte(j)), event("returned", index)])
+                floor = None
+                if floors is not None:
+                    floor = byte(floors[len(answers)], limit)
+                    log.append(event("expect_floor", floor))
                 count += 1
                 log.append(event("give", n, ctx, answers=len(answers) + 1, events=count))
                 answers.append((step, n, count, ctx, floor, index, len(log)))
-                if len(answers) == 1:
+                if floors is not None and len(answers) == 1:
                     log.append(event("inspect", n, 5))
+        for stage, hit in enumerate(stages, 1):
+            if hit["input_index"] == step:
+                log.append(event("inspect", hit["key"], stage))
     return log, answers
 
 
@@ -117,12 +133,47 @@ def control(name, steps, floors, unique=False):
     check(spec, "ready_confirm", log)
     if name == "control_r01":
         # Remove only the last give. Y still violates and the final keyed probe must now fail.
+        probes = [{"input_index": i, "key": "n1"} for i in (10, 28, 29, 30)]
+        recorded, batch = observations(rows, 255, stages=probes)
+        check(spec, "ready_confirm", recorded)
+        check(spec, "ready_oracle", recorded, ("read_commit", batch[1][-1]))
+        probes[-1]["key"] = "n2"
+        wrong_key, _ = observations(rows, 255, stages=probes)
+        check(spec, "ready_confirm", wrong_key, ("confirmed", len(wrong_key)))
+        print("recorded offsets 10/28/29/30 confirmed on n1, rejected on wrong final key")
         shortened = log.copy()
         del shortened[answers[-1][-1] - 1]
         check(spec, "ready_oracle", shortened, first)
         check(spec, "ready_confirm", shortened, ("confirmed", len(shortened)))
         print("omitted X: read_commit at Y, batch rejected")
     print(name, steps, "inputs, confirmed", [a[:6] for a in answers], "first violation", 5 if red else None)
+
+
+def cases(directory):
+    ladder = ["pending", "stale_pending", "stale_reuse", "stale_reuse_answered"]
+    for path in sorted(directory.glob("*.json")):
+        if path.name == "goals.json":
+            continue
+        case = json.loads(path.read_text())
+        capture = OUT / "cases" / (path.stem + ".jsonl")
+        rows = [json.loads(line) for line in capture.read_text().splitlines()]
+        assert len(rows) == len(case["inputs"]) + 1
+        hits = case["stages"]
+        assert 1 <= len(hits) <= len(ladder)
+        for name, hit in zip(ladder, hits):
+            assert hit["goal"] == "reads::Reads::" + name
+            assert hit["key"] in KEYS and 0 < hit["input_index"] < len(rows)
+        assert hits[-1]["input_index"] == len(rows) - 1
+        check("raftrs", case["model"], rows)
+        log, answers = observations(rows, 255, stages=hits)
+        code, first = replay("ready_wide", "ready_oracle", log)
+        check("ready_wide", "ready_confirm", log)
+        if code == 12 and first.get("name") == "State::read_commit":
+            assert first["kind"] == "invariant" and first["line"] in [a[-1] for a in answers]
+            print(path.name, "read_commit", first["line"])
+        else:
+            assert code == 0 and first["kind"] == "matches", str(first)[:500]
+            print(path.name, "reached_clean")
 
 
 def boundaries(spec, limit):
@@ -149,6 +200,9 @@ def boundaries(spec, limit):
 if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("history controls require assertions")
+    if len(sys.argv) == 2:
+        cases(Path(sys.argv[1]))
+        sys.exit(0)
     boundaries("ready", 3)
     boundaries("ready_wide", 255)
     control("aimed", 30, [1, 3, 3])
